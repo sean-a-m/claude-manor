@@ -306,6 +306,29 @@ belongings. A judge instruction, not a word check.
      map `{:place (:back-at wo)}`; `apply-done`'s alter/fabricate branches then need the thing
      taken from the worker's hands (`dissoc :holder`, `:place` `:back-at`, `:fixed? true`). The
      order book's `purchases/work-settled` already settles an `:away` record.
+   *3b done* (the return): `manor.mechanics.works.return` (the return judge: `judges/works-return.md`,
+   `judges/tools/work-return.md`, `return/check-answer`, `return/mock-judge`), the system
+   `works/return-system` (`:works/returns`) with `works/returning-works`, `return-input`, `return-luck`,
+   `return-compose`, `return-events`, `return-tick`; `apply-done` and `:works/failed` bring an away alter's
+   thing back (`brought-back`); narration of the return; `works/returned-next`; docs and tests. Choices:
+   - **When:** a works system after visits' tick (systems run in install order, works last), so it sees
+     this round's arrivals. It settles any `:away` work whose worker is `:active` again, by their return
+     visit or any other way back, whatever `:due` (back early, it settles then). The model call is in the
+     system's compose step (as deliveries' couriers), so the tick is pure and replay calls nothing.
+   - **The input:** `kind summary who`, `as-planned` (an alter's planned thing) or `planned-thing` (a
+     fabricate's), `thing-before` (an alter's thing as it is, still unchanged when it returns),
+     `worker {name is nature?}` (`is` is `worker-fitness`, as the scene judge's), `away-days`,
+     `days-away` (rounds since `:works/away`, recorded as `:left`, to a tenth of a day) and `luck`
+     (`rng` keyed `[:works/return id]`, also recorded on the outcome event as `:luck`).
+   - **The answer:** an `item` is kept only for `flawed` (dropped otherwise); a flawed answer's bad item
+     gets the retry. A failed call (no checked verdict, or the call threw) counts as as-planned.
+   - **Applying:** through `outcome-events` with `{:place back-at}` and `:away? true` in the data. An
+     alter's thing comes out of the worker's hands fixed at `:back-at`, changed as planned or judged, or
+     unchanged when failed. If the thing has left the worker's hands by some other path, it isn't moved
+     and the outcome applies where it lies (`return-place`).
+   - **Views:** a settled away work whose thing still lies at `:back-at` has `next`: "the Upholstered
+     chairs (kitchen-chairs) is at the Carriage sweep (carriage-sweep); plan an install or a move with
+     plan-work to put it in place". The calendar entry isn't touched again (cancelled at `:works/away`).
 4. **The finder's props rule**, and a short real run with the user's go-ahead, started with an
    upholsterer already sent for.
 

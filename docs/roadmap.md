@@ -800,6 +800,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Works away phase 2 is done** (mock-tested): `alter` and `fabricate` here, `install` with a
   target (a delivered thing brought and fitted), per
   [works-away-design.md](works-away-design.md) section 8; away (its phase 3) next.
+- **Works away phase 3 is done** (mock-tested): works done away at the worker's own place
+  (loading, leaving with a return time, the return judged once and the thing left fixed at the
+  meeting place); the finder's props rule and a short real run (its phase 4) next.
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople

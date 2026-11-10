@@ -3081,7 +3081,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
 ### Works (`manor.mechanics.works`)
 
 [fixtures-design.md](fixtures-design.md), phases 1 and 2, and
-[works-away-design.md](works-away-design.md) phases 2 and 3a: lasting changes to the things of a place,
+[works-away-design.md](works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
 fixed ones included (install, fabricate, alter, move, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
 passing changes; a work is how a piano gets to the dining room. Money (estimate, materials,
@@ -3090,7 +3090,8 @@ acceptance (phase 2a).
 
 - **Install** with `(works/install scenario)`: it adds the actions below, the works judge
   (`:works/plan` in `:adjudicators`, with its mock), `:after-job` `works/after-job`,
-  `:early-reminder` `works/early-reminder`, under `:items` the `:work-brief` and `:fixed-hint`,
+  `:early-reminder` `works/early-reminder`, the return judge (`:works/return`, with its mock), the
+  system `works/return-system` (`:works/returns`, after `:visits/tick`), under `:items` the `:work-brief` and `:fixed-hint`,
   and with a `:calendar` the managed owner `:works`. With `:items` it also replaces `put-down`,
   `give`, `put-in` and `take` with `works/item-actions` (holding a loaded thing, below), and it
   wraps the scenario's `take-leave` and `send-away` for works done away, so install it after
@@ -3110,7 +3111,7 @@ acceptance (phase 2a).
   once given `:orderer`, `:worker`, `:price`, `:priced-by` and `:account` (the paying account:
   `"household"` or the orderer's id); a work done away (fabricate or alter) has `:away? true`,
   `:away-days` and `:back-at` (the meeting place when planned, where it comes back), and once away
-  `:due` (the round of the return) and `:due-label`. `:status` goes `:planned` →
+  `:due` (the round of the return), `:due-label` and `:left` (the round it went). `:status` goes `:planned` →
   `:offered` → `:accepted` (→ `:loaded` for an alter away → `:away`, both open) → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
   and the new thing's `:made` for an untargeted install or a fabricate); `:cancelled` before acceptance; a decline returns it to `:planned`.
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
@@ -3194,7 +3195,25 @@ acceptance (phase 2a).
   by those present, the planner and the orderer, and the calendar entry's cancellation, all
   before the leaving's own events. Dismissed, or sent away (`send-away`, wrapped), a loaded thing
   is put down fixed where they are first (`:item/put-down`, `:works/unloaded`); a fabricate stays
-  accepted, and so does an alter not yet loaded. The return is phase 3b.
+  accepted, and so does an alter not yet loaded.
+- **The return** (`works/return-system`, `:works/returns`, after visits' tick so it sees this
+  round's arrivals): an `:away` work settles as soon as its worker is active again
+  (`works/returning-works`), whatever `:due` says: back early, it settles then. Its compose step
+  asks the return judge (`manor.mechanics.works.return`, template `judges/works-return.md`, tool
+  `work_return` from `judges/tools/work-return.md`) once per work, with `works/return-input`: the
+  era, the plan (kind, summary, who, the planned thing, an alter's thing as it was), the worker
+  (name, trade from their contact or position title, persona), `away-days`, `days-away` and a luck
+  roll (`works/return-luck`, `rng` keyed on the work). The answer `{outcome item?}` is checked for
+  structure only (the item's lengths and aspects, kept only for `flawed`), with one retry; a
+  failed call counts as as-planned; the mock always answers as-planned. The tick applies it
+  through `works/outcome-events` at `:back-at` (`:away? true` and `:luck` in the data): an alter's
+  thing (same id) leaves the worker's hands and is set down fixed at the meeting place, as
+  planned, as judged (flawed) or unchanged (failed); a fabricate makes a new fixed thing there owned
+  by the paying account (failed: nothing). A thing no longer in the worker's hands isn't moved.
+  Seen by those at the meeting place, the worker, planner and orderer; narrated "Hale is back with
+  work work-1: the Kitchen chairs (kitchen-chairs), now the Upholstered chairs, left at the Carriage
+  sweep."; its view's `next` (`works/returned-next`) says where the thing is and to plan an install
+  or a move. Replay applies the recorded events and calls nothing.
   - `order-work`, `revise-work`, `accept-work` and `decline-work` are also speaking-turn tools
     (`works/speaking-actions`; ordering only to someone in the conversation or oneself). Each
     tool is offered only while there's something for it to act on.

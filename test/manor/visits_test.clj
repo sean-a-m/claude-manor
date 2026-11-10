@@ -289,8 +289,8 @@
   (doseq [scenario [cw/scenario medium/scenario]]
     (is (= 1 (count (filter #(= :invite (:name %)) (:actions scenario)))))
     (is (= 1 (count (filter #(= :visits/tick (:name %)) (:systems scenario)))))
-    (is (= :visits/tick (:name (last (:systems scenario))))
-        "after hiring's and deliveries' systems")))
+    (is (= [:visits/tick :works/returns] (mapv :name (take-last 2 (:systems scenario))))
+        "after hiring's and deliveries' systems; works' returns after it, to see its arrivals")))
 
 (deftest visit-calendar-ids-are-reserved
   (let [run (start {} {:gm :llm})]

@@ -36,9 +36,11 @@
 
 (defn- work-places
   "The places a :works/done event changed: where the work was done, and
-  where a thing was moved to or taken from."
+  where a thing was moved to or taken from. An alter of the place itself
+  (:place-alter?, manor.mechanics.works) was judged as the thing altered,
+  so its place isn't reviewed again."
   [{:keys [data]}]
-  (distinct (remove nil? [(:place data) (:to data) (:from data)])))
+  (distinct (remove nil? [(when-not (:place-alter? data) (:place data)) (:to data) (:from data)])))
 
 (defn- relevant?
   [e]

@@ -40,7 +40,8 @@ Two causes:
    and other written things are treated like any other thing.
 5. **A place reviewer** runs after significant changes: a works job finishing (`:works/done`,
    at its place and, for a move or removal, the place the thing went to or came from), and when
-   the GM asks with `review-place`. No nightly pass and no dirty-room tracking for now; the
+   the GM asks with `review-place`. Not the place of an alter of the place itself
+   (goods-off-map's `:place-alter?`): it was just judged as the thing altered. (User, 2026-11-10.) No nightly pass and no dirty-room tracking for now; the
    reviewer is a narrow call that could later be run on a schedule. (User, 2026-11-10.)
 6. **The reviewer may change the place's aspects too**, since overlap between aspects and
    descriptions will happen however carefully they're defined. It never changes items: their

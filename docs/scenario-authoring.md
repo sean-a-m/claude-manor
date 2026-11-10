@@ -1158,7 +1158,8 @@ plainly false; names and ids never change (docs/descriptions-design.md).
   reducer applies them with `items/redescribe`.
 - **The place reviewer** (`manor.mechanics.items.place-review`) runs as each round starts,
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
-  and a move's `:to` or a removal's `:from`) and each the GM asked about with `review-place
+  and a move's `:to` or a removal's `:from`; not the place of an alter of the place itself,
+  `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
   {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
   aspects, the things lying there (at most 24, those the works named first) and what happened
   (at most 6 lines), and may

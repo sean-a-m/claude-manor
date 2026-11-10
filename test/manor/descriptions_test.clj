@@ -219,8 +219,10 @@
         (is (= {"drawing-room" 1 "kitchen" 2}
                (update-vals (place-review/due world [(done 1 {:place "drawing-room" :from "drawing-room"})
                                                      (done 2 {:place "kitchen" :to "attic"})
-                                                     (done 3 {:place "kitchen"})])
-                            count))))
+                                                     (done 3 {:place "kitchen"})
+                                                     (done 4 {:place "pantry" :place-alter? true})])
+                            count))
+            "an alter of the place itself isn't reviewed again"))
       (testing "only events after the marker, and since the round before"
         (is (empty? (place-review/due (assoc world :places-reviewed-through 3) [(done 3 {:place "kitchen"})])))
         (is (empty? (place-review/due world [(assoc (done 1 {:place "kitchen"}) :round 2)]))))

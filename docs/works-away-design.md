@@ -338,8 +338,27 @@ belongings. A judge instruction, not a word check.
    loaded the Kitchen chairs for work-1; leave the load with them") or use a colon ("the Piano:
    not here; …"; the next line "the Upholstered chairs (kitchen-chairs): left at the Carriage
    sweep …"), and narration uses participles ("moving the Piano to the Dining room", "taking away
-   the Dresser (carted away)", "no Oak wardrobe made"). The real run is pending the user's
-   go-ahead.
+   the Dresser (carted away)", "no Oak wardrobe made").
+
+   *First real run (2026-11-10):* `old-test-runs/works-away-quince-first-check` (9 rounds, $0.40,
+   deepseek-v4.1-flash, capped by cost). Its world is `quince-world.edn` there: claudeworth-small
+   with Levi Quince as an away `:caller` and an authored visit at 08:30, standing in for a
+   send-for. What it showed:
+   - **Works planned by real models, first time:** Lord Claudeworth planned a range `install`
+     (judged a range fitter's), a `fabricate` of stall partitions (a carpenter's) and an
+     `install` of strap hinges (a blacksmith's). He sent for the trades the plans named. Carter
+     took work-3 himself (`order-work` to himself on a speaking line at £9; paid the materials,
+     4s) and did it with `do-work`. No errors from the new kinds or the planning judge.
+   - **Quince never planned a work.** He agreed £13 5s for the lot (sofa, three chairs, a carpet
+     "made and laid", "a week at it") in talk, took the Crown's chamber, laid his tools in the
+     lumber room and began with `spend-time`, intending to work here, not at Ely. So nothing done
+     away was tried, and the finder wasn't asked for a cart. Several thoughts weighed
+     `fabricate`/`alter` and decided a conversation can't order work, and that re-stuffing is
+     "mending", so `spend-time`.
+   - **Seen, not fixed:** work-3's install of strap hinges was planned in the front yard though
+     the doors are the stable's (the judge said so; the plan stood). Payment talk drifted from the
+     works' price again (£14 agreed in talk with Carter for the range, unrelated to any plan).
+   Not seen yet: loading, leaving with a return, the return judge, the finder's props rule.
 
 ## 9. Open questions
 

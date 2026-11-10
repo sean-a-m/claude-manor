@@ -33,20 +33,34 @@
 
 (defn- floor-name [floor] (if (keyword? floor) (name floor) floor))
 
+(defn- level
+  "A floor's height for comparing doors: outside places are at ground level."
+  [floor]
+  (let [f (some-> floor floor-name)] (if (= "outside" f) "ground" f)))
+
 (defn proposal
   "What the judge sees: the scheme's rooms and the house they join. `args` is
   building/check-args's {:rooms :house}; a room's `doors-to` names a house
-  room by id, or an earlier room of the scheme by name."
+  room by id, or an earlier room of the scheme by name. A door between
+  rooms on different floors (outside counting as ground) is marked
+  `:between-floors`, a structural fact the judge needn't work out."
   [world {:keys [rooms house]}]
-  (let [by-id (into {} (map (juxt :id identity) house))]
+  (let [by-id (into {} (map (juxt :id identity) house))
+        by-name (into {} (map (juxt (comp str/lower-case str/trim :name) identity) rooms))]
     {:setting (get-in world [:state :setting])
      :rooms (mapv (fn [room]
                     (-> (select-keys room [:name :floor :desc :size])
                         (update :floor floor-name)
-                        (assoc :doors-to (mapv #(if-let [r (by-id %)]
-                                                  {:id % :name (:name r) :floor (floor-name (:floor r)) :kind (some-> (:kind r) name)}
-                                                  {:new-room %})
-                                               (:connects-to room)))))
+                        (assoc :doors-to
+                               (mapv #(let [r (by-id %)
+                                            other (or r (by-name (str/lower-case (str/trim %))))
+                                            door (if r
+                                                   {:id % :name (:name r) :floor (floor-name (:floor r)) :kind (some-> (:kind r) name)}
+                                                   {:new-room % :floor (some-> (:floor other) floor-name)})]
+                                        (cond-> door
+                                          (and other (not= (level (:floor room)) (level (:floor other))))
+                                          (assoc :between-floors true)))
+                                     (:connects-to room)))))
                   rooms)
      :house (mapv #(-> (select-keys % [:id :name :connects-to])
                        (assoc :floor (floor-name (:floor %)) :kind (some-> (:kind %) name)))

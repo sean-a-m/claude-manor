@@ -2152,8 +2152,12 @@ earlier room of its scheme records it under `:after`, and `commission` refuses i
 is built (and still only one work at a time). Before the server drafts, the plan check
 (`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only
 what can't be built as described: one room described as several, a change to rooms that stand, or
-a door between floors with no stair. The architect gets the reason privately
-(`:building/plan-refused`); if any room's draft is bad, none is stored, and nothing is stored. Each starting
+a door between floors with no stair. The engine marks cross-floor doors `:between-floors`
+(outside places count as ground level), including doors to earlier rooms in the scheme;
+the judge decides whether a stair makes the connection possible. Its answer has only `allowed`
+and an optional refusal `reason`, not a separate reasoning field. It uses the run's normal
+reasoning setting (default effort `low`). The architect gets the reason privately
+(`:building/plan-refused`); if any room's draft is bad, none is stored. Each starting
 character still needs a bedroom, including living-out shopkeepers; the empty maid's room must
 remain unassigned if it is to show as free in the household view.
 

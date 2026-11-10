@@ -895,6 +895,19 @@ built as a single location whose description promised rooms the map didn't have.
   (a larder "kept off the kitchen by a lobby" with no lobby entry). Also seen: Pugh commissioned
   the kitchen himself from household funds (item 5), and Lord Claudeworth guessed a plan id
   (`kitchen`); `commission` now lists the plan ids you hold.
+- **Recovery (2026-11-10):** kept the permissive prompt and engine-marked cross-floor doors
+  (outside counts as ground), removed the experimental `reasoning` answer field and its prompt
+  instructions. The answer is just `allowed` and an optional refusal `reason`; normal run
+  reasoning remains configurable, default `low`. The worktree's local config was still `none`
+  and is now `low`. Do not rely on the last low/none comparison: both `plan-check-eval-low-1`
+  and `plan-check-eval-none-1` recorded effort `none`, and each had 60 invalid-answer replies
+  involving the experimental field's 400-character limit. Paid evaluation logs and the
+  pre-recovery patch are preserved in the main checkout's
+  `old-test-runs/architect-judge-recovery/` (eval-6 was copied, its original left untouched).
+  No new paid run during recovery. Full offline suite: 628 tests, 11,265 assertions, no
+  failures/errors, including the real local architect MCP and multi-room construction checks;
+  added schema and cross-floor regression tests, and restored an unrelated replay assertion
+  dropped by the earlier patch. Further judge tuning is deferred, not a prerequisite to use.
 - **Next, not started:**
   1. Floors: allow a known list (`:basement` … `:attic`) or any floor, not only those the house
      has; perhaps `:outside` for outbuildings and garden buildings.

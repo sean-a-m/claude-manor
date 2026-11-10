@@ -98,8 +98,15 @@ measured real run. Read `test-runs/<id>/transcript.md` afterwards and keep the p
 its directory to `old-test-runs/<descriptive-name>` before any manual cleanup. Use `--port N` if
 8080 is occupied; never send commands to an unrelated panel.
 
-Claudeworth's architect bridge is an MCP server: with `--offline` the engine uses a stub with the
-same three tools, so the whole building slice runs free. `:build-rounds` (a run option, REPL only)
+Claudeworth's architect draws schemes with `draw-plans {for rooms}`: up to six new rooms in
+building order, each priced and commissioned separately. Later rooms can join earlier ones by
+name and must wait for them to be built. A light judge checks the scheme before drafting,
+returning only a verdict and an optional refusal reason; it uses the run's normal judge model
+and reasoning effort (default `low`), with no separate reasoning output field.
+
+The architect bridge is an MCP server: with `--offline` the engine uses a stub with the
+same three tools. Use `:llm :mock` as well for a free scripted check, including the judge.
+`:build-rounds` (a run option, REPL only)
 shortens the build delay, and `:start` moves the clock:
 
 ```clojure

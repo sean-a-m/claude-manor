@@ -3081,7 +3081,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
 ### Works (`manor.mechanics.works`)
 
 [fixtures-design.md](fixtures-design.md), phases 1 and 2, and
-[works-away-design.md](works-away-design.md) phase 2: lasting changes to the things of a place,
+[works-away-design.md](works-away-design.md) phases 2 and 3a: lasting changes to the things of a place,
 fixed ones included (install, fabricate, alter, move, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
 passing changes; a work is how a piano gets to the dining room. Money (estimate, materials,
@@ -3091,7 +3091,10 @@ acceptance (phase 2a).
 - **Install** with `(works/install scenario)`: it adds the actions below, the works judge
   (`:works/plan` in `:adjudicators`, with its mock), `:after-job` `works/after-job`,
   `:early-reminder` `works/early-reminder`, under `:items` the `:work-brief` and `:fixed-hint`,
-  and with a `:calendar` the managed owner `:works`. It's idempotent. Its `:observe` should call
+  and with a `:calendar` the managed owner `:works`. With `:items` it also replaces `put-down`,
+  `give`, `put-in` and `take` with `works/item-actions` (holding a loaded thing, below), and it
+  wraps the scenario's `take-leave` and `send-away` for works done away, so install it after
+  visits and contacts (the ruleset installs it last); it stays idempotent. Its `:observe` should call
   `(works/add-to-view view world id)`. Every ruleset scenario installs it, and the ruleset's rules
   have the `rules/sections/works.md` section after "Things".
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
@@ -3105,19 +3108,24 @@ acceptance (phase 2a).
   thing as it will be; a targeted install has none), `:fate`
   (remove), `:estimate`, `:materials`, `:phases [{:doing :minutes :done}]`, `:known-to`, and
   once given `:orderer`, `:worker`, `:price`, `:priced-by` and `:account` (the paying account:
-  `"household"` or the orderer's id). `:status` goes `:planned` →
-  `:offered` → `:accepted` → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
+  `"household"` or the orderer's id); a work done away (fabricate or alter) has `:away? true`,
+  `:away-days` and `:back-at` (the meeting place when planned, where it comes back), and once away
+  `:due` (the round of the return) and `:due-label`. `:status` goes `:planned` →
+  `:offered` → `:accepted` (→ `:loaded` for an alter away → `:away`, both open) → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
   and the new thing's `:made` for an untargeted install or a fabricate); `:cancelled` before acceptance; a decline returns it to `:planned`.
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
   the setting's period and money guidance, the planner, the place and its things, the target, the
   destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? fate?
-  estimate materials phases`). Code checks only structure: `household` a boolean and, when it's
+  away? away-days? estimate materials phases`). Code checks only structure: `away` only for a fabricate
+  or an alter, with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
   units), the item's lengths, an item for a fabricate, an alter and an install with no target
   (`judge/needs-item?`; a targeted install's item, if given, is dropped), a fate for a removal, exactly one phase
   of 30 to 120 minutes in half hours, as long as the judge thinks one worker needs
-  (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry.
+    (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry.
+  The template says when a work is done away (the request says at the worker's own shop, or the
+  trade would normally take it away); the mock never plans one.
   A targeted install's `target` carries `from`, the name of where it lies when that's not here.
   The template draws the line between `alter` (what a thing is) and upkeep (how it is, refused
   to `spend-time`), and steers a fabricate of something built in place towards one install; code
@@ -3147,7 +3155,8 @@ acceptance (phase 2a).
     default; `from` `"household"` (default) or
     `"own"` (`money/account`; "own" needs a purse). `:works/offered` (both), or to oneself
     `:works/accepted` at once at the materials' price, paid then (the account must cover them).
-    The orderer and the worker join its `:known-to`.
+    The orderer and the worker join its `:known-to`. A work done away goes only to someone from
+    elsewhere (`visits/from-elsewhere?`: they can `take-leave` with a return time).
   - `revise-work {id price}`, free, the orderer or the worker while offered, the two together;
     `price` money text as for `order-work`, materials ≤ price ≤ the bound. `:works/revised` (both) sets `:price` and `:priced-by`.
   - `accept-work {id}`, free, whoever didn't set the current price (`works/answerer`: the worker
@@ -3168,7 +3177,24 @@ acceptance (phase 2a).
     bringing it, and nothing checks the way; `works/work-target-reason` is where such a check would go):
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
-    place for an install or a fabricate.
+    place for an install or a fabricate. For an alter away the job is only loading the thing
+    (`works/loading?`; the scene judge's work section says so): `as-planned` or `flawed` gives
+    `:works/loaded` (the thing held by the worker, still fixed, status `:loaded`), `failed`
+    `:works/load-failed` (accepted again, the phase's progress back to 0). A fabricate away, or a
+    loaded work, has nothing to do here: `do-work` refuses it with the next step (`works/away-next`).
+- **Holding a loaded thing** (`works/item-actions`): it goes where the worker goes; `put-down`
+  sets it down fixed and adds `:works/unloaded` (accepted again, to load again); `give`,
+  `put-in` and anyone else's `take` are refused. `works/loaded?` is derived: a `:loaded` work
+  whose worker no longer holds its thing reads as accepted (`works/work-order`,
+  `works/work-orders`), whatever moved it.
+- **Leaving** (`take-leave`, wrapped): someone not dismissed with away works that would go
+  (`works/going-works`: an alter loaded and held, a fabricate accepted) must give a return time at
+  least the longest `away-days` ahead (`works/leave-reason`); then `:works/away` for each (status
+  `:away`, `:due`, `:due-label`; the thing stays held by the now-away worker, on no place), seen
+  by those present, the planner and the orderer, and the calendar entry's cancellation, all
+  before the leaving's own events. Dismissed, or sent away (`send-away`, wrapped), a loaded thing
+  is put down fixed where they are first (`:item/put-down`, `:works/unloaded`); a fabricate stays
+  accepted, and so does an alter not yet loaded. The return is phase 3b.
   - `order-work`, `revise-work`, `accept-work` and `decline-work` are also speaking-turn tools
     (`works/speaking-actions`; ordering only to someone in the conversation or oneself). Each
     tool is offered only while there's something for it to act on.
@@ -3194,8 +3220,9 @@ acceptance (phase 2a).
 - **Staying on task.** `:early-reminder` (scenario key: `(fn [world agent-id] text-or-nil)`,
   added to the early turn reminder by `engine.seat`): one `agent/reminder-work.md` sentence per
   accepted work the agent isn't carrying out now. On acceptance the worker gets an all-day
-  calendar entry `works-<id>` for today. `works/open-work?` (accepted or finishing) keeps the
-  worker out of hibernation.
+  calendar entry `works-<id>` for today. `works/open-work?` (accepted, loaded or finishing; never
+  away) keeps the worker out of hibernation. For a work done away the reminder is
+  `agent/reminder-work-away.md`, with the next step.
 - **`:items :fixed-hint`** ends `take`'s and `put-in`'s refusal of a fixed thing; works set it to
   `works/fixed-hint`, a function of the world and the thing: the open work on it if there is
   one (as `plan-work`'s refusal says it), otherwise the steps (`plan-work {kind "move", target,
@@ -3213,8 +3240,12 @@ acceptance (phase 2a).
   ("in full when accepted; nothing more is owed for it"); while offered `next`, saying
   whether to answer (accept-work or revise-work, or decline-work for the worker) or whom
   they're waiting for; while accepted or finishing `phase` and
-  `progress`, and for the worker `next` (the do-work hint with the place); once settled
-  `result`.
+  `progress`, and for the worker `next` (the do-work hint with the place; for a work done away
+  `works/away-next`: load, then take-leave with a return time on or after a date); while away
+  `next` for everyone who sees it ("Hale has the Kitchen chairs away, due back about …"); once
+  settled `result`. The operator's entries add `away-days` and, while away, `due`; the household's
+  order book shows an away work as agreed and paid, away, with its due time
+  (`purchases/work-away`).
 - **Mock days** script works with plain tool entries: ids are deterministic (`"work-1"` for the
   run's first plan), so `[:order-work {:id "work-1" :worker "nellie"}]` follows a `plan-work`.
   `works_test/a-scripted-day-moves-the-cabinet` is the example;

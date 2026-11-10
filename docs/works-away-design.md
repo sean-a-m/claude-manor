@@ -270,6 +270,42 @@ belongings. A judge instruction, not a word check.
    and its mock, `next` lines, the order book. A scripted day: Quince loads the chairs, leaves
    with a return time, comes back, the chairs are at the front yard re-stuffed, and Fenwick
    moves them back. Replay and privacy tests.
+   *3a done* (away plans, loading, holding, leaving; the return is 3b): the judge's `away` and
+   `away-days` (`judge/away-problem`, `judge/max-away-days` = `hiring/max-return-days`), the record's
+   `:away?`, `:away-days`, `:back-at`; statuses `:loaded` and `:away` in `works/open-statuses`;
+   `order-work` only to someone from elsewhere; loading (`works/loading?`, `works/loading-events`,
+   `:works/loaded`, `:works/load-failed`), holding (`works/item-actions`, `:works/unloaded`), leaving
+   (`works/going-works`, `works/leave-reason`, `works/away-events`, `:works/away`), the next lines
+   (`works/away-next`), `agent/reminder-work-away.md`, `purchases/work-away`, docs and tests.
+   Choices where the brief was silent:
+   - **`works/loaded?` is derived** and applied when reading: `works/work-order` and
+     `works/work-orders` return a `:loaded` work whose worker no longer holds its thing as
+     `:accepted` with its phase reset (`as-held`), so nothing stays stuck however the thing moved;
+     the stored record keeps `:loaded` until an event changes it.
+   - **A failed load** is its own event, `:works/load-failed` (accepted again, progress 0), not
+     `:works/failed`; a thing gone or carried by someone else still fails the work (`:gone`,
+     `:carried`). No verdict counts as loaded.
+   - **The worker's own `take`** of the loaded thing gets take's own reason (already carrying it);
+     give, put-in and others' take get the loaded refusal. Unloading on leaving with no return is
+     an `:item/put-down` by the worker plus `:works/unloaded`, at their place (or the work's
+     planned place if travelling).
+   - **A dismissed worker** gets no `:works/away` even with a loaded thing: it's put down. A fabricate
+     away stays accepted when its worker leaves with no return time allowed.
+   - **The earliest return** is now plus `away-days` exactly (same time of day); the refusal names
+     the longest going work. `:due` is `clock/round-of` the return time, `:due-label` its
+     `clock/when-label`.
+   - **`do-work`** refuses a loaded work and an accepted fabricate away with the next step; an
+     accepted alter away loads as described. The calendar entry reads "Work work-1, done away (about
+     2 days): …" and is cancelled at `:works/away`.
+   - **`works/open-work?`** counts `:accepted`, `:loaded` and `:finishing` (not `:away`), so a
+     loaded worker isn't hibernated; take-leave was never held back by open work.
+   - **Hooks for 3b:** the return should plug into the visit that `take-leave` scheduled (visits'
+     `return-visit-events`, `:returning? true`): when that visit's guest arrives at the meeting
+     place with works of theirs at `:away` (`(filter #(and (= :away (:status %)) (= guest (:worker %))) ...)`),
+     judge each once (the return call) and apply it through `works/outcome-events` with a job-like
+     map `{:place (:back-at wo)}`; `apply-done`'s alter/fabricate branches then need the thing
+     taken from the worker's hands (`dissoc :holder`, `:place` `:back-at`, `:fixed? true`). The
+     order book's `purchases/work-settled` already settles an `:away` record.
 4. **The finder's props rule**, and a short real run with the user's go-ahead, started with an
    upholsterer already sent for.
 

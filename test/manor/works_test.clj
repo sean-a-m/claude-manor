@@ -1804,3 +1804,28 @@
       (is (some? (hibernation/hibernate (given :away) "pugh")) "away work keeps nobody in play")
       (is (not (works/open-work? (given :away) "pugh")))
       (finally (e/stop-run run)))))
+
+(deftest an-away-work-replays
+  (let [run (start-with household/scenario {})
+        step! (fn [actor tool args]
+                (let [world (e/world run)]
+                  (is (nil? (check run world actor tool args)) (str tool))
+                  (e/emit! run (a/effect-events (action run tool) world actor (:args (a/decode-args (action run tool) args))))))]
+    (try
+      (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
+                    {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
+                    {:type :visits/scheduled :visible-to :gm
+                     :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
+                            :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
+      (let [world (e/world run)]
+        (e/emit! run [(works/planned world "hale" alter-away-args (:plan (judge/check-answer world "alter" true restuffed-away)))]))
+      (step! "hale" :order-work {:id "work-1" :worker "hale"})
+      (step! "hale" :do-work {:id "work-1"})
+      (let [world (e/world run)
+            job (works/job-for world "work-1")]
+        (e/emit! run (works/after-job world job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})))
+      (is (= :loaded (:status (works/work-order (e/world run) "work-1"))))
+      (step! "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"})
+      (is (= :away (:status (works/work-order (e/world run) "work-1"))))
+      (replay! run)
+      (finally (e/stop-run run)))))

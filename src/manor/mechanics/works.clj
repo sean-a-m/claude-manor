@@ -1484,10 +1484,12 @@
   "`actions` with the scenario's leaving tools, if it has them, wrapped for
   works done away."
   [actions]
-  (mapv #(case (:name %)
-           :take-leave (leaving-take-leave %)
-           :send-away (leaving-send-away %)
-           %)
+  (mapv #(if (::wrapped %)
+           %
+           (case (:name %)
+             :take-leave (assoc (leaving-take-leave %) ::wrapped true)
+             :send-away (assoc (leaving-send-away %) ::wrapped true)
+             %))
         actions))
 
 (defn install
@@ -1495,8 +1497,8 @@
   records a phase's job ending, the early reminder of accepted work, and
   take's pointer to plan-work for a fixed thing; with items, the item
   actions holding a loaded thing (`item-actions`); `take-leave` and
-  `send-away` wrapped for works done away (installed after visits and
-  contacts). Idempotent only once: install it last, once."
+  `send-away` wrapped for works done away (so install it after visits and
+  contacts). Idempotent."
   [scenario]
   (let [names (set (map :name actions))]
     (-> scenario

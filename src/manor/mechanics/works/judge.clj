@@ -14,6 +14,7 @@
             [malli.json-schema :as mjs]
             [manor.actions :as a]
             [manor.mechanics.adjudication :as adjudication]
+            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.money :as money]
             [manor.mechanics.space :as space]
@@ -35,6 +36,10 @@
 (def phase-step 30)
 ;; The most a work may be estimated at, in whole authored units (£500).
 (def max-estimate-authored 500)
+;; How long a work done away may keep its worker off the map: as far ahead as
+;; anyone taking leave may say they'll be back (docs/works-away-design.md 5.4).
+(def max-away-days hiring/max-return-days)
+(def away-kinds #{"fabricate" "alter"})
 
 (defn max-estimate
   "The most an estimate may be, in the setting's smallest unit."
@@ -63,12 +68,14 @@
    [:fate {:optional true} (text items/max-aspect)]
    [:estimate {:optional true} [:int {:min 0}]]
    [:materials {:optional true} [:int {:min 0}]]
+   [:away {:optional true} :boolean]
+   [:away-days {:optional true} :int]
    [:phases {:optional true} [:vector [:map [:doing (text max-doing)] [:minutes :int]]]]])
 
 (defn instructions [world]
   (prompts/render world "judges/works.md"
                   {:min-phase-minutes min-phase-minutes :max-phase-minutes max-phase-minutes
-                   :phase-step phase-step :max-phases max-phases
+                   :phase-step phase-step :max-phases max-phases :max-away-days max-away-days
                    :max-estimate (money/display (money/spec world) (max-estimate world))
                    :money (prompts/render world "money-pricing.md" {})}))
 
@@ -138,11 +145,22 @@
   [kind target?]
   (or (contains? #{"fabricate" "alter"} kind) (and (= "install" kind) (not target?))))
 
+(defn- away-problem
+  "Why a plan's `away` and `away-days` aren't well formed for `kind`, or
+  nil: only a fabricate or an alter may be away, and then for 1 to
+  `max-away-days` days."
+  [kind {:keys [away away-days]}]
+  (cond (and (some? away) (not (away-kinds kind))) "only a fabricate or an alter is done away; leave away and away-days out"
+        (and (not away) (some? away-days)) "give away-days only with away true"
+        (and away (not (and (int? away-days) (<= 1 away-days max-away-days))))
+        (str "a work done away needs away-days, from 1 to " max-away-days)))
+
 (defn plan-problem
   "Why the plan `p` for `kind` (on a target if `target?`) isn't well
   formed, or nil."
-  [world kind target? {:keys [summary who household trade item fate estimate materials phases]}]
+  [world kind target? {:keys [summary who household trade item fate estimate materials phases] :as p}]
   (cond (some str/blank? [summary who]) "a plan needs a summary and who"
+        (away-problem kind p) (away-problem kind p)
         (not (boolean? household)) "a plan needs household: true if the household's own people can do it, false if it wants a tradesperson"
         (and (false? household) (str/blank? trade)) "a plan with household false needs trade, the trade it wants (\"gas fitter\")"
         (not (and (int? estimate) (int? materials))) "a plan needs estimate and materials, whole numbers"
@@ -167,7 +185,8 @@
     (needs-item? kind target?) (assoc :item (-> (:item args) (select-keys [:name :desc :aspects])
                                                 (update :name str/trim) (update :desc str/trim)
                                                 (cond-> (empty? (:aspects (:item args))) (dissoc :aspects))))
-    (= "remove" kind) (assoc :fate (str/trim (:fate args)))))
+    (= "remove" kind) (assoc :fate (str/trim (:fate args)))
+    (:away args) (assoc :away? true :away-days (:away-days args))))
 
 (defn check-answer
   "The judge's answer for `kind` (on a target if `target?`): {:refused
@@ -212,7 +231,7 @@
   but a tradesperson's materials (480 in the smallest unit, £2 in
   England). An untargeted install makes a \"New fitting\", a fabricate a
   \"New piece\", and an alter keeps its thing's name with a new desc; a
-  targeted install gives no item. It refuses a request that starts with
+  targeted install gives no item. It never plans a work away. It refuses a request that starts with
   \"refuse\"."
   [{:keys [input]}]
   (let [{:keys [kind request target to]} input

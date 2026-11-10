@@ -30,11 +30,14 @@
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
+            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
+            [manor.mechanics.items.actions :as item-actions]
             [manor.mechanics.money :as money]
             [manor.mechanics.payments :as payments]
             [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
+            [manor.mechanics.visits :as visits]
             [manor.mechanics.works.judge :as judge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -44,8 +47,29 @@
 (def max-open-plans 3)
 (def kinds #{"install" "fabricate" "alter" "move" "remove"})
 
-(defn work-orders [world] (get-in world [:state :work-orders] {}))
-(defn work-order [world id] (get (work-orders world) id))
+(defn- unloaded
+  "Work `wo` no longer loaded: accepted again, its loading phase to do again."
+  [wo]
+  (-> wo (assoc :status :accepted) (update :phases (fn [ps] (mapv #(assoc % :done 0) ps)))))
+
+(defn loaded?
+  "Is work `wo` :loaded with its worker still holding its target? A loaded
+  work whose thing has left the worker's hands by any path (death, the scene
+  judge) reads as accepted again (`work-orders`), so it can't be stuck."
+  [world {:keys [status worker target]}]
+  (and (= :loaded status) (some? target) (= worker (:holder (items/item world target)))))
+
+(defn- as-held
+  "Work `wo` as it stands: a :loaded work whose worker no longer holds its
+  thing is accepted again."
+  [world wo]
+  (if (and (= :loaded (:status wo)) (not (loaded? world wo))) (unloaded wo) wo))
+
+(defn work-orders
+  "Every work record, by id, each as it stands (`as-held`)."
+  [world]
+  (update-vals (get-in world [:state :work-orders] {}) #(as-held world %)))
+(defn work-order [world id] (some->> (get-in world [:state :work-orders id]) (as-held world)))
 
 (defn- ordered [world] (sort-by :n (vals (work-orders world))))
 
@@ -56,7 +80,15 @@
 
 (defn- next-n [world] (inc (get-in world [:state :work-order-count] 0)))
 
-(def open-statuses #{:planned :offered :accepted :finishing})
+;; :loaded and :away are for works done away (docs/works-away-design.md 5.2).
+(def open-statuses #{:planned :offered :accepted :loaded :away :finishing})
+
+(defn away?
+  "Is work `wo` done away, at its worker's own place off the map?"
+  [wo]
+  (boolean (:away? wo)))
+
+(defn days-text [n] (if (= 1 n) "a day" (str n " days")))
 
 (declare work-place)
 
@@ -64,7 +96,7 @@
   "Is work `wo` done in the home: its place (see `work-place`) a home
   location?"
   [world wo]
-  (boolean (some->> (work-place world wo) (space/home-location? world))))
+  (boolean (some->> (or (work-place world wo) (:place wo)) (space/home-location? world))))
 
 (defn public?
   "Can `actor` see work `wo` without being one of its people: it's open
@@ -132,10 +164,15 @@
   where it stands; a move takes the thing from there to `to`; a removal
   takes it from there. The thing is named by `:target-name`, the name it
   had when planned (an alter may rename it), or else as it's named now."
-  [{:keys [kind place to target target-name from] :as wo} names]
+  [{:keys [kind place to target target-name from away-days back-at] :as wo} names]
   (let [at #(str "the " (n/place names %) " (" % ")")
-        thing (str "the " (or target-name (get names [:item target] target)))]
-    (case kind
+        thing (str "the " (or target-name (get names [:item target] target)))
+        back (if back-at (at back-at) "the house")]
+    (case (if (away? wo) [kind :away] kind)
+      [:alter :away] (str "Done away: " thing " loaded in " (at place) " and taken to the worker's own place for about "
+                          (days-text away-days) ", then brought back done to " back ".")
+      [:fabricate :away] (str "Done away: made at the worker's own place in about " (days-text away-days)
+                              ", then brought to " back ".")
       :install (cond (and (targeted-install? wo) from (not= from place))
                      (str "Bringing " thing " from " (at from) ", to be fitted in " (at place) ", where it was planned.")
                      (targeted-install? wo) (str "Fitting " thing " in " (at place) ", where it was planned.")
@@ -267,7 +304,8 @@
                           (when target {:target-name (:name (items/item world target))})
                           (update plan :phases (fn [ps] (mapv #(assoc % :done 0) ps))))
              (and (= "install" kind) target)
-             (assoc :from (some->> (items/item world target) (items/place-of world))))}))
+             (assoc :from (some->> (items/item world target) (items/place-of world)))
+             (:away? plan) (assoc :back-at (get-in world [:state :meeting-place])))}))
 
 (defn- plan-events
   "On the world after the query: the plan, if it's still allowed."
@@ -358,6 +396,13 @@
         (str (if (= "household" account) "the household account" (str (n/who (n/names world) account) "'s purse"))
              " can't cover " (show-money-in world n))))))
 
+(defn- away-worker-reason
+  "Why `worker` can't be given work `id`, done away, or nil: only someone
+  from elsewhere, who can `take-leave` with a return time, can do it."
+  [world id worker]
+  (when (and (away? (work-order world id)) (not (visits/from-elsewhere? world worker)))
+    (str "work " id " is done away, at the worker's own place; give it to someone who comes from elsewhere")))
+
 (defn order-reason
   "Why `actor` can't order work `id` to `worker`, or nil. Ordering to
   oneself pays the materials at once, so the account must cover them."
@@ -366,6 +411,7 @@
       (status-reason world id :planned "ordered")
       (worker-reason world actor worker)
       (when price (price-reason world id price))
+      (away-worker-reason world id worker)
       (when (self-order? actor worker)
         (account-reason world actor true (money/account actor from) (:materials (work-order world id))))
       (when (and (= "own" from) (nil? (get-in world [:state :accounts actor])))
@@ -588,8 +634,10 @@
     (when (:calendar world)
       (calendar/managed-command-events
        world :add {:id (entry-id id) :date (str (.toLocalDate (calendar/now world))) :visible-to #{worker}
-                   :description (clip (str "Do work " id ": " summary
-                                           (when place (str " (in the " (place-name world place) ")"))))}
+                   :description (clip (if (away? wo)
+                                        (str "Work " id ", done away (about " (days-text (:away-days wo)) "): " summary)
+                                        (str "Do work " id ": " summary
+                                             (when place (str " (in the " (place-name world place) ")")))))}
        :works))))
 
 (defn- entry-removed
@@ -742,16 +790,22 @@
           (:holder (items/outermost world it))
           (str "the " (:name it) " is being carried; it must be set down to be worked on"))))
 
+(declare away-next)
+
 (defn do-work-reason
   "Why `actor` can't carry out work `id` now, or nil: they must be its
   worker, it accepted, they at the work's place, its target still there
-  and not carried, and nobody already at it."
+  and not carried, and nobody already at it. A fabricate done away has
+  nothing to do here, and a loaded work waits for its worker's leaving:
+  the reason says the next step (`away-next`)."
   [world actor {:keys [id]}]
-  (let [{:keys [worker status target] :as wo} (work-order world id)
+  (let [{:keys [worker status target kind] :as wo} (work-order world id)
         place (when wo (work-place world wo))]
     (or (known-reason world actor id)
         (when (nil? (:clock world)) "there is no game time to work in")
         (when (not= actor worker) (str "work " id " isn't yours to carry out"))
+        (when (and (away? wo) (or (= :loaded status) (and (= :accepted status) (= :fabricate kind))))
+          (str "work " id " is done away, not here: " (away-next world wo)))
         (when (not= :accepted status) (str "work " id " is " (name status) "; only an accepted work can be carried out"))
         (when target (work-target-reason world wo))
         (when (not= place (space/location-of world actor))
@@ -829,6 +883,11 @@
   (when (seq aspects)
     (str " (" (str/join "; " (map (fn [[k v]] (str (name k) ": " v)) aspects)) ")")))
 
+(defn loading?
+  "Is work `wo` an alter done away, whose one phase here is only loading its thing?"
+  [wo]
+  (and (away? wo) (= :alter (:kind wo))))
+
 (defn work-section
   "The scene judge's \"## The work\" section for `job`, a phase of work `wo`."
   [world job wo]
@@ -848,6 +907,11 @@
                            (when (and from (not= from (:place job))) (str "; brought from the " (place-name world from)))
                            "\n"))
          (when to (str "- To: " (place-name world to) " (" to ")\n"))
+         (when (loading? wo)
+           (str "- Done away: the work itself is done at the worker's own place, about " (days-text (:away-days wo))
+                ", and judged when they bring it back. This job is only loading the " (:name it target)
+                " to take away: `as-planned` or `flawed` means it is loaded (flawed may damage it, through `changes`), "
+                "`failed` that it is not loaded and stays where it is.\n"))
          "- The worker is: " (worker-fitness world (:worker wo)))))
 
 (defn work-brief
@@ -1013,6 +1077,50 @@
                :else (str "the " target-name " stays where it was"))
          ".")))
 
+(defn loading-events
+  "The events that end the loading of work `wo`, an alter done away, after
+  its phase's `job`, from the judge's `work`: loaded (:works/loaded, the
+  thing in its worker's hands) unless the judge says `failed`
+  (:works/load-failed, accepted again with the phase to do again). With no
+  checked verdict it counts as loaded. A thing gone or carried by someone
+  fails the work, as for a work done here."
+  [world job wo work]
+  (let [{:keys [id target worker]} wo
+        it (items/item world target)
+        outcome (:outcome work :as-planned)
+        ev (fn [type data] {:type type :visible-to (outcome-audience world job wo)
+                            :data (merge {:id id :kind :alter :worker worker :place (:place job) :target target} data)})]
+    (cond (nil? it) [(ev :works/failed {:reason :gone :outcome outcome})]
+          (:holder (items/outermost world it)) [(ev :works/failed {:reason :carried :target-name (:name it) :outcome outcome})]
+          (= :failed outcome) [(ev :works/load-failed {:target-name (:name it)})]
+          :else [(ev :works/loaded {:target-name (:name it) :outcome outcome})])))
+
+(defmethod w/apply-event :works/loaded [world {:keys [data]}]
+  (-> world
+      (update-in [:items (:target data)] #(-> % (dissoc :place :in) (assoc :holder (:worker data) :touched (:round world))))
+      (assoc-in [:state :work-orders (:id data) :status] :loaded)))
+
+(defmethod w/apply-event :works/load-failed [world {:keys [data]}]
+  (update-in world [:state :work-orders (:id data)] unloaded))
+
+(defmethod w/apply-event :works/unloaded [world {:keys [data]}]
+  (update-in world [:state :work-orders (:id data)] unloaded))
+
+(defmethod n/describe :works/loaded [{:keys [data]} names]
+  (let [{:keys [id worker target target-name outcome]} data]
+    (str (n/who names worker) " loads the " target-name " (" target ") for work " id ", to take away to be done"
+         (flaw-note outcome) ".")))
+
+(defmethod n/describe :works/load-failed [{:keys [data]} names]
+  (let [{:keys [id worker target-name place]} data]
+    (str (n/who names worker) " fails to load the " target-name " for work " id "; it stays in the " (n/place names place)
+         ". Use do-work with id \"" id "\" to try again.")))
+
+(defmethod n/describe :works/unloaded [{:keys [data]} names]
+  (let [{:keys [id worker target-name place]} data]
+    (str (n/who names worker) " sets the " target-name ", loaded for work " id ", down in the " (n/place names place)
+         "; it must be loaded again with do-work before it can be taken away.")))
+
 (defn after-job
   "A scenario :after-job hook (manor.engine.work): when the job of a work's
   phase ends, the events that record it. Stopped early, the minutes worked
@@ -1029,8 +1137,9 @@
       (cond
         (= :finished outcome)
         (cond-> [{:type :works/phase-done :visible-to worker :data {:id id :phase phase}}]
-          last? (-> (into (outcome-events world job wo (get-in result [:verdict :work])))
-                    (into (entry-removed world id))))
+          (and last? (loading? wo)) (into (loading-events world job wo (get-in result [:verdict :work])))
+          (and last? (not (loading? wo))) (-> (into (outcome-events world job wo (get-in result [:verdict :work])))
+                                              (into (entry-removed world id))))
 
         (and (= :stopped outcome) (pos? minutes))
         [{:type :works/progressed :visible-to worker
@@ -1070,6 +1179,38 @@
            (when (= id (:worker wo)) ", or decline-work") " (id \"" (:id wo) "\")")
       (str "waiting for " (n/who (n/names world) to) " to accept or revise the price"))))
 
+(defn earliest-return
+  "The earliest time the worker of away work `wo` may give for coming back
+  if they leave now: `away-days` from now."
+  [world wo]
+  (.plusDays (clock/time-of (:clock world) (:round world)) (long (:away-days wo))))
+
+(defn- earliest-text [world wo]
+  (str "take-leave with a return time on or after " (clock/when-label world (earliest-return world wo))))
+
+(defn away-next
+  "The worker's next step for away work `wo` not yet away: load an alter's
+  thing, then leave with a late enough return time; for a fabricate, only
+  leave. Nil without a clock."
+  [world {:keys [kind target back-at] :as wo}]
+  (when (:clock world)
+    (let [thing (str "the " (:name (items/item world target) target))
+          place (work-place world wo)]
+      (cond (loaded? world wo) (str "you have " thing " loaded; " (earliest-text world wo) ", and bring " thing " back done")
+            (= :alter kind) (str "load " thing " with do-work id \"" (:id wo) "\""
+                                 (when place (str " in the " (place-name world place) " (" place ")"))
+                                 "; then " (earliest-text world wo) ", and bring " thing " back done")
+            :else (str (earliest-text world wo) "; it will be left at the "
+                       (place-name world (or back-at (:place wo))) " when you come back")))))
+
+(defn- away-status
+  "How an :away work stands, for anyone who sees it."
+  [world {:keys [kind worker target due-label]}]
+  (let [who (n/who (n/names world) worker)]
+    (if (= :alter kind)
+      (str who " has the " (:name (items/item world target) target) " away, due back about " due-label)
+      (str who " is making it at their own place, due about " due-label))))
+
 (defn- view-entry
   "A work as `id` sees it under `works`."
   [world id {:keys [orderer worker price status] :as wo}]
@@ -1084,14 +1225,16 @@
       price (assoc :price (show-money-in world price))
       (and price (:priced-by wo)) (assoc :priced-by (if (= id (:priced-by wo)) "you" (who (:priced-by wo))))
       (:account wo) (assoc :paid-from (if (= "household" (:account wo)) "household" (if (= id (:account wo)) "your purse" (str (who (:account wo)) "'s purse"))))
-      (and (#{:accepted :finishing :done :failed} status) (pos? (or price 0)))
+      (and (#{:accepted :loaded :away :finishing :done :failed} status) (pos? (or price 0)))
       (assoc :paid "in full when accepted; nothing more is owed for it")
       (= :offered status) (assoc :next (offer-next world id wo))
       (#{:done :failed} status) (assoc :result (result-text world wo))
-      (#{:accepted :finishing} status) (merge (phase-entry wo))
-      (and (= id worker) (= :accepted status))
+      (and (#{:accepted :finishing} status) (not (and (away? wo) (= :fabricate (:kind wo))))) (merge (phase-entry wo))
+      (and (= id worker) (= :accepted status) (not (away? wo)))
       (assoc :next (str "use do-work with id \"" (:id wo) "\""
-                        (when place (str " in the " (place-name world place) " (" place ")")))))))
+                        (when place (str " in the " (place-name world place) " (" place ")"))))
+      (and (= id worker) (#{:accepted :loaded} status) (away? wo)) (assoc :next (away-next world wo))
+      (= :away status) (assoc :next (away-status world wo)))))
 
 (defn- public-entry
   "An open work of the home as someone not among its people sees it: what
@@ -1103,7 +1246,8 @@
                 (update :kind name) (update :status name)
                 (assoc :where (where-text (as-now world wo) (n/names world)) :planned-by (who planner)))
       worker (assoc :worker (who worker))
-      (= :planned status) (assoc :next (str "anyone may give it to someone here, or to themselves, with order-work id \"" (:id wo) "\"")))))
+      (= :planned status) (assoc :next (str "anyone may give it to someone here, or to themselves, with order-work id \"" (:id wo) "\""))
+      (= :away status) (assoc :next (away-status world wo)))))
 
 (defn add-to-view
   "`view` with `works`: the works `id` is one of the people of, except
@@ -1135,6 +1279,8 @@
       (:priced-by wo) (assoc :priced-by (who (:priced-by wo)))
       account (assoc :paid-from (if (= "household" account) "household" (str (who account) "'s purse")))
       (#{:accepted :finishing} status) (merge (phase-entry wo))
+      (away? wo) (assoc :away-days (:away-days wo))
+      (= :away status) (assoc :due (:due-label wo))
       job (assoc :under-way (str (who (:actor job)) ": " (:doing job)))
       (#{:done :failed} status) (assoc :result (result-text world wo)))))
 
@@ -1149,9 +1295,10 @@
 ;; Staying on task (docs/fixtures-design.md 5.5)
 
 (defn open-works
-  "The works `id` has accepted and not yet finished, oldest first."
+  "The works `id` has accepted and not yet finished, oldest first; not
+  those away with them, off the map."
   [world id]
-  (filter #(and (= id (:worker %)) (#{:accepted :finishing} (:status %))) (ordered world)))
+  (filter #(and (= id (:worker %)) (#{:accepted :loaded :finishing} (:status %))) (ordered world)))
 
 (defn open-work?
   "Has `id` accepted work not yet finished? It keeps them out of
@@ -1165,11 +1312,13 @@
   out; nil if there's none."
   [world id]
   (let [lines (for [wo (open-works world id)
-                    :when (and (= :accepted (:status wo)) (nil? (job-for world (:id wo))))
+                    :when (and (#{:accepted :loaded} (:status wo)) (nil? (job-for world (:id wo))))
                     :let [place (work-place world wo)]]
-                (prompts/render world "agent/reminder-work.md"
-                                {:id (:id wo)
-                                 :where (if place (str "the " (place-name world place) " (" place ")") "where its thing is")}))]
+                (if (and (away? wo) (:clock world))
+                  (prompts/render world "agent/reminder-work-away.md" {:id (:id wo) :next (away-next world wo)})
+                  (prompts/render world "agent/reminder-work.md"
+                                  {:id (:id wo)
+                                   :where (if place (str "the " (place-name world place) " (" place ")") "where its thing is")})))]
     (when (seq lines) (str/join " " lines))))
 
 (defn fixed-hint
@@ -1183,16 +1332,180 @@
          "then give the plan with order-work to someone here or to yourself; "
          "whoever has it moves it with do-work")))
 
+;; ---------------------------------------------------------------------------
+;; Holding a loaded thing (docs/works-away-design.md 5.3)
+
+(defn loaded-work-of
+  "The :loaded work whose thing is item `id`, held by its worker, or nil."
+  [world id]
+  (first (filter #(and (= id (:target %)) (loaded? world %)) (ordered world))))
+
+(defn- loaded-reason
+  "Why item `id` can't be given, put in something or taken by `actor`, or
+  nil: it's loaded for a work done away. Its worker may only keep it or
+  put it down."
+  [world actor id]
+  (when-let [{wid :id worker :worker} (loaded-work-of world id)]
+    (let [it-name (:name (items/item world id))]
+      (if (= actor worker)
+        (str "you have loaded the " it-name " for " wid ": keep hold of your load, or set it down with put-down")
+        (str "the " it-name " is " (n/who (n/names world) worker) "'s load for " wid "; leave it with them")))))
+
+(defn- refusing-loaded
+  "Item action `spec` refusing a loaded thing, `k` its argument naming the
+  item; with `others-only?`, only for someone other than its worker (who
+  already holds it, and hears the action's own reason)."
+  [spec k others-only?]
+  (update spec :valid? (fn [valid?]
+                         (fn [world actor args]
+                           (or (when-not (and others-only? (= actor (:worker (loaded-work-of world (get args k)))))
+                                 (loaded-reason world actor (get args k)))
+                               (when valid? (valid? world actor args)))))))
+
+(defn- unload-events
+  "Work `wo`'s loaded thing set down, fixed, at `place` by its worker: the
+  item event and :works/unloaded."
+  [world wo place]
+  (let [seen (into (space/present world place) [(:worker wo)])
+        it (items/item world (:target wo))]
+    [{:type :item/put-down :actor (:worker wo) :visible-to seen :data {:item (:target wo) :place place}}
+     {:type :works/unloaded :actor (:worker wo) :visible-to (into seen (remove nil? [(:planner wo) (:orderer wo)]))
+      :data {:id (:id wo) :worker (:worker wo) :target (:target wo) :target-name (:name it) :place place}}]))
+
+(defn- unloading-put-down
+  "`put-down`, followed by :works/unloaded when the thing is loaded for a work."
+  [spec]
+  (update spec :effect (fn [effect]
+                         (fn [world actor args]
+                           (let [evs (effect world actor args)
+                                 wo (loaded-work-of world (:item args))]
+                             (if (and wo (= actor (:worker wo)))
+                               (conj (vec evs) (second (unload-events world wo (space/location-of world actor))))
+                               evs))))))
+
+(defn item-actions
+  "The scenario's item actions (`items`, its :items settings), as works
+  hold a loaded thing: `put-down` unloads it, and `give`, `put-in` and
+  someone else's `take` refuse it."
+  [items]
+  (keep (fn [{:keys [name] :as spec}]
+          (case name
+            :put-down (unloading-put-down spec)
+            :give (refusing-loaded spec :item false)
+            :put-in (refusing-loaded spec :item false)
+            :take (refusing-loaded spec :item true)
+            nil))
+        (item-actions/actions items)))
+
+;; ---------------------------------------------------------------------------
+;; Leaving with a work done away (docs/works-away-design.md 5.2)
+
+(defn going-works
+  "The works done away that go with `id` if they leave now: an alter whose
+  thing they hold loaded, and an accepted fabricate."
+  [world id]
+  (filter #(and (= id (:worker %)) (away? %)
+                (or (loaded? world %) (and (= :fabricate (:kind %)) (= :accepted (:status %)))))
+          (ordered world)))
+
+(defn leave-reason
+  "Why `actor`, not dismissed, can't take leave with `args` while works
+  done away would go with them, or nil: they need a return time, at least
+  the longest such work's `away-days` from now."
+  [world actor args]
+  (when-let [wo (last (sort-by :away-days (going-works world actor)))]
+    (let [at (hiring/return-at args)]
+      (when (or (nil? at) (.isBefore at (earliest-return world wo)))
+        (str (:id wo) " needs " (days-text (:away-days wo)) " away: give a return-date and return-time on or after "
+             (clock/when-label world (earliest-return world wo)))))))
+
+(defn away-events
+  "The events taking `actor`'s going works away as they leave with a return
+  time `at`: :works/away for each, due back at `at`, and the cancelling
+  of each one's calendar entry. Before the leaving, so they're still here
+  to be seen going."
+  [world actor at]
+  (let [here (space/here world actor)]
+    (vec (mapcat (fn [wo]
+                   (into [{:type :works/away :actor actor
+                           :visible-to (into (if (set? here) here #{actor}) (remove nil? [(:planner wo) (:orderer wo)]))
+                           :data {:id (:id wo) :kind (:kind wo) :worker actor :target (:target wo)
+                                  :target-name (some->> (:target wo) (items/item world) :name)
+                                  :due (clock/round-of (:clock world) at) :due-label (clock/when-label world at)}}]
+                         (entry-removed world (:id wo))))
+                 (going-works world actor)))))
+
+(defn- left-behind-events
+  "Events for `who` going with no return time: each thing they hold loaded
+  is set down, fixed, where they are (or where its work was planned, if
+  they're travelling). An accepted fabricate done away stays accepted."
+  [world who]
+  (let [place (space/location-of world who)]
+    (vec (mapcat #(unload-events world % (or place (:place %)))
+                 (filter #(and (= who (:worker %)) (loaded? world %)) (ordered world))))))
+
+(defn- leaving-take-leave
+  "Visits' `take-leave`, as works done away go with their worker: refused
+  without a late enough return time; with one, :works/away first. Someone
+  dismissed, or leaving with no return time allowed, puts loaded things down."
+  [spec]
+  (-> spec
+      (update :valid? (fn [valid?]
+                        (fn [world actor args]
+                          (or (valid? world actor args)
+                              (when-not (visits/dismissed? world actor) (leave-reason world actor args))))))
+      (update :effect (fn [effect]
+                        (fn [world actor args]
+                          (let [at (hiring/return-at args)
+                                before (if (and at (not (visits/dismissed? world actor)))
+                                         (away-events world actor at)
+                                         (left-behind-events world actor))]
+                            (into before (effect world actor args))))))))
+
+(defn- leaving-send-away
+  "Contacts' `send-away`: whoever is sent away puts loaded things down first."
+  [spec]
+  (update spec :effect (fn [effect]
+                         (fn [world actor args]
+                           (into (left-behind-events world (:who args)) (effect world actor args))))))
+
+(defmethod w/apply-event :works/away [world {:keys [data]}]
+  (-> world
+      (update-in [:state :work-orders (:id data)] assoc :status :away :due (:due data) :due-label (:due-label data))
+      (purchases/work-away (:id data) (:due data))))
+
+(defmethod n/describe :works/away [{:keys [data]} names]
+  (let [{:keys [id kind worker target-name due-label]} data]
+    (str (n/who names worker) " takes work " id " away"
+         (if (= :alter kind) (str ", with the " target-name ",") ", to make it at their own place,")
+         " due back about " due-label ".")))
+
+(defn- wrapped
+  "`actions` with the scenario's leaving tools, if it has them, wrapped for
+  works done away."
+  [actions]
+  (mapv #(case (:name %)
+           :take-leave (leaving-take-leave %)
+           :send-away (leaving-send-away %)
+           %)
+        actions))
+
 (defn install
   "Add works to a scenario: its actions, the works judge, the hook that
   records a phase's job ending, the early reminder of accepted work, and
-  take's pointer to plan-work for a fixed thing. Idempotent."
+  take's pointer to plan-work for a fixed thing; with items, the item
+  actions holding a loaded thing (`item-actions`); `take-leave` and
+  `send-away` wrapped for works done away (installed after visits and
+  contacts). Idempotent only once: install it last, once."
   [scenario]
   (let [names (set (map :name actions))]
     (-> scenario
-        (update :actions (fn [as] (into (vec (remove #(names (:name %)) as)) actions)))
+        (update :actions (fn [as] (into (wrapped (remove #(names (:name %)) as)) actions)))
         (update :adjudicators merge judge/adjudicators)
         (assoc :early-reminder early-reminder)
         (cond-> (:calendar scenario) (assoc-in [:calendar :managed :works] calendar-owner))
         (cond-> (:items scenario) (update :items assoc :work-brief work-brief :fixed-hint fixed-hint))
+        (as-> s (cond-> s (:items s) (update :actions (fn [as] (let [held (vec (item-actions (:items s)))
+                                                                       held-names (set (map :name held))]
+                                                                   (into (vec (remove #(held-names (:name %)) as)) held))))))
         (update :after-job (fn [hooks] (conj (vec (remove #{after-job} hooks)) after-job))))))

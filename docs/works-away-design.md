@@ -256,9 +256,9 @@ belongings. A judge instruction, not a word check.
      shop's record, so a rename doesn't touch it.
    - **A fabricate** is one phase at the planner's place; its job works on the place, like an install.
    - **Narration:** "altering the Kitchen chairs (kitchen-chairs), now the Upholstered chairs";
-     "the Oak wardrobe (oak-wardrobe) is made, and stands fixed in the Carriage sweep"; "the Brass
-     chandelier (brass-chandelier) is brought from the Carriage sweep and fitted in the Dining
-     room". Where-texts: "On the Kitchen chairs, in place in the Drawing room (drawing-room).",
+     "making the Oak wardrobe (oak-wardrobe), fixed in the Carriage sweep"; "fitting the Brass
+     chandelier (brass-chandelier) in the Dining room, brought from the Carriage sweep" (reworded in
+     phase 4). Where-texts: "On the Kitchen chairs, in place in the Drawing room (drawing-room).",
      "It is made in …", "Bringing the Brass chandelier from the Carriage sweep (carriage-sweep), to
      be fitted in the Dining room (dining-room), where it was planned."
    - **Mock judge:** a fabricate wants a carpenter ("New piece"), an alter an upholsterer (the
@@ -327,10 +327,19 @@ belongings. A judge instruction, not a word check.
      unchanged when failed. If the thing has left the worker's hands by some other path, it isn't moved
      and the outcome applies where it lies (`return-place`).
    - **Views:** a settled away work whose thing still lies at `:back-at` has `next`: "the Upholstered
-     chairs (kitchen-chairs) is at the Carriage sweep (carriage-sweep); plan an install or a move with
+     chairs (kitchen-chairs): left at the Carriage sweep (carriage-sweep); plan an install or a move with
      plan-work to put it in place". The calendar entry isn't touched again (cancelled at `:works/away`).
 4. **The finder's props rule**, and a short real run with the user's go-ahead, started with an
    upholsterer already sent for.
+   *Done (the code):* `judges/finder.md` has the rule of 6.5: a conveyance, an animal or anything
+   large someone would have seen arrive is here only if listed or in the searcher's `carrying`;
+   otherwise `impossible`. The works texts built as "the <name> is …" no longer depend on the
+   name's number: refusals name who acts ("someone is carrying the Kitchen chairs; …", "Hale has
+   loaded the Kitchen chairs for work-1; leave the load with them") or use a colon ("the Piano:
+   not here; …"; the next line "the Upholstered chairs (kitchen-chairs): left at the Carriage
+   sweep …"), and narration uses participles ("moving the Piano to the Dining room", "taking away
+   the Dresser (carted away)", "no Oak wardrobe made"). The real run is pending the user's
+   go-ahead.
 
 ## 9. Open questions
 

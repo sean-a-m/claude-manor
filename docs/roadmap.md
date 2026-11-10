@@ -803,6 +803,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Works away phase 3 is done** (mock-tested): works done away at the worker's own place
   (loading, leaving with a return time, the return judged once and the thing left fixed at the
   meeting place); the finder's props rule and a short real run (its phase 4) next.
+- **Works away phase 4's code is done** (mock-tested): the finder makes no conveyance, animal or
+  large arrival unless listed or carried; works texts no longer depend on a name's number. Its
+  short real run waits for the user's go-ahead.
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople

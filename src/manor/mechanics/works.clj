@@ -254,13 +254,13 @@
         here (space/location-of world actor)
         install? (= "install" kind)]
     (cond (nil? it) (str "there is no thing " target "; give the id of a thing " (if install? "in the home" "here"))
-          (:holder (items/outermost world it)) (str "the " (:name it) " is being carried; set it down first, or move it yourself")
+          (:holder (items/outermost world it)) (str "someone is carrying the " (:name it) "; set it down first, or move it yourself")
           (and install? (not (space/home-location? world (items/place-of world it))))
-          (str "the " (:name it) " isn't in the home; only a thing in the home can be brought and fitted")
+          (str "the " (:name it) ": not in the home; only a thing in the home can be brought and fitted")
           (and (not install?) (not= here (items/place-of world it)))
-          (str "the " (:name it) " isn't here; plan a work where the thing is")
-          (:in it) (str "the " (:name it) " is inside something; plan the work on what holds it")
-          (items/store? it) (str "the " (:name it) " stands for supplies and can't be worked on")
+          (str "the " (:name it) ": not here; plan a work where the thing is")
+          (:in it) (str "the " (:name it) ": inside something; plan the work on what holds it")
+          (items/store? it) (str "the " (:name it) ": a store of supplies, which can't be worked on")
           (bound-against? kind it) (str "the " (:name it) " can't be worked on now"))))
 
 (defn open-work-reason
@@ -790,7 +790,7 @@
   (let [it (items/item world target)]
     (cond (nil? it) (str "the thing work " id " was for is no longer there")
           (:holder (items/outermost world it))
-          (str "the " (:name it) " is being carried; it must be set down to be worked on"))))
+          (str "someone is carrying the " (:name it) ", which must be set down to be worked on"))))
 
 (declare away-next)
 
@@ -1082,15 +1082,14 @@
     (str who " finishes work " id ": "
          (case kind
            :install (if target
-                      (str "the " target-name " (" target ") is "
-                           (when (and from (not= from place)) (str "brought from the " (n/place names from) " and "))
-                           "fitted in the " (n/place names place))
-                      (str "the " (:name item) " (" (:id item) ") is put in, in the " (n/place names place)))
-           :fabricate (str "the " (:name item) " (" (:id item) ") is made, and stands fixed in the " (n/place names place))
+                      (str "fitting the " target-name " (" target ") in the " (n/place names place)
+                           (when (and from (not= from place)) (str ", brought from the " (n/place names from))))
+                      (str "putting in the " (:name item) " (" (:id item) "), in the " (n/place names place)))
+           :fabricate (str "making the " (:name item) " (" (:id item) "), fixed in the " (n/place names place))
            :alter (str "altering the " target-name " (" target ")"
                        (when (not= target-name (:name item)) (str ", now the " (:name item))))
-           :move (str "the " target-name " is moved to the " (n/place names to))
-           :remove (str "the " target-name " is gone (" fate ")"
+           :move (str "moving the " target-name " to the " (n/place names to))
+           :remove (str "taking away the " target-name " (" fate ")"
                         (when (seq left) (str "; what was in it is left in the " (n/place names place)))))
          (flaw-note outcome) "."))))
 
@@ -1099,15 +1098,15 @@
     (if (and away? (= :judged reason))
       (str (n/who names worker) " is back with work " id ", but nothing came of it: "
            (if (= :alter kind)
-             (str "the " target-name " (" target ") is unchanged, left at the " (n/place names place))
-             (str "no " item-name " is made"))
+             (str "the " target-name " (" target "), unchanged, left at the " (n/place names place))
+             (str "no " item-name " made"))
            ".")
     (str "Work " id " by " (n/who names worker) " comes to nothing: "
-         (cond (= :gone reason) (str "the " (get names [:item target] target) " it was for is no longer there")
-               (= :carried reason) (str "the " target-name " is being carried, so it can't be fitted")
-               item-name (str "no " item-name " is " (if (= :fabricate kind) "made" "put in") ", in the " (n/place names place))
+         (cond (= :gone reason) (str "what it was for, the " (get names [:item target] target) ", is no longer there")
+               (= :carried reason) (str "someone is carrying the " target-name ", which can't be fitted")
+               item-name (str "no " item-name " " (if (= :fabricate kind) "made" "put in") ", in the " (n/place names place))
                (= :alter kind) (str "nothing about the " target-name " is changed")
-               :else (str "the " target-name " stays where it was"))
+               :else (str "it leaves the " target-name " where it was"))
          "."))))
 
 (defn loading-events
@@ -1251,7 +1250,7 @@
   (when (and (away? wo) (#{:done :failed} status))
     (when-let [it (some->> (or made target) (items/item world))]
       (when (and back-at (= back-at (:place it)) (nil? (:in it)))
-        (str "the " (:name it) " (" (:id it) ") is at the " (place-name world back-at) " (" back-at ")"
+        (str "the " (:name it) " (" (:id it) "): left at the " (place-name world back-at) " (" back-at ")"
              "; plan an install or a move with plan-work to put it in place")))))
 
 (defn- view-entry
@@ -1393,7 +1392,7 @@
     (let [it-name (:name (items/item world id))]
       (if (= actor worker)
         (str "you have loaded the " it-name " for " wid ": keep hold of your load, or set it down with put-down")
-        (str "the " it-name " is " (n/who (n/names world) worker) "'s load for " wid "; leave it with them")))))
+        (str (n/who (n/names world) worker) " has loaded the " it-name " for " wid "; leave the load with them")))))
 
 (defn- refusing-loaded
   "Item action `spec` refusing a loaded thing, `k` its argument naming the

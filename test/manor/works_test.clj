@@ -153,15 +153,15 @@
       (is (str/starts-with? (c {:kind "move" :target "piano" :request "x"}) "a move needs to"))
       (is (str/includes? (c {:kind "move" :target "piano" :to "general-store" :request "x"}) "not a place in the home"))
       (is (str/starts-with? (c {:kind "move" :target "piano" :to "drawing-room" :request "x"}) "it is here already"))
-      (is (str/includes? (c {:kind "remove" :target "kitchen-range" :request "x"}) "isn't here"))
-      (is (str/includes? (c {:kind "remove" :target "pocket-notebook" :request "x"}) "being carried"))
+      (is (str/includes? (c {:kind "remove" :target "kitchen-range" :request "x"}) ": not here"))
+      (is (str/includes? (c {:kind "remove" :target "pocket-notebook" :request "x"}) "someone is carrying"))
       (is (str/starts-with? (c {:kind "remove" :target "nothing" :request "x"}) "there is no thing"))
       (is (str/includes? (check run (assoc-in world [:items "piano" :order-id] "order-1") "hale" :plan-work
                                 {:kind "remove" :target "piano" :request "x"})
                          "can't be worked on"))
       (is (str/includes? (check run (assoc-in world [:items "piano" :store] {:keeps "music"}) "hale" :plan-work
                                 {:kind "remove" :target "piano" :request "x"})
-                         "stands for supplies"))
+                         "a store of supplies"))
       (testing "one open work per thing: a second plan names the first"
         (let [one (w/apply-event world (works/planned world "lord-claudeworth" {:kind "move" :target "piano" :to "dining-room" :request "x"}
                                                       (:args (judge/mock-judge {:input {:kind "move" :request "x" :target {:name "Piano"} :to "dining-room"}}))))]
@@ -667,7 +667,7 @@
         (is (:fixed? (items/item world "piano")))
         (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order world "work-1") [:status :outcome])))
         (is (contains? (:visible-to done) "hale"))
-        (is (= "Hale finishes work work-1: the Piano is moved to the Dining room."
+        (is (= "Hale finishes work work-1: moving the Piano to the Dining room."
                (narrate/describe done (narrate/names world))))
         (is (= "done as planned: now in the Dining room"
                (:result (first (:works (prompt/agent-view (:scenario run) world "hale")))))))
@@ -722,7 +722,7 @@
         (is (= :failed (:status (works/work-order world "work-1"))))
         (is (empty? (filter #(= "New fitting" (:name %)) (items/all world))))
         (is (empty? (of-type run :works/done)))
-        (is (= "Work work-1 by Hale comes to nothing: no New fitting is put in, in the Kitchen."
+        (is (= "Work work-1 by Hale comes to nothing: no New fitting put in, in the Kitchen."
                (narrate/describe failed (narrate/names world))))
         (is (= "failed: nothing came of it" (:result (first (:works (prompt/agent-view (:scenario run) world "hale")))))))
       (replay! run)
@@ -799,7 +799,7 @@
         (is (= "carted away" (get-in after [:items-gone "dresser" :fate])))
         (is (= {:place "drawing-room"} (select-keys (items/item after "jug") [:place :in])))
         (is (contains? (:visible-to done) "lady-claudeworth"))
-        (is (= "Hale finishes work work-1: the Dresser is gone (carted away); what was in it is left in the Drawing room."
+        (is (= "Hale finishes work work-1: taking away the Dresser (carted away); what was in it is left in the Drawing room."
                (narrate/describe done (narrate/names after)))))
       (finally (e/stop-run run)))))
 
@@ -814,7 +814,7 @@
             after (w/apply-event gone failed)]
         (is (= :works/failed (:type failed)))
         (is (= {:status :failed :failure :gone} (select-keys (works/work-order after "work-1") [:status :failure])))
-        (is (str/includes? (narrate/describe failed (narrate/names after)) "Piano it was for is no longer there")))
+        (is (str/includes? (narrate/describe failed (narrate/names after)) "what it was for, the Piano, is no longer there")))
       (testing "a failed judge counts as done as planned"
         (let [[after _] (finished run (accepted-world run) "work-1" nil)]
           (is (= "dining-room" (:place (items/item after "piano"))))))
@@ -1389,7 +1389,7 @@
         (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"
                 :aspects {:state "smelling of fresh shavings"}}
                (select-keys it [:id :name :place :fixed? :owner :aspects])))
-        (is (= "Hale finishes work work-1: the Oak wardrobe (oak-wardrobe) is made, and stands fixed in the Carriage sweep."
+        (is (= "Hale finishes work work-1: making the Oak wardrobe (oak-wardrobe), fixed in the Carriage sweep."
                (narrate/describe done (narrate/names world))))
         (is (= "done as planned: Oak wardrobe (oak-wardrobe)" (:result (view-work run world "hale"))))
         (is (str/includes? (get-in (first (scene-judge-calls run)) [:messages 1 :content]) "- Planned thing: Oak wardrobe")))
@@ -1402,7 +1402,7 @@
     (try
       (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
         (is (nil? (items/item after "oak-wardrobe")))
-        (is (= "Work work-1 by Hale comes to nothing: no Oak wardrobe is made, in the Carriage sweep."
+        (is (= "Work work-1 by Hale comes to nothing: no Oak wardrobe made, in the Carriage sweep."
                (narrate/describe failed (narrate/names after)))))
       (testing "flawed with the judge's item"
         (let [[after _] (finished run world "work-1" {:outcome :flawed :item {:name "Crooked wardrobe" :desc "A wardrobe that leans."}})]
@@ -1448,7 +1448,7 @@
                            "- Fitted here: Brass chandelier (brass-chandelier): A six-light brass chandelier, still in its straw.; brought from the Carriage sweep"))
         (testing "the same chandelier, now fixed in the dining room, its order kept"
           (is (= (assoc chandelier :place "dining-room" :fixed? true) (dissoc it :touched))))
-        (is (= "Hale finishes work work-1: the Brass chandelier (brass-chandelier) is brought from the Carriage sweep and fitted in the Dining room."
+        (is (= "Hale finishes work work-1: fitting the Brass chandelier (brass-chandelier) in the Dining room, brought from the Carriage sweep."
                (narrate/describe done (narrate/names world))))
         (is (= "done as planned: Brass chandelier (brass-chandelier) fitted in the Dining room" (:result (view-work run world "hale"))))
         (is (nil? (:made (works/work-order world "work-1")))))
@@ -1467,7 +1467,7 @@
       (testing "failed: it stays where it was"
         (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
           (is (= chandelier (dissoc (items/item after "brass-chandelier") :touched)))
-          (is (= "Work work-1 by Hale comes to nothing: the Brass chandelier stays where it was."
+          (is (= "Work work-1 by Hale comes to nothing: it leaves the Brass chandelier where it was."
                  (narrate/describe failed (narrate/names after))))))
       (testing "flawed with the judge's item: fitted, as it really is"
         (let [[after _] (finished run world "work-1" {:outcome :flawed :item {:name "Brass chandelier" :desc "A chandelier hung askew."}})]
@@ -1487,11 +1487,11 @@
               after (w/apply-event carried failed)]
           (is (= :carried (get-in failed [:data :reason])))
           (is (= "nellie" (:holder (items/item after "brass-chandelier"))))
-          (is (str/includes? (narrate/describe failed (narrate/names after)) "is being carried, so it can't be fitted"))))
+          (is (str/includes? (narrate/describe failed (narrate/names after)) "someone is carrying the Brass chandelier, which can't be fitted"))))
       (testing "do-work refuses while it's carried, and once it's gone"
         (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
                                   "hale" :do-work {:id "work-1"})
-                           "is being carried"))
+                           "someone is carrying the Brass chandelier"))
         (is (str/includes? (check run (update world :items dissoc "brass-chandelier") "hale" :do-work {:id "work-1"}) "no longer there"))
         (is (str/includes? (check run (assoc-in world [:agents "hale" :location] "carriage-sweep") "hale" :do-work {:id "work-1"})
                            "done in the Dining room")))
@@ -1513,13 +1513,13 @@
         (is (str/includes? (c world {:kind "fabricate" :target "family-portrait" :request "x"}) "takes no target"))
         (is (str/starts-with? (c world {:kind "alter" :request "x"}) "an alter needs target"))
         (is (nil? (c world {:kind "alter" :target "family-portrait" :request "cut down"})))
-        (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) "isn't here"))
+        (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) ": not here"))
         (is (str/includes? (c world {:kind "fabricate" :to "kitchen" :request "x"}) "only a move takes to")))
       (testing "an install's target may be anywhere in the home, but not outside it, carried or inside something"
         (is (nil? (c world {:kind "install" :target "brass-chandelier" :request "hung"})))
         (is (nil? (c world {:kind "install" :target "kitchen-chairs" :request "set"})))
-        (is (str/includes? (c world {:kind "install" :target "parcel" :request "x"}) "isn't in the home"))
-        (is (str/includes? (c world {:kind "install" :target "pocket-notebook" :request "x"}) "being carried"))
+        (is (str/includes? (c world {:kind "install" :target "parcel" :request "x"}) "not in the home"))
+        (is (str/includes? (c world {:kind "install" :target "pocket-notebook" :request "x"}) "someone is carrying"))
         (is (str/includes? (c world {:kind "install" :target "vase" :request "x"}) "inside something"))
         (is (str/starts-with? (c world {:kind "install" :target "nothing" :request "x"}) "there is no thing nothing; give the id of a thing in the home")))
       (testing "goods sent up may be installed, moved or altered, never removed; letters and waiting goods never"
@@ -1697,7 +1697,7 @@
           (is (str/starts-with? (check run (with-item world {:id "box" :name "Box" :desc "A box." :place "drawing-room" :container :open})
                                        "hale" :put-in {:item "kitchen-chairs" :container "box"})
                                 "you have loaded the Kitchen chairs"))
-          (is (= "the Kitchen chairs is Hale's load for work-1; leave it with them"
+          (is (= "Hale has loaded the Kitchen chairs for work-1; leave the load with them"
                  (check run world "lady-claudeworth" :take {:item "kitchen-chairs"}))))
         (testing "they go where Hale goes, and put down in the dining room they're fixed there and the work is accepted again"
           (let [moved (assoc-in world [:agents "hale" :location] "dining-room")
@@ -1875,7 +1875,7 @@
             (is (= (works/return-luck world "work-1") (get-in done [:data :luck])))
             (is (every? (:visible-to done) ["hale"]))
             (is (str/starts-with? (:status (first (work-entries after))) "done") "the order book settles")
-            (is (= (str "the Upholstered chairs (kitchen-chairs) is at the Carriage sweep (carriage-sweep); "
+            (is (= (str "the Upholstered chairs (kitchen-chairs): left at the Carriage sweep (carriage-sweep); "
                         "plan an install or a move with plan-work to put it in place")
                    (:next (view-work run after "hale"))))
             (testing "and a member of the household may plan them moved back"
@@ -1894,9 +1894,9 @@
             (is (= :works/failed (:type failed)))
             (is (= (assoc chairs :place "carriage-sweep") (dissoc (items/item after "kitchen-chairs") :touched)))
             (is (= :failed (:status (works/work-order after "work-1"))))
-            (is (= "Hale is back with work work-1, but nothing came of it: the Kitchen chairs (kitchen-chairs) is unchanged, left at the Carriage sweep."
+            (is (= "Hale is back with work work-1, but nothing came of it: the Kitchen chairs (kitchen-chairs), unchanged, left at the Carriage sweep."
                    (narrate/describe failed (narrate/names after))))
-            (is (str/includes? (:next (view-work run after "hale")) "the Kitchen chairs (kitchen-chairs) is at the Carriage sweep"))))
+            (is (str/includes? (:next (view-work run after "hale")) "the Kitchen chairs (kitchen-chairs): left at the Carriage sweep"))))
         (testing "a failed call counts as as planned"
           (let [[after _] (returned world {"work-1" nil})]
             (is (= "Upholstered chairs" (:name (items/item after "kitchen-chairs"))))
@@ -1925,11 +1925,11 @@
                    (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :holder])))
             (is (= "Hale is back with work work-1: the Oak wardrobe (oak-wardrobe), left at the Carriage sweep."
                    (narrate/describe done (narrate/names after))))
-            (is (str/starts-with? (:next (view-work run after "hale")) "the Oak wardrobe (oak-wardrobe) is at the Carriage sweep"))))
+            (is (str/starts-with? (:next (view-work run after "hale")) "the Oak wardrobe (oak-wardrobe): left at the Carriage sweep"))))
         (testing "failed: nothing"
           (let [[after [failed]] (returned world {"work-1" {:outcome :failed}})]
             (is (nil? (items/item after "oak-wardrobe")))
-            (is (= "Hale is back with work work-1, but nothing came of it: no Oak wardrobe is made."
+            (is (= "Hale is back with work work-1, but nothing came of it: no Oak wardrobe made."
                    (narrate/describe failed (narrate/names after))))
             (is (nil? (:next (view-work run after "hale")))))))
       (finally (e/stop-run run)))))

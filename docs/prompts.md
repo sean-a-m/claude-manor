@@ -138,7 +138,7 @@ must call.
 | `judges/inner-keys.md` | Fragment: the inner-state keys every person has, and how many more | `inner/key-instructions` | `open`, `keys` (the scenario's keys and glosses, one line each) |
 | `judges/steward.md` | The nightly steward | `items.steward/steward-instructions` | `advised-aspect` |
 | `judges/steward-inner.md` | The steward's lines on sleepers' inner state | `items.steward` | `advised-value`, `keys` |
-| `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find` | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |
+| `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find`; never a conveyance, an animal or a large arrival unless listed or carried | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |
 | `judges/conversation-orders.md` | Added to the conversation judge's instructions where the scenario has order books: talk places no order | `conversation.judge/instructions` | |
 | `judges/finder-deliveries.md` | Added to the finder's instructions where a shop sends goods out: a pending order's goods are never found | `deliveries/finder-brief` (the items config's `:finder-brief`) | |
 | `judges/conversation.md` | The conversation judge: how a conversation left its members' inner state | `conversation.judge/instructions` | `advised-value`, `max-summary`, `keys` |

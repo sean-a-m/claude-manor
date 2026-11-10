@@ -848,9 +848,11 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   (fixtures-design decision 13): `fixed` in the view, `take`'s refusal giving the steps, open
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
-- **Next:** goods taken or made off the map: proposal in [works-away-design.md](works-away-design.md)
-  (`fabricate`, `alter`, `install` of an existing thing, works done away); phase 1, `carry-out` renamed
-  `do-work`, done, the rest not built.
+- **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
+  1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
+  that didn't reach the away path). Next: a contrived scenario that runs the whole away flow in a
+  few rounds; then **altering the building itself** (`alter` with no target, after the
+  `descriptions` branch lands `items/redescribe`; the design's section 7).
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 

@@ -217,7 +217,16 @@ belongings. A judge instruction, not a word check.
 - Merchants by letter, without a visit (trades-design phase 3).
 - Several phases and lead times for long works done here (fixtures phase 4). Until then a
   fabricate here is one phase; the scene judge can show progress in the place's aspects.
-- Changing a location's description (a door would want it).
+- **Altering the building itself: the next follow-up** (the user, 2026-11-10: important), after
+  the `descriptions` branch (session name-and-description-changes) lands `items/redescribe` and
+  `:space/location-redescribed`. Shape: `alter` with no target alters the place where it's
+  planned (its doors, walls, roof, floors, windows): the judge sees the place as the thing worked
+  on and gives its changed aspects and, only where the old text would be false, a new desc or
+  detail (no renames); the outcome applies them through the shared redescribe and the place's
+  aspect events; never away; one open work per place; the judge's "refuse the building's fabric"
+  rule becomes "alter with no target". The scene judge's `redescribed` entry must not rewrite the
+  place a place-alter job is on (agreed with that session). Then `altered` uses
+  `items/redescribe` for :desc. Estimated about one worker session (150-250 lines plus tests).
 - Several workers.
 
 ## 8. Phases

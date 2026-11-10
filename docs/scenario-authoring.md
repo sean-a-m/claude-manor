@@ -1594,7 +1594,7 @@ classification has not yet been checked.
   `:reasoning` and `:max-tokens`, without holding the world lock. Each call is in `llm.edn` as
   agent `"judge"` and its usage is an `:llm/usage` event, so it counts towards `:max-cost`;
   replay uses the recorded events and never calls it.
-  **A work's job** (one with `:work-order`, from `carry-out`; see `docs/fixtures-design.md`)
+  **A work's job** (one with `:work-order`, from `do-work`; see `docs/fixtures-design.md`)
   also asks for `work: {outcome: "as-planned" | "flawed" | "failed", item?: {name, desc,
   aspects?}}`, before the summary; only then is `work` in the tool. It's required: an answer
   without it is sent back ("this job carries out a work: give work, ..."), and the item's
@@ -3149,7 +3149,7 @@ acceptance (phase 2a).
     (both), back to planned.
   - `cancel-work {id}`, free, the planner only, before acceptance (someone who offers another's
     plan can't cancel it; the worker can decline it): `:works/cancelled`, seen by its `:known-to`.
-  - `carry-out {id}`, final, the worker, at the work's place (an install's place, else where the
+  - `do-work {id}`, final, the worker, at the work's place (an install's place, else where the
     target lies), the target still there and not carried, no job for the work already going:
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
@@ -3178,7 +3178,7 @@ acceptance (phase 2a).
 - **`:items :fixed-hint`** ends `take`'s and `put-in`'s refusal of a fixed thing; works set it to
   `works/fixed-hint`, a function of the world and the thing: the open work on it if there is
   one (as `plan-work`'s refusal says it), otherwise the steps (`plan-work {kind "move", target,
-  to, request}`, `order-work` to someone here or yourself, `carry-out`).
+  to, request}`, `order-work` to someone here or yourself, `do-work`).
 - **Open works are public in the home.** Someone at a home location sees every open work
   (planned, offered, accepted or finishing) whose place is in the home (`works/public?`): under
   `works`, with id, kind, summary, who, trade, status, where, `planned-by`, `worker` once given,
@@ -3192,7 +3192,7 @@ acceptance (phase 2a).
   ("in full when accepted; nothing more is owed for it"); while offered `next`, saying
   whether to answer (accept-work or revise-work, or decline-work for the worker) or whom
   they're waiting for; while accepted or finishing `phase` and
-  `progress`, and for the worker `next` (the carry-out hint with the place); once settled
+  `progress`, and for the worker `next` (the do-work hint with the place); once settled
   `result`.
 - **Mock days** script works with plain tool entries: ids are deterministic (`"work-1"` for the
   run's first plan), so `[:order-work {:id "work-1" :worker "nellie"}]` follows a `plan-work`.

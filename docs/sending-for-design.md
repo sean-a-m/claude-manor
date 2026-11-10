@@ -194,7 +194,7 @@ The judge gives sex and age, so `generate-args` doesn't need a catalogue positio
 - Everyone from elsewhere arrives in **one generic position**. `:tradesman` becomes `:caller`
   (title "Caller", decision 8). Its `:about` speaks of being sent for in general and
   points at `you.visit`: talk it over with whoever sent for you or whoever is here for them; you may
-  be offered work (`order-work`: `accept-work`, `revise-work`, `decline-work`, `carry-out`) or a place
+  be offered work (`order-work`: `accept-work`, `revise-work`, `decline-work`, `do-work`) or a place
   (`engage`: `accept-place`, `decline-place`), or neither, and may refuse either; use `take-leave` when
   you're done, nothing more is wanted of you, or you've been turned away. Both packs get it, and
   `not-posts` and `appointments/visitor-roles` list it.

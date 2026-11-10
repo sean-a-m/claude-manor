@@ -1,7 +1,7 @@
 (ns manor.works-test
   "Works, steps 1a to 2c (docs/fixtures-design.md 7): `plan-work`, the works
   judge and the private plan; offering it with order-work, accept-work,
-  decline-work and cancel-work; carrying it out with carry-out; the
+  decline-work and cancel-work; carrying it out with do-work; the
   outcome from the scene judge's `work`; staying on task (the early
   reminder, the calendar entry, hibernation, a tradesperson staying) and
   the rules; a scripted day moving the china cabinet; on the test household (test/fixtures/household.edn:
@@ -537,7 +537,7 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; Step 1c: carry-out
+;; Step 1c: do-work
 
 (def carry-day
   "Hale plans the piano moved, takes it on himself and carries it out: two
@@ -546,7 +546,7 @@
                     [:plan-work {:kind "move" :target "piano" :to "dining-room"
                                  :request "the piano moved to the dining room"}]
                     [:order-work {:id "work-1" :worker "hale"}]
-                    [:carry-out {:id "work-1"}]]}})
+                    [:do-work {:id "work-1"}]]}})
 
 (deftest a-phase-is-carried-out-in-full
   (let [run (start-with household/scenario carry-day)]
@@ -565,7 +565,7 @@
                   :progress "0 of 120 minutes done"}
                  (select-keys (first (:works (prompt/agent-view (:scenario run) world "hale"))) [:phase :progress]))))
         (testing "nobody else can start it while it's going on"
-          (is (str/includes? (check run world "hale" :carry-out {:id "work-1"}) "already being carried out"))))
+          (is (str/includes? (check run world "hale" :do-work {:id "work-1"}) "already being carried out"))))
       (until! run 5)
       (let [world (e/world run)
             wo (works/work-order world "work-1")]
@@ -587,14 +587,14 @@
                                                   (:args (judge/mock-judge {:input {:kind "move" :request "the piano moved"}}))))]
     (act run world "hale" :order-work {:id "work-1" :worker "hale"})))
 
-(deftest checks-on-carry-out
+(deftest checks-on-do-work
   (let [run (start-with household/scenario {})
         world (accepted-world run)
-        c #(check run %1 %2 :carry-out {:id %3})]
+        c #(check run %1 %2 :do-work {:id %3})]
     (try
       (is (nil? (c world "hale" "work-1")))
       (testing "the view tells the worker to carry it out"
-        (is (str/includes? (:next (first (:works (prompt/agent-view (:scenario run) world "hale")))) "carry-out with id \"work-1\"")))
+        (is (str/includes? (:next (first (:works (prompt/agent-view (:scenario run) world "hale")))) "do-work with id \"work-1\"")))
       (is (str/includes? (c world "hale" "work-9") "you know of no work"))
       (testing "not the worker"
         (let [offered (act run (planned-world run) "hale" :order-work {:id "work-1" :worker "lady-claudeworth"})
@@ -614,7 +614,7 @@
   (let [run (start-with household/scenario {})
         world (accepted-world run)]
     (try
-      (let [begun (act run world "hale" :carry-out {:id "work-1"})
+      (let [begun (act run world "hale" :do-work {:id "work-1"})
             job (works/job-for begun "work-1")
             stop (works/after-job begun job {:outcome :stopped :minutes 60 :stopped-early? true} {})
             ;; the job's ending removes it, as :item/work-done does
@@ -624,8 +624,8 @@
         (is (= 60 (get-in (works/work-order stopped "work-1") [:phases 0 :done])))
         (is (= :accepted (:status (works/work-order stopped "work-1"))))
         (is (str/includes? (narrate/describe (first stop) (narrate/names stopped)) "60 of 120"))
-        (testing "carry-out again resumes the remaining hour"
-          (let [again (works/job-for (act run stopped "hale" :carry-out {:id "work-1"}) "work-1")]
+        (testing "do-work again resumes the remaining hour"
+          (let [again (works/job-for (act run stopped "hale" :do-work {:id "work-1"}) "work-1")]
             (is (= 2 (- (:due again) (:started again))))
             (is (= {:id "work-1" :phase 0} (:work-order again)))))
         (testing "no time worked, a dropped job or another job records nothing"
@@ -677,7 +677,7 @@
   {"hale" {"08:00" [[:walk {:to "kitchen"}]
                     [:plan-work {:kind "install" :request "a new range"}]
                     [:order-work {:id "work-1" :worker "hale"}]
-                    [:carry-out {:id "work-1"}]]}})
+                    [:do-work {:id "work-1"}]]}})
 
 (deftest a-range-is-installed
   (let [run (start-with (with-scene-judge household/scenario (constantly {:outcome "as-planned"})) install-day)]
@@ -749,7 +749,7 @@
         (is (not (contains? (get-in (item-judge/judge-request (:scenario run) world job {:minutes 60 :luck 50})
                                     [:tools 0 :function :parameters :properties])
                             :work)))
-        (let [accepted (act run (accepted-world run) "hale" :carry-out {:id "work-1"})
+        (let [accepted (act run (accepted-world run) "hale" :do-work {:id "work-1"})
               request (item-judge/judge-request (:scenario run) accepted (works/job-for accepted "work-1") {:minutes 120 :luck 50})]
           (is (contains? (get-in request [:tools 0 :function :parameters :properties]) :work))
           (is (str/includes? (get-in request [:tools 0 :function :description]) "how the work turned out"))
@@ -769,7 +769,7 @@
   with `work` (nil: the judge failed): the job's ending applied, then the
   after-job events."
   [run world id work]
-  (let [begun (act run world "hale" :carry-out {:id id})
+  (let [begun (act run world "hale" :do-work {:id id})
         job (works/job-for begun id)
         ended (update begun :item-jobs dissoc (:id job))
         evs (works/after-job ended job {:outcome :finished :minutes 120} (when work {:verdict {:work work}}))]
@@ -805,7 +805,7 @@
   (let [run (start-with household/scenario {})]
     (try
       (let [world (accepted-world run)
-            begun (act run world "hale" :carry-out {:id "work-1"})
+            begun (act run world "hale" :do-work {:id "work-1"})
             job (works/job-for begun "work-1")
             gone (-> begun (update :item-jobs dissoc (:id job)) (items/remove-items ["piano"] "burnt"))
             [_ failed] (works/after-job gone job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
@@ -833,8 +833,8 @@
       (testing "nothing before the work is accepted, or for someone else"
         (is (nil? (remind (planned-world run) "hale")))
         (is (nil? (remind world "lady-claudeworth"))))
-      (testing "accepted and not yet finished: one sentence, with the id, the place and carry-out"
-        (is (= "You have accepted work work-1, not yet finished: use `carry-out` with id \"work-1\" in the Drawing room (drawing-room)."
+      (testing "accepted and not yet finished: one sentence, with the id, the place and do-work"
+        (is (= "You have accepted work work-1, not yet finished: use `do-work` with id \"work-1\" in the Drawing room (drawing-room)."
                (remind world "hale"))))
       (testing "added to the early reminder only"
         (let [early (turn/turn-reminder world 2 8 ["pass"] (remind world "hale"))]
@@ -842,7 +842,7 @@
           (is (str/ends-with? early "in the Drawing room (drawing-room).")))
         (is (not (str/includes? (turn/turn-reminder world 7 8 ["pass"] (remind world "hale")) "work-1"))))
       (testing "not while it's being carried out, nor once done"
-        (is (nil? (remind (act run world "hale" :carry-out {:id "work-1"}) "hale")))
+        (is (nil? (remind (act run world "hale" :do-work {:id "work-1"}) "hale")))
         (is (nil? (remind (first (finished run world "work-1" {:outcome :as-planned})) "hale"))))
       (finally (e/stop-run run)))))
 
@@ -894,7 +894,7 @@
         world (reduce #(assoc-in %1 [:agents %2 :location] "drawing-room") (e/world run) ["hale"])]
     (try
       (is (= (str "the Piano is fixed in place; to move it, plan a work here with plan-work {kind \"move\", target \"piano\", to, request}, "
-                  "then give the plan with order-work to someone here or to yourself; whoever has it moves it with carry-out")
+                  "then give the plan with order-work to someone here or to yourself; whoever has it moves it with do-work")
              (check run world "hale" :take {:item "piano"})))
       (testing "with a work open on it, take points to that work"
         (let [planned (w/apply-event world (works/planned world "hale" {:kind "move" :target "piano" :to "dining-room" :request "x"}
@@ -956,7 +956,7 @@
                                 [:pass {}]]}
    "nellie" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]
              "09:00" [[:accept-work {:id "work-1"}] [:look {}] [:pass {}]]
-             "09:30" [[:carry-out {:id "work-1"}]]}})
+             "09:30" [[:do-work {:id "work-1"}]]}})
 
 (def move-household
   "The test household with Nellie and a calendar."
@@ -1036,7 +1036,7 @@
                       [:take {:item "china-cabinet"}]
                       [:plan-work {:kind "move" :target "china-cabinet" :to "dining-room" :request "the cabinet moved"}]
                       [:order-work {:id "work-1" :worker "nellie"}]
-                      [:carry-out {:id "work-1"}]]}})
+                      [:do-work {:id "work-1"}]]}})
 
 (deftest an-open-plan-is-found-and-taken-on-by-someone-else
   (let [run (start-with move-household shared-move-day)]
@@ -1115,7 +1115,7 @@
                        "08:30" [[:recommend {:wanted "a gas fitter" :for "hale"}] [:pass {}]]}
    "tradesman" {"12:30" [[:walk {:to "drawing-room"}] [:pass {}]]
                 "13:30" [[:revise-work {:id "work-1" :price "£3 10s"}] [:pass {}]]
-                "14:30" [[:carry-out {:id "work-1"}]]}})
+                "14:30" [[:do-work {:id "work-1"}]]}})
 
 (defn- tradesman-policy
   "The scripted policy for `day`, with the gas fitter (contact-1's person)
@@ -1181,7 +1181,7 @@
                                 [:pass {}]]}
    "nellie" {"08:00" [[:walk {:to "dining-room"}] [:pass {}]]
              "09:00" [[:accept-work {:id "work-1"}] [:pass {}]]
-             "09:30" [[:carry-out {:id "work-1"}]]}})
+             "09:30" [[:do-work {:id "work-1"}]]}})
 
 (defn- with-gas-in-the-air
   "`scenario`'s scene judge, as with-scene-judge with a flawed work, also

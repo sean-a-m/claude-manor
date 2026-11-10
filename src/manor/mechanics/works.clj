@@ -13,7 +13,7 @@
   accepted. Planner, orderer and worker
   see it under `works` in their views, and while it's open so does
   everyone in the home, who may give a plan nobody has taken
-  (docs/fixtures-design.md decision 13); a thing has one open work at a time. The worker does it with `carry-out`:
+  (docs/fixtures-design.md decision 13); a thing has one open work at a time. The worker does it with `do-work`:
   each phase an ordinary timed item job with a :work-order reference,
   which can be stopped and resumed. The scene judge's `work` entry on the
   last phase decides the outcome (:works/done or :works/failed), which
@@ -648,7 +648,7 @@
    decline-action])
 
 ;; ---------------------------------------------------------------------------
-;; carry-out: a phase as an ordinary timed item job
+;; do-work: a phase as an ordinary timed item job
 
 (defn current-phase
   "The index of work `wo`'s first phase not yet complete, or nil."
@@ -672,7 +672,7 @@
 
 (defn- place-name [world place] (:name (space/location world place)))
 
-(defn carry-out-reason
+(defn do-work-reason
   "Why `actor` can't carry out work `id` now, or nil: they must be its
   worker, it accepted, they at the work's place, its target still there,
   and nobody already at it."
@@ -691,9 +691,9 @@
           (str "work " id " is done in the " (place-name world place) " (" place "); go there first"))
         (when-let [job (job-for world id)]
           (str "work " id " is already being carried out (" (:id job) "); it ends as the next round starts, "
-               "then use carry-out again to go on")))))
+               "then use do-work again to go on")))))
 
-(defn carry-out-events
+(defn do-work-events
   "The job for the current phase (seen by the GM), with a :work-order
   reference {:id :phase}, its :doing the phase's text and its length the
   phase's minutes not yet worked, and the occupation that carries the job
@@ -712,18 +712,18 @@
              :place place :started (:round world) :due due :work-order {:id id :phase i}}}
      (assoc-in (b/occupy world actor doing due) [:data :job] job-id)]))
 
-(defn- yours-to-carry-out? [world actor]
+(defn- yours-to-do-work? [world actor]
   (boolean (some #(and (= :accepted (:status %)) (= actor (:worker %))) (vals (work-orders world)))))
 
-(def carry-out-action
-  {:name :carry-out
-   :doc (prompts/doc "docs/works/carry-out.md")
+(def do-work-action
+  {:name :do-work
+   :doc (prompts/doc "docs/works/do-work.md")
    :roles :all
    :kind :final
-   :available? yours-to-carry-out?
+   :available? yours-to-do-work?
    :args [:map [:id :string]]
-   :valid? carry-out-reason
-   :effect carry-out-events})
+   :valid? do-work-reason
+   :effect do-work-events})
 
 ;; Ending a phase's job: progress, or the phase done.
 
@@ -737,7 +737,7 @@
 
 (defmethod n/describe :works/progressed [{:keys [data]} _]
   (let [{:keys [id done minutes]} data]
-    (str "Work " id ": " done " of " minutes " minutes done. Use carry-out with id \"" id "\" to go on with it.")))
+    (str "Work " id ": " done " of " minutes " minutes done. Use do-work with id \"" id "\" to go on with it.")))
 
 (defmethod n/describe :works/phase-done [{:keys [data]} _]
   (str "Work " (:id data) ": the work is carried out; what came of it remains to be seen."))
@@ -962,7 +962,7 @@
       (#{:done :failed} status) (assoc :result (result-text world wo))
       (#{:accepted :finishing} status) (merge (phase-entry wo))
       (and (= id worker) (= :accepted status))
-      (assoc :next (str "use carry-out with id \"" (:id wo) "\""
+      (assoc :next (str "use do-work with id \"" (:id wo) "\""
                         (when place (str " in the " (place-name world place) " (" place ")")))))))
 
 (defn- public-entry
@@ -1015,7 +1015,7 @@
   [world]
   (mapv #(operator-entry world %) (ordered world)))
 
-(def actions [plan-action order-action revise-action accept-action decline-action cancel-action carry-out-action])
+(def actions [plan-action order-action revise-action accept-action decline-action cancel-action do-work-action])
 
 ;; ---------------------------------------------------------------------------
 ;; Staying on task (docs/fixtures-design.md 5.5)
@@ -1053,7 +1053,7 @@
     (open-work-reason world wo)
     (str "to move it, plan a work here with plan-work {kind \"move\", target \"" (:id it) "\", to, request}, "
          "then give the plan with order-work to someone here or to yourself; "
-         "whoever has it moves it with carry-out")))
+         "whoever has it moves it with do-work")))
 
 (defn install
   "Add works to a scenario: its actions, the works judge, the hook that

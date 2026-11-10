@@ -1,6 +1,7 @@
 # Works away, fabricate and alter: design proposal
 
-**Status:** proposal, from a discussion with the user on 2026-11-09/10. Nothing built. It extends
+**Status:** proposal, from a discussion with the user on 2026-11-09/10. Phase 1 (the rename to
+`do-work`) built; the rest not. It extends
 the works of `docs/fixtures-design.md` (read that first, with its decision 13) and answers item B2
 of `docs/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
 
@@ -221,6 +222,10 @@ belongings. A judge instruction, not a word check.
 ## 8. Phases
 
 1. **Rename `carry-out` to `do-work`.** Mechanical, the full suite, nothing else.
+   *Done:* the action `:do-work` (`do-work-reason`, `do-work-events`, `do-work-action` in
+   `manor.mechanics.works`), the tool doc `docs/works/do-work.md`, the rules' works section, the
+   reminder, the views' `next` hints, the positions' texts, the sent-for situation, the tests and
+   the docs; no change of behaviour.
 2. **`alter` and `fabricate` here; `install` with a target.** The judge's kinds, checks, outcome
    events and reducers, the scene work brief, views, docs. Mock-tested with scripted verdicts:
    chairs re-stuffed here, a wardrobe made in the yard, a delivered chandelier installed in the

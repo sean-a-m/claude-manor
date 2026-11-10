@@ -780,7 +780,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   needs lasting changes, done by the right hands or botched by the wrong ones.
 - **Design:** [fixtures-design.md](fixtures-design.md), with the user's decisions of
   2026-11-07. **Phase 1 is done, mock-tested only** (no real-model check yet): `plan-work` and
-  the works judge, `order-work`/`accept-work`/`decline-work`/`cancel-work`, `carry-out` as a
+  the works judge, `order-work`/`accept-work`/`decline-work`/`cancel-work`, `do-work` as a
   timed item job, the scene judge's `work` entry deciding install, move and removal, the early
   reminder, a calendar entry, hibernation and tradespeople staying, the rules and `take`'s
   pointer, and a scripted day moving the china cabinet end to end. Contract under Works in
@@ -840,7 +840,8 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
 - **Next:** goods taken or made off the map: proposal in [works-away-design.md](works-away-design.md)
-  (`fabricate`, `alter`, `install` of an existing thing, works done away, `do-work`), not built.
+  (`fabricate`, `alter`, `install` of an existing thing, works done away); phase 1, `carry-out` renamed
+  `do-work`, done, the rest not built.
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 

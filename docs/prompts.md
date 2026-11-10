@@ -90,6 +90,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/gm/spawn-agent.md`, `retire-agent.md`, `announce.md`, `ask-human.md`, `done.md` | The GM's actions | `builtins/gm-actions` | |
 | `docs/gm/add-location.md`, `open-route.md`, `close-route.md` | The GM's map actions | `space/actions` | |
 | `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
+| `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `following/actions` | |
@@ -133,12 +134,14 @@ must call.
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
 | `judges/plan-check.md` | The plan check: admits a `draw-plans` scheme unless a room can't be built as described (one entry describing several rooms, a change to standing rooms, a door between floors with no stair); engine-marked cross-floor doors, permissive otherwise; only `allowed` and a refusal `reason` in the answer | `building.plan-check/request` | setting (`era`) |
 | `judges/tools/check-plan.md` | The plan check's verdict: allowed, or refused with a reason for the architect | ″ | |
-| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects, people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
+| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects (with `redescribed`, a fixed description made plainly false, and the naming rule for `made`), people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
 | `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, the work happening only through `work` (never `made`, `gone` or `absorbed` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
 | `judges/inner.md` | The scene judge's lines on inner state | `inner/instructions` | `advised-value`, `keys` (`inner-keys.md`) |
 | `judges/inner-keys.md` | Fragment: the inner-state keys every person has, and how many more | `inner/key-instructions` | `open`, `keys` (the scenario's keys and glosses, one line each) |
+| `judges/place-review.md` | The place reviewer, after a work changed a place or the GM asked: rewrite a desc or detail only where now false or repeating a listed thing, the place's aspects, never items or names | `items.place-review/request` | `advised-aspect`, `max-aspects`, `max-desc`, `max-detail` |
+| `judges/tools/review-place.md` | The reviewer's `review_place` tool | ″ | |
 | `judges/steward.md` | The nightly steward | `items.steward/steward-instructions` | `advised-aspect` |
 | `judges/steward-inner.md` | The steward's lines on sleepers' inner state | `items.steward` | `advised-value`, `keys` |
 | `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find` | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |

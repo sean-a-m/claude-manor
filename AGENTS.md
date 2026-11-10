@@ -42,6 +42,7 @@ user explicitly asks.
 | `docs/fixtures-design.md` | design: work plans (`plan-work`, then `order-work` to anyone) to install, move, remove (and perhaps alter) things, fixed ones included; the outcome judged with luck by the scene judge; phases 1 and 2 (money and trades) done and mock-tested (roadmap B20), a real-model check next |
 | `docs/works-run-review-2026-11-08.md` | problems found in the first real runs of works (and the hiring, trades and visits around them), for planning fixes; nothing decided |
 | `docs/household-1904-proposal.md` | proposal: a second Claudeworth scenario, a modest household with new ironstone income that means to expand; not started |
+| `docs/descriptions-design.md` | descriptions that change: writing rules (no state in names), the scene judge's `redescribed`, the place reviewer after works and on the GM's `review-place`; built and mock-tested |
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
@@ -151,6 +152,8 @@ src/manor/
                    `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
                    decline-place and send-away for someone sent for; its arrival situation and the rules section
                    (rules/sections/sending-for.md)
+    items/place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
+                   and aspects where now false (docs/descriptions-design.md)
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
     following.clj  follow and follow-stop: followers go along on the walks and journeys of the person they follow

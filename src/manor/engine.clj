@@ -55,6 +55,7 @@
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.made-review :as made-review]
             [manor.mechanics.items.steward :as item-steward]
+            [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.positions :as positions]
@@ -137,6 +138,7 @@
     (remove #(excluded (:name %))
             (a/merge-actions (b/agent-actions) (goals/actions) [conversation/converse] (space/actions)
                              (when (:items scenario) (item-actions/actions (:items scenario)))
+                             (when (:items scenario) [place-review/action])
                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario)))))
 
 ;; ---------------------------------------------------------------------------
@@ -168,6 +170,7 @@
                   :judge (judge ctx)
                   :made-review (made-review/mock-review ctx)
                   :steward ((or (:mock-steward scenario) item-steward/mock-steward) ctx)
+                  :place-review ((or (:mock-place-review scenario) place-review/mock-review) ctx)
                   :conversation-judge ((or (:mock-conversation-judge scenario) conversation-judge/mock-judge) ctx)
                   :adjudicator (if-let [mock (get-in scenario [:adjudicators (:task ctx) :mock])]
                                  (mock ctx)

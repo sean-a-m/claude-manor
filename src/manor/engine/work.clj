@@ -1,10 +1,11 @@
 (ns manor.engine.work
-  "The items side of a round: judging the work that ends as it starts, and
-  the nightly steward."
+  "The items side of a round: judging the work that ends as it starts, the
+  nightly steward, and reviewing the places works changed."
   (:require [clojure.set :as set]
             [manor.engine.judges :as judges]
             [manor.engine.run :as run]
             [manor.mechanics.inner :as inner]
+            [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.items.steward :as item-steward]
             [manor.mechanics.items.work :as item-work]))
 
@@ -82,3 +83,24 @@
                              (seq (:physical verdict)) (into (item-steward/eased-events @(:world run) (:physical verdict)))
                              failure (conj {:type :items/steward-failed :visible-to :system
                                             :data {:place place :reason failure}})))))))))
+
+(defn run-place-reviews!
+  "Review each place a work changed, or the GM asked about, since the last
+  review (place-review/due), once each: one call per place. Then a marker
+  records how far events were reviewed, so a place isn't reviewed twice
+  for the same work. Scenarios without items, or with
+  :items :place-review? false, have none."
+  [run]
+  (when (and (get-in run [:scenario :items]) (not (false? (get-in run [:scenario :items :place-review?]))))
+    (let [world @(:world run)
+          events (run/events run)
+          due (place-review/due world events)]
+      (when (seq due)
+        (doseq [[place reasons] due]
+          (let [{:keys [verdict failure]} (judges/ask-place-review run @(:world run) place reasons)]
+            (run/emit! run (cond-> []
+                             verdict (conj (place-review/reviewed @(:world run) place verdict))
+                             failure (conj {:type :items/place-review-failed :visible-to :system
+                                            :data {:place place :reason failure}})))))
+        (run/emit! run [{:type :items/place-review-ran :visible-to :system
+                         :data {:through (place-review/last-relevant-id events) :places (vec (keys due))}}])))))

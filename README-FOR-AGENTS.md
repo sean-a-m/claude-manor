@@ -17,7 +17,9 @@ architect, general store and butcher: half-hour turns, sleep and pastimes, items
 put away and work on, plans and rooms built over a delay; the architect is a babashka MCP server;
 its world is `resources/worlds/claudeworth.edn`). Work on items
 changes their aspects (and the room's) when it ends, through a separate judge model call, which may also use up
-consumables (food, fuel) and make things from them. The kitchen has a pantry
+consumables (food, fuel) and make things from them, and rewrite a description work made plainly false; after
+a works job, a place reviewer rewrites the place's description, detail and aspects where they no longer hold
+(the GM can ask for one with `review-place`; see docs/descriptions-design.md). The kitchen has a pantry
 with container shelves and a scullery; the cook and scullery maid sleep in the upstairs servants'
 quarters. Mr Briggs at the general store and Mr Hobbs at the butcher's check requested portable
 goods with an adjudicator grounded in their own shop's profile and offer firm quotes, a whole

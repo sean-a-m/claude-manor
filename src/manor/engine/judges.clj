@@ -9,6 +9,7 @@
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.made-review :as made-review]
+            [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.items.steward :as item-steward]
             [manor.mechanics.items.work :as item-work]
             [manor.prompt :as prompt]))
@@ -115,9 +116,12 @@
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
   recorded in llm.edn as agent \"judge\", and its usage counts towards the
-  run's cost."
+  run's cost. The scenario's :items :work-targets, (fn [world job] #{ids}),
+  names what the work a job carries out is for: the judge may not rewrite
+  those descriptions (item-judge/mark-work-targets)."
   [run world job work things]
-  (let [work (assoc work :recent (if (:act? job)
+  (let [things (item-judge/mark-work-targets things (when-let [f (get-in run [:scenario :items :work-targets])] (f world job)))
+        work (assoc work :recent (if (:act? job)
                                    (prompt/shared-recent-lines world (run/events run) (:actor job))
                                    (prompt/scene-recent world (run/events run) job)))
         request (assoc (item-judge/judge-request (:scenario run) world job work)
@@ -183,3 +187,13 @@
                        :label "steward" :ctx {:role :steward :world world :place place
                                               :candidates candidates :sleepers sleepers :hindered hindered})]
     (ask-structured! run "steward" request #(item-steward/stewardship % world place candidates sleepers config hindered))))
+
+(defn ask-place-review
+  "Ask the place reviewer about `place`, due for the `reasons` (events):
+  {:verdict v} (see place-review/checked) or {:failure reason}. Recorded in
+  llm.edn as agent \"place-review\"."
+  [run world place reasons]
+  (ask-structured! run "place-review"
+                   (assoc (place-review/request world place reasons)
+                          :label "place review" :ctx {:role :place-review :world world :place place})
+                   #(place-review/review-check world place %)))

@@ -928,6 +928,13 @@ built as a single location whose description promised rooms the map didn't have.
   The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
   it is not a prerequisite to proceeding.
 
+### B23. Descriptions that change: built (2026-11-10)
+
+- **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](descriptions-design.md).
+  Writing rules (no state in names; each fact in one place); the scene judge's `redescribed`;
+  the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
+  rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

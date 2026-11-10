@@ -949,7 +949,7 @@ operator placing, arrivals) take nobody along.
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
 values 1-200 characters, 80 advised), about the room as a whole: its floor, hearth and air, never the things in
 it. A world file may give them (checked like an item's); afterwards only work changes them (see
-Work and the judge). The per-turn view shows them under `:location :here :aspects`, and `look`
+Work and the judge), and the place reviewer (see Descriptions that change). The per-turn view shows them under `:location :here :aspects`, and `look`
 under `:place`; a place with none shows none.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
@@ -972,7 +972,7 @@ An item:
 
 ```clojure
 {:id "china-cabinet" :name "China cabinet"
- :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters, never changes
+ :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters (see Writing names and descriptions)
  :aspects {:cleanliness "dusty" :repair "the glass cracked"}  ; optional (see Aspects)
  :place "drawing-room"      ; exactly one of :place (a location id)
  ;; :holder "hale"          ;   or :holder (an agent id)
@@ -1115,7 +1115,57 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **`:detail`** is an optional location key: a paragraph about the room that only `look` shows,
   never the view (which has `:id :name :desc`, and `:aspects` if the place has any). Keep the `:desc` short and put what someone
   would notice on looking round in `:detail`; in a world file it goes last, after `:desc`. Things
-  people could use or carry belong in items, not in either text.
+  people could use or carry belong in items, not in either text. The scene judge sees it, and
+  it can change (see Descriptions that change).
+
+#### Writing names and descriptions
+
+Each fact about a thing or a place lives in one place, so that when it changes, the change
+lands where everyone reads it. World files, and every prompt that writes things (the finder's
+`found`, the judge's `made`, belongings, works' `item`, the architect's rooms), follow these rules:
+
+- **A name and id say what a thing is**, never its condition or where it lies: "Wrought-iron
+  gate" (`iron-gate`), not "Broken gate" (`broken-gate`). Names and ids never change, so a name
+  that holds a state is wrong the moment the state changes.
+- **A thing's `:desc` says what it is made of and looks like**: what work wouldn't change. Its
+  condition goes in its aspects (`:repair "off its hinges, two bars rusted through"`), and
+  where it lies is its position; neither goes in the desc ("lying in the nettles").
+- **A place's `:desc` and `:detail` describe the place itself**: its fabric (walls, floor,
+  windows, roof, doors) and outlook. A thing with its own item record may be mentioned there
+  for where it stands ("a dresser along the north wall"), never for its state, which is its own;
+  the place's own state goes in its aspects.
+- **Never say the same thing twice.** The Claudeworth gate was once "Broken gate", "lying in
+  the nettles", `:repair "off its hinges"`, the gateposts' `:state "no gate between them"`, the
+  yard's desc "a gateway with no gate in it" and its detail "a broken gate lies in the nettles":
+  six texts, of which work could change two. Once it was hung, the other four were false.
+- **The building's fabric isn't items.** Doors, walls, floors, roofs and windows belong to the
+  place: its desc, detail and aspects. Make a fixture an item only when something is done to
+  it as a thing (the range, a dresser, the gateposts that hold a gate).
+
+#### Descriptions that change
+
+An item's `:desc`, and a place's `:desc` and `:detail`, may be rewritten when they become
+plainly false; names and ids never change (docs/descriptions-design.md).
+
+- **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
+  place (`desc`, `detail`) or a thing in focus (`desc`), with the whole new text. It is refused
+  for things not in focus, a person, anything gone or absorbed, a thing's `detail`, and the
+  target of the work a job carries out: the scenario's `:items :work-targets`, `(fn [world job]
+  #{ids})` (the ruleset's gives a works job's `:target`), marks those for the judge, which
+  changes them only through `work`. An immediate act and the steward have no `redescribed`.
+  Unchanged text is left out; `:item/work-done` carries the rest under `:redescribed`
+  (`{:item id :desc d :was {:desc old}}` or `{:place id :desc? :detail? :was {...}}`), and its
+  reducer applies them with `items/redescribe`.
+- **The place reviewer** (`manor.mechanics.items.place-review`) runs as each round starts,
+  after systems: for each place a `:works/done` changed since the last review (its `:place`,
+  and a move's `:to` or a removal's `:from`) and each the GM asked about with `review-place
+  {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
+  aspects, the things lying there (at most 24) and what happened (at most 6 lines), and may
+  rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
+  never items. Its `:items/place-reviewed` (with `:was`) is GM-only;
+  `:items/place-review-ran {:through id}` marks how far events were reviewed, so a place isn't
+  reviewed twice for one work. `:items :place-review? false` turns it off; mocks use
+  `:mock-place-review` (default: no change).
 - Say in a brief that things are under `items` in the view and what you carry under `carrying`,
   that `look` shows their descriptions, aspects and owners (and the room's `:detail`), so it
   is for examining something closely rather than looking routinely on arrival, that some things

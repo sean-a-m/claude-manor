@@ -185,6 +185,7 @@
     (work/run-steward! run)
     (run-approved-bridges! run)
     (run-systems! run)
+    (work/run-place-reviews! run)
     (review-calendar! run)
     (let [acted (reduce (fn [acted group]
                           (into acted (map :agent-id (run-group! run group))))

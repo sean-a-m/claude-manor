@@ -13,7 +13,7 @@
 //
 //   PI_MCP_COMMAND        command that starts pi             default "pi"
 //   PI_MCP_PROVIDER       pi --provider                      default "openrouter"
-//   PI_MCP_MODEL          pi --model                         default "deepseek/deepseek-v4.1-flash"
+//   PI_MCP_MODEL          pi --model                         default "deepseek/deepseek-v4.1-flash-1017"
 //   PI_MCP_THINKING       pi --thinking                      default "low"
 //   PI_MCP_TOOLS          comma-separated pi tools; empty = no tools   default ""
 //   PI_MCP_ISOLATED       "1": no extensions, skills, prompt templates,
@@ -37,7 +37,7 @@ const env = process.env;
 const config = {
   command: env.PI_MCP_COMMAND || "pi",
   provider: env.PI_MCP_PROVIDER || "openrouter",
-  model: env.PI_MCP_MODEL || "deepseek/deepseek-v4.1-flash",
+  model: env.PI_MCP_MODEL || "deepseek/deepseek-v4.1-flash-1017",
   thinking: env.PI_MCP_THINKING || "low",
   tools: (env.PI_MCP_TOOLS || "").trim(),
   isolated: (env.PI_MCP_ISOLATED ?? "1") !== "0",

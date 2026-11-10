@@ -1,0 +1,25 @@
+;; This machine's run options. Copy to config/run.edn (gitignored) and edit it
+;; there, instead of changing manor.engine/default-opts.
+;;
+;; Any run option (README-FOR-AGENTS.md, Options) may go here. The order, last
+;; winning: manor.engine/default-opts, the scenario's :defaults, this file's
+;; top-level options, its :scenarios entry for the scenario, then the options a
+;; run is started with (CLI flags, start-run's opts). A loaded run's saved
+;; config.edn goes over this file, so --load keeps what the run started with.
+;; The tests ignore this file. Don't put secrets here: options are saved in
+;; each run's config.edn.
+{;; :model "deepseek/deepseek-v4.1-flash-1017"
+ ;; :judge-model "deepseek/deepseek-v4.1-flash-1017"
+
+ ;; OpenRouter's provider routing object, sent as is
+ ;; (https://openrouter.ai/docs/guides/routing/provider-selection). Pinning one
+ ;; provider keeps prompt-cache hits high; allow_fallbacks false fails instead
+ ;; of moving to another provider.
+ ;; :provider {:order ["inference-net/us"] :allow_fallbacks false}
+
+ ;; :max-cost 1.0
+ ;; :reasoning {:effort "low"}
+
+ ;; Per scenario, over the options above.
+ ;; :scenarios {:claudeworth-small {:max-cost 10.0}}
+ }

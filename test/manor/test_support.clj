@@ -24,8 +24,10 @@
 
 (defn with-runs
   "A :once fixture: isolate directly invoked tests too, wait for stop-run's
-  final writes, and close any runs a test forgot to stop. Never delete files."
+  final writes, and close any runs a test forgot to stop. Never delete files.
+  This machine's config/run.edn is ignored (manor.run-config is \"\")."
   [f]
+  (System/setProperty "manor.run-config" "")
   (let [root (or (System/getProperty "manor.test-runs-root")
                  (str (io/file store/test-runs-root "tests" (str (random-uuid)))))
         runs (atom [])

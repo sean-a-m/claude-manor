@@ -9,15 +9,16 @@
 
 (defn call-settings
   "The settings of an agent's own model calls: the run's :model (for the
-  GM, :gm-model if it's set), :reasoning, :tool-choice and :max-tokens,
-  with the agent's :model over them. That's a model id, or a map of the
+  GM, :gm-model if it's set), :reasoning, :tool-choice and :max-tokens
+  (and :provider, if set), with the agent's :model over them. That's a model id, or a map of the
   settings it replaces, whose :id is the model (see
   manor.io.worldfile/ModelSpec). Only an agent's map sets :cache-control."
   [opts agent]
   (let [m (:model agent)
         {:keys [id] :as own} (if (map? m) m (when m {:id m}))]
-    (cond-> (merge {:model (or (when (= :gm (:role agent)) (:gm-model opts)) (:model opts))
-                    :reasoning (:reasoning opts) :tool-choice (:tool-choice opts) :max-tokens (:max-tokens opts)}
+    (cond-> (merge (cond-> {:model (or (when (= :gm (:role agent)) (:gm-model opts)) (:model opts))
+                            :reasoning (:reasoning opts) :tool-choice (:tool-choice opts) :max-tokens (:max-tokens opts)}
+                     (:provider opts) (assoc :provider (:provider opts)))
                    (dissoc own :id))
       id (assoc :model id))))
 
@@ -52,7 +53,8 @@
   has its replies too. The character's private :thoughts, if the model
   returned any, are kept here only; they're never sent back to the model.
   :at is when the call was sent (see `complete!`), :settings are the
-  request's :reasoning, :tool-choice, :max-tokens and any :cache-control,
+  request's :reasoning, :tool-choice, :max-tokens and any :cache-control
+  and :provider,
   :tool-digests fingerprint
   the tools sent (`llm/tool-digests`), and :provider and :generation-id are
   there when the provider gives them. `extra` is merged into the entry,
@@ -64,7 +66,7 @@
                                :at (:at response)
                                :model (:model request)
                                :settings (into {} (remove (comp nil? val))
-                                               (select-keys request [:reasoning :tool-choice :max-tokens :cache-control]))
+                                               (select-keys request [:reasoning :tool-choice :max-tokens :cache-control :provider]))
                                :messages (:messages request)
                                :tools (mapv #(get-in % [:function :name]) (:tools request))
                                :tool-digests (llm/tool-digests (:tools request))

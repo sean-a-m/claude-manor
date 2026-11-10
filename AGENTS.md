@@ -24,6 +24,7 @@ user explicitly asks.
 | `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues |
 | `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
+| `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
 | `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
 | `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
 | `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |

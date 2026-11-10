@@ -870,6 +870,10 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 
 ### B22. The architect: plan check, schemes of rooms, then a wider structure
 
+[Architect follow-up](architect-follow-up.md) preserves the recovered conversation's wider
+scope, open decisions, implementation limits and verification caveats. The list below is the
+summary, not an implementation specification.
+
 Building added one room per plan, checked only for structure, so agents described several rooms
 in one plan ("Offices with cook's bed over", a "Kitchen wing" with a scullery and larder behind),
 built as a single location whose description promised rooms the map didn't have.
@@ -910,12 +914,17 @@ built as a single location whose description promised rooms the map didn't have.
   dropped by the earlier patch. Further judge tuning is deferred, not a prerequisite to use.
 - **Next, not started:**
   1. Floors: allow a known list (`:basement` … `:attic`) or any floor, not only those the house
-     has; perhaps `:outside` for outbuildings and garden buildings.
+     has; perhaps `:outside` for outbuildings and garden buildings. Also resolve floor semantics
+     and, separately, detached buildings, other domains and connections outside the home area.
   2. The new room's `:kind` from the plan (bedroom, stair, kitchen…), so a new bedroom counts as
      one for `sleep` and the household's bedrooms.
   3. Remodelling: works that change a standing room's description or kind, or remove it.
+     Merging, splitting, replacing and changing connections were also discussed, not specified.
   4. The reference library: replace the Ashcombe documents with a curated, per-setting one.
-  5. Perhaps: the architect commissioning his own plans from the household's money for a fee.
+  5. Perhaps restrict the architect commissioning his own plans from household money for a fee.
+     This needs a decision: all characters may currently spend household funds by design.
+  The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
+  it is not a prerequisite to proceeding.
 
 ## C. Known issues and small fixes
 

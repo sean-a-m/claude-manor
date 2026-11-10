@@ -62,9 +62,13 @@
 
 (defn- line-queries
   "How many queries a line with the scenario tools `extra-actions` may make:
-  one for each query tool offered."
-  [extra-actions]
-  (count (filter #(= :query (a/kind %)) extra-actions)))
+  as many as each query tool offered may be used there (its :per-turn, one
+  unless it allows more, as `plan-work` does)."
+  [extra-actions world speaker]
+  (->> extra-actions
+       (filter #(= :query (a/kind %)))
+       (map #(or (a/per-turn % world speaker) 1))
+       (reduce + 0)))
 
 (defn- speaking-turn-steps
   "Three calls for a line and retries; one more for each query it may make,
@@ -121,7 +125,7 @@
         extra-actions (cond-> (extra-speaking-actions scenario world speaker conv)
                         open (conj open)
                         give (conj give))
-        queries (line-queries extra-actions)
+        queries (line-queries extra-actions world speaker)
         max-steps (speaking-turn-steps queries (some? open))
         actions (into (cond-> (conversation/speaking-actions world conv speaker)
                         (run/action-named run :note) (conj (run/action-named run :note)))

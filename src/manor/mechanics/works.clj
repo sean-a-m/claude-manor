@@ -135,12 +135,27 @@
   (if-let [m (get names [:money])] (money/display m n) (str n)))
 
 (defn- materials-text
-  "The plan's materials and estimate, in the setting's money."
+  "The plan's money, in the setting's money: its materials and labour and
+  the estimate they make, or for household work (no labour in the
+  estimate) the materials alone."
   [names {:keys [estimate materials]}]
+  (let [show #(show-money names %)
+        labour (- estimate materials)]
+    (cond (zero? estimate) "Materials: none; no labour charged (household work): it costs nothing."
+          (zero? labour) (str "Materials " (show materials) "; no labour charged (household work).")
+          :else (str "Materials " (if (zero? materials) "none" (show materials)) ", labour " (show labour)
+                     ": estimate " (show estimate) "."))))
+
+(defn- price-split
+  "A price split into materials and labour, for the worker to see what
+  they'd get: \"£9: materials £2, labour £7 to you\" (`to-whom` is \"you\"
+  or the worker's name). Just the price when it has no materials, or no
+  labour."
+  [names price materials to-whom]
   (let [show #(show-money names %)]
-    (cond (zero? estimate) "Materials: none; it costs nothing."
-          (zero? materials) (str "Materials: none. Estimate: " (show estimate) ".")
-          :else (str "Materials: " (show materials) ". Estimate: " (show estimate) ", materials included."))))
+    (if (or (zero? materials) (= price materials))
+      (show price)
+      (str (show price) ": materials " (show materials) ", labour " (show (- price materials)) " to " to-whom))))
 
 (defn targeted-install?
   "Is work `wo` an install of an existing thing (its target), brought to
@@ -405,13 +420,22 @@
   (when (and (away? (work-order world id)) (not (visits/from-elsewhere? world worker)))
     (str "work " id " is done away, at the worker's own place; give it to someone who comes from elsewhere")))
 
+(defn- self-price-reason
+  "Why a work ordered to oneself takes no `price`: it pays only the
+  materials, so a price would be silently ignored."
+  [world id]
+  (str "ordering a work to yourself pays only its materials (" (show-money-in world (:materials (work-order world id)))
+       "); leave price out, or have the one who wants it done order it to you at your price"))
+
 (defn order-reason
   "Why `actor` can't order work `id` to `worker`, or nil. Ordering to
-  oneself pays the materials at once, so the account must cover them."
+  oneself pays the materials at once, so the account must cover them, and
+  takes no price."
   [world actor {:keys [id worker price from]}]
   (or (known-reason world actor id)
       (status-reason world id :planned "ordered")
       (worker-reason world actor worker)
+      (when (and price (self-order? actor worker)) (self-price-reason world id))
       (when price (price-reason world id price))
       (away-worker-reason world id worker)
       (when (self-order? actor worker)
@@ -569,7 +593,7 @@
 (defmethod n/describe :works/offered [{:keys [data]} names]
   (let [{:keys [id orderer worker price account]} data]
     (str (n/who names orderer) " offers " (n/who names worker) " work " id " at a price of "
-         (show-money names price) ", paid from " (paid-by names account) ". "
+         (price-split names price (or (get-in data [:plan :materials]) 0) (n/who names worker)) ", paid from " (paid-by names account) ". "
          (plan-text (assoc (:plan data) :id id) names)
          " " (n/who names worker) " answers with accept-work, revise-work (another price) or decline-work with id \"" id "\"; "
          "the two must be together to settle it, and " (n/who names orderer) " may cancel-work before it is accepted.")))
@@ -679,7 +703,8 @@
                 (str "You have taken on work " id " yourself"
                      (when (pos? price) (str ", its materials paid (" (show-money-in world price) ")"))
                      ": it is yours to carry out.")
-                (str "You have offered work " id " to " (n/who (n/names world) worker) " at " (show-money-in world price)
+                (str "You have offered work " id " to " (n/who (n/names world) worker) " at "
+                     (price-split (n/names world) price (:materials (work-order world id)) (n/who (n/names world) worker))
                      ". Stay with them until they answer with accept-work, revise-work or decline-work: you must be together to settle it."))))})
 
 (defn- offered-to? [world actor]
@@ -742,14 +767,21 @@
    :reply (fn [_ _ {:keys [id]}] (str "You have cancelled work " id "."))})
 
 (defn speaking-actions
-  "Tools for a line in a conversation: ordering a work to someone in it
-  (or oneself), and answering an offer made by someone in it."
+  "Tools for a line in a conversation: planning works (up to
+  `max-open-plans` on one line, so a bundle can be priced as it's
+  bargained over), ordering a work to someone in it (or oneself), and
+  answering an offer made by someone in it. A line's tools are fixed when
+  it starts, so `order-work` is offered on every line, not only once a plan
+  exists: a plan made earlier on the line can be ordered there."
   [_world _speaker {:keys [members]}]
-  [(update order-action :valid?
-           (fn [valid?]
-             (fn [world actor args]
-               (or (when-not (some #{(:worker args)} members) "order work on your line only to someone in this conversation, or yourself")
-                   (valid? world actor args)))))
+  [(assoc plan-action :per-turn max-open-plans)
+   (-> order-action
+       (dissoc :available?)
+       (update :valid?
+               (fn [valid?]
+                 (fn [world actor args]
+                   (or (when-not (some #{(:worker args)} members) "order work on your line only to someone in this conversation, or yourself")
+                       (valid? world actor args))))))
    revise-action
    accept-action
    decline-action])
@@ -1264,7 +1296,7 @@
       (and orderer (not= id orderer)) (assoc :ordered-by (who orderer))
       (and worker (not= id worker)) (assoc :worker (who worker))
       (and worker (= id worker)) (assoc :worker "you")
-      price (assoc :price (show-money-in world price))
+      price (assoc :price (price-split (n/names world) price (:materials wo) (if (= id worker) "you" (who worker))))
       (and price (:priced-by wo)) (assoc :priced-by (if (= id (:priced-by wo)) "you" (who (:priced-by wo))))
       (:account wo) (assoc :paid-from (if (= "household" (:account wo)) "household" (if (= id (:account wo)) "your purse" (str (who (:account wo)) "'s purse"))))
       (and (#{:accepted :loaded :away :finishing :done :failed} status) (pos? (or price 0)))

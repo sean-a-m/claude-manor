@@ -3155,7 +3155,8 @@ acceptance (phase 2a).
     with an example from `money/example`), from the materials to the bound, the estimate by
     default; `from` `"household"` (default) or
     `"own"` (`money/account`; "own" needs a purse). `:works/offered` (both), or to oneself
-    `:works/accepted` at once at the materials' price, paid then (the account must cover them).
+    `:works/accepted` at once at the materials' price, paid then (the account must cover them);
+    a `price` with an order to oneself is refused, as it would be ignored.
     The orderer and the worker join its `:known-to`. A work done away goes only to someone from
     elsewhere (`visits/from-elsewhere?`: they can `take-leave` with a return time).
   - `revise-work {id price}`, free, the orderer or the worker while offered, the two together;
@@ -3214,9 +3215,16 @@ acceptance (phase 2a).
   work work-1: the Kitchen chairs (kitchen-chairs), now the Upholstered chairs, left at the Carriage
   sweep."; its view's `next` (`works/returned-next`) says where the thing is and to plan an install
   or a move. Replay applies the recorded events and calls nothing.
-  - `order-work`, `revise-work`, `accept-work` and `decline-work` are also speaking-turn tools
-    (`works/speaking-actions`; ordering only to someone in the conversation or oneself). Each
-    tool is offered only while there's something for it to act on.
+  - `plan-work`, `order-work`, `revise-work`, `accept-work` and `decline-work` are also
+    speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
+    or oneself). `plan-work` there has `:per-turn` `works/max-open-plans`, so a line may plan a
+    bundle, and the line's query budget (`talk/line-queries`) counts each query tool's
+    `:per-turn` uses. A line's tools are fixed when it starts, so `order-work` is offered on
+    every line (a plan made earlier on the line can be ordered there); the others only while
+    there's something for them to act on.
+  - Money as shown: a plan reads "Materials £2, labour £1: estimate £3." (household work:
+    "Materials £2; no labour charged (household work)."); an offer, its reply and the `works`
+    view's `price` split it ("£9: materials £2, labour £7 to you").
 - **The scene judge's `work` entry.** For a job with `:work-order`, `:items :work-brief` adds
   `judges/scene-work.md` and a `## The work` section, and the tool asks for `work: {outcome
   "as-planned"|"flawed"|"failed", item?}` (`judges/tools/judge-work-order.md`); see Work and the

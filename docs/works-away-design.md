@@ -360,6 +360,28 @@ belongings. A judge instruction, not a word check.
      works' price again (£14 agreed in talk with Carter for the range, unrelated to any plan).
    Not seen yet: loading, leaving with a return, the return judge, the finder's props rule.
 
+   *Follow-up fixes (2026-11-10):*
+   - `plan-work` is a speaking-turn tool (`works/speaking-actions`) with `:per-turn`
+     `max-open-plans` (3), so a bundle (sofa, chairs, carpet) can be planned on one line;
+     `talk/line-queries` now gives a line one query per permitted use of each query tool (the
+     tool's `:per-turn`, 1 by default) instead of one per tool. Lines' tools are computed once
+     per line, so rather than recomputing after each call, `order-work` on a line drops its
+     `:available?` and is always offered: a plan made earlier on the line can be ordered there
+     (its check still refuses an unknown or taken plan). Tested: two plans then an order on one line.
+   - Money: a plan shows "Materials £2, labour £1: estimate £3." or, for household work,
+     "Materials £2; no labour charged (household work)."; an offer, the orderer's reply and the
+     `works` view show the price split ("£9: materials £2, labour £7 to you"). `order-work` to
+     oneself with a `price` is refused ("ordering a work to yourself pays only its materials
+     (£2); leave price out, or have the one who wants it done order it to you at your price");
+     without one, unchanged.
+   - The works judge (`judges/works.md`), instructions only: refuse a request that plainly
+     belongs to another place than `place` (plan it there); refuse work on the building's own
+     fabric (doors, walls, floors, roof, windows, a door's hinges) with `spend-time`, until
+     rooms' descriptions can change, but a loose thing to be fitted later is still a thing; and
+     naming rules for `item` (the name says what it is, not its condition or position; the desc
+     its material and look, not its condition or surroundings; condition in aspects; each fact
+     once).
+
 ## 9. Open questions
 
 - Is the meeting place right for everything brought back, or should a work name where its

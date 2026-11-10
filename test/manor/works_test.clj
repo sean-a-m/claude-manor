@@ -350,10 +350,42 @@
         tools (ruleset/speaking-actions world "hale" {:members ["hale" "lady-claudeworth"]})
         order (first (filter #(= :order-work (:name %)) tools))]
     (try
-      (is (every? (set (map :name tools)) [:order-work :revise-work :accept-work :decline-work]))
+      (is (every? (set (map :name tools)) [:plan-work :order-work :revise-work :accept-work :decline-work]))
+      (is (= works/max-open-plans (:per-turn (first (filter #(= :plan-work (:name %)) tools)))))
       (is (nil? (a/check order world "hale" {:id "work-1" :worker "lady-claudeworth"})))
       (is (nil? (a/check order world "hale" {:id "work-1" :worker "hale"})))
       (is (str/includes? (a/check order world "hale" {:id "work-1" :worker "lord-claudeworth"}) "someone in this conversation"))
+      (finally (e/stop-run run)))))
+
+(def bargain-day
+  "Hale and Lady Claudeworth in the drawing room; at 08:30 Hale talks to her."
+  {"hale" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]
+           "08:30" [[:converse {:with ["lady-claudeworth"] :text "About the new fittings, my lady."}] [:pass {}]]}
+   "lady-claudeworth" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]}})
+
+(defn- bargain-talk
+  "On her line Lady Claudeworth plans two works, orders the first to Hale,
+  then replies; Hale ends the conversation."
+  [{:keys [agent-id used]}]
+  (if (= "lady-claudeworth" agent-id)
+    (cond (< (count (filter #{"plan-work"} used)) 2)
+          {:tool :plan-work :args {:kind "install" :request (if (some #{"plan-work"} used) "a carpet" "a sofa")}}
+          (not (some #{"order-work"} used)) {:tool :order-work :args {:id "work-1" :worker "hale"}}
+          :else {:tool :reply :args {:text "See to the sofa, Hale."}})
+    {:tool :end-conversation}))
+
+(deftest plans-made-and-ordered-on-one-line
+  (let [run (start-with (assoc household/scenario :mock-conversation bargain-talk) bargain-day)]
+    (try
+      (until! run 2)
+      (let [world (e/world run)]
+        (is (= ["lady-claudeworth" "lady-claudeworth"] (map #(:planner (works/work-order world %)) ["work-1" "work-2"])))
+        (is (= {:status :offered :orderer "lady-claudeworth" :worker "hale"}
+               (select-keys (works/work-order world "work-1") [:status :orderer :worker])))
+        (is (= :planned (:status (works/work-order world "work-2"))))
+        (is (empty? (filter #(re-find #"^(error|rejected)" (str %))
+                            (concat (replies-to run "lady-claudeworth" "plan-work") (replies-to run "lady-claudeworth" "order-work"))))))
+      (replay! run)
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -454,7 +486,7 @@
       (let [world (assoc-in (planned-world run) [:state :accounts "hale"] 1000)
             hh (funds world "household")
             own (act run world "hale" :order-work {:id "work-1" :worker "hale" :from "own"})
-            household (act run world "hale" :order-work {:id "work-1" :worker "hale" :price "£3 15s"})]
+            household (act run world "hale" :order-work {:id "work-1" :worker "hale"})]
         (is (= {:status :accepted :price 480 :account "hale"} (select-keys (works/work-order own "work-1") [:status :price :account])))
         (is (= 520 (funds own "hale")))
         (is (= hh (funds own "household")))
@@ -463,7 +495,30 @@
           (is (= 1000 (funds household "hale"))))
         (testing "an account that can't cover the materials"
           (is (str/includes? (check run (assoc-in world [:state :accounts "hale"] 100) "hale" :order-work {:id "work-1" :worker "hale" :from "own"})
-                             "your purse has"))))
+                             "your purse has")))
+        (testing "a price is refused, as it would be ignored"
+          (is (= "ordering a work to yourself pays only its materials (£2); leave price out, or have the one who wants it done order it to you at your price"
+                 (check run world "hale" :order-work {:id "work-1" :worker "hale" :price "£3 15s"})))))
+      (finally (e/stop-run run)))))
+
+(deftest the-money-as-the-plan-and-the-offer-show-it
+  (let [run (start-with household/scenario {})]
+    (try
+      (let [world (planned-world run)
+            names (narrate/names world)
+            tradesman (assoc (works/work-order world "work-1") :estimate 720)
+            household-work (works/work-order world "work-1")
+            text #(narrate/describe {:type :works/planned :data %} names)
+            ordered (act run world "hale" :order-work {:id "work-1" :worker "lady-claudeworth" :price "£9"})
+            ev (first (a/effect-events (action run :order-work) world "hale" {:id "work-1" :worker "lady-claudeworth" :price "£9"}))]
+        (testing "a plan shows materials and labour, and household work says no labour is charged"
+          (is (str/includes? (text tradesman) "Materials £2, labour £1: estimate £3."))
+          (is (str/includes? (text household-work) "Materials £2; no labour charged (household work).")))
+        (testing "the offer and the worker's view split the price"
+          (is (str/includes? (narrate/describe ev names)
+                             "at a price of £9: materials £2, labour £7 to Lady Claudeworth"))
+          (is (= "£9: materials £2, labour £7 to you" (:price (view-work run ordered "lady-claudeworth"))))
+          (is (= "£9: materials £2, labour £7 to Lady Claudeworth" (:price (view-work run ordered "hale"))))))
       (finally (e/stop-run run)))))
 
 (def haggle-day

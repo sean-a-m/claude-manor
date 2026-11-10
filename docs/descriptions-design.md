@@ -33,8 +33,11 @@ Two causes:
 3. **A place's `:detail` can change as well as its `:desc`.** Both are the place's fixed text;
    detail goes stale more often, since it holds what one notices on looking round.
 4. **The scene judge may rewrite descriptions** that work made plainly false:
-   `redescribed: [{thing, desc?, detail?}]`, for the place or a thing in focus, never a work's
-   target (that changes only through the works outcome). Not for immediate acts or the steward.
+   `redescribed: [{thing, desc?, detail?}]`, for the place or a thing in focus. Not for
+   immediate acts, the steward or a planned work's job: a work changes things through its
+   `work` entry, and the reviewer sees the place once it's done (review, 2026-11-10: this
+   replaced a `:work-targets` hook, which a works job's judge could still trip over). Letters
+   and other written things are treated like any other thing.
 5. **A place reviewer** runs after significant changes: a works job finishing (`:works/done`,
    at its place and, for a move or removal, the place the thing went to or came from), and when
    the GM asks with `review-place`. No nightly pass and no dirty-room tracking for now; the
@@ -48,21 +51,30 @@ Two causes:
 - `items/redescribe`: the one function that sets an item's `:desc`, or a place's `:desc` and
   `:detail` (a blank detail removes it). Reducers call it: `:item/work-done` for the judge's
   `:redescribed`, and `:items/place-reviewed`. Works' `altered` (goods-off-map) is to call it too.
-- The scene judge: the `redescribed` answer entry (at most 3), its checks
-  (`item-judge/redescribed-problem`), the place's detail in the scene, `work_target` marking
-  from the scenario's `:items :work-targets` (the ruleset's returns a works job's `:target`),
-  and the instructions in `judges/scene.md`.
+- The scene judge: the `redescribed` answer entry (at most 3; left out of a works job's and an
+  act's schema), its checks (`item-judge/redescribed-problem`), the place's detail in the
+  scene, and the instructions in `judges/scene.md`.
 - The reviewer, `manor.mechanics.items.place-review`: `due` (places from `:works/done` and
   `:items/place-review-requested` since the world's `:places-reviewed-through`), the request
   (`judges/place-review.md`, tool `review_place`), checks, the GM-only `:items/place-reviewed`
-  (with `:was`), the marker `:items/place-review-ran`, `:items/place-review-failed`, the mock,
-  and the GM's `review-place {place why?}`. `engine.work/run-place-reviews!` runs each round
+  (with `:was`), the marker `:items/place-review-ran` (emitted whenever a relevant event was
+  read, so a failed review or a vanished place isn't retried), `:items/place-review-failed`,
+  the mock, and the GM's `review-place {place why?}` (offered only when reviews are on). The
+  things the works named are shown first. Only events since the round before are scanned. `engine.work/run-place-reviews!` runs each round
   after systems, so works finished by a system (goods-off-map's returns) are caught too.
 - World fixes in claudeworth-small: the gate is `iron-gate` "Wrought-iron gate" with its state
   in aspects; the yard, passage, larder, back room, best bedroom, lumber room, stable and garden
   no longer repeat in their text what items or aspects say.
 
 ## For later
+
+- **Writing** (the user, 2026-11-10): the text of letters and other written things should be a
+  separate thing from their desc, with its own way of being kept at length and read by agents.
+  That is a follow-up; nothing here deals with written text, and a letter's desc may be
+  rewritten like any other's.
+- The reviewer may rewrite true text that "only repeats a listed thing". On worlds not yet
+  rewritten to the writing rules (claudeworth, claudeworth-medium, lodge, palace) the first
+  works in a room may bring broad rewrites; watch for it, or rewrite those worlds first.
 
 - Works `alter` on a place itself (goods-off-map): the room's aspects and desc/detail through
   `redescribe`, so building-fabric works (new hinges on the stable doors) need no invented item.

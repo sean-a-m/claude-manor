@@ -100,21 +100,10 @@
   (fn [world speaker conv]
     (-> following/actions (conj payments/action) (into (speaking-actions actions world speaker conv)))))
 
-(defn- work-targets
-  "What the work a job carries out is for (manor.mechanics.works): the
-  thing it moves, removes or changes, whose description the scene judge
-  then leaves to the work's own outcome."
-  [world job]
-  (when-let [id (get-in job [:work-order :id])]
-    (when-let [target (:target (works/work-order world id))]
-      #{target})))
-
 (def items
   "The items mechanic's settings: the nightly steward, `find`'s limits, the
-  immediate `act-on`, the judge brief, the aspect keys judges may use, and
-  what works are for (`work-targets`)."
+  immediate `act-on`, the judge brief and the aspect keys judges may use."
   {:steward {:at "02:00" :idle-hours 4 :max-per-call 8}
-   :work-targets work-targets
    :find-allowed? rules/find-allowed?
    :act-on? true
    :judge-brief rules/judge-brief

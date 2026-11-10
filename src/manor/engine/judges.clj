@@ -116,12 +116,9 @@
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
   recorded in llm.edn as agent \"judge\", and its usage counts towards the
-  run's cost. The scenario's :items :work-targets, (fn [world job] #{ids}),
-  names what the work a job carries out is for: the judge may not rewrite
-  those descriptions (item-judge/mark-work-targets)."
+  run's cost."
   [run world job work things]
-  (let [things (item-judge/mark-work-targets things (when-let [f (get-in run [:scenario :items :work-targets])] (f world job)))
-        work (assoc work :recent (if (:act? job)
+  (let [work (assoc work :recent (if (:act? job)
                                    (prompt/shared-recent-lines world (run/events run) (:actor job))
                                    (prompt/scene-recent world (run/events run) job)))
         request (assoc (item-judge/judge-request (:scenario run) world job work)

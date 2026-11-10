@@ -114,7 +114,9 @@
   relations (the scenario's :relations, see manor.mechanics.relations) a
   `relations` list after it. For an immediate act (`act?`), nothing used
   up, absorbed or made, and `moved` instead. For a work's job (`work?`),
-  `work-entry` before the summary. The steward's schema comes from it,
+  `work-entry` before the summary, and no `redescribed`: what a work
+  changes comes through `work`, and the place reviewer
+  (manor.mechanics.items.place-review) sees the place once it's done. The steward's schema comes from it,
   without relations."
   ([inner-config] (answer-schema inner-config false))
   ([inner-config act?] (answer-schema inner-config act? nil))
@@ -122,7 +124,9 @@
   ([inner-config act? relations-config work?]
    (let [[m changes & more] judge-schema
          summary (last more)
-         more (cond->> (butlast more) act? (remove #(not-in-acts (first %))))]
+         more (cond->> (butlast more)
+                act? (remove #(not-in-acts (first %)))
+                work? (remove #(= :redescribed (first %))))]
      (into [m changes] (concat (when inner-config [inner/answer-entry])
                                (when relations-config [relations/answer-entry])
                                more physical-entries
@@ -155,16 +159,7 @@
   (prompts/render world "judges/scene.md"
                   {:advised-aspect items/advised-aspect :max-aspects items/max-aspects
                    :max-made items/max-made :max-impediments items/max-impediments
-                   :max-summary items/max-summary}))
-
-(defn mark-work-targets
-  "The judged `things` with those whose ids are in `targets` (what the work
-  a job carries out is for, from the scenario's :items :work-targets)
-  marked :work-target?, so the judge can't rewrite them outside `work`."
-  [things targets]
-  (if (seq targets)
-    (mapv #(cond-> % (contains? targets (:id %)) (assoc :work-target? true)) things)
-    things))
+                   :max-summary items/max-summary :max-desc items/max-desc :max-detail items/max-detail}))
 
 (def pretty (json/object-mapper {:pretty true}))
 
@@ -179,8 +174,7 @@
              (ids (:in %)) (assoc :in (:in %))
              (:consumable? %) (assoc :consumable true)
              (:drawn-from %) (assoc :drawn_from (:drawn-from %))
-             (:container %) (assoc :container true)
-             (:work-target? %) (assoc :work_target true))
+             (:container %) (assoc :container true))
           things)))
 
 (defn- people-json
@@ -221,10 +215,7 @@
         suggested (get-in scenario [:items :aspect-keys])
         inner-config (:inner scenario)
         relations-config (:relations scenario)
-        targets (when-let [f (get-in scenario [:items :work-targets])] (f world job))
-        {:keys [place focus carried also-here stores people]} (-> (item-work/scene world job)
-                                                                  (update :focus mark-work-targets targets)
-                                                                  (update :also-here mark-work-targets targets))
+        {:keys [place focus carried also-here stores people]} (item-work/scene world job)
         place (cond-> place (:detail (space/location world (:place job))) (assoc :detail (:detail (space/location world (:place job)))))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus)}
@@ -597,9 +588,7 @@
 (defn redescribed-problem
   "Why the judge can't rewrite descriptions as `entries` say, or nil: each
   names the place or a focus thing of the job once, not one that's gone or
-  absorbed, nor one the job's work targets (`:work-target?` on the judged
-  thing, see `mark-work-targets`); an item takes a `desc`, the place a
-  `desc` or a `detail`."
+  absorbed; an item takes a `desc`, the place a `desc` or a `detail`."
   [world job things removed entries]
   (let [by-id (into {} (map (juxt :id identity)) things)
         focus (set (map :id (item-work/focus-things world job)))
@@ -613,8 +602,6 @@
                (cond
                  (not (some #(= thing (:id %)) allowed))
                  (str "redescribed may name only the place or the things worked on: " (ids-or-none allowed) "; not " thing)
-                 (:work-target? it)
-                 (str "the " (:name it) " (" thing ") is what the work is for: it changes only through `work`; leave it out of redescribed")
                  (removed thing) (str "the " (:name it) " (" thing ") is gone or put away; don't rewrite its description")
                  (and detail (not (:room? it))) "only the place has a detail; give a thing only desc"
                  (and (str/blank? desc) (str/blank? detail)) (str "give " thing " a new desc" (when (:room? it) " or detail"))))))))

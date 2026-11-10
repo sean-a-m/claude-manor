@@ -265,7 +265,7 @@
  ;; The house has the bare minimum, most of it the tenants' leavings.
  :items
  [;; front yard
-  {:id "gateposts" :name "Stone gateposts" :place "front-yard" :owner "household" :fixed? true :aspects {:state "no gate hung between them"} :desc "Two stone gateposts carved with the Claudeworth crest, worn nearly smooth, all that is left of the old hall's entrance."}
+  {:id "gateposts" :name "Stone gateposts" :place "front-yard" :owner "household" :fixed? true :desc "Two stone gateposts carved with the Claudeworth crest, worn nearly smooth, all that is left of the old hall's entrance."}
   {:id "iron-gate" :name "Wrought-iron gate" :place "front-yard" :owner "household" :aspects {:repair "off its hinges, two bars rusted through" :state "lying in the nettles beside the gateposts"} :desc "A wrought-iron field gate of plain bars, made for the gateway of the old hall."}
   {:id "door-knocker" :name "Door knocker" :place "front-yard" :owner "household" :fixed? true :aspects {:cleanliness "green with verdigris"} :desc "A brass ring knocker on the front door; there is no bell."}
   ;; entrance passage

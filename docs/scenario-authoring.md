@@ -1149,10 +1149,10 @@ plainly false; names and ids never change (docs/descriptions-design.md).
 
 - **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
   place (`desc`, `detail`) or a thing in focus (`desc`), with the whole new text. It is refused
-  for things not in focus, a person, anything gone or absorbed, a thing's `detail`, and the
-  target of the work a job carries out: the scenario's `:items :work-targets`, `(fn [world job]
-  #{ids})` (the ruleset's gives a works job's `:target`), marks those for the judge, which
-  changes them only through `work`. An immediate act and the steward have no `redescribed`.
+  for things not in focus, a person, anything gone or absorbed, and a thing's `detail`.
+  An immediate act, the steward and a planned work's job (a job with `:work-order`) have no
+  `redescribed`: a work changes things through its `work` entry, and the reviewer below sees
+  the place once it's done.
   Unchanged text is left out; `:item/work-done` carries the rest under `:redescribed`
   (`{:item id :desc d :was {:desc old}}` or `{:place id :desc? :detail? :was {...}}`), and its
   reducer applies them with `items/redescribe`.
@@ -1160,12 +1160,14 @@ plainly false; names and ids never change (docs/descriptions-design.md).
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
   and a move's `:to` or a removal's `:from`) and each the GM asked about with `review-place
   {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
-  aspects, the things lying there (at most 24) and what happened (at most 6 lines), and may
+  aspects, the things lying there (at most 24, those the works named first) and what happened
+  (at most 6 lines), and may
   rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
   never items. Its `:items/place-reviewed` (with `:was`) is GM-only;
   `:items/place-review-ran {:through id}` marks how far events were reviewed, so a place isn't
-  reviewed twice for one work. `:items :place-review? false` turns it off; mocks use
-  `:mock-place-review` (default: no change).
+  reviewed twice for one work; a failed review (`:items/place-review-failed`) isn't retried.
+  Only events since the round before are read. `:items :place-review? false` turns it off,
+  `review-place` with it; mocks use `:mock-place-review` (default: no change).
 - Say in a brief that things are under `items` in the view and what you carry under `carrying`,
   that `look` shows their descriptions, aspects and owners (and the room's `:detail`), so it
   is for examining something closely rather than looking routinely on arrival, that some things

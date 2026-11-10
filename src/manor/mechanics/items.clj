@@ -502,11 +502,12 @@
 (defn redescribe
   "The world with one thing's description rewritten: `{:item id :desc d}`,
   or `{:place id :desc d? :detail d?}`, where a blank detail removes it.
-  For reducers; an item is touched."
+  For reducers; an item is touched. A thing that doesn't exist is left alone."
   [world {:keys [item place desc detail]}]
-  (if item
-    (cond-> world desc (-> (assoc-in [:items item :desc] desc) (touch item)))
-    (cond-> world
+  (cond
+    item (cond-> world (and desc (get-in world [:items item])) (-> (assoc-in [:items item :desc] desc) (touch item)))
+    (nil? (get-in world [:space :locations place])) world
+    :else (cond-> world
       desc (assoc-in [:space :locations place :desc] desc)
       (and detail (str/blank? detail)) (update-in [:space :locations place] dissoc :detail)
       (and detail (not (str/blank? detail))) (assoc-in [:space :locations place :detail] detail))))

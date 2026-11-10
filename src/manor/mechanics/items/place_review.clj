@@ -29,22 +29,39 @@
 ;; ---------------------------------------------------------------------------
 ;; Which places are due
 
+(defn enabled?
+  "Does `scenario` review places: it has items, and not :items :place-review? false?"
+  [scenario]
+  (boolean (and (:items scenario) (not (false? (get-in scenario [:items :place-review?]))))))
+
 (defn- work-places
   "The places a :works/done event changed: where the work was done, and
   where a thing was moved to or taken from."
   [{:keys [data]}]
   (distinct (remove nil? [(:place data) (:to data) (:from data)])))
 
-(defn due
-  "The places due for review among `events` after the last one reviewed
-  (the world's :places-reviewed-through, an event id): those a work
-  changed, and those the GM asked for, each once, in the order they came,
-  with the work and request events that made each due."
+(defn- relevant?
+  [e]
+  (#{:works/done :items/place-review-requested} (:type e)))
+
+(defn- unreviewed
+  "The events after the last one reviewed (the world's
+  :places-reviewed-through, an event id), at most from the round before
+  this one: reviews run every round, so nothing older is left unreviewed.
+  Only the record's tail is read."
   [world events]
   (let [after (or (:places-reviewed-through world) 0)
-        ;; ids grow along the record, so only its tail is read
-        recent (reverse (take-while #(> (:id %) after) (if (vector? events) (rseq events) (reverse events))))
-        relevant (filter #(#{:works/done :items/place-review-requested} (:type %)) recent)
+        since (dec (:round world))]
+    (reverse (take-while #(and (> (:id %) after) (>= (:round %) since))
+                         (if (vector? events) (rseq events) (reverse events))))))
+
+(defn due
+  "The places due for review among `events` not yet reviewed (see
+  `unreviewed`): those a work changed, and those the GM asked for, each
+  once, in the order they came, with the work and request events that made
+  each due. Places that no longer exist are left out."
+  [world events]
+  (let [relevant (filter relevant? (unreviewed world events))
         reasons (for [e relevant
                       place (if (= :works/done (:type e)) (work-places e) [(get-in e [:data :place])])
                       :when (space/location world place)]
@@ -52,9 +69,10 @@
     (reduce (fn [m [place e]] (update m place (fnil conj []) e)) (array-map) reasons)))
 
 (defn last-relevant-id
-  "The id of the last event that could make a place due, or nil."
-  [events]
-  (:id (last (filter #(#{:works/done :items/place-review-requested} (:type %)) events))))
+  "The id of the last unreviewed event that could make a place due, or nil
+  when there is none."
+  [world events]
+  (:id (last (filter relevant? (unreviewed world events)))))
 
 ;; ---------------------------------------------------------------------------
 ;; The request
@@ -85,6 +103,20 @@
     (str "The GM asked for a review" (when-let [why (get-in event [:data :why])] (str ": " why)))
     (n/describe event (n/names world))))
 
+(defn- named-ids
+  "The ids of the things the `reasons` (works done) put in, moved, removed
+  or left behind."
+  [reasons]
+  (set (mapcat (fn [{:keys [data]}] (concat [(get-in data [:item :id]) (:target data)] (:left data))) reasons)))
+
+(defn things-shown
+  "The things lying at `place` the reviewer sees: those the works named
+  first, then the rest, at most `max-things`."
+  [world place reasons]
+  (let [named (named-ids reasons)
+        here (items/visible-at world place)]
+    (vec (take max-things (concat (filter #(named (:id %)) here) (remove #(named (:id %)) here))))))
+
 (defn request
   "The reviewer's request for `place`, with the `reasons` (events) that made it due."
   [world place reasons]
@@ -98,7 +130,7 @@
                  :content (str "## The place\n```json\n"
                                (json/write-value-as-string
                                 {:place (select-keys loc [:id :name :desc :detail :aspects])
-                                 :things (mapv thing-json (take max-things (items/visible-at world place)))
+                                 :things (mapv thing-json (things-shown world place reasons))
                                  :what_happened (mapv #(reason-text world %) (take-last max-works reasons))}
                                 item-judge/pretty)
                                "\n```\n\nCall `review_place` now.")}]}))
@@ -115,8 +147,8 @@
   removes it."
   [world place {:keys [desc detail changes summary]}]
   (let [loc (space/location world place)
-        cs (vec (for [{:keys [aspect value]} changes]
-                  {:aspect (a/kebab-key aspect) :to (when-not (str/blank? value) value)}))
+        cs (vals (into (array-map) (for [{:keys [aspect value]} changes]
+                                     [(a/kebab-key aspect) {:aspect (a/kebab-key aspect) :to (when-not (str/blank? value) value)}])))
         after (aspects-after (:aspects loc) cs)
         desc (some-> desc str/trim not-empty)
         detail (some-> detail str/trim)]

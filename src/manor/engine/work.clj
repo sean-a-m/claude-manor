@@ -86,16 +86,18 @@
 
 (defn run-place-reviews!
   "Review each place a work changed, or the GM asked about, since the last
-  review (place-review/due), once each: one call per place. Then a marker
-  records how far events were reviewed, so a place isn't reviewed twice
-  for the same work. Scenarios without items, or with
+  review (place-review/due), once each: one call per place, in turn. Then a
+  marker records how far events were reviewed, so a place isn't reviewed
+  twice for the same work, even when its review failed (a failure isn't
+  retried) or the place is gone. Scenarios without items, or with
   :items :place-review? false, have none."
   [run]
-  (when (and (get-in run [:scenario :items]) (not (false? (get-in run [:scenario :items :place-review?]))))
+  (when (place-review/enabled? (:scenario run))
     (let [world @(:world run)
           events (run/events run)
-          due (place-review/due world events)]
-      (when (seq due)
+          due (place-review/due world events)
+          through (place-review/last-relevant-id world events)]
+      (when through
         (doseq [[place reasons] due]
           (let [{:keys [verdict failure]} (judges/ask-place-review run @(:world run) place reasons)]
             (run/emit! run (cond-> []
@@ -103,4 +105,4 @@
                              failure (conj {:type :items/place-review-failed :visible-to :system
                                             :data {:place place :reason failure}})))))
         (run/emit! run [{:type :items/place-review-ran :visible-to :system
-                         :data {:through (place-review/last-relevant-id events) :places (vec (keys due))}}])))))
+                         :data {:through through :places (vec (keys due))}}])))))

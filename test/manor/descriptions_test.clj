@@ -63,16 +63,27 @@
         (is (= "give clock a new desc" (:error (judge {:redescribed [{:thing "clock"}]}))))
         (is (str/includes? (:error (judge {:redescribed [{:thing "clock" :desc (apply str (repeat 401 "x"))}]}))
                            "the limit is 400")))
-      (testing "a work's target changes only through its work"
-        (let [marked (item-judge/mark-work-targets things #{"clock"})]
-          (is (str/includes? (:error (item-judge/judgement (judge-says {:summary "x" :redescribed [{:thing "clock" :desc "x"}]})
-                                                           world marked nil job))
-                             "is what the work is for"))))
+      (testing "gone or absorbed things keep their descriptions"
+        (let [world (w/apply-event world {:type :item/added :data {:item {:id "bun" :name "Bun" :desc "A bun." :place "hall" :consumable? true}}})
+              job (assoc job :items ["hall" "bun"])
+              things (item-work/judged-things world job)]
+          (is (str/includes? (:error (item-judge/judgement (judge-says {:summary "x" :gone [{:thing "bun" :fate "eaten"}]
+                                                                         :redescribed [{:thing "bun" :desc "Crumbs."}]})
+                                                           world things nil job))
+                             "is gone or put away"))))
+      (testing "a planned work's job has no redescribed"
+        (is (not (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false nil true)))
+                            :redescribed)))
+        (is (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false nil false)))
+                       :redescribed)))
       (testing "an immediate act can't rewrite descriptions: the key is dropped"
         (let [act {:act? true :id "act-1" :place "hall" :actor "ben" :items [] :people ["ada"]}
               v (:verdict (item-judge/judgement (judge-says {:summary "x" :redescribed [{:thing "hall" :desc "x"}]})
                                                 world (item-work/judged-things world act) nil act))]
           (is (nil? (:redescribed v)))))
+      (testing "redescribe leaves things that don't exist alone"
+        (is (= world (items/redescribe world {:item "nothing" :desc "x"})))
+        (is (= world (items/redescribe world {:place "attic" :desc "x"}))))
       (testing "the judge is told of the place's detail and the field"
         (let [request (item-judge/judge-request (:scenario run) world job {:minutes 30})]
           (is (str/includes? (get-in request [:messages 1 :content]) "Coats on pegs"))
@@ -164,4 +175,70 @@
       (is (str/includes? (check {:changes [{:aspect "a" :value "x"} {:aspect "b" :value "x"} {:aspect "c" :value "x"}]})
                          "at most 4"))
       (is (str/includes? (check {:changes [{:aspect "Glass Eye" :value "x"}]}) "lower-case"))
+      (finally (e/stop-run run)))))
+
+(deftest a-judged-rewrite-through-a-run-replays
+  (let [run (e/start-run :hamlet {:test? true :run-id (str (gensym "descriptions-"))
+                                  :llm-impl (manor.io.llm/mock
+                                             (fn [{:keys [role agent-id world step task]}]
+                                               (cond
+                                                 (= :items/activity-check task) {:tool :check-activity :args {:allowed true}}
+                                                 (= role :judge) {:tool :judge :args {:summary "Papered."
+                                                                                      :redescribed [{:thing "hall" :detail "Coats on pegs and new green paper."}]}}
+                                                 (and (= agent-id "ben") (= 1 (:round world)) (zero? step))
+                                                 {:tool :work-on :args {:items ["hall"] :doing "papering the hall" :hours 0.5}}
+                                                 :else {:tool :pass})))})]
+    (try
+      (e/auto! run 3)
+      (is (= :idle (e/wait-idle run 60000)))
+      (is (= "Coats on pegs and new green paper." (:detail (space/location (e/world run) "hall"))))
+      (is (= [{:place "hall" :detail "Coats on pegs and new green paper."
+               :was {:detail "Coats on pegs, a worn rug, and a smell of pipe smoke."}}]
+             (get-in (first (of-type run :item/work-done)) [:data :redescribed])))
+      (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-review-is-not-retried
+  (let [asked (atom 0)
+        run (start-household carry-day (fn [_] (swap! asked inc) {:tool :review_place :args {:changes [{:aspect "Bad Key" :value "x"}] :summary "x"}}))]
+    (try
+      (e/auto! run 8)
+      (is (= :idle (e/wait-idle run 60000)))
+      (is (= 2 (count (of-type run :items/place-review-failed))) "both places, after four attempts each")
+      (is (= 8 @asked))
+      (is (empty? (of-type run :items/place-reviewed)))
+      (is (empty? (place-review/due (e/world run) (e/events run))))
+      (finally (e/stop-run run)))))
+
+(deftest due-places
+  (let [run (start-household {} nil)
+        world (assoc (e/world run) :round 5)
+        done (fn [id data] {:id id :round 5 :type :works/done :data data})]
+    (try
+      (testing "a removal's place and where it came from; a move's destination; places that don't exist"
+        (is (= {"drawing-room" 1 "kitchen" 2}
+               (update-vals (place-review/due world [(done 1 {:place "drawing-room" :from "drawing-room"})
+                                                     (done 2 {:place "kitchen" :to "attic"})
+                                                     (done 3 {:place "kitchen"})])
+                            count))))
+      (testing "only events after the marker, and since the round before"
+        (is (empty? (place-review/due (assoc world :places-reviewed-through 3) [(done 3 {:place "kitchen"})])))
+        (is (empty? (place-review/due world [(assoc (done 1 {:place "kitchen"}) :round 2)]))))
+      (testing "the works' things are shown first"
+        (let [many (for [i (range 30)] {:id (str "a-" i) :name (str "A " i) :desc "x" :place "kitchen"})
+              world (reduce w/apply-event world (items/init-events (conj (vec many) {:id "zz-range" :name "Zz range" :desc "x" :place "kitchen"})))
+              shown (place-review/things-shown world "kitchen" [(done 9 {:place "kitchen" :item {:id "zz-range"}})])]
+          (is (= place-review/max-things (count shown)))
+          (is (= "zz-range" (:id (first shown))))))
+      (testing "with reviews off, none run and the GM has no review-place"
+        (is (not (place-review/enabled? (assoc-in household/scenario [:items :place-review?] false))))
+        (is (not-any? #(= :review-place (:name %)) (e/all-actions (assoc-in household/scenario [:items :place-review?] false)))))
+      (finally (e/stop-run run)))))
+
+(deftest duplicate-aspect-changes-count-once
+  (let [run (start-hamlet)]
+    (try
+      (is (= [{:place "hall" :aspect :hearth :from "cold ash in the grate" :to "a fire laid"}]
+             (:changes (place-review/checked (e/world run) "hall"
+                                             {:summary "x" :changes [{:aspect "hearth" :value "swept"} {:aspect "hearth" :value "a fire laid"}]}))))
       (finally (e/stop-run run)))))

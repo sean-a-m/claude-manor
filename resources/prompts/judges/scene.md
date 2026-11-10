@@ -5,7 +5,7 @@ Determine what changes take place as a result of the activity given to you, usin
 | Activity | What to judge |
 |---|---|
 | Work or activity over a given interval | What would have happened over the time actually worked, including an early stop, if it takes place. A short session may complete only part of the work if you believe the intended action would require more time than allotted. |
-| Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed` or `made`. |
+| Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
 | Quick job | Items have already been put into a store. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
 
 Use only fields offered by the tool. In some situations activities change little; and an idle pastime may change nothing. Empty effect lists are valid. Do not invent unlikely changes or outcomes to make an activity eventful.
@@ -101,11 +101,11 @@ Choose placement explicitly when it matters:
 
 ### Descriptions that became false
 
-A thing's `desc` (and the place's `desc` and `detail`) says what it is: its make, material and look, and for a place its fabric. These rarely change: state belongs in aspects. Use `redescribed: [{thing, desc?, detail?}]` only when the work has made the fixed text plainly false, so that someone reading it would be misled: a gate described as "lying in the nettles" once it is hung, a room's "bare plaster walls" once papered. Ordinary wear, cleaning, mending and dirt never need it: change aspects instead.
+A thing's `desc` (and the place's `desc` and `detail`) says what it is: its make, material and look, and for a place its fabric. These rarely change: state belongs in aspects. Use `redescribed: [{thing, desc?, detail?}]` only when the work has made the fixed text plainly false, so that someone reading it would be misled: a chair "covered in cracked brown leather" once re-covered in green velvet, a room's "bare plaster walls" once papered. Ordinary wear, cleaning, mending and dirt never need it: change aspects instead.
 
-- Only the place, or a thing in `focus`, may be redescribed; never one marked `work_target`, whose change comes only through `work`.
+- Only the place, or a thing in `focus`, may be redescribed. It is not offered for a planned work's job, whose change comes through `work`.
 - Give the whole new text, keeping everything still true and its wording; change only what is now false. Never rename anything.
-- A thing's `desc` is at most 400 characters; a place's `detail` (only the place has one) at most 800. Leave the thing's state, and where it lies, out of its `desc`: those are aspects and its position.
+- A thing's `desc` is at most {{max-desc}} characters; a place's `detail` (only the place has one) at most {{max-detail}}. Leave the thing's state, and where it lies, out of its `desc`: those are aspects and its position.
 - Usually leave `redescribed` out.
 
 ## 5. Changes to people

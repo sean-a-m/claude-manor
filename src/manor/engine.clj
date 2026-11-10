@@ -138,7 +138,7 @@
     (remove #(excluded (:name %))
             (a/merge-actions (b/agent-actions) (goals/actions) [conversation/converse] (space/actions)
                              (when (:items scenario) (item-actions/actions (:items scenario)))
-                             (when (:items scenario) [place-review/action])
+                             (when (place-review/enabled? scenario) [place-review/action])
                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario)))))
 
 ;; ---------------------------------------------------------------------------

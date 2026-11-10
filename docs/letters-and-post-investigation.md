@@ -101,3 +101,28 @@ Bell. That happened about 10 times (`item/given … :to "mrs-bell"`):
 4. **Prompt-only stopgap:** tell agents and the postmistress that a letter handed to her is
    posted and gone, and make the scene judge remove a letter that a job posts. Cheap, but it
    bends the "talking changes nothing" rule and still brings no one.
+
+## The stopgap built (2026-11-09)
+
+Direction 1 without the payment, at the user's request: a black hole the postmistress
+controls. `manor.mechanics.post`:
+
+- `dispatch {item to}`, free, `:needs :dispatches`. It is offered only to someone at a
+  `:post-office` place who carries something, and on their line in a conversation (most
+  hand-offs happen in one). The item and its contents go under `:items-gone` with the fate "in
+  the post to …". Her reply tells her it's out of her keeping and that she should tell the sender.
+- The flow is the one agents already use: the sender `give`s, the postmistress `dispatch`es.
+  Senders don't get the tool, which keeps the counter in the loop and avoids a second path.
+- The rules section "The post" says letters go through the counter, that saying a letter is
+  posted sends nothing, and that posting brings nobody (`send-for` or `invite` do). That last
+  point is aimed at the Nancy case.
+- **Across settings:** code knows only a capability (`:dispatches`) and a service
+  (`:post-office`). The words are templates under `docs/post/` and `rules/sections/post.md`, and
+  the address example is the pack parameter `:post-example`. A pack with another way of sending
+  letters (the palace's gate eunuchs, a courier's office) gives `:dispatches` to that position
+  and `:post-office` to that place, and overrides the templates' wording if "post" is wrong.
+  The service id stays `:post-office` because `invite by post` already keys on it. Without both
+  pieces, as in the palace now, nothing is offered and the rules don't mention it.
+- Not done: postage isn't charged by code (the doc says a stamp is sold at the counter or paid
+  for with `pay`); there's no delivery to people on the map, and no replies. Letters handed over
+  in older runs aren't affected.

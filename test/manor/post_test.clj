@@ -1,0 +1,117 @@
+(ns manor.post-test
+  "The stopgap post (manor.mechanics.post): the postmistress `dispatch`es a
+  letter handed to her at the post office, and it leaves the map. On the
+  test-owned visits world (test/fixtures/visits.edn), whose postmistress
+  takes the catalogue's capabilities."
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing use-fixtures]]
+            [manor.actions :as a]
+            [manor.engine :as e]
+            [manor.io.store :as store]
+            [manor.mechanics.items :as items]
+            [manor.mechanics.post :as post]
+            [manor.narrate :as n]
+            [manor.ruleset :as ruleset]
+            [manor.ruleset.mock :as mock]
+            [manor.ruleset.rules :as rules]
+            [manor.scenarios.claudeworth :as cw]
+            [manor.test-support :as support]
+            [manor.world :as w]))
+
+(use-fixtures :once support/with-runs)
+
+(defn- start []
+  (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+                             :world-file "test/fixtures/visits.edn" :run-id (str (gensym "post-"))}))
+
+(defn- action [run tool] (first (filter #(= tool (:name %)) (:actions run))))
+
+(defn- check [run actor args]
+  (let [spec (action run :dispatch)
+        decoded (a/decode-args spec args)]
+    (or (:error decoded) (a/check spec (e/world run) actor (:args decoded)))))
+
+(def letters
+  "Hale's letter in an envelope, which Mrs Bell holds."
+  [{:id "envelope" :name "Envelope" :desc "A plain envelope." :holder "mrs-bell" :container :closed}
+   {:id "letter" :name "Letter to his mother" :desc "Hale's fortnightly letter." :in "envelope"}
+   {:id "hat" :name "Hat" :desc "Hale's hat." :holder "hale"}])
+
+(defn- at-counter!
+  "Mrs Bell and Hale at the post office, by the GM's route tool."
+  [run]
+  (e/emit! run (for [id ["mrs-bell" "hale"]]
+                 {:type :agent/moved :actor id :data {:from (get-in (e/world run) [:agents id :location]) :to "post-office"}})))
+
+(deftest dispatching-a-letter
+  (let [run (start)]
+    (try
+      (e/emit! run (items/init-events letters))
+      (testing "away from the counter she can't send it"
+        (e/emit! run [{:type :agent/moved :actor "mrs-bell" :data {:from "postmistress-room" :to "postmistress-room"}}])
+        (is (not (post/can-dispatch? (e/world run) "mrs-bell")))
+        (is (str/includes? (check run "mrs-bell" {:item "envelope" :to "Dudley"}) "only at the post office")))
+      (at-counter! run)
+      (let [world (e/world run)]
+        (testing "the postmistress has the tool at her counter, holding something; nobody else does"
+          (is (= "post-office" (get-in world [:agents "mrs-bell" :location])))
+          (is (post/applies? world))
+          (is (post/can-dispatch? world "mrs-bell"))
+          (is (not (post/can-dispatch? world "hale")))
+          (is (not (a/allowed? (action run :dispatch) :secretary #{})))
+          (let [line (fn [who] (map :name (ruleset/speaking-actions (:actions run) world who {:members ["mrs-bell" "hale"]})))]
+            (is (some #{:dispatch} (line "mrs-bell")))
+            (is (not-any? #{:dispatch} (line "hale")))))
+        (testing "refusals"
+          (is (str/includes? (check run "mrs-bell" {:item "letter" :to "Dudley"}) "not carrying"))
+          (is (str/includes? (check run "mrs-bell" {:item "hat" :to "Dudley"}) "not carrying"))
+          (is (some? (check run "mrs-bell" {:item "envelope"})))))
+      (testing "sent: the envelope and the letter in it leave the map, with a fate"
+        (is (nil? (check run "mrs-bell" {:item "envelope" :to "Mrs Hale, Dudley"})))
+        (let [spec (action run :dispatch)
+              names (n/names (e/world run))
+              evs (a/effect-events spec (e/world run) "mrs-bell" {:item "envelope" :to "Mrs Hale, Dudley"})]
+          (e/emit! run evs)
+          (let [after (e/world run)
+                [ev] (filter #(= :post/dispatched (:type %)) (e/events run))]
+            (is (= #{"mrs-bell" "hale" "lord-claudeworth"} (:visible-to ev)) "everyone at the counter")
+            (is (nil? (items/item after "envelope")))
+            (is (nil? (items/item after "letter")))
+            (is (= "in the post to Mrs Hale, Dudley" (get-in after [:items-gone "envelope" :fate])))
+            (is (contains? (:items-gone after) "letter"))
+            (is (empty? (items/held-by after "mrs-bell")))
+            (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
+            (is (= "Mrs Bell sends off the Envelope: in the post to Mrs Hale, Dudley." (n/describe ev names)))
+            (is (str/includes? ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"}) "nothing more to do"))
+            (is (= after (w/replay (store/read-events (:dir run)))) "replay"))))
+      (testing "the rules say how posting works"
+        (is (str/includes? (rules/rules (e/world run)) "### The post")))
+      (finally (e/stop-run run)))))
+
+(deftest no-post-without-a-post-office
+  (testing "the palace has no post office: no rules section, no tool offered"
+    (let [run (e/start-run :palace {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+                                    :run-id (str (gensym "post-palace-"))})]
+      (try
+        (is (not (post/applies? (e/world run))))
+        (is (not (str/includes? (rules/rules (e/world run)) "### The post")))
+        (finally (e/stop-run run))))))
+
+(deftest posting-through-turns
+  (testing "in a mock turn: Hale hands his letter over, and Mrs Bell dispatches it"
+    (let [day {"hale" {"20:00" [[:give {:item "hales-letter" :to "mrs-bell"}] [:pass {}]]}
+               "mrs-bell" {"20:30" [[:dispatch {:item "hales-letter" :to "Mrs Hale, Dudley"}] [:pass {}]]}}
+          run (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy #(mock/scripted-policy day %)))]
+                (start))]
+      (try
+        (e/emit! run (concat (items/init-events [{:id "hales-letter" :name "Letter to Dudley" :desc "Hale's letter." :holder "hale"}])
+                             (for [id ["mrs-bell" "hale"]]
+                               {:type :agent/moved :actor id :data {:from (get-in (e/world run) [:agents id :location]) :to "post-office"}})))
+        (e/auto! run 2)
+        (is (= :idle (e/wait-idle run 60000)))
+        (let [world (e/world run)]
+          (is (= ["hales-letter"] (map #(get-in % [:data :item]) (filter #(= :post/dispatched (:type %)) (e/events run)))))
+          (is (nil? (items/item world "hales-letter")))
+          (is (= "in the post to Mrs Hale, Dudley" (get-in world [:items-gone "hales-letter" :fate])))
+          (is (= world (w/replay (store/read-events (:dir run))))))
+        (finally (e/stop-run run))))))

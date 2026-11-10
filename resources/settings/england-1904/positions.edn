@@ -181,8 +181,8 @@
   :about "You serve behind the bar of a public house for its licensee: draw beer, pour measures of spirits, hand over simple cold refreshments, wash glasses and keep the bar tidy. The licence, the order of the house and its accounts are the publican's."}
 
  :postmistress
- {:title "Postmistress" :standing :tradesman :sleeps :out :capabilities #{:shop-clerk} :addressed-as "Mrs {surname}" :ages [25 65] :sex :female
-  :about "You keep a village sub-post office, selling stamps and postal stationery at the counter and answering postal enquiries."}
+ {:title "Postmistress" :standing :tradesman :sleeps :out :capabilities #{:shop-clerk :dispatches} :addressed-as "Mrs {surname}" :ages [25 65] :sex :female
+  :about "You keep a village sub-post office, selling stamps and postal stationery at the counter, sending off the letters and parcels handed in for the post, and answering postal enquiries."}
 
  :chimney-sweep
  {:title "Chimney sweep" :standing :tradesman :sleeps :out :addressed-as "Mr {surname}" :ages [22 65] :sex :male

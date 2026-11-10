@@ -80,5 +80,13 @@ Two causes:
 
 - A periodic review on a cadence, if stale rooms turn up that no work explains.
 - A real-model check: a short claudeworth-small run with the gate hung by a works job, read for
-  how often `redescribed` is used and whether every use was warranted.
+  how often `redescribed` is used and whether every use was warranted. *First run (2026-11-10):*
+  `old-test-runs/descriptions-gate-first-check` (8 rounds, $0.21, deepseek-v4.1-flash; its world,
+  `gate-world.edn`, adds a goal to hang the gate and Carter's visit at 08:30). Lord Claudeworth
+  planned an `install` with the gate as target (the judge sent mending the bars to `spend-time`,
+  which Carter then did), ordered it to Carter at 15s (materials 5s, labour 10s), and Carter did it:
+  flawed (heel dragging, a hinge bolt splitting the post, through ordinary changes). The scene judge
+  used `redescribed` **never** in 8 rounds; the place reviewer ran once, on the front yard, and
+  rightly changed nothing ("the yard's description never claimed the gateway was open"). No broad
+  rewrites. Too few uses to judge warranted ones; a longer or busier run is needed for that.
 - An offline review of world files with the same prompt, before a run.

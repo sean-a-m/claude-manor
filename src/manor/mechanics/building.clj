@@ -335,7 +335,12 @@
   (mapv #(if (some #{%} (:after p)) (:room (plan world %) %) %) (:connects-to p)))
 
 (defn- held-reason [world actor id]
-  (when-not (contains? (:holders (plan world id)) actor) "you have not seen those plans; ask to have them shown to you"))
+  (let [held (sort (keep #(when (contains? (:holders %) actor) (:id %)) (vals (get-in world [:state :plans]))))]
+    (cond (not (plan world id))
+          (str "there are no plans " id "; use a plan id from plans"
+               (if (seq held) (str ": " (str/join ", " held)) " (you hold none)"))
+          (not (contains? (:holders (plan world id)) actor))
+          "you have not seen those plans; ask to have them shown to you")))
 
 ;; The architect's actions, offered only where there's an office (`office?`).
 (def actions

@@ -884,6 +884,17 @@ built as a single location whose description promised rooms the map didn't have.
   building order, later rooms joining earlier ones by name; each is its own plan, priced and
   commissioned separately, and waits for the rooms of its scheme it joins (`:after`). Argument
   decoding now normalises nested keys too.
+- **First real run (2026-11-09, `old-test-runs/claudeworth-small-plan-check-schemes-9-rounds`,
+  9 rounds, $0.21 at the cap, deepseek-v4.1-flash-1017 on inference-net).** Pugh drew a six-room
+  scheme (kitchen, scullery, larder, back stair, landing, cook's chamber) as six plans, and the
+  kitchen was commissioned and built onto the passage. The judge was too strict at first: it
+  refused three sound schemes because a description named the rooms its doors led to, which
+  cost Pugh four tries over two turns and two hours of game time. The prompt now says doors go both
+  ways and that naming neighbours is fine; Pugh's refused calls and the earlier cases then
+  passed (`old-test-runs/plan-check-judge-run-cases-*`). The one remaining refusal is defensible
+  (a larder "kept off the kitchen by a lobby" with no lobby entry). Also seen: Pugh commissioned
+  the kitchen himself from household funds (item 5), and Lord Claudeworth guessed a plan id
+  (`kitchen`); `commission` now lists the plan ids you hold.
 - **Next, not started:**
   1. Floors: allow a known list (`:basement` … `:attic`) or any floor, not only those the house
      has; perhaps `:outside` for outbuildings and garden buildings.

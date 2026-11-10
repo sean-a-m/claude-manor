@@ -199,6 +199,7 @@
                           (removal-data world verdict))
              (seq made) (assoc :made made)
              (seq fetched) (assoc :fetched fetched)
+             (seq (:redescribed verdict)) (assoc :redescribed (:redescribed verdict))
              (seq on) (assoc :on on))}))
 
 (defn act-job

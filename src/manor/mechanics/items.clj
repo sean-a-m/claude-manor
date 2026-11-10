@@ -6,7 +6,7 @@
 
   World shape:
     :items {\"china-cabinet\" {:id \"china-cabinet\" :name \"China cabinet\"
-                              :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars, never changes
+                              :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars; changed only by `redescribe` (a judge's redescription or a works alter)
                               :aspects {:cleanliness \"dusty\"            ; optional: at most 4, keys
                                         :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 80)
                               :place \"drawing-room\"   ; exactly one of :place (a location id)
@@ -88,6 +88,10 @@
 (def max-aspects 4)
 
 (def max-name 60)
+
+(def max-detail
+  "A place's :detail, the paragraph `look` shows, when a judge rewrites it."
+  800)
 
 (def max-summary 300)
 
@@ -491,6 +495,33 @@
     person (set-aspect world [:agents person] aspect to)
     :else (set-aspect world [:space :locations place] aspect to)))
 
+(defn place-aspects-changed
+  "Place `place` with the aspect keys `removed` taken away and `aspects`
+  set (each key to its phrase), through the same path as the scene judge's
+  changes to a place; for reducers (an alter of the place itself,
+  manor.mechanics.works)."
+  [world place aspects removed]
+  (as-> world w
+    (reduce #(changed %1 {:place place :aspect %2 :to nil}) w removed)
+    (reduce (fn [w [k v]] (changed w {:place place :aspect k :to v})) w aspects)))
+
+;; Descriptions: an item's :desc, and a place's :desc and :detail, change only
+;; when a judge finds them plainly false (docs/descriptions-design.md). Names
+;; and ids never change.
+
+(defn redescribe
+  "The world with one thing's description rewritten: `{:item id :desc d}`,
+  or `{:place id :desc d? :detail d?}`, where a blank detail removes it.
+  For reducers; an item is touched. A thing that doesn't exist is left alone."
+  [world {:keys [item place desc detail]}]
+  (cond
+    item (cond-> world (and desc (get-in world [:items item])) (-> (assoc-in [:items item :desc] desc) (touch item)))
+    (nil? (get-in world [:space :locations place])) world
+    :else (cond-> world
+      desc (assoc-in [:space :locations place :desc] desc)
+      (and detail (str/blank? detail)) (update-in [:space :locations place] dissoc :detail)
+      (and detail (not (str/blank? detail))) (assoc-in [:space :locations place :detail] detail))))
+
 (defn in-reach
   "The job's items still to hand (lying at the job's place, in a container or
   not, or carried by the worker), or stores in scope, each followed by everything inside it."
@@ -514,6 +545,7 @@
     (reduce changed world (:changes data))
     (remove-things world (:gone data) (:absorbed data))
     (reduce (fn [world it] (touch (assoc-in world [:items (:id it)] it) (:id it))) world (:made data))
+    (reduce redescribe world (:redescribed data))
     (update world :item-jobs dissoc (:job data))))
 
 (defmethod w/apply-event :item/work-ended [world {:keys [data]}]
@@ -559,6 +591,14 @@
     (cond-> (assoc-in world (conj path :aspects) (:aspects data))
       (= :items (first path)) (touch (second path)))
     world))
+
+(defmethod w/apply-event :items/place-reviewed [world {:keys [data]}]
+  (as-> world world
+    (reduce changed world (:changes data))
+    (redescribe world (assoc (select-keys data [:desc :detail]) :place (:place data)))))
+
+(defmethod w/apply-event :items/place-review-ran [world {:keys [data]}]
+  (assoc world :places-reviewed-through (:through data)))
 
 ;; ---------------------------------------------------------------------------
 ;; Narration: names are looked up when the line is written.
@@ -686,6 +726,20 @@
   (str "Steward at " (n/place names (:place data)) ": " (:summary data)
        (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")."))
        (gone-text (:gone data))))
+
+(defmethod n/describe :items/place-reviewed [{:keys [data]} names]
+  (let [{:keys [place desc detail changes summary]} data
+        rewritten (cond-> [] desc (conj "description") detail (conj "detail"))]
+    (str "Place review at " (n/place names place) ": " summary
+         (when (seq rewritten) (str " (" (str/join " and " rewritten) " rewritten)"))
+         (when (seq changes) (str " (" (changes-text names changes) ")"))
+         ".")))
+
+(defmethod n/describe :items/place-review-requested [{:keys [data]} names]
+  (str "A review of " (n/place names (:place data)) " is asked for" (when (:why data) (str ": " (:why data))) "."))
+
+(defmethod n/describe :items/place-review-failed [{:keys [data]} _]
+  (str "The place review's answer at " (:place data) " was not used: " (:reason data)))
 
 (defmethod n/describe :items/steward-failed [{:keys [data]} _]
   (str "The steward's answer at " (:place data) " was not used: " (:reason data)))

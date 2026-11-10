@@ -21,13 +21,13 @@
   {:id "front-yard" :name "Front yard" :domain :house :floor :outside :kind :approach
    :aspects {:state "rutted gravel, weeds through it, a puddle by the door"}
    :connects-to ["entrance-passage" "stable-yard" "garden"]
-   :desc "A rutted gravel yard before the farmhouse door, the lane running down to the village through a gateway with no gate in it."
-   :detail "Two stone gateposts carry the Claudeworth crest, worn nearly smooth, and a broken gate lies in the nettles beside them. The house front is plain rubble stone under a sagging slate roof."}
+   :desc "A gravel yard before the farmhouse door, the lane running down to the village between two stone gateposts."
+   :detail "The house front is plain rubble stone under a sagging slate roof, with a single step to the door."}
   {:id "entrance-passage" :name "Entrance passage" :domain :house :floor :ground :kind :hall
-   :aspects {:cleanliness "mud tracked across the flags" :state "draughty, the door sticks"}
+   :aspects {:cleanliness "mud tracked across the flags" :state "draughty, the door sticks" :repair "a damp stain climbing the plaster by the door"}
    :connects-to ["parlour" "kitchen" "staircase"]
    :desc "A narrow flagged passage inside the front door, the parlour on one side, the kitchen on the other and the stair going up at the back."
-   :detail "Pegs along one wall for coats, a strip of matting worn to the string, and a damp stain climbing the plaster by the door."}
+   :detail "Pegs along one wall for coats and a strip of matting down the flags; the walls are plain plaster, the ceiling low."}
   {:id "parlour" :name "Parlour" :domain :house :floor :ground :kind :sitting-room
    :aspects {:cleanliness "dusty, soot on the hearth" :state "the chimney smokes when the wind is west" :repair "a damp patch on the outside wall"}
    :desc "The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else."
@@ -42,10 +42,10 @@
    :desc "A stone-floored lean-to with a shallow sink and the pump that is the house's only water."}
   {:id "larder" :name "Larder" :domain :house :floor :ground :kind :pantry
    :aspects {:state "cool, a little damp"}
-   :desc "A narrow north-facing larder with slate shelves and a meat safe. There is very little in it."}
+   :desc "A narrow north-facing larder with slate shelves and a meat safe."}
   {:id "back-room" :name "Back room" :domain :house :floor :ground :kind :bedroom
    :aspects {:state "cold, smelling of old milk" :cleanliness "swept"}
-   :desc "The old dairy off the kitchen, whitewashed and stone-floored, where the butler has put up a camp bed. It is the only other room the servants have."}
+   :desc "The old dairy off the kitchen, whitewashed and stone-floored, with one small window high in the wall. It is the only other room the servants have."}
   {:id "staircase" :name "Staircase" :domain :house :floor :ground :kind :stair
    :aspects {:repair "the third tread cracked"}
    :connects-to ["landing"]
@@ -55,12 +55,12 @@
    :connects-to ["best-bedroom" "lumber-room"]
    :desc "A cramped landing under the slope of the roof, with two doors off it."}
   {:id "best-bedroom" :name "Best bedroom" :domain :house :floor :first :kind :bedroom
-   :aspects {:state "cold, the grate empty" :repair "a stain on the ceiling where the slates leak"}
-   :desc "The larger room upstairs, over the parlour, which the baron and baroness share. It holds an old bed and very little else."
-   :detail "A window over the yard and the lane, a small grate, and a crack in the plaster from the cornice to the floor."}
+   :aspects {:state "cold, the grate empty" :repair "a stain on the ceiling where the slates leak; a crack in the plaster from cornice to floor"}
+   :desc "The larger room upstairs, over the parlour, which the baron and baroness share."
+   :detail "A window over the yard and the lane, a small grate, and plastered walls under a sloping ceiling."}
   {:id "lumber-room" :name "Lumber room" :domain :house :floor :first :kind :room
    :aspects {:state "crammed with crates" :cleanliness "dusty"}
-   :desc "The second room upstairs, over the kitchen, filled with the crates and trunks the family brought. It could be a bedroom if it were cleared and furnished."}
+   :desc "The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished."}
   ;; ------------------------------------------------ outside
   {:id "stable-yard" :name "Stable yard" :domain :house :floor :outside :kind :yard
    :aspects {:state "nettles along the walls"}
@@ -68,11 +68,11 @@
    :desc "A cobbled yard behind the kitchen, the old stable on one side and the privy against the far wall."}
   {:id "stable" :name "Stable" :domain :house :floor :ground :kind :stable
    :aspects {:repair "the roof open to the sky at one end" :state "empty, no horse or carriage"}
-   :desc "A two-stall stable with a hay loft over it, empty these ten years. There is no horse, no carriage and no coach house."}
+   :desc "A two-stall stable with a hay loft over it. There is no coach house."}
   {:id "garden" :name "Garden" :domain :house :floor :outside :kind :garden
-   :aspects {:state "overgrown, brambles and long grass"}
-   :desc "What was the hall's garden: a long slope of rough grass and brambles behind the house, with the grass-grown footings of the old hall at the top, where the land would take a much larger house."
-   :detail "An old walled kitchen garden, its door off its hinges, has gone to docks and nettles; a few apple trees still stand in it. From the footings you can see the village roofs and the abbey tower."}
+   :aspects {:state "overgrown, brambles and long grass" :repair "the walled garden's door off its hinges"}
+   :desc "What was the hall's garden: a long slope behind the house, with the footings of the old hall at the top, where the land would take a much larger house."
+   :detail "An old walled kitchen garden lies to one side, with a door in its wall; a few apple trees stand in it. From the footings you can see the village roofs and the abbey tower."}
 
   ;; ------------------------------------------------ Claudeworth village (as in claudeworth-medium)
   {:id "village-green" :name "Village green" :domain :village :kind :green
@@ -265,8 +265,8 @@
  ;; The house has the bare minimum, most of it the tenants' leavings.
  :items
  [;; front yard
-  {:id "gateposts" :name "Stone gateposts" :place "front-yard" :owner "household" :fixed? true :aspects {:state "no gate between them"} :desc "Two stone gateposts carved with the Claudeworth crest, all that is left of the old hall's entrance."}
-  {:id "broken-gate" :name "Broken gate" :place "front-yard" :owner "household" :aspects {:repair "off its hinges, two bars rusted through"} :desc "A wrought-iron gate lying in the nettles beside the gateposts."}
+  {:id "gateposts" :name "Stone gateposts" :place "front-yard" :owner "household" :fixed? true :desc "Two stone gateposts carved with the Claudeworth crest, worn nearly smooth, all that is left of the old hall's entrance."}
+  {:id "iron-gate" :name "Wrought-iron gate" :place "front-yard" :owner "household" :aspects {:repair "off its hinges, two bars rusted through" :state "lying in the nettles beside the gateposts"} :desc "A wrought-iron field gate of plain bars, made for the gateway of the old hall."}
   {:id "door-knocker" :name "Door knocker" :place "front-yard" :owner "household" :fixed? true :aspects {:cleanliness "green with verdigris"} :desc "A brass ring knocker on the front door; there is no bell."}
   ;; entrance passage
   {:id "coat-pegs" :name "Coat pegs" :place "entrance-passage" :owner "household" :fixed? true :desc "A row of wooden pegs along the passage wall."}

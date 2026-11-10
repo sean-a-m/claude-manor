@@ -5,6 +5,10 @@ answers (section 2). Agents should be able to add, change, move and remove fixtu
 (a chandelier, a new dining table, a brick oven) in every scenario. Section 6 lists the awkward
 cases still to settle.
 
+**Renamed:** the worker's action `carry-out` (tool doc `docs/works/carry-out.md`) is now `do-work`
+(`docs/works/do-work.md`), phase 1 of `docs/works-away-design.md`: agents read "carry out" as
+carrying furniture out. This document keeps the old name where it tells what was built.
+
 Read `AGENTS.md`, `docs/trades-design.md` (contacts, `send-for`), `docs/deliveries-design.md`,
 `src/manor/mechanics/building.clj` (the architect: the nearest precedent) and
 `src/manor/mechanics/shop.clj` (the appraiser) first.
@@ -197,7 +201,7 @@ the reason.
 | `accept-work {id from?}` | whoever didn't set the current price | free | offered; together; `money/spend-reason` on the orderer's account | `:works/accepted`: the price paid, the labour (price − materials) to the worker's purse, the materials supplied |
 | `decline-work {id}` | the worker | free | offered | back to planned; the orderer can offer it to someone else |
 | `cancel-work {id}` | the planner (13) | free | not yet accepted | `:works/cancelled` |
-| `carry-out {id}` | the worker | timed | accepted; at the work's place (where the target is); the target still there | the next phase's job |
+| `carry-out {id}` (now `do-work`) | the worker | timed | accepted; at the work's place (where the target is); the target still there | the next phase's job |
 
 Ordering is never refused for the wrong worker (decision 5). The plan's `who` is in the
 worker's offer too, so a kitchen maid can see she's being asked to do a gas fitter's job.

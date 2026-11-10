@@ -8,4 +8,6 @@ To schedule your return, provide both:
 
 The return must be later than now and within {{max-return-days}} days. You are expected back at the meeting place at that time. Scheduled returns require a world clock.
 
+If you have a work done away under `works` (a thing loaded, or something to make), you need a return time at least its days ahead; the work goes with you.
+
 Omit both fields to leave without scheduling a return; you can be sent for or invited again.

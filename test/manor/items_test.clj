@@ -604,8 +604,10 @@
                                             "- Luck: 7\n")))
     (is (= #{:place :focus :also_here :stores :people :recent} (set (keys scene))))
     (is (= {:id "hall" :name "Hall" :desc "A small hall."
-            :aspects {:cleanliness "muddy boot prints by the door" :hearth "cold ash in the grate"}}
-           (:place scene)))
+            :aspects {:cleanliness "muddy boot prints by the door" :hearth "cold ash in the grate"}
+            :detail "Coats on pegs, a worn rug, and a smell of pipe smoke."}
+           (:place scene))
+        "the room's detail too, so the judge can rewrite it when it becomes false")
     (is (= ["clock" "pipe"] (map :id (:focus scene))))
     (is (= {:state "still warm"} (:aspects (second (:focus scene)))))
     (is (= ["umbrella"] (map :id (:also_here scene))))
@@ -614,7 +616,6 @@
     (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"}
              :at "shop" :keeps "dry goods and preserves"}] (:stores scene)))
     (is (= ["Ada speaks."] (:recent scene)))
-    (is (not (str/includes? (:content user) "Coats on pegs")) "no room detail")
     (is (not (str/includes? (:content user) "basket")) "nothing from elsewhere")
     (testing "a place named as focus is marked as a room too"
       (let [scene (request-scene (item-judge/judge-request (:scenario run) world (assoc job :items ["hall"]) {:minutes 60}))]

@@ -9,6 +9,7 @@
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.made-review :as made-review]
+            [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.items.steward :as item-steward]
             [manor.mechanics.items.work :as item-work]
             [manor.prompt :as prompt]))
@@ -183,3 +184,13 @@
                        :label "steward" :ctx {:role :steward :world world :place place
                                               :candidates candidates :sleepers sleepers :hindered hindered})]
     (ask-structured! run "steward" request #(item-steward/stewardship % world place candidates sleepers config hindered))))
+
+(defn ask-place-review
+  "Ask the place reviewer about `place`, due for the `reasons` (events):
+  {:verdict v} (see place-review/checked) or {:failure reason}. Recorded in
+  llm.edn as agent \"place-review\"."
+  [run world place reasons]
+  (ask-structured! run "place-review"
+                   (assoc (place-review/request world place reasons)
+                          :label "place review" :ctx {:role :place-review :world world :place place})
+                   #(place-review/review-check world place %)))

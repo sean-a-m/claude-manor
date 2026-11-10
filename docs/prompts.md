@@ -41,6 +41,7 @@ template uses them.
 | `agent/reminder-early.md` | Reminder after two calls without a turn-ending action | `engine.turn/turn-reminder` | `actions` (an or-list), `wait` (`" "` + `reminder-pass.md`, or `""`) |
 | `agent/reminder-last.md` | Reminder before the last call of a turn | ″ | ″ |
 | `agent/reminder-work.md` | Fragment added to the early reminder, one per work the agent has accepted and isn't at yet (only then) | `works/early-reminder` (the scenario's `:early-reminder`) | `id`, `where` (the place's name and id) |
+| `agent/reminder-work-away.md` | The same, for an accepted or loaded work done away: its next step (load, then take-leave with a return time on or after a date) | `works/early-reminder` | `id`, `next` (`works/away-next`) |
 | `agent/reminder-pass.md` | Fragment: `pass` is a fine way to wait (only when `pass` is offered) | ″ | |
 | `agent/reminder-speaking-last.md` | Reminder before the last call of a speaking turn | `engine.talk/speaking-reminder` | `actions` |
 | `agent/nudge-length.md` | Reply to a response cut off by `:max-tokens` with no tool call | `engine.turn/nudge` | |
@@ -61,7 +62,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | `spend-time` | ″ | `max-work-hours` |
 | `rules/sections/things.md` | Items and `find` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`) |
-| `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `carry-out`), open works of the home shown to all and given by anyone, one open work per thing; `spend-time` makes only passing changes | ″ | |
+| `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `do-work`), open works of the home shown to all and given by anyone, one open work per thing; the other kinds in a sentence (install, fabricate, alter); `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
 | `rules/sections/post.md` | The post: `give` to the counter, `dispatch` sends it off for good; posting brings nobody. Only with a post office and a position that dispatches | `post/rules` | none |
@@ -90,6 +91,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/gm/spawn-agent.md`, `retire-agent.md`, `announce.md`, `ask-human.md`, `done.md` | The GM's actions | `builtins/gm-actions` | |
 | `docs/gm/add-location.md`, `open-route.md`, `close-route.md` | The GM's map actions | `space/actions` | |
 | `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
+| `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `following/actions` | |
@@ -106,7 +108,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/visits/time-format.md` | Fragment: the date format for visits | `visits` | `example-date` |
 | `docs/contacts/recommend.md` | `recommend {wanted for}` | `contacts` | `max-wanted` |
 | `docs/contacts/send-for.md` | `send-for {id about?}` for a contact | `contacts` | `lead-hours` |
-| `docs/works/plan-work.md` | `plan-work`: planning a work (install, move, remove) | `works` | `max-open-plans` |
+| `docs/works/plan-work.md` | `plan-work`: planning a work (install with or without a target, fabricate, alter, move, remove) | `works` | `max-open-plans` |
 | `docs/works/order-work.md` | `order-work`: offering a plan to someone here, or taking it on oneself, at a price, paid from the household or one's own purse | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
@@ -114,7 +116,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys nothing; what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |
-| `docs/works/carry-out.md` | `carry-out`: doing an accepted work's current stage as a timed job, resumable | `works` | |
+| `docs/works/do-work.md` | `do-work`: doing an accepted work's current stage as a timed job, resumable, where the work is (a targeted install's place, not where its thing lies) | `works` | |
 | `docs/appointments/appoint.md`, `dismiss.md`, `assign-bedroom.md` | Changing posts and beds, for positions with `:appoints` | `appointments/actions` | |
 | `docs/gm/change-post.md` | The GM's `change-post` | `appointments/actions` | |
 | `docs/shop/quote-goods.md`, `buy.md`, `send-up.md` | The shop | `shop` | `max-lines`; send-up also `send-up-max-hours` |
@@ -132,16 +134,17 @@ must call.
 | `judges/post-check.md` | The post check: admits `appoint` and `dismiss` unless absurd in the setting | `appointments.post-check/request` | setting (`era`) |
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
 | `judges/plan-check.md` | The plan check: admits a `draw-plans` scheme unless a room can't be built as described (one entry describing several rooms, a change to standing rooms, a door between floors with no stair); engine-marked cross-floor doors, permissive otherwise; only `allowed` and a refusal `reason` in the answer | `building.plan-check/request` | setting (`era`) |
-| `judges/tools/check-plan.md` | The plan check's verdict: allowed, or refused with a reason for the architect | ″ | |
-| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects, people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
-| `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, the work happening only through `work` (never `made`, `gone` or `absorbed` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
+| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects (with `redescribed`, a fixed description made plainly false, and the naming rule for `made`), people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
+| `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, `work.item` for any flawed work (an alter's the whole thing as it now is; a name only for a new thing, no renames), `work.place-aspects` and optionally `work.place-desc`/`work.place-detail` for a flawed alter of the place (never the same aspects through `changes`), the work happening only through `work` (never `made`, `gone`, `absorbed` or `moved` for it), side effects in the ordinary fields; for an alter done away, the job only loading the thing | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
 | `judges/inner.md` | The scene judge's lines on inner state | `inner/instructions` | `advised-value`, `keys` (`inner-keys.md`) |
 | `judges/inner-keys.md` | Fragment: the inner-state keys every person has, and how many more | `inner/key-instructions` | `open`, `keys` (the scenario's keys and glosses, one line each) |
+| `judges/place-review.md` | The place reviewer, after a work changed a place or the GM asked: rewrite a desc or detail only where now false or repeating a listed thing, the place's aspects, never items or names | `items.place-review/request` | `advised-aspect`, `max-aspects`, `max-desc`, `max-detail` |
+| `judges/tools/review-place.md` | The reviewer's `review_place` tool | ″ | |
 | `judges/steward.md` | The nightly steward | `items.steward/steward-instructions` | `advised-aspect` |
 | `judges/steward-inner.md` | The steward's lines on sleepers' inner state | `items.steward` | `advised-value`, `keys` |
-| `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find` | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |
+| `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find`; never a conveyance, an animal or a large arrival unless listed or carried | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |
 | `judges/conversation-orders.md` | Added to the conversation judge's instructions where the scenario has order books: talk places no order | `conversation.judge/instructions` | |
 | `judges/finder-deliveries.md` | Added to the finder's instructions where a shop sends goods out: a pending order's goods are never found | `deliveries/finder-brief` (the items config's `:finder-brief`) | |
 | `judges/conversation.md` | The conversation judge: how a conversation left its members' inner state | `conversation.judge/instructions` | `advised-value`, `max-summary`, `keys` |
@@ -149,8 +152,10 @@ must call.
 | `judges/find-person.md` | Whom a `find-person` seeker means | `find-person/instructions` | |
 | `judges/invitation.md` | Whom an `invite` means | `visits.judge/instructions` | `invitation-examples` (the pack's fragment) |
 | `judges/recommendation.md` | Whom a `recommend` with `wanted` means: for a place or a job | `contacts.judge/instructions` | |
-| `judges/works.md` | The works judge's planning: a `plan-work` request as a work plan (one phase of half an hour to two hours, one worker, `who` a recommendation only, `household` or the `trade` it wants), or refused | `works.judge/instructions` | `min-phase-minutes`, `max-phase-minutes`, `phase-step`, `max-phases`, `max-estimate`; the pack's `money-pricing.md` |
+| `judges/works.md` | The works judge's planning: a `plan-work` request as a work plan for its kind (install with or without a target, fabricate, alter, move, remove; `item` for fabricate and an untargeted install (name, desc, aspects) and alter of a thing (desc and aspects, no name: no renames); `place-aspects` for an alter with no target, the place itself (work on the building's own parts; never away), with `place-desc`/`place-detail` only where its text would be plainly false; alter against upkeep; plan the whole thing; one phase of half an hour to two hours, one worker, `who` a recommendation only, `household` or the `trade` it wants, `away` and `away-days` for a fabricate or alter done at the worker's own place; naming rules for `item`: what it is in the name, material and look in the desc, condition in aspects), or refused (also a request belonging to another place) | `works.judge/instructions` | `min-phase-minutes`, `max-phase-minutes`, `phase-step`, `max-phases`, `max-estimate`, `max-away-days`, `max-desc`, `max-detail`; the pack's `money-pricing.md` |
 | `judges/tools/work-plan.md` | The works judge's `work_plan` tool | `works.judge/request` | |
+| `judges/works-return.md` | The return judge: how a work done away came out when its worker is back (the plan, the worker's fitness against `who` with the luck, days planned and away; as-planned, flawed with `item` the thing as it really is, a name only for a fabricate's new thing, failed) | `works.return/instructions` | the pack's `era` |
+| `judges/tools/work-return.md` | The return judge's `work_return` tool | `works.return/request` | |
 | `judges/shop-appraiser.md` | The shop's appraisal of requested goods | `shop/instructions` | `max-lead-hours`, `max-quantity`; the pack's `money-pricing.md` |
 | `judges/tools/judge.md` | The scene judge's `judge` tool | `items.judge/judge-tool` | `activity` (act or work), `advised-aspect`, `max-summary`, `inner` (`judge-inner.md` + `" "`, or `""`), `relations` (`tools/relations.md` + `" "`, or `""`), `effects` (`judge-act.md` or `judge-work.md`, which takes `max-made`, followed for a work's job by `judge-work-order.md`, the `work` field) |
 | `judges/tools/steward.md` | The `steward` tool | `items.steward/steward-tool` | `inner` (`steward-inner.md` or `""`) |

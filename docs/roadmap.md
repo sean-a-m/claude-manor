@@ -782,7 +782,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   needs lasting changes, done by the right hands or botched by the wrong ones.
 - **Design:** [fixtures-design.md](fixtures-design.md), with the user's decisions of
   2026-11-07. **Phase 1 is done, mock-tested only** (no real-model check yet): `plan-work` and
-  the works judge, `order-work`/`accept-work`/`decline-work`/`cancel-work`, `carry-out` as a
+  the works judge, `order-work`/`accept-work`/`decline-work`/`cancel-work`, `do-work` as a
   timed item job, the scene judge's `work` entry deciding install, move and removal, the early
   reminder, a calendar entry, hibernation and tradespeople staying, the rules and `take`'s
   pointer, and a scripted day moving the china cabinet end to end. Contract under Works in
@@ -799,6 +799,15 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   work ordered, haggled and paid; nothing carried out yet. Two guidance fixes followed (where a
   work goes, prices agreed in talk). The problems found are listed in
   [works-run-review-2026-11-08.md](works-run-review-2026-11-08.md), for planning fixes.
+- **Works away phase 2 is done** (mock-tested): `alter` and `fabricate` here, `install` with a
+  target (a delivered thing brought and fitted), per
+  [works-away-design.md](works-away-design.md) section 8; away (its phase 3) next.
+- **Works away phase 3 is done** (mock-tested): works done away at the worker's own place
+  (loading, leaving with a return time, the return judged once and the thing left fixed at the
+  meeting place); the finder's props rule and a short real run (its phase 4) next.
+- **Works away phase 4's code is done** (mock-tested): the finder makes no conveyance, animal or
+  large arrival unless listed or carried; works texts no longer depend on a name's number. Its
+  short real run waits for the user's go-ahead.
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople
@@ -841,7 +850,14 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   (fixtures-design decision 13): `fixed` in the view, `take`'s refusal giving the steps, open
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
-- **Next:** goods taken or made off the map (to discuss with the user).
+- **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
+  1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
+  that didn't reach the away path). **The away flow itself (loading, leaving, the return) is not
+  yet tested with a real model:** an away day is 48 rounds, so it needs a longer scenario or a
+  deliberate test harness, later. **Altering the building itself: built** (`alter` with no target
+  changes the place's aspects, and its desc and detail through `items/redescribe`, merged from the
+  `descriptions` branch; 2026-11-10, mock-tested; design section 8, "Place alters"); no real
+  model has planned one yet. Descriptions' first real check: `old-test-runs/descriptions-gate-first-check`.
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 
@@ -927,6 +943,13 @@ built as a single location whose description promised rooms the map didn't have.
      This needs a decision: all characters may currently spend household funds by design.
   The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
   it is not a prerequisite to proceeding.
+
+### B23. Descriptions that change: built (2026-11-10)
+
+- **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](descriptions-design.md).
+  Writing rules (no state in names; each fact in one place); the scene judge's `redescribed`;
+  the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
+  rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
 ## C. Known issues and small fixes
 

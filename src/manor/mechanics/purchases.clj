@@ -77,7 +77,7 @@
 (defn- pending?
   "Is record `r` still open: a delivery to come, or a work not yet finished?"
   [r]
-  (or (= :ordered (:status r)) (and (work? r) (= :accepted (:status r)))))
+  (or (= :ordered (:status r)) (and (work? r) (#{:accepted :away} (:status r)))))
 
 (defn- trimmed
   "`rs` within max-records, the oldest settled records dropped first."
@@ -145,6 +145,12 @@
                  :for (:for data) :price amount :bought (:round world)}])
     world))
 
+(defn work-away
+  "The world with work `id`'s record, if it has one, away with its worker,
+  due back at round `due`."
+  [world id due]
+  (update-records world #(and (work? %) (= id (:id %))) #(assoc % :status :away :due due)))
+
 (defn work-settled
   "The world with work `id`'s record, if it has one, at `status` (:done or
   :failed) with its `outcome`, now."
@@ -200,6 +206,7 @@
   (let [at #(clock/short-label (:clock world) % (:round world))]
     (case (:status r)
       :accepted "agreed and paid, to be carried out"
+      :away (str "agreed and paid, away with the worker, due back by " (at (:due r)))
       :done (str "done" (when (= :flawed (:outcome r)) ", but with faults") " at " (at (:settled r)))
       :failed (str "came to nothing at " (at (:settled r))))))
 

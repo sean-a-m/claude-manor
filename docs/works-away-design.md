@@ -442,6 +442,13 @@ belongings. A judge instruction, not a word check.
      `items/redescribe {:place :desc :detail}` beside `place-aspects-changed`. `:place-alter?`
      stays, so the place reviewer skips that place.
 
+**Not yet tested with a real model (the user, 2026-11-10):** the away flow itself: an away plan,
+loading, leaving with a return time, the return judge and the thing left at the meeting place. It is
+covered only by the mock tests. An away day is a game day (48 rounds at 30 minutes), so a short run
+can't reach a return. A contrived 8-round scenario was tried and dropped: making it fit needed
+12-hour rounds or a test-only time setting. Test it in a longer scenario, or in a deliberate test
+harness, later.
+
 ## 9. Open questions
 
 - Is the meeting place right for everything brought back, or should a work name where its

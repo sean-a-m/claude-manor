@@ -852,10 +852,12 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   work's length (30–120 minutes). A real-model check is next.
 - **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
   1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
-  that didn't reach the away path). Next: a contrived scenario that runs the whole away flow in a
-  few rounds. **Altering the building itself**: the aspects half is built (`alter` with no target,
-  2026-11-10, mock-tested; design section 8, "Place alters"); its desc and detail follow once the
-  `descriptions` branch lands `items/redescribe`.
+  that didn't reach the away path). **The away flow itself (loading, leaving, the return) is not
+  yet tested with a real model:** an away day is 48 rounds, so it needs a longer scenario or a
+  deliberate test harness, later. **Altering the building itself: built** (`alter` with no target
+  changes the place's aspects, and its desc and detail through `items/redescribe`, merged from the
+  `descriptions` branch; 2026-11-10, mock-tested; design section 8, "Place alters"); no real
+  model has planned one yet. Descriptions' first real check: `old-test-runs/descriptions-gate-first-check`.
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 

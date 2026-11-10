@@ -2143,11 +2143,16 @@ instructions, and the five architect actions aren't offered (their `:available?`
 `building/office?`; like every tool with such a check, they come at the end of the tool list).
 Only an agent whose position
 has the `:architect` capability is offered `draw-plans`, and draws only for a client with them
-at the open office. One plan builds one new room. Before the server drafts it, the plan check
-(`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only a
-request that can't be built as one room: several rooms in one plan, a change to rooms that stand,
-or a door to a room on another floor with no stair between them. The architect gets the reason
-privately (`:building/plan-refused`), and nothing is stored. Each starting
+at the open office. `draw-plans {for rooms}` draws a scheme of one or more new rooms (at most
+six), listed in building order; each room's `connects-to` names house room ids or the name of an
+earlier room of the scheme (nested argument keys are normalised like top-level ones). Each room is
+stored as a plan of its own, priced from its size and commissioned separately; a plan joined to an
+earlier room of its scheme records it under `:after`, and `commission` refuses it until that room
+is built (and still only one work at a time). Before the server drafts, the plan check
+(`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only
+what can't be built as described: one room described as several, a change to rooms that stand, or
+a door between floors with no stair. The architect gets the reason privately
+(`:building/plan-refused`); if any room's draft is bad, none is stored, and nothing is stored. Each starting
 character still needs a bedroom, including living-out shopkeepers; the empty maid's room must
 remain unassigned if it is to show as free in the household view.
 

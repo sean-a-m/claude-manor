@@ -1,1 +1,1 @@
-Return `allowed: true` if the plan can be built as one new room. Otherwise return `allowed: false` and a short `reason`, addressed to the architect, saying why and how to redraw it. Do not describe the room as drawn or built.
+Return `allowed: true` if every room of the plan can be built as one new room. Otherwise return `allowed: false` and a short `reason`, addressed to the architect, saying which room is wrong and how to redraw it. Do not describe the rooms as drawn or built.

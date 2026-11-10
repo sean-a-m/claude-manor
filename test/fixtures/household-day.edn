@@ -168,10 +168,7 @@
   "10:30"
   [[:draw-plans
     {:for "lord-claudeworth",
-     :name "Library",
-     :floor "ground",
-     :desc "A panelled library with shelves and a reading table.",
-     :connects-to ["study"],
-     :size "large"}]
+     :rooms
+     [{:name "Library", :floor "ground", :desc "A panelled library with shelves and a reading table.", :connects-to ["study"], :size "large"}]}]
    [:show-plans {:plan-id "library"}]
    [:spend-time {:doing "at his drawing board", :hours 2}]]}}

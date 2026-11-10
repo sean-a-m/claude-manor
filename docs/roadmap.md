@@ -868,6 +868,31 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   111/114, all three misses `r35` before relabelling; refuse 66/66), the paying cases 12/12;
   $0.03.
 
+### B22. The architect: plan check, schemes of rooms, then a wider structure
+
+Building added one room per plan, checked only for structure, so agents described several rooms
+in one plan ("Offices with cook's bed over", a "Kitchen wing" with a scullery and larder behind),
+built as a single location whose description promised rooms the map didn't have.
+
+- **Done (2026-11-09): the plan check and one-room guidance.** A light judge of `draw-plans`
+  (`building.plan-check`, `judges/plan-check.md`) refuses only what can't be built as described:
+  one room described as several, a change to rooms that stand, a door between floors with no
+  stair; it allows the unwise and leans towards allowing. Ten cases from the small house's runs,
+  judged by deepseek-v4.1-flash: `old-test-runs/plan-check-judge-*` (about $0.02 in all; one
+  borderline miss, a "kitchen wing" whose scullery and larder "lie behind", allowed once).
+- **Done (2026-11-09): schemes of rooms.** `draw-plans {for rooms}` draws up to six rooms in
+  building order, later rooms joining earlier ones by name; each is its own plan, priced and
+  commissioned separately, and waits for the rooms of its scheme it joins (`:after`). Argument
+  decoding now normalises nested keys too.
+- **Next, not started:**
+  1. Floors: allow a known list (`:basement` … `:attic`) or any floor, not only those the house
+     has; perhaps `:outside` for outbuildings and garden buildings.
+  2. The new room's `:kind` from the plan (bedroom, stair, kitchen…), so a new bedroom counts as
+     one for `sleep` and the household's bedrooms.
+  3. Remodelling: works that change a standing room's description or kind, or remove it.
+  4. The reference library: replace the Ashcombe documents with a curated, per-setting one.
+  5. Perhaps: the architect commissioning his own plans from the household's money for a fee.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

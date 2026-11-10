@@ -89,8 +89,9 @@
   "09:00" [[:walk {:to "architects-office"}] [:pass {}]]
   "10:00" [[:consult-references {:query "library study"}] [:price-list {}]
            [:say {:text "An honour, my lord. A library on the garden side would answer admirably, provided we mind the proportions."}]]
-  "10:30" [[:draw-plans {:for "lord-claudeworth" :name "Library" :floor "ground"
-                         :desc "A panelled library with shelves and a reading table." :connects-to ["study"] :size "large"}]
+  "10:30" [[:draw-plans {:for "lord-claudeworth"
+                         :rooms [{:name "Library" :floor "ground" :desc "A panelled library with shelves and a reading table."
+                                  :connects-to ["study"] :size "large"}]}]
            [:show-plans {:plan-id "library"}]
            [:spend-time {:doing "at his drawing board" :hours 2}]]
   "12:30" [[:walk {:to "architects-lodgings"}] [:spend-time {:doing "lunching" :hours 1}]]

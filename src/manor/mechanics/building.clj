@@ -95,7 +95,7 @@
     (:payee data) (update-in [:state :accounts (:payee data)] (fnil + 0) (:fee data))))
 (defmethod w/apply-event :building/works-completed [world {:keys [data]}]
   (-> world (update-in [:state :works] #(vec (remove (fn [work] (= (:room data) (:room work))) %)))
-      (assoc-in [:state :plans (:plan-id data) :built?] true)))
+      (update-in [:state :plans (:plan-id data)] assoc :built? true :room (:room data))))
 
 (defn- clip [s] (subs s 0 (min query-record-limit (count s))))
 (defn- beside [names ids] (str/join ", " (map #(n/place names %) ids)))
@@ -153,81 +153,168 @@
                                               :text "A panelled library beside the study, with shelves and a quiet reading table."}]})
    :architect/draft draft-stub})
 
+(def max-rooms "Rooms in one draw-plans scheme." 6)
+
+(defn- plan-name-key [s] (str/lower-case (tidy s)))
+
+(defn- room-refs
+  "Each room's `connects-to` resolved: a house room id as it is, or the name of
+  an earlier room of the scheme as {:earlier index}. A reference that is
+  neither stays a string, for `draw-reason` to report."
+  [world rooms]
+  (let [house-ids (set (map :id (house world)))]
+    (vec (map-indexed
+          (fn [i room]
+            (let [earlier (into {} (map-indexed (fn [j r] [(plan-name-key (:name r)) j]) (take i rooms)))]
+              (mapv #(cond (contains? house-ids %) %
+                           (contains? earlier (plan-name-key %)) {:earlier (earlier (plan-name-key %))}
+                           :else {:unknown %})
+                    (:connects-to room))))
+          rooms))))
+
 (defn draw-reason
   "Why the architect can't draw these plans now, or nil. Only an architect
   draws (the action `:needs :architect`), at an open office, for a client
-  who is there with them."
-  [world actor {client :for :as args}]
+  who is there with them. Each room of the scheme needs a size from the price
+  list, a house floor, a name of its own and doors to rooms of the house or
+  to earlier rooms of the scheme."
+  [world actor {client :for rooms :rooms}]
   (or (office-reason world actor)
       (when-not (positions/capable? world actor :architect) "only the architect draws plans")
       (when-not (and (not= client actor) (w/active? world client) (space/together? world actor client))
         (str "the client " client " must be present in this office"))
-      (when-not (price-for (:sizes (price-list world)) (:size args))
-        (str "size must be one of: " (str/join ", " (sizes world))))
-      (when-not (contains? (floors world) (floor-key (:floor args)))
-        (str "floor must be one of: " (str/join ", " (sort (map name (floors world))))))
-      (when-let [bad (first (remove (set (map :id (house world))) (:connects-to args)))]
-        (str bad " is not a room of the house; use: " (str/join ", " (sort (map :id (house world))))))))
+      (when-not (apply distinct? (map (comp plan-name-key :name) rooms))
+        "each room of the plan needs a name of its own")
+      (first
+       (for [[room refs] (map vector rooms (room-refs world rooms))
+             :let [reason (or (when-not (price-for (:sizes (price-list world)) (:size room))
+                                (str "size must be one of: " (str/join ", " (sizes world))))
+                              (when-not (contains? (floors world) (floor-key (:floor room)))
+                                (str "floor must be one of: " (str/join ", " (sort (map name (floors world))))))
+                              (when-let [bad (some :unknown refs)]
+                                (str bad " is neither a room of the house nor an earlier room of this plan; use a room id: "
+                                     (str/join ", " (sort (map :id (house world))))
+                                     ", or the name of a room listed before it in rooms")))]
+             :when reason]
+         (str (:name room) ": " reason)))))
 
-(defn draft-args [world _ args]
-  {:house (mapv (fn [l] {:id (:id l) :name (:name l) :floor (:floor l) :kind (:kind l)
-                         :connects-to (mapv :to (filter #(zero? (:travel %)) (space/exits world (:id l))))})
-                (sort-by :id (house world)))
+(defn- house-rooms [world]
+  (mapv (fn [l] {:id (:id l) :name (:name l) :floor (:floor l) :kind (:kind l)
+                 :connects-to (mapv :to (filter #(zero? (:travel %)) (space/exits world (:id l))))})
+        (sort-by :id (house world))))
+
+(defn room-request
+  "One room's request to the server, its connects-to resolved to `ids`
+  (the scheme's rooms drafted so far)."
+  [room refs ids]
+  (-> (select-keys room [:name :floor :desc :size])
+      (update :floor floor-key)
+      (assoc :connects-to (mapv #(if (map? %) (ids (:earlier %)) %) refs))))
+
+(defn draft-args
+  "The server's arguments for a one-room plan, `args` being one room
+  ({:name :floor :desc :connects-to :size}, house rooms only)."
+  [world _ args]
+  {:house (house-rooms world)
    :taken (vec (sort (taken world)))
    :prices (:sizes (price-list world))
-   :request (-> (select-keys args [:name :floor :desc :connects-to :size]) (update :floor floor-key))})
+   :request (room-request args (:connects-to args) [])})
+
+(defn check-args
+  "What the plan check sees: the house, and the scheme's rooms with their doors
+  (a house room id, or the name of an earlier room of the scheme)."
+  [world {:keys [rooms]}]
+  {:house (house-rooms world)
+   :rooms (mapv #(-> (select-keys % [:name :floor :desc :size :connects-to]) (update :floor floor-key)) rooms)})
 
 (defn- short-text? [x max-length]
   (and (string? x) (not (str/blank? x)) (<= (count x) max-length)))
 
 (defn draft-reason
-  "Validate the entire untrusted result, including money and delay, before storing anything."
-  [world args result]
-  (let [p (:plan (when (map? result) result))
-        quote (price-for (:sizes (price-list world)) (:size args))]
-    (cond
-      (not (map? p)) "expected a structured plan; ask for a fresh draft"
-      (not (and (string? (:id p)) (re-matches #"[a-z0-9]+(?:-[a-z0-9]+)*" (:id p))
-                (not (contains? (taken world) (:id p))))) "the draft needs a fresh kebab-case id"
-      (not (short-text? (:name p) 60)) "the draft name must be 1–60 characters"
-      (not (short-text? (:desc p) 600)) "the draft description must be 1–600 characters"
-      (not (and (or (string? (:floor p)) (keyword? (:floor p)))
-                (contains? (floors world) (floor-key (:floor p))))) "the draft floor must be a house floor"
-      (not (and (vector? (:connects-to p)) (<= 1 (count (:connects-to p)) 4)
-                (every? (set (map :id (house world))) (:connects-to p)))) "the draft must join 1–4 existing house rooms"
-      (not quote) "the draft needs a size from the price list"
-      (not (and (integer? (:price result)) (pos? (:price result))
-                (integer? (:build-days result)) (pos? (:build-days result)))) (str "the draft needs positive integer " (:authored-name (money/spec world)) " and build days"))))
+  "Validate an entire untrusted one-room draft, including money and delay,
+  before storing anything. `siblings` are the ids of the scheme's rooms
+  drafted before it, which it may join and must not reuse."
+  ([world room result] (draft-reason world room result #{}))
+  ([world room result siblings]
+   (let [p (:plan (when (map? result) result))
+         quote (price-for (:sizes (price-list world)) (:size room))]
+     (cond
+       (not (map? p)) "expected a structured plan; ask for a fresh draft"
+       (not (and (string? (:id p)) (re-matches #"[a-z0-9]+(?:-[a-z0-9]+)*" (:id p))
+                 (not (contains? (taken world) (:id p))) (not (contains? siblings (:id p))))) "the draft needs a fresh kebab-case id"
+       (not (short-text? (:name p) 60)) "the draft name must be 1–60 characters"
+       (not (short-text? (:desc p) 600)) "the draft description must be 1–600 characters"
+       (not (and (or (string? (:floor p)) (keyword? (:floor p)))
+                 (contains? (floors world) (floor-key (:floor p))))) "the draft floor must be a house floor"
+       (not (and (vector? (:connects-to p)) (<= 1 (count (:connects-to p)) 4)
+                 (every? (into (set (map :id (house world))) siblings) (:connects-to p)))) "the draft must join 1–4 house rooms or earlier rooms of its plan"
+       (not quote) "the draft needs a size from the price list"
+       (not (and (integer? (:price result)) (pos? (:price result))
+                 (integer? (:build-days result)) (pos? (:build-days result)))) (str "the draft needs positive integer " (:authored-name (money/spec world)) " and build days")))))
 
-(defn store-draft [world actor args result]
-  (if-let [reason (draft-reason world args result)]
-    [{:type :building/draft-refused :visible-to #{actor} :data {:reason reason}}]
-    (let [client (:for args)
-          p (merge (select-keys (:plan result) [:id :name :floor :desc :connects-to])
-                   {:price (money/authored->units (money/spec world) (:price result)) :build-days (:build-days result)}
-                   {:size (:size args) :drawn-by actor :for client :holders (set [actor client])})
-          p (update p :floor floor-key)]
-      [{:type :building/plans-drawn :visible-to (set [actor client]) :data {:plan p}}])))
+(defn- drawn-plan
+  "The stored plan of a checked draft: one room, with `after`, the rooms of its
+  scheme it joins, which must be built before it."
+  [world actor client room result siblings]
+  (-> (merge (select-keys (:plan result) [:id :name :floor :desc :connects-to])
+             {:price (money/authored->units (money/spec world) (:price result)) :build-days (:build-days result)}
+             {:size (:size room) :drawn-by actor :for client :holders (set [actor client])})
+      (update :floor floor-key)
+      (cond-> (some siblings (:connects-to (:plan result)))
+        (assoc :after (filterv siblings (:connects-to (:plan result)))))))
+
+(defn store-drafts
+  "The events of a scheme's checked drafts, one :building/plans-drawn per
+  room in order, or a single :building/draft-refused (nothing stored) when
+  any draft is bad."
+  [world actor {client :for rooms :rooms} results]
+  (loop [[[room result] & more] (map vector rooms results), siblings #{}, events []]
+    (if-not room
+      events
+      (if-let [reason (or (when (not= (count rooms) (count results)) "the drafts don't match the rooms asked for")
+                          (draft-reason world room result siblings))]
+        [{:type :building/draft-refused :visible-to #{actor} :data {:reason (str (:name room) ": " reason)}}]
+        (recur more (conj siblings (get-in result [:plan :id]))
+               (conj events {:type :building/plans-drawn :visible-to (set [actor client])
+                             :data {:plan (drawn-plan world actor client room result siblings)}}))))))
+
+(defn store-draft
+  "The events of one checked one-room draft for `args` ({:for} and the room)."
+  [world actor args result]
+  (store-drafts world actor {:for (:for args) :rooms [args]} [result]))
 
 (defn draw
   "`draw-plans`'s query: the plan check (manor.mechanics.building.plan-check)
-  judges whether the request can be built as one room, then the architect's
-  server drafts it. {:refused reason}, {:draft result} or {:error text}
-  when the server refuses the request."
-  [world actor args {:keys [adjudicate bridge]}]
-  (let [bargs (draft-args world actor args)
-        {:keys [allowed reason]} (adjudicate :building/plan-check (select-keys bargs [:request :house]))]
+  judges whether each room of the scheme can be built as one room, then the
+  architect's server drafts them in order, each seeing the rooms drafted
+  before it as part of the house. {:refused reason}, {:drafts results} or
+  {:error text} when the server refuses a room (nothing is stored)."
+  [world actor {:keys [rooms] :as args} {:keys [adjudicate bridge]}]
+  (let [{:keys [allowed reason]} (adjudicate :building/plan-check (check-args world args))]
     (if-not allowed
       {:refused reason}
-      (try {:draft (bridge :architect/draft bargs)}
-           (catch clojure.lang.ExceptionInfo e {:error (ex-message e)})))))
+      (try
+        {:drafts (reduce (fn [drafts [room refs]]
+                           (let [ids (mapv #(get-in % [:plan :id]) drafts)
+                                 earlier (map-indexed (fn [i d] {:id (ids i) :name (get-in d [:plan :name])
+                                                                 :floor (floor-key (get-in d [:plan :floor])) :kind :room
+                                                                 :connects-to (get-in d [:plan :connects-to])})
+                                                      drafts)]
+                             (conj drafts (bridge :architect/draft
+                                                  {:house (into (house-rooms world) earlier)
+                                                   :taken (vec (sort (into (taken world) ids)))
+                                                   :prices (:sizes (price-list world))
+                                                   :request (room-request room refs ids)}))))
+                         [] (map vector rooms (room-refs world rooms)))}
+        (catch clojure.lang.ExceptionInfo e {:error (ex-message e)})))))
 
 (defn drawn-events
-  "The events of `draw`'s result: the stored draft, or the plan check's refusal."
-  [world actor args {:keys [refused draft error]}]
-  (cond refused [{:type :building/plan-refused :visible-to #{actor} :data {:name (:name args) :reason refused}}]
+  "The events of `draw`'s result: the stored drafts, or the plan check's refusal."
+  [world actor args {:keys [refused drafts error]}]
+  (cond refused [{:type :building/plan-refused :visible-to #{actor}
+                  :data {:name (str/join ", " (map :name (:rooms args))) :reason refused}}]
         error []
-        :else (store-draft world actor args draft)))
+        :else (store-drafts world actor args drafts)))
 
 (defn drawn-reply
   "What the architect is told: the refusal or the server's error, or the plans as drawn."
@@ -235,6 +322,17 @@
   (cond refused (str "refused: " refused)
         error (str "error: " error)
         :else (str/join "\n" (map #(n/describe % (n/names world)) events))))
+
+(defn- unbuilt
+  "The earlier rooms of its scheme that plan `p` joins and that aren't built yet."
+  [world p]
+  (remove #(:built? (plan world %)) (:after p)))
+
+(defn- doors
+  "The rooms plan `p` is built onto: house rooms as they are, earlier rooms of
+  its scheme as the rooms built from them."
+  [world p]
+  (mapv #(if (some #{%} (:after p)) (:room (plan world %) %) %) (:connects-to p)))
 
 (defn- held-reason [world actor id]
   (when-not (contains? (:holders (plan world id)) actor) "you have not seen those plans; ask to have them shown to you"))
@@ -256,9 +354,11 @@
                  [{:type :building/prices-quoted :visible-to #{actor} :data result}])}
    {:name :draw-plans :kind :query :roles :all :needs :architect :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/draw-plans.md")
-    :args [:map [:for :string] [:name [:string {:min 1 :max 60}]] [:floor :string]
-           [:desc [:string {:min 1 :max 600}]] [:connects-to [:vector {:min 1 :max 4} :string]]
-           [:size [:string {:min 1 :max 40}]]]
+    :args [:map [:for :string]
+           [:rooms [:vector {:min 1 :max max-rooms}
+                    [:map [:name [:string {:min 1 :max 60}]] [:floor :string]
+                     [:desc [:string {:min 1 :max 600}]] [:connects-to [:vector {:min 1 :max 4} :string]]
+                     [:size [:string {:min 1 :max 40}]]]]]]
     :valid? draw-reason :query-fn draw :on-result drawn-events :reply drawn-reply}
    {:name :show-plans :kind :free :roles :all :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/show-plans.md")
@@ -274,6 +374,9 @@
     :args [:map [:plan-id :string] [:from {:optional true} [:enum "household" "own"]]]
     :valid? (fn [world actor {:keys [plan-id from]}]
               (or (office-reason world actor) (held-reason world actor plan-id)
+                  (when-let [missing (seq (unbuilt world (plan world plan-id)))]
+                    (str "the " (:name (plan world plan-id)) " joins the " (str/join " and the " (map #(str (:name (plan world %)) " (" % ")") missing))
+                         ", not built yet: commission " (if (next missing) "those" "that") " first"))
                   (when-let [work (work-in-progress world)]
                     (str "the " (:name work) " is already being built; it will be finished "
                          (clock/short-label (:clock world) (:due work) (:round world))
@@ -292,7 +395,7 @@
                   :data {:plan-id plan-id :room room :name (:name p) :domain (space/home-domain world) :by actor :price price
                          :account (money/account actor from)
                          :due (+ (:round world) delay) :fee (if payee (quot (* price fee-percent) 100) 0)
-                         :payee payee :connects-to (:connects-to p)}}]))}])
+                         :payee payee :connects-to (doors world p)}}]))}])
 
 (def construction
   {:name :construction
@@ -321,7 +424,7 @@
                                                     :finish (clock/short-label (:clock world) (:due work) (:round world))}) works))
       true (assoc :plans (vec (for [p (sort-by :id (vals (get-in world [:state :plans])))
                                    :when (contains? (:holders p) id)]
-                               (assoc (select-keys p [:id :name :size :floor :connects-to])
+                               (assoc (select-keys p [:id :name :size :floor :connects-to :after])
                                       :price (money/display (money/spec world) (:price p))
                                       :status (cond (some #(= (:id p) (:plan-id %)) works) "being built"
                                                     (:built? p) "built" :else "drawn"))))))))

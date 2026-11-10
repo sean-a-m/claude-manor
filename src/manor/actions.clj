@@ -211,7 +211,9 @@
       (map (comp name first) (m/children s)))))
 
 (def ^:private decoder
-  (mt/transformer mt/strip-extra-keys-transformer mt/json-transformer))
+  ;; Keys of nested maps are normalised too (a plan's rooms: connects_to),
+  ;; before unknown keys are dropped; :map-of keys are data and stay as given.
+  (mt/transformer (mt/key-transformer {:decode kebab-key}) mt/strip-extra-keys-transformer mt/json-transformer))
 
 (defn- size-advice
   "For a string or collection outside its schema's :min/:max: how long it is

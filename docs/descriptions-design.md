@@ -51,7 +51,8 @@ Two causes:
 
 - `items/redescribe`: the one function that sets an item's `:desc`, or a place's `:desc` and
   `:detail` (a blank detail removes it). Reducers call it: `:item/work-done` for the judge's
-  `:redescribed`, and `:items/place-reviewed`. Works' `altered` (goods-off-map) is to call it too.
+  `:redescribed`, `:items/place-reviewed`, and (goods-off-map) works' `:works/done`: an alter's
+  new desc, and a place alter's `:place-desc`/`:place-detail`.
 - The scene judge: the `redescribed` answer entry (at most 3; left out of a works job's and an
   act's schema), its checks (`item-judge/redescribed-problem`), the place's detail in the
   scene, and the instructions in `judges/scene.md`.
@@ -77,8 +78,6 @@ Two causes:
   rewritten to the writing rules (claudeworth, claudeworth-medium, lodge, palace) the first
   works in a room may bring broad rewrites; watch for it, or rewrite those worlds first.
 
-- Works `alter` on a place itself (goods-off-map): the room's aspects and desc/detail through
-  `redescribe`, so building-fabric works (new hinges on the stable doors) need no invented item.
 - A periodic review on a cadence, if stale rooms turn up that no work explains.
 - A real-model check: a short claudeworth-small run with the gate hung by a works job, read for
   how often `redescribed` is used and whether every use was warranted.

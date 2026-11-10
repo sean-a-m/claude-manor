@@ -95,8 +95,8 @@ thing asked for, treating a part (a door, a mantelpiece) as a work only when it'
 its own right, so agents aren't drawn into making pipes and keyboards. There's no way to
 combine things, so a stray part is only a lonely fixed item.
 
-**`alter` here** changes the target's aspects, and its name or desc if the plan says (see
-6.3). It keeps the id, so stores, containers and order books aren't disturbed. A target that's
+**`alter` here** changes the target's desc and aspects (see 6.3), never its name (the user,
+2026-11-10: no renames; renaming a thing remains a possible later feature, not allowed now). It keeps the id, so stores, containers and order books aren't disturbed. A target that's
 a store, `identity-bound?` or carried is refused, as works refuse now.
 
 ## 5. Away
@@ -164,7 +164,7 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
 
 - **The works judge** (`judges/works.md`, `tools/work-plan.md`): the new kinds; `away` and
   `away-days` for fabricate and alter; `item` for fabricate (as for install); for alter, `item`
-  as the thing will be (its name, desc and aspects after the work); for an install with a
+  as the thing will be (its desc and aspects after the work; no name, 2026-11-10); for an install with a
   target, no `item` (it fits the target). The steering lines in section 4.
 - **The scene judge** judges every phase done here as now (fabricate here makes its item at the
   place like an install; alter here applies its `item`; loading for alter away judges only the
@@ -183,7 +183,7 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
 - `:works/away`: at the worker's `take-leave` (a visits hook, or works adding events to
   `take-leave`'s effect through a scenario hook).
 - `:works/done` / `:works/failed` for away works: from the return; the thing set at the meeting
-  place. An alter keeps the id and gets the planned or judged `item`'s name, desc and aspects;
+  place. An alter keeps the id and name and gets the planned or judged `item`'s desc and aspects;
   a fabricate gets a fresh id.
 - Reducers stay pure: the luck roll and the return call happen before the event, in the tick.
 
@@ -217,17 +217,17 @@ belongings. A judge instruction, not a word check.
 - Merchants by letter, without a visit (trades-design phase 3).
 - Several phases and lead times for long works done here (fixtures phase 4). Until then a
   fabricate here is one phase; the scene judge can show progress in the place's aspects.
-- **Altering the building itself** (the user, 2026-11-10: important): *the aspects half is built*
-  (section 8, "Place alters, aspects"); desc and detail wait until the `descriptions` branch
-  (session name-and-description-changes) lands `items/redescribe` and
-  `:space/location-redescribed`. Shape: `alter` with no target alters the place where it's
+- **Renaming a thing** by a work: not allowed now (the user, 2026-11-10); a possible later
+  feature. An alter changes only desc and aspects.
+- **Altering the building itself** (the user, 2026-11-10: important): *built* (section 8, "Place
+  alters, aspects" and "No renames; place alters' desc and detail"). Shape: `alter` with no target alters the place where it's
   planned (its doors, walls, roof, floors, windows): the judge sees the place as the thing worked
   on and gives its changed aspects and, only where the old text would be false, a new desc or
   detail (no renames); the outcome applies them through the shared redescribe and the place's
   aspect events; never away; one open work per place; the judge's "refuse the building's fabric"
-  rule becomes "alter with no target". The scene judge's `redescribed` entry must not rewrite the
-  place a place-alter job is on (agreed with that session). Then `altered` uses
-  `items/redescribe` for :desc. Estimated about one worker session (150-250 lines plus tests).
+  rule becomes "alter with no target". The scene judge's `redescribed` entry is never offered on
+  a works job, and the place reviewer skips the place of a place alter (`:place-alter?` on
+  `:works/done`).
 - Several workers.
 
 ## 8. Phases
@@ -258,14 +258,11 @@ belongings. A judge instruction, not a word check.
      "a way open" rule. Carried when the job ends, the work fails (`:failure :carried`); gone,
      `:gone`. Flawed: fitted, damage through the ordinary changes, and if the judge gives
      `work.item` its name, desc and aspects too (it may lie outside the judged scene).
-   - **An alter** replaces name, desc and aspects with the item's (no aspects given: none left),
-     keeping id, place, owner, `:fixed?`, container and `:order-id`; a loose thing may be altered.
-     The plan keeps `:target-name`, the name when planned, so the plan's line still reads after a
-     rename; narration of other item events names items as they are when read (as always), so old
-     lines show the new name. The order book names works by their summary and goods by the
-     shop's record, so a rename doesn't touch it.
+   - **An alter** replaces desc and aspects with the item's (no aspects given: none left),
+     keeping id, name, place, owner, `:fixed?`, container and `:order-id`; a loose thing may be
+     altered. (Originally it replaced the name too; no renames since 2026-11-10.)
    - **A fabricate** is one phase at the planner's place; its job works on the place, like an install.
-   - **Narration:** "altering the Kitchen chairs (kitchen-chairs), now the Upholstered chairs";
+   - **Narration:** "altering the Kitchen chairs (kitchen-chairs)" (once "…, now the Upholstered chairs", before no renames);
      "making the Oak wardrobe (oak-wardrobe), fixed in the Carriage sweep"; "fitting the Brass
      chandelier (brass-chandelier) in the Dining room, brought from the Carriage sweep" (reworded in
      phase 4). Where-texts: "On the Kitchen chairs, in place in the Drawing room (drawing-room).",
@@ -393,7 +390,7 @@ belongings. A judge instruction, not a word check.
      once).
 
    *Place alters, aspects (2026-11-10):* `alter` with no target alters the planner's place
-   itself (section 7's item), aspects only until `items/redescribe` exists. Choices:
+   itself (section 7's item); desc and detail followed (below). Choices:
    - **Plan checks** (`works/plan-reason`): an alter needs no target; one open alter of the place
      per place (`works/open-place-alter`, keyed by `:place`), independent of works on the things
      in it (keyed by `:target`). Never away: the judge's `away-problem` refuses it as structure.
@@ -406,9 +403,8 @@ belongings. A judge instruction, not a word check.
      `:place-aspects` and `:place-aspects-before` (the place's aspects when planned). The mock
      gives one aspect, `work`: "newly done: <request>".
    - **do-work** is at the planned place; the job's item is the place (as an untargeted install).
-     `works/job-targets` (public) gives `#{target}` for a work on a thing and `#{place}` for a place
-     alter, nil for other jobs: the `descriptions` branch's `(:items :work-targets)` hook builds on
-     it so its redescription leaves the worked-on thing or place alone.
+     (A `works/job-targets` made for the descriptions branch's `:work-targets` hook was removed
+     when that hook was dropped.)
    - **The scene judge**: the work section says "Worked on: the place itself, the Stable (stable)"
      with its aspects and "As the place will be: its aspects …"; `work.place-aspects` (optional,
      checked structurally in `items.judge/work-problem`) is the flawed result; `scene-work.md`
@@ -422,11 +418,29 @@ belongings. A judge instruction, not a word check.
      work-1: altering the Stable: on new strap hinges, swinging freely." (the changed phrases);
      where-text "On the Stable (stable) itself, where it was planned."; result "done as planned:
      the Stable (stable) altered". The order book is untouched (it names works by summary).
-   - **The seam for desc/detail:** the judge's `answer-schema` and `plan-of` (marked comments in
-     `works/judge.clj`) gain optional `desc`/`detail`; `outcome-events`' place-alter branch (marked
-     comment) adds them to the `:works/done` data, and `apply-done`'s `:alter` branch with no target
-     calls `items/redescribe` for them beside `place-aspects-changed`. The scene judge's
-     `redescribed` must skip `works/job-targets`.
+
+   *No renames; place alters' desc and detail (the user, 2026-11-10):*
+   - **No renames.** An alter's `item` is `{desc aspects?}`: the works judge isn't asked for a
+     name (`judges/works.md`, `tools/work-plan.md`), and one given is dropped (`judge/plan-of`,
+     which keeps a name only for `judge/new-thing?`, a fabricate or an untargeted install). The
+     item schemas (works judge, scene judge's `work.item`, return judge) make `name` optional;
+     the works judge requires it for a new thing, and a flawed new thing whose judged item has
+     none keeps the planned name (`works/judged-item`). A targeted install's flawed item changes
+     desc and aspects only. `works/altered` sets the desc through `items/redescribe` and the
+     aspects, keeping the name. Texts: the plan's "As it will be: <desc>", the work section's
+     "- As it will be: <current name>: <desc>", "altering the Kitchen chairs (kitchen-chairs).",
+     the view's "done as planned: the Kitchen chairs (kitchen-chairs) altered", the return's
+     "the Kitchen chairs (kitchen-chairs), altered, left at …".
+   - **Place desc and detail.** The works judge may give `place-desc` and `place-detail` for an
+     alter with no target (`judges/works.md`: only when the place's text would be plainly false
+     after the work; the whole text, keeping what's still true; fabric and outlook, no state;
+     each fact in one place; usually left out), trimmed, blank ones dropped, kept only for a place
+     alter (`judge/place-text`). The plan's text and the scene judge's work section show them.
+     The scene judge's `work.place-desc`/`work.place-detail` (optional, `items.judge/work-entry`)
+     replace the planned ones field by field for a flawed work (`works/judged-place-text`). The
+     `:works/done` data carries `:place-desc`/`:place-detail`, and `apply-done` sets them through
+     `items/redescribe {:place :desc :detail}` beside `place-aspects-changed`. `:place-alter?`
+     stays, so the place reviewer skips that place.
 
 ## 9. Open questions
 

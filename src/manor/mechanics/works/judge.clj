@@ -7,8 +7,9 @@
   positions, and the request as data. It answers {refused} or a plan. Code
   checks only the answer's structure: amounts, lengths, an item for a
   fabricate, an alter of a thing and an install with no target
-  (`needs-item?`), the place's aspects for an alter of the place itself
-  (`place-alter?`), a fate for remove, and exactly `max-phases` phases, each of
+  (`needs-item?`; a name only for a new thing, since an alter never renames
+  its thing), the place's aspects (and optionally its desc and detail) for
+  an alter of the place itself (`place-alter?`), a fate for remove, and exactly `max-phases` phases, each of
   `min-phase-minutes` to `max-phase-minutes` in steps of `phase-step`."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
@@ -51,9 +52,10 @@
 
 (def item-schema
   "The thing a work makes (an untargeted install, a fabricate), or the
-  thing an alter leaves, as planned."
+  thing an alter leaves, as planned. Only a new thing has a name
+  (`new-thing?`): an alter keeps its thing's."
   [:map
-   [:name (text items/max-name)]
+   [:name {:optional true} (text items/max-name)]
    [:desc (text items/max-desc)]
    ;; value lengths are checked by items/aspects-problem
    [:aspects {:optional true} [:map-of :keyword :string]]])
@@ -67,9 +69,11 @@
    [:trade {:optional true} (text max-trade)]
    [:item {:optional true} item-schema]
    ;; An alter with no target works on the place itself: its aspects after the
-   ;; work (value lengths are checked by items/aspects-problem). The place's
-   ;; desc and detail join them here once items/redescribe exists.
+   ;; work (value lengths are checked by items/aspects-problem), and its desc
+   ;; and detail as they'll read, only where the work makes them false.
    [:place-aspects {:optional true} [:map-of :keyword :string]]
+   [:place-desc {:optional true} (text items/max-desc)]
+   [:place-detail {:optional true} (text items/max-detail)]
    [:fate {:optional true} (text items/max-aspect)]
    [:estimate {:optional true} [:int {:min 0}]]
    [:materials {:optional true} [:int {:min 0}]]
@@ -81,6 +85,7 @@
   (prompts/render world "judges/works.md"
                   {:min-phase-minutes min-phase-minutes :max-phase-minutes max-phase-minutes
                    :phase-step phase-step :max-phases max-phases :max-away-days max-away-days
+                   :max-desc items/max-desc :max-detail items/max-detail
                    :max-estimate (money/display (money/spec world) (max-estimate world))
                    :money (prompts/render world "money-pricing.md" {})}))
 
@@ -159,6 +164,13 @@
   [kind target?]
   (or (= "fabricate" kind) (and (= "alter" kind) target?) (and (= "install" kind) (not target?))))
 
+(defn new-thing?
+  "Does a plan of `kind` make a new thing, whose `item` needs a name: a
+  fabricate or an install with no `target`? An alter's item has none: the
+  thing keeps its name."
+  [kind target?]
+  (or (= "fabricate" kind) (and (= "install" kind) (not target?))))
+
 (defn- away-problem
   "Why a plan's `away` and `away-days` aren't well formed for `kind`, or
   nil: only a fabricate or an alter of a thing may be away, and then for 1
@@ -189,7 +201,8 @@
         (> materials estimate) "materials can't be more than the estimate, which includes them"
         (> estimate (max-estimate world)) (str "the estimate is at most " (max-estimate world))
         (and (needs-item? kind target?) (nil? item)) (str (if (= "fabricate" kind) "a " "an ") kind " needs item, the thing as it will be")
-        (and (needs-item? kind target?) (some str/blank? [(:name item) (:desc item)])) "item needs a name and desc"
+        (and (needs-item? kind target?) (str/blank? (:desc item))) "item needs a desc"
+        (and (new-thing? kind target?) (str/blank? (:name item))) "item needs a name, what the new thing is"
         (and (needs-item? kind target?) (:aspects item) (items/aspects-problem (:aspects item)))
         (str "item: " (items/aspects-problem (:aspects item)))
         (and (place-alter? kind target?) (place-aspects-problem (some-> place-aspects (update-keys a/kebab-key))))
@@ -199,6 +212,12 @@
 
 (defn- trimmed [v] (if (string? v) (str/trim v) v))
 
+(defn place-text
+  "An alter of the place's new `place-desc` and `place-detail` in `m`,
+  trimmed, the blank ones left out."
+  [m]
+  (into {} (keep (fn [k] (when-let [v (some-> (get m k) str/trim not-empty)] [k v]))) [:place-desc :place-detail]))
+
 (defn- plan-of
   "The parts of a checked plan that `kind` (on a target if `target?`) uses."
   [kind target? args]
@@ -206,12 +225,12 @@
     true (update-vals trimmed)
     (false? (:household args)) (assoc :trade (str/trim (:trade args)))
     true (assoc :phases (mapv #(-> % (select-keys [:doing :minutes]) (update :doing str/trim)) (:phases args)))
-    (needs-item? kind target?) (assoc :item (-> (:item args) (select-keys [:name :desc :aspects])
-                                                (update :name str/trim) (update :desc str/trim)
+    (needs-item? kind target?) (assoc :item (-> (:item args)
+                                                (select-keys (if (new-thing? kind target?) [:name :desc :aspects] [:desc :aspects]))
+                                                (update-vals trimmed)
                                                 (cond-> (empty? (:aspects (:item args))) (dissoc :aspects))))
-    ;; the seam for an alter of the place: desc and detail join here once
-    ;; items/redescribe exists
-    (place-alter? kind target?) (assoc :place-aspects (-> (:place-aspects args) (update-keys a/kebab-key) (update-vals str/trim)))
+    (place-alter? kind target?) (-> (assoc :place-aspects (-> (:place-aspects args) (update-keys a/kebab-key) (update-vals str/trim)))
+                                    (merge (place-text args)))
     (= "remove" kind) (assoc :fate (str/trim (:fate args)))
     (:away args) (assoc :away? true :away-days (:away-days args))))
 
@@ -219,7 +238,8 @@
   "The judge's answer for `kind` (on a target if `target?`): {:refused
   reason}, {:plan plan}, or {:error why}. A targeted install's `item`, if
   given, is dropped: it fits the thing as it is; so is `item` for an alter
-  of the place, and `place-aspects` for anything else."
+  of the place, an alter's item's `name` (it keeps its thing's), and
+  `place-aspects`, `place-desc` and `place-detail` for anything else."
   ([world kind raw] (check-answer world kind false raw))
   ([world kind target? raw]
    (let [{:keys [args error]} (try (a/decode-args {:args answer-schema} (parsed raw))
@@ -258,7 +278,7 @@
   carpenter, an upholsterer), for the request's own words, costing nothing
   but a tradesperson's materials (480 in the smallest unit, £2 in
   England). An untargeted install makes a \"New fitting\", a fabricate a
-  \"New piece\", and an alter keeps its thing's name with a new desc; an
+  \"New piece\", and an alter gives its thing a new desc; an
   alter with no target gives the place a `work` aspect of the request; a
   targeted install gives no item. It never plans a work away. It refuses a request that starts with
   \"refuse\"."
@@ -285,7 +305,7 @@
                trade (assoc :trade trade)
                (and (= "install" kind) (nil? target)) (assoc :item {:name "New fitting" :desc (str "Newly put in: " request)})
                (= "fabricate" kind) (assoc :item {:name "New piece" :desc (str "Newly made: " request)})
-               (and (= "alter" kind) target) (assoc :item {:name what :desc (str "Newly altered: " request)})
+               (and (= "alter" kind) target) (assoc :item {:desc (str "Newly altered: " request)})
                (and (= "alter" kind) (nil? target))
                (assoc :place-aspects {:work (let [s (str "newly done: " request)] (subs s 0 (min (count s) items/max-aspect)))})
                (= "remove" kind) (assoc :fate "carted away")))}))

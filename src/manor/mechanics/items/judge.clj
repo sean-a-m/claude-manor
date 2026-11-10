@@ -91,19 +91,23 @@
 (def work-entry
   "How a work's phase came out, required when the judged job carries one
   out (a job with :work-order, see manor.mechanics.works): the outcome and,
-  for a flawed work, the thing as it really is, or for a flawed alter of
-  the place itself the place's aspects as they really are."
+  for a flawed work, the thing as it really is (a name only for a new
+  thing: an altered thing keeps its own), or for a flawed alter of the
+  place itself the place's aspects, and its desc and detail where the
+  work made them false, as they really are."
   [:work {:optional true}
    [:map
     [:outcome (into [:enum] work-outcomes)]
     [:item {:optional true}
      [:map
-      [:name [:string {:min 1 :max items/max-name}]]
+      [:name {:optional true} [:string {:min 1 :max items/max-name}]]
       [:desc [:string {:min 1 :max items/max-desc}]]
       ;; value lengths are checked by items/aspects-problem
       [:aspects {:optional true} [:map-of :keyword :string]]]]
     ;; value lengths are checked by items/aspects-problem
-    [:place-aspects {:optional true} [:map-of :keyword :string]]]])
+    [:place-aspects {:optional true} [:map-of :keyword :string]]
+    [:place-desc {:optional true} [:string {:min 1 :max items/max-desc}]]
+    [:place-detail {:optional true} [:string {:min 1 :max items/max-detail}]]]])
 
 (def ^:private not-in-acts
   "What an immediate act can't do: make things gone, absorb or make them,
@@ -571,20 +575,23 @@
   item's aspects and its place-aspects well formed."
   [{:keys [item place-aspects] :as work}]
   (cond (nil? work) (str "this job carries out a work: give work, its outcome (" (str/join ", " work-outcomes) ")")
-        (and item (some str/blank? [(:name item) (:desc item)])) "work item needs a name and desc"
+        (and item (str/blank? (:desc item))) "work item needs a desc"
         (and (:aspects item) (items/aspects-problem (:aspects item))) (str "work item: " (items/aspects-problem (:aspects item)))
         (and place-aspects (empty? place-aspects)) "work place-aspects, if given, needs at least one aspect; leave it out to keep the planned ones"
         (and place-aspects (items/aspects-problem place-aspects)) (str "work place-aspects: " (items/aspects-problem place-aspects))))
 
 (defn- with-work
   "`v` (a checked verdict) with the work's checked outcome under :work
-  ({:outcome kw :item? :place-aspects?}), or the reason it won't do."
+  ({:outcome kw :item? :place-aspects? :place-desc? :place-detail?}), or
+  the reason it won't do. Blank names, descs and details are left out."
   [v {:keys [work]}]
-  (let [item (when-let [it (:item work)]
+  (let [trimmed #(some-> % str/trim not-empty)
+        item (when-let [it (:item work)]
                (let [it (-> (select-keys it [:name :desc :aspects])
-                            (update :name str/trim) (update :desc str/trim)
+                            (update :name trimmed) (update :desc str/trim)
                             (update :aspects update-keys a/kebab-key))]
-                 (if (seq (:aspects it)) it (dissoc it :aspects))))
+                 (cond-> it (nil? (:name it)) (dissoc :name) (empty? (:aspects it)) (dissoc :aspects))))
+        place-text (into {} (keep (fn [k] (when-let [t (trimmed (get work k))] [k t]))) [:place-desc :place-detail])
         place-aspects (some-> (:place-aspects work) (update-keys a/kebab-key) (update-vals str/trim))
         work (some-> work (assoc :item item) (cond-> (nil? item) (dissoc :item))
                      (cond-> (contains? work :place-aspects) (assoc :place-aspects place-aspects)))]
@@ -592,7 +599,8 @@
       {:error p}
       (assoc v :work (cond-> {:outcome (keyword (:outcome work))}
                        item (assoc :item item)
-                       (seq place-aspects) (assoc :place-aspects place-aspects))))))
+                       (seq place-aspects) (assoc :place-aspects place-aspects)
+                       true (merge place-text))))))
 
 (defn redescribed-problem
   "Why the judge can't rewrite descriptions as `entries` say, or nil: each

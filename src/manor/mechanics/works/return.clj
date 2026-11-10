@@ -33,10 +33,12 @@
     (cond-> m (map? (:item m)) (update :item update-keys a/kebab-key))))
 
 (defn- item-problem
-  "Why the answer's `item` won't do, or nil."
-  [{:keys [name desc aspects] :as item}]
+  "Why the answer's `item` won't do, or nil. Its name is optional: an
+  alter's thing keeps its own, and a fabricate's new thing the planned one
+  without it (manor.mechanics.works/outcome-events)."
+  [{:keys [desc aspects] :as item}]
   (when item
-    (cond (some str/blank? [name desc]) "item needs a name and desc"
+    (cond (str/blank? desc) "item needs a desc"
           (and aspects (items/aspects-problem aspects)) (str "item: " (items/aspects-problem aspects)))))
 
 (defn- checked-item
@@ -45,8 +47,10 @@
   [{:keys [outcome item]}]
   (when (and item (= "flawed" outcome))
     (-> (select-keys item [:name :desc :aspects])
-        (update :name str/trim) (update :desc str/trim)
-        (cond-> (empty? (:aspects item)) (dissoc :aspects)))))
+        (update :desc str/trim)
+        (cond-> (some-> (:name item) str/trim not-empty) (assoc :name (str/trim (:name item)))
+                (str/blank? (:name item)) (dissoc :name)
+                (empty? (:aspects item)) (dissoc :aspects)))))
 
 (defn check-answer
   "The judge's answer: {:outcome kw :item?} (the work entry

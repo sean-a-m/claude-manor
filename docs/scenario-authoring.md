@@ -3184,14 +3184,15 @@ acceptance (phase 2a).
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
   `[:state :work-order-count]`; `[:state :works]` is the architect's): `:planner`, `:kind`
   (`:install`, `:fabricate`, `:alter`, `:move`, `:remove`), `:place` (where it was planned),
-  `:target`, `:target-name` (its name when planned, for the plan's line after an alter renames
-  it), `:from` (a targeted install: where its thing lay when planned), `:to`, `:request` (the planner's words),
+  `:target`, `:target-name` (its name when planned), `:from` (a targeted install: where its thing lay when planned), `:to`, `:request` (the planner's words),
   the judge's `:summary`, `:who` (a recommendation, never enforced), `:household` (true when
   the household's own people can do it), `:trade` (when it wants a tradesperson: "gas fitter";
-  advice only), `:item` (an untargeted install or a fabricate: the new thing; an alter: the
-  thing as it will be; a targeted install and an alter of the place have none), `:place-aspects` and
+  advice only), `:item` (an untargeted install or a fabricate: the new thing, name, desc and
+  aspects; an alter: the thing's desc and aspects as they will be, no name, since works never
+  rename; a targeted install and an alter of the place have none), `:place-aspects` and
   `:place-aspects-before` (an alter with no target, of the place itself: its aspects after the work,
-  and as they were when planned), `:fate`
+  and as they were when planned), `:place-desc` and `:place-detail` (such an alter, optional: the
+  place's text as it will read, only where the work makes it plainly false), `:fate`
   (remove), `:estimate`, `:materials`, `:phases [{:doing :minutes :done}]`, `:known-to`, and
   once given `:orderer`, `:worker`, `:price`, `:priced-by` and `:account` (the paying account:
   `"household"` or the orderer's id); a work done away (fabricate or alter) has `:away? true`,
@@ -3202,14 +3203,17 @@ acceptance (phase 2a).
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
   the setting's period and money guidance, the planner, the place and its things, the target, the
-  destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? fate?
+  destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? place-desc? place-detail? fate?
   away? away-days? estimate materials phases`). Code checks only structure: `away` only for a fabricate
   or an alter of a thing (never an alter of the place), with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
   units), the item's lengths, an item for a fabricate, an alter with a target and an install with no target
-  (`judge/needs-item?`; a targeted install's item, if given, is dropped), for an alter with no
+  (`judge/needs-item?`; a targeted install's item, if given, is dropped; a name only for a new
+  thing, `judge/new-thing?`: an alter's item's name is dropped), for an alter with no
   target (`judge/place-alter?`) `place-aspects` instead, at least one, well-formed aspects (the
-  place's whole set after the work; `place` then includes its `detail`), a fate for a removal, exactly one phase
+  place's whole set after the work; `place` then includes its `detail`), and optionally
+  `place-desc` (≤ `items/max-desc`) and `place-detail` (≤ `items/max-detail`), trimmed, blank
+  ones dropped, kept only for a place alter, a fate for a removal, exactly one phase
   of 30 to 120 minutes in half hours, as long as the judge thinks one worker needs
     (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry.
   The template says when a work is done away (the request says at the worker's own shop, or the
@@ -3268,8 +3272,7 @@ acceptance (phase 2a).
     bringing it, and nothing checks the way; `works/work-target-reason` is where such a check would go):
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
-    place for an install, a fabricate or an alter of the place. `works/job-targets` gives what a
-    work's job changes through `work` (`#{target}`, or `#{place}` for a place alter). For an alter away the job is only loading the thing
+    place for an install, a fabricate or an alter of the place. For an alter away the job is only loading the thing
     (`works/loading?`; the scene judge's work section says so): `as-planned` or `flawed` gives
     `:works/loaded` (the thing held by the worker, still fixed, status `:loaded`), `failed`
     `:works/load-failed` (accepted again, the phase's progress back to 0). A fabricate away, or a
@@ -3295,15 +3298,15 @@ acceptance (phase 2a).
   era, the plan (kind, summary, who, the planned thing, an alter's thing as it was), the worker
   (name, trade from their contact or position title, persona), `away-days`, `days-away` and a luck
   roll (`works/return-luck`, `rng` keyed on the work). The answer `{outcome item?}` is checked for
-  structure only (the item's lengths and aspects, kept only for `flawed`), with one retry; a
+  structure only (the item's desc, lengths and aspects, kept only for `flawed`; its name
+  optional and used only for a fabricate's new thing), with one retry; a
   failed call counts as as-planned; the mock always answers as-planned. The tick applies it
   through `works/outcome-events` at `:back-at` (`:away? true` and `:luck` in the data): an alter's
   thing (same id) leaves the worker's hands and is set down fixed at the meeting place, as
   planned, as judged (flawed) or unchanged (failed); a fabricate makes a new fixed thing there owned
   by the paying account (failed: nothing). A thing no longer in the worker's hands isn't moved.
   Seen by those at the meeting place, the worker, planner and orderer; narrated "Hale is back with
-  work work-1: the Kitchen chairs (kitchen-chairs), now the Upholstered chairs, left at the Carriage
-  sweep."; its view's `next` (`works/returned-next`) says where the thing is and to plan an install
+  work work-1: the Kitchen chairs (kitchen-chairs), altered, left at the Carriage sweep."; its view's `next` (`works/returned-next`) says where the thing is and to plan an install
   or a move. Replay applies the recorded events and calls nothing.
   - `plan-work`, `order-work`, `revise-work`, `accept-work` and `decline-work` are also
     speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
@@ -3317,7 +3320,8 @@ acceptance (phase 2a).
     view's `price` split it ("£9: materials £2, labour £7 to you").
 - **The scene judge's `work` entry.** For a job with `:work-order`, `:items :work-brief` adds
   `judges/scene-work.md` and a `## The work` section, and the tool asks for `work: {outcome
-  "as-planned"|"flawed"|"failed", item?}` (`judges/tools/judge-work-order.md`); see Work and the
+  "as-planned"|"flawed"|"failed", item?, place-aspects?, place-desc?, place-detail?}` (an item's
+  name optional, used only for a new thing; blank text dropped) (`judges/tools/judge-work-order.md`); see Work and the
   judge. The work itself happens only through `work`, never `made` or `gone`.
 - **`:after-job`** (scenario key: fns `[world job work result]`, run by `manor.engine.work` after
   a job's ending is emitted, returning events). `works/after-job`: stopped early with time worked,
@@ -3327,17 +3331,19 @@ acceptance (phase 2a).
   calendar entry's cancellation. Done: an untargeted install's or a fabricate's new fixed thing at
   the work's place, owned by the paying account (the judge's `item` if flawed and given); a
   targeted install's thing moved to the work's place and made fixed (a flawed one's desc and
-  aspects from the judge's `item` if given); an alter's thing, same id, place, owner and the rest,
-  with the planned (or flawed and judged) item's name, desc and aspects; an alter of the place,
+  aspects from the judge's `item` if given); an alter's thing, same id, name, place, owner and the
+  rest, with the planned (or flawed and judged) item's desc (through `items/redescribe`) and
+  aspects (a flawed new thing with no name keeps the planned one); an alter of the place,
   the planned (or flawed and judged `work.place-aspects`) aspects set on the place
   (`items/place-aspects-changed`), those it had when planned and the set leaves out removed, ones
-  gained since kept (the event carries `:place`, `:place-aspects`, `:removed` and `:changed`, the
-  phrases narrated); a moved target; or a
+  gained since kept, and its `:place-desc`/`:place-detail` (each the flawed judge's if given, else
+  the planned) set through `items/redescribe` (the event carries `:place`, `:place-aspects`,
+  `:removed`, `:changed`, the phrases narrated, and any `:place-desc`/`:place-detail`; with
+  `:place-alter? true` the place reviewer skips its place); a moved target; or a
   removed one (`items-gone`, what was directly in it left at its place). No verdict counts as
   as-planned; a work whose target has gone fails (`:failure :gone`), and a targeted install whose
-  thing is being carried fails (`:failure :carried`). Narration of other events names items as
-  they are when read, so after an alter renames a thing, older lines show the new name; the
-  works lines keep the name from their own data.
+  thing is being carried fails (`:failure :carried`). Works never rename a thing (renaming may come later); narration names items as they are when
+  read.
 - **Staying on task.** `:early-reminder` (scenario key: `(fn [world agent-id] text-or-nil)`,
   added to the early turn reminder by `engine.seat`): one `agent/reminder-work.md` sentence per
   accepted work the agent isn't carrying out now. On acceptance the worker gets an all-day

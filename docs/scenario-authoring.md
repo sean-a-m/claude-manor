@@ -2143,7 +2143,11 @@ instructions, and the five architect actions aren't offered (their `:available?`
 `building/office?`; like every tool with such a check, they come at the end of the tool list).
 Only an agent whose position
 has the `:architect` capability is offered `draw-plans`, and draws only for a client with them
-at the open office. Each starting
+at the open office. One plan builds one new room. Before the server drafts it, the plan check
+(`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only a
+request that can't be built as one room: several rooms in one plan, a change to rooms that stand,
+or a door to a room on another floor with no stair between them. The architect gets the reason
+privately (`:building/plan-refused`), and nothing is stored. Each starting
 character still needs a bedroom, including living-out shopkeepers; the empty maid's room must
 remain unassigned if it is to show as free in the household view.
 

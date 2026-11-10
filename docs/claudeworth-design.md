@@ -306,6 +306,12 @@ construction system (every round)
 
   The server's draft is treated as untrusted input and checked against the same list before the
   plan is stored.
+- **The plan check** (added 2026-11-09, after the small house's runs drew "Offices with cook's bed
+  over" and a "Kitchen wing" with a scullery and larder behind, each built as one room). Before the
+  server drafts, a light judge (`building.plan-check`) refuses only what can't be built as one new
+  room: several rooms in one plan, a change to rooms already standing, or a door to a room on another
+  floor with nothing to climb between them. It allows anything unwise or odd and leans towards
+  allowing. A refusal goes to the architect alone, with how to redraw it, and nothing is stored.
 - **Plans are not items** (decision 42). A drawn plan is held at once by the architect and the
   client, and by anyone it is shown to; it is never carried, given, copied, lost or searched for.
   The rules say so, the plans-drawn line names who holds it, and the work judge is told never to

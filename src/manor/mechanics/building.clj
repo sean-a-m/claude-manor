@@ -84,6 +84,7 @@
 (defmethod w/apply-event :building/consulted [world _] world)
 (defmethod w/apply-event :building/prices-quoted [world _] world)
 (defmethod w/apply-event :building/draft-refused [world _] world)
+(defmethod w/apply-event :building/plan-refused [world _] world)
 (defmethod w/apply-event :building/plans-drawn [world {:keys [data]}]
   (assoc-in world [:state :plans (get-in data [:plan :id])] (:plan data)))
 (defmethod w/apply-event :building/plans-shown [world {:keys [data]}]
@@ -105,6 +106,8 @@
   (str (n/who names actor) " receives the price list (prices in " (:authored-name (get names [:money])) "): " (clip (pr-str (:sizes data)))))
 (defmethod n/describe :building/draft-refused [{:keys [data]} _]
   (str "The draft could not be stored: " (:reason data)))
+(defmethod n/describe :building/plan-refused [{:keys [actor data]} names]
+  (str (n/who names actor) " sees that the " (:name data) " can't be built as asked: " (:reason data)))
 (defmethod n/describe :building/plans-drawn [{:keys [actor data]} names]
   (str (n/who names actor) " has plans drawn for " (get-in data [:plan :name])
        " (" (get-in data [:plan :id]) "), " (money/display (get names [:money]) (get-in data [:plan :price])) "; "
@@ -167,7 +170,7 @@
         (str bad " is not a room of the house; use: " (str/join ", " (sort (map :id (house world))))))))
 
 (defn draft-args [world _ args]
-  {:house (mapv (fn [l] {:id (:id l) :name (:name l) :floor (:floor l)
+  {:house (mapv (fn [l] {:id (:id l) :name (:name l) :floor (:floor l) :kind (:kind l)
                          :connects-to (mapv :to (filter #(zero? (:travel %)) (space/exits world (:id l))))})
                 (sort-by :id (house world)))
    :taken (vec (sort (taken world)))
@@ -206,6 +209,33 @@
           p (update p :floor floor-key)]
       [{:type :building/plans-drawn :visible-to (set [actor client]) :data {:plan p}}])))
 
+(defn draw
+  "`draw-plans`'s query: the plan check (manor.mechanics.building.plan-check)
+  judges whether the request can be built as one room, then the architect's
+  server drafts it. {:refused reason}, {:draft result} or {:error text}
+  when the server refuses the request."
+  [world actor args {:keys [adjudicate bridge]}]
+  (let [bargs (draft-args world actor args)
+        {:keys [allowed reason]} (adjudicate :building/plan-check (select-keys bargs [:request :house]))]
+    (if-not allowed
+      {:refused reason}
+      (try {:draft (bridge :architect/draft bargs)}
+           (catch clojure.lang.ExceptionInfo e {:error (ex-message e)})))))
+
+(defn drawn-events
+  "The events of `draw`'s result: the stored draft, or the plan check's refusal."
+  [world actor args {:keys [refused draft error]}]
+  (cond refused [{:type :building/plan-refused :visible-to #{actor} :data {:name (:name args) :reason refused}}]
+        error []
+        :else (store-draft world actor args draft)))
+
+(defn drawn-reply
+  "What the architect is told: the refusal or the server's error, or the plans as drawn."
+  [world _ _ {:keys [refused error events]}]
+  (cond refused (str "refused: " refused)
+        error (str "error: " error)
+        :else (str/join "\n" (map #(n/describe % (n/names world)) events))))
+
 (defn- held-reason [world actor id]
   (when-not (contains? (:holders (plan world id)) actor) "you have not seen those plans; ask to have them shown to you"))
 
@@ -229,7 +259,7 @@
     :args [:map [:for :string] [:name [:string {:min 1 :max 60}]] [:floor :string]
            [:desc [:string {:min 1 :max 600}]] [:connects-to [:vector {:min 1 :max 4} :string]]
            [:size [:string {:min 1 :max 40}]]]
-    :valid? draw-reason :bridge :architect/draft :bridge-args draft-args :on-result store-draft}
+    :valid? draw-reason :query-fn draw :on-result drawn-events :reply drawn-reply}
    {:name :show-plans :kind :free :roles :all :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/show-plans.md")
     :args [:map [:plan-id :string]]

@@ -129,6 +129,8 @@ must call.
 | `judges/tools/check-activity.md` | Admission verdict: allowed, or rejected with a correction | ″ | |
 | `judges/post-check.md` | The post check: admits `appoint` and `dismiss` unless absurd in the setting | `appointments.post-check/request` | setting (`era`) |
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
+| `judges/plan-check.md` | The plan check: admits a `draw-plans` request unless it can't be built as one new room (several rooms, a change to standing rooms, a door to another floor with no stair); permissive otherwise | `building.plan-check/request` | setting (`era`) |
+| `judges/tools/check-plan.md` | The plan check's verdict: allowed, or refused with a reason for the architect | ″ | |
 | `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects, people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
 | `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, the work happening only through `work` (never `made`, `gone` or `absorbed` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |

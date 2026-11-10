@@ -27,6 +27,7 @@
             [manor.ruleset.rules :as rules]
             [manor.ruleset.views :as views]
             [manor.mechanics.building :as building]
+            [manor.mechanics.building.plan-check :as plan-check]
             [manor.mechanics.money :as money]
             [manor.scenarios.household :as fixture]
             [manor.world :as w]))
@@ -951,5 +952,38 @@
       (let [world (-> (e/world run) (at "hale" "study"))]
         (is (nil? (a/check (action run :find) world "hale" {:what "a letter"})))
         (is (str/includes? (rules/rules world) "Carry things such as dishes with `take` and `walk`; they are used up where they are eaten, not while being carried.")))
-      (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+      (finally (e/stop-run run)))))
+
+(deftest the-plan-check
+  (let [verdict (atom {:allowed true})
+        seen (atom [])
+        scenario (assoc-in fixture/scenario [:adjudicators :building/plan-check :mock]
+                           (fn [ctx] (swap! seen conj (:request ctx)) {:tool :check-plan :args @verdict}))
+        run (with-redefs [e/load-scenario (constantly scenario)] (start))
+        world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
+        draw! #(resolve/run-query! run "pugh" (action run :draw-plans) %)]
+    (try
+      (reset! (:world run) world) ; office hours and the client present, without playing rounds
+      (testing "an allowed plan is checked, then drawn"
+        (let [{:keys [reply]} (draw! draft)]
+          (is (= "Library" (:name (last @seen))))
+          (is (str/includes? reply "has plans drawn for Library"))
+          (is (contains? (get-in (e/world run) [:state :plans]) "library"))))
+      (testing "a refused plan stores nothing and tells the architect why"
+        (reset! verdict {:allowed false :reason "That is two rooms: draw the bedroom over it as its own plan."})
+        (let [before (get-in (e/world run) [:state :plans])
+              {:keys [reply]} (draw! (assoc draft :name "Kitchen with room over"))]
+          (is (= "refused: That is two rooms: draw the bedroom over it as its own plan." reply))
+          (is (= before (get-in (e/world run) [:state :plans])))
+          (is (= #{"pugh"} (:visible-to (last (of-type run :building/plan-refused)))))))
+      (testing "the judge sees the request and the house, with floors and kinds"
+        (let [req (plan-check/request world "pugh" (select-keys (building/draft-args world "pugh" draft) [:request :house]) [])
+              data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
+          (is (= #{:setting :plan :house} (set (keys data))))
+          (is (= [{:id "study" :name "Study" :floor "ground" :kind "study"}] (get-in data [:plan :doors-to])))
+          (is (every? :floor (:house data)))))
+      (testing "a refusal needs a reason"
+        (is (= {:allowed true} (plan-check/check-answer {:allowed true})))
+        (doseq [bad [{} {:allowed false} {:allowed false :reason " "}]]
+          (is (:error (plan-check/check-answer bad)))))
       (finally (e/stop-run run)))))

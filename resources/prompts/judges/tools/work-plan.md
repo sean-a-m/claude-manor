@@ -1,1 +1,1 @@
-Give the work plan (summary, who, household, trade when household is false, estimate, materials, phases, and item for an install or fate for a remove), or refused with a reason.
+Give the work plan (summary, who, household, trade when household is false, estimate, materials, phases; item for a fabricate, an alter or an install with no target; fate for a remove), or refused with a reason.

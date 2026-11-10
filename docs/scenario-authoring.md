@@ -957,7 +957,7 @@ An item:
 
 ```clojure
 {:id "china-cabinet" :name "China cabinet"
- :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters, never changes
+ :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters; changed only by a works alter
  :aspects {:cleanliness "dusty" :repair "the glass cracked"}  ; optional (see Aspects)
  :place "drawing-room"      ; exactly one of :place (a location id)
  ;; :holder "hale"          ;   or :holder (an agent id)
@@ -3080,8 +3080,9 @@ section in every ruleset world, covering all four steps, papers and belongings.
 
 ### Works (`manor.mechanics.works`)
 
-[fixtures-design.md](fixtures-design.md), phases 1 and 2: lasting changes to the things of a place,
-fixed ones included (install, move, remove), planned by anyone, given to anyone and carried out
+[fixtures-design.md](fixtures-design.md), phases 1 and 2, and
+[works-away-design.md](works-away-design.md) phase 2: lasting changes to the things of a place,
+fixed ones included (install, fabricate, alter, move, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
 passing changes; a work is how a piano gets to the dining room. Money (estimate, materials,
 price) is integers in the setting's smallest unit (England: old pence), paid in full on
@@ -3095,29 +3096,41 @@ acceptance (phase 2a).
   have the `rules/sections/works.md` section after "Things".
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
   `[:state :work-order-count]`; `[:state :works]` is the architect's): `:planner`, `:kind`
-  (`:install`, `:move`, `:remove`), `:place`, `:target`, `:to`, `:request` (the planner's words),
+  (`:install`, `:fabricate`, `:alter`, `:move`, `:remove`), `:place` (where it was planned),
+  `:target`, `:target-name` (its name when planned, for the plan's line after an alter renames
+  it), `:from` (a targeted install: where its thing lay when planned), `:to`, `:request` (the planner's words),
   the judge's `:summary`, `:who` (a recommendation, never enforced), `:household` (true when
   the household's own people can do it), `:trade` (when it wants a tradesperson: "gas fitter";
-  advice only), `:item` (install), `:fate`
+  advice only), `:item` (an untargeted install or a fabricate: the new thing; an alter: the
+  thing as it will be; a targeted install has none), `:fate`
   (remove), `:estimate`, `:materials`, `:phases [{:doing :minutes :done}]`, `:known-to`, and
   once given `:orderer`, `:worker`, `:price`, `:priced-by` and `:account` (the paying account:
   `"household"` or the orderer's id). `:status` goes `:planned` →
   `:offered` → `:accepted` → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
-  and an install's `:made`); `:cancelled` before acceptance; a decline returns it to `:planned`.
+  and the new thing's `:made` for an untargeted install or a fabricate); `:cancelled` before acceptance; a decline returns it to `:planned`.
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
   the setting's period and money guidance, the planner, the place and its things, the target, the
   destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? fate?
   estimate materials phases`). Code checks only structure: `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
-  units), the item's lengths, an item for an install and a fate for a removal, exactly one phase
+  units), the item's lengths, an item for a fabricate, an alter and an install with no target
+  (`judge/needs-item?`; a targeted install's item, if given, is dropped), a fate for a removal, exactly one phase
   of 30 to 120 minutes in half hours, as long as the judge thinks one worker needs
-  (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry. `judge/mock-judge` plans a move or removal as
-  household work and an install as a gas fitter's, at no cost but an install's materials, and refuses a request starting with "refuse".
+  (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry.
+  A targeted install's `target` carries `from`, the name of where it lies when that's not here.
+  The template draws the line between `alter` (what a thing is) and upkeep (how it is, refused
+  to `spend-time`), and steers a fabricate of something built in place towards one install; code
+  checks none of it. `judge/mock-judge` plans a move or removal as
+  household work, and an install, fabricate or alter as a gas fitter's, carpenter's or
+  upholsterer's, at no cost but their materials, and refuses a request starting with "refuse".
 - **Actions** (tool docs in `docs/works/`):
-  - `plan-work {kind request target? to?}`, a query, anyone: at the place; an install takes no
-    target, a move or removal a thing here (not carried, not inside something, not a store, not
-    identity-bound); only a move takes `to`, another place in the home; at most 3 plans not yet
+  - `plan-work {kind request target? to?}`, a query, anyone: at the place; a fabricate takes no
+    target, an install optionally a thing anywhere in the home (`space/home-location?` of its
+    place), an alter, move or removal a thing here; a target never carried, inside something or
+    a store, and never a written character or goods waiting at a shop; goods sent up
+    (`:order-id`) may be installed, altered or moved, since those keep the id, but not removed
+    (`works/bound-against?`); only a move takes `to`, another place in the home; at most 3 plans not yet
     given out; no other open work on the target (`works/open-work-on`: one open work per thing,
     the refusal naming it, its status and who has it, so the planner uses it instead).
     `:works/planned`, seen by the planner only (but see Views: open works are shown in the home). When the plan names a trade, its
@@ -3149,11 +3162,13 @@ acceptance (phase 2a).
     (both), back to planned.
   - `cancel-work {id}`, free, the planner only, before acceptance (someone who offers another's
     plan can't cancel it; the worker can decline it): `:works/cancelled`, seen by its `:known-to`.
-  - `do-work {id}`, final, the worker, at the work's place (an install's place, else where the
-    target lies), the target still there and not carried, no job for the work already going:
+  - `do-work {id}`, final, the worker, at the work's place (`works/work-place`: an install's or
+    fabricate's place, else where the target lies), the target still there and not carried, no
+    job for the work already going (a targeted install's thing may lie elsewhere: the job covers
+    bringing it, and nothing checks the way; `works/work-target-reason` is where such a check would go):
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
-    place for an install.
+    place for an install or a fabricate.
   - `order-work`, `revise-work`, `accept-work` and `decline-work` are also speaking-turn tools
     (`works/speaking-actions`; ordering only to someone in the conversation or oneself). Each
     tool is offered only while there's something for it to act on.
@@ -3166,10 +3181,16 @@ acceptance (phase 2a).
   `:works/progressed` adds the minutes to the phase; finished, `:works/phase-done` (status
   `:finishing`) and, on the last phase, `:works/done` or `:works/failed` from the verdict's
   `work`, seen by those at the place, the worker, the planner and the orderer, plus the
-  calendar entry's cancellation. Done: an install's new fixed thing owned by the paying account (the
-  judge's `item` if flawed and given), a moved target, or a removed one (`items-gone`, what was
-  directly in it left at its place). No verdict counts as as-planned; a move or removal whose
-  target has gone fails.
+  calendar entry's cancellation. Done: an untargeted install's or a fabricate's new fixed thing at
+  the work's place, owned by the paying account (the judge's `item` if flawed and given); a
+  targeted install's thing moved to the work's place and made fixed (a flawed one's desc and
+  aspects from the judge's `item` if given); an alter's thing, same id, place, owner and the rest,
+  with the planned (or flawed and judged) item's name, desc and aspects; a moved target; or a
+  removed one (`items-gone`, what was directly in it left at its place). No verdict counts as
+  as-planned; a work whose target has gone fails (`:failure :gone`), and a targeted install whose
+  thing is being carried fails (`:failure :carried`). Narration of other events names items as
+  they are when read, so after an alter renames a thing, older lines show the new name; the
+  works lines keep the name from their own data.
 - **Staying on task.** `:early-reminder` (scenario key: `(fn [world agent-id] text-or-nil)`,
   added to the early turn reminder by `engine.seat`): one `agent/reminder-work.md` sentence per
   accepted work the agent isn't carrying out now. On acceptance the worker gets an all-day

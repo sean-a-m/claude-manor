@@ -1,7 +1,8 @@
 # Works away, fabricate and alter: design proposal
 
-**Status:** proposal, from a discussion with the user on 2026-11-09/10. Phase 1 (the rename to
-`do-work`) built; the rest not. It extends
+**Status:** proposal, from a discussion with the user on 2026-11-09/10. Phases 1 (the rename to
+`do-work`) and 2 (`alter` and `fabricate` here, `install` with a target) built and
+mock-tested; away (phase 3) and the finder's rule (phase 4) not. It extends
 the works of `docs/fixtures-design.md` (read that first, with its decision 13) and answers item B2
 of `docs/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
 
@@ -230,6 +231,41 @@ belongings. A judge instruction, not a word check.
    events and reducers, the scene work brief, views, docs. Mock-tested with scripted verdicts:
    chairs re-stuffed here, a wardrobe made in the yard, a delivered chandelier installed in the
    dining room.
+   *Done:* the kinds in `works/kinds`, the plan checks (`plan-reason`, `target-reason`), the
+   works judge's template, tool, `judge/needs-item?` and mock, the outcomes (`outcome-events`,
+   `apply-done`), the scene judge's `scene-work.md` and work section, where-texts, views,
+   results, tool docs, the rules' line and the docs; the calendar entry says "Do work". Choices
+   where the design was silent:
+   - **Goods sent up may be worked on** (the supervisor, 2026-11-09): `:order-id` goods made
+     every target identity-bound, so a delivered chandelier couldn't be installed. Targeted
+     install, alter and move keep the id, so they may take them (`works/bound-against?`);
+     removal still refuses them, and written characters and goods waiting at a shop are refused
+     for every kind. `items/identity-bound?` itself is unchanged.
+   - **A targeted install's thing** may lie anywhere in the home (`space/home-location?` of its
+     place), not carried and not inside something; the plan records `:from`, where it lay, and the
+     judge sees it as `target.from`. `do-work` is at the planned place; the only check on the
+     thing is `works/work-target-reason` (exists, not carried), the place for a later "with it" or
+     "a way open" rule. Carried when the job ends, the work fails (`:failure :carried`); gone,
+     `:gone`. Flawed: fitted, damage through the ordinary changes, and if the judge gives
+     `work.item` its name, desc and aspects too (it may lie outside the judged scene).
+   - **An alter** replaces name, desc and aspects with the item's (no aspects given: none left),
+     keeping id, place, owner, `:fixed?`, container and `:order-id`; a loose thing may be altered.
+     The plan keeps `:target-name`, the name when planned, so the plan's line still reads after a
+     rename; narration of other item events names items as they are when read (as always), so old
+     lines show the new name. The order book names works by their summary and goods by the
+     shop's record, so a rename doesn't touch it.
+   - **A fabricate** is one phase at the planner's place; its job works on the place, like an install.
+   - **Narration:** "altering the Kitchen chairs (kitchen-chairs), now the Upholstered chairs";
+     "the Oak wardrobe (oak-wardrobe) is made, and stands fixed in the Carriage sweep"; "the Brass
+     chandelier (brass-chandelier) is brought from the Carriage sweep and fitted in the Dining
+     room". Where-texts: "On the Kitchen chairs, in place in the Drawing room (drawing-room).",
+     "It is made in …", "Bringing the Brass chandelier from the Carriage sweep (carriage-sweep), to
+     be fitted in the Dining room (dining-room), where it was planned."
+   - **Mock judge:** a fabricate wants a carpenter ("New piece"), an alter an upholsterer (the
+     thing's name kept, a new desc), both with £2 of materials; a targeted install a gas fitter, no item.
+   - **For phase 3:** `outcome-events` is where an away work's return outcome would be applied
+     (it takes the `work` entry, `{outcome item?}`, so the return call can feed it); `work-place`
+     and `work-target-reason` are where a loaded thing (held by the worker) would be allowed.
 3. **Away.** `away`/`away-days`, loading, the leaving and returning checks, the return call
    and its mock, `next` lines, the order book. A scripted day: Quince loads the chairs, leaves
    with a return time, comes back, the chairs are at the front yard re-stuffed, and Fenwick

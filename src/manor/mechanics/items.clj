@@ -6,7 +6,7 @@
 
   World shape:
     :items {\"china-cabinet\" {:id \"china-cabinet\" :name \"China cabinet\"
-                              :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars, never changes
+                              :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars; changed only by a works alter
                               :aspects {:cleanliness \"dusty\"            ; optional: at most 4, keys
                                         :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 80)
                               :place \"drawing-room\"   ; exactly one of :place (a location id)

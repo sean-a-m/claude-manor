@@ -146,7 +146,8 @@
     (try
       (is (nil? (c {:kind "move" :target "piano" :to "dining-room" :request "x"})))
       (is (nil? (c {:kind "install" :request "a range"})))
-      (is (some? (c {:kind "alter" :target "piano" :request "x"})))
+      (is (nil? (c {:kind "alter" :target "piano" :request "x"})))
+      (is (some? (c {:kind "renovate" :target "piano" :request "x"})))
       (is (str/starts-with? (c {:kind "remove" :request "x"}) "a remove needs target"))
       (is (str/starts-with? (c {:kind "move" :target "piano" :request "x"}) "a move needs to"))
       (is (str/includes? (c {:kind "move" :target "piano" :to "general-store" :request "x"}) "not a place in the home"))
@@ -858,7 +859,7 @@
       (is (nil? (entry (planned-world run))))
       (is (= {:date "1904-10-15" :visible-to #{"hale"} :managed-by :works}
              (select-keys (entry world) [:date :visible-to :managed-by])))
-      (is (str/includes? (calendar/character-section world "hale") "Carry out work work-1: "))
+      (is (str/includes? (calendar/character-section world "hale") "Do work work-1: "))
       (is (str/includes? (calendar/character-section world "hale") "(in the Drawing room)"))
       (is (not (str/includes? (calendar/character-section world "lady-claudeworth") "work-1")))
       (testing "offered and accepted, it's the worker's"
@@ -1217,4 +1218,347 @@
           (is (some #(str/includes? (get-in % [:messages 1 :content]) "The worker is: Housemaid") (scene-judge-calls run))))
         (is (empty? (of-type run :action/forfeited))))
       (replay! run)
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; docs/works-away-design.md phase 2: alter and fabricate here, install with a target
+
+(def chairs
+  "Two kitchen chairs, fixed, in the drawing room."
+  {:id "kitchen-chairs" :name "Kitchen chairs" :desc "Two rush-seated kitchen chairs, the seats sagging."
+   :place "drawing-room" :owner "household" :fixed? true :aspects {:repair "the rush seats split"}})
+
+(def chandelier
+  "A loose brass chandelier delivered at the carriage sweep by a shop's order."
+  {:id "brass-chandelier" :name "Brass chandelier" :desc "A six-light brass chandelier, still in its straw."
+   :place "carriage-sweep" :owner "household" :order-id "order-1"})
+
+(defn- with-item [world it] (assoc-in world [:items (:id it)] it))
+
+(defn- self-ordered
+  "`world` with Hale at `place` and work-1, `args` planned by him with the
+  mock judge's checked plan (or `plan`'s answer, if given), taken on by
+  himself."
+  ([run world place args] (self-ordered run world place args nil))
+  ([run world place args answer]
+   (let [world (assoc-in world [:agents "hale" :location] place)
+         target (some->> (:target args) (items/item world))
+         raw (or answer (:args (judge/mock-judge {:input (cond-> args target (assoc :target target))})))
+         {:keys [plan error]} (judge/check-answer world (:kind args) (some? (:target args)) raw)
+         _ (is (nil? error))
+         world (w/apply-event world (works/planned world "hale" args plan))]
+     (act run world "hale" :order-work {:id "work-1" :worker "hale"}))))
+
+(def restuffed
+  "The works judge's plan for the chairs, re-stuffed and re-covered."
+  {:summary "Re-stuff and re-cover the two kitchen chairs." :who "An upholsterer." :household false
+   :trade "upholsterer" :estimate 720 :materials 480
+   :item {:name "Upholstered chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
+          :aspects {:repair "the leather fresh and tight"}}
+   :phases [{:doing "re-stuffing the kitchen chairs" :minutes 120}]})
+
+(def chairs-day
+  "Hale plans the chairs re-stuffed where they stand, takes it on himself
+  and does it: two hours from 08:00."
+  {"hale" {"08:00" [[:walk {:to "drawing-room"}]
+                    [:plan-work {:kind "alter" :target "kitchen-chairs" :request "the kitchen chairs re-stuffed and covered in leather"}]
+                    [:order-work {:id "work-1" :worker "hale"}]
+                    [:do-work {:id "work-1"}]]}})
+
+(defn- start-with-items
+  "`start-with`, with `its` added to the world before the first round."
+  [scenario day & its]
+  (let [run (start-with scenario day)]
+    (e/emit! run (vec (for [it its] {:type :item/added :visible-to :gm :data {:item it}})))
+    run))
+
+(deftest chairs-are-re-stuffed-where-they-stand
+  (let [run (start-with-items (-> household/scenario
+                                  (with-judge (constantly {:tool :work_plan :args restuffed}))
+                                  (with-scene-judge (constantly {:outcome "as-planned"})))
+                              chairs-day chairs)]
+    (try
+      (until! run 1)
+      (let [world (e/world run)
+            input (judge-input (first (judge-calls run)))
+            wo (works/work-order world "work-1")]
+        (testing "the judge saw the chairs, and the plan says what they'll be"
+          (is (= "alter" (:kind input)))
+          (is (= "Kitchen chairs" (get-in input [:target :name])))
+          (is (= {:kind :alter :target "kitchen-chairs" :target-name "Kitchen chairs" :place "drawing-room"}
+                 (select-keys wo [:kind :target :target-name :place])))
+          (is (= "Upholstered chairs" (get-in wo [:item :name]))))
+        (testing "the plan and the view say it's on the chairs, where they stand"
+          (is (str/includes? (first (replies-to run "hale" "plan-work"))
+                             "On the Kitchen chairs, in place in the Drawing room (drawing-room)."))
+          (is (str/includes? (first (replies-to run "hale" "plan-work")) "As it will be: Upholstered chairs"))
+          (is (= "On the Kitchen chairs, in place in the Drawing room (drawing-room)."
+                 (:where (view-work run world "hale")))))
+        (testing "the job works on the chairs"
+          (is (= ["kitchen-chairs"] (get-in (first (of-type run :item/work-begun)) [:data :items])))))
+      (until! run 5)
+      (let [world (e/world run)
+            it (items/item world "kitchen-chairs")
+            [done] (of-type run :works/done)
+            call (first (scene-judge-calls run))]
+        (testing "the scene judge was told what the chairs will be"
+          (is (str/includes? (get-in call [:messages 1 :content]) "- As it will be: Upholstered chairs"))
+          (is (str/includes? (get-in call [:messages 1 :content]) "- Worked on: Kitchen chairs (kitchen-chairs)"))
+          (is (str/includes? (get-in call [:messages 0 :content]) "never name the thing worked on in `gone`, `absorbed` or `moved`")))
+        (testing "the same thing, in the same place, changed"
+          (is (= {:id "kitchen-chairs" :name "Upholstered chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
+                  :place "drawing-room" :owner "household" :fixed? true :aspects {:repair "the leather fresh and tight"}}
+                 (dissoc it :touched)))
+          (is (= 1 (count (filter #(= "drawing-room" (:place %)) (filter #(str/includes? (:name %) "chairs") (items/all world)))))))
+        (testing "the narration names the old and the new, and old lines keep the old name"
+          (is (= "Hale finishes work work-1: altering the Kitchen chairs (kitchen-chairs), now the Upholstered chairs."
+                 (narrate/describe done (narrate/names world))))
+          (is (str/includes? (narrate/describe (first (of-type run :works/planned)) (narrate/names world)) "On the Kitchen chairs")))
+        (is (= "done as planned: now Upholstered chairs (kitchen-chairs)" (:result (view-work run world "hale"))))
+        (testing "the household's book has it under the plan's summary"
+          (is (= "work-1: Re-stuff and re-cover the two kitchen chairs." (:work (first (work-entries world)))))))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+(deftest a-flawed-or-failed-alter
+  (let [run (start-with household/scenario {})
+        world (self-ordered run (with-item (e/world run) chairs) "drawing-room"
+                            {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"} restuffed)]
+    (try
+      (testing "flawed with the judge's item: the chairs as they really are"
+        (let [[after [_ done]] (finished run world "work-1" {:outcome :flawed :item {:name "Lumpy chairs" :desc "Two chairs, badly stuffed."
+                                                                                       :aspects {:repair "the stuffing lumpy"}}})]
+          (is (= {:name "Lumpy chairs" :desc "Two chairs, badly stuffed." :aspects {:repair "the stuffing lumpy"} :fixed? true}
+                 (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :fixed?])))
+          (is (str/includes? (narrate/describe done (narrate/names after)) "not as well"))))
+      (testing "flawed without an item: as planned"
+        (let [[after _] (finished run world "work-1" {:outcome :flawed})]
+          (is (= "Upholstered chairs" (:name (items/item after "kitchen-chairs"))))
+          (is (= :flawed (:outcome (works/work-order after "work-1"))))))
+      (testing "failed: unchanged"
+        (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
+          (is (= chairs (dissoc (items/item after "kitchen-chairs") :touched)))
+          (is (= "Work work-1 by Hale comes to nothing: nothing about the Kitchen chairs is changed."
+                 (narrate/describe failed (narrate/names after))))))
+      (testing "an alter keeps the name when the plan does"
+        (let [same (assoc-in restuffed [:item :name] "Kitchen chairs")
+              w2 (self-ordered run (with-item (e/world run) chairs) "drawing-room"
+                               {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"} same)
+              [after [_ done]] (finished run w2 "work-1" {:outcome :as-planned})]
+          (is (= "Hale finishes work work-1: altering the Kitchen chairs (kitchen-chairs)."
+                 (narrate/describe done (narrate/names after))))))
+      (testing "an alter of a loose thing is allowed, and the chairs carried off fail it"
+        (let [loose (self-ordered run (with-item (e/world run) (dissoc chairs :fixed?)) "drawing-room"
+                                  {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"} restuffed)
+              begun (act run loose "hale" :do-work {:id "work-1"})
+              job (works/job-for begun "work-1")
+              gone (-> begun (update :item-jobs dissoc (:id job)) (items/remove-items ["kitchen-chairs"] "burnt"))
+              [_ failed] (works/after-job gone job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})]
+          (is (= {:reason :gone} (select-keys (:data failed) [:reason])))))
+      (finally (e/stop-run run)))))
+
+(def wardrobe
+  "The works judge's plan for a wardrobe made in the yard."
+  {:summary "Build an oak wardrobe." :who "A carpenter." :household false :trade "carpenter"
+   :estimate 960 :materials 600
+   :item {:name "Oak wardrobe" :desc "A tall oak wardrobe with two panelled doors." :aspects {:state "smelling of fresh shavings"}}
+   :phases [{:doing "building the wardrobe" :minutes 120}]})
+
+(def wardrobe-day
+  "Hale has a wardrobe made at the carriage sweep, by himself."
+  {"hale" {"08:00" [[:walk {:to "carriage-sweep"}]
+                    [:plan-work {:kind "fabricate" :request "an oak wardrobe"}]
+                    [:order-work {:id "work-1" :worker "hale"}]
+                    [:do-work {:id "work-1"}]]}})
+
+(deftest a-wardrobe-is-made-in-the-yard
+  (let [run (start-with (-> household/scenario
+                            (with-judge (constantly {:tool :work_plan :args wardrobe}))
+                            (with-scene-judge (constantly {:outcome "as-planned"})))
+                        wardrobe-day)]
+    (try
+      (until! run 5)
+      (let [world (e/world run)
+            wo (works/work-order world "work-1")
+            it (items/item world (:made wo))
+            [done] (of-type run :works/done)]
+        (is (str/includes? (first (replies-to run "hale" "plan-work"))
+                           "It is made in the Carriage sweep (carriage-sweep), where it was planned."))
+        (is (= ["carriage-sweep"] (get-in (first (of-type run :item/work-begun)) [:data :items])))
+        (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"
+                :aspects {:state "smelling of fresh shavings"}}
+               (select-keys it [:id :name :place :fixed? :owner :aspects])))
+        (is (= "Hale finishes work work-1: the Oak wardrobe (oak-wardrobe) is made, and stands fixed in the Carriage sweep."
+               (narrate/describe done (narrate/names world))))
+        (is (= "done as planned: Oak wardrobe (oak-wardrobe)" (:result (view-work run world "hale"))))
+        (is (str/includes? (get-in (first (scene-judge-calls run)) [:messages 1 :content]) "- Planned thing: Oak wardrobe")))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-fabricate-makes-nothing
+  (let [run (start-with household/scenario {})
+        world (self-ordered run (e/world run) "carriage-sweep" {:kind "fabricate" :request "a wardrobe"} wardrobe)]
+    (try
+      (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
+        (is (nil? (items/item after "oak-wardrobe")))
+        (is (= "Work work-1 by Hale comes to nothing: no Oak wardrobe is made, in the Carriage sweep."
+               (narrate/describe failed (narrate/names after)))))
+      (testing "flawed with the judge's item"
+        (let [[after _] (finished run world "work-1" {:outcome :flawed :item {:name "Crooked wardrobe" :desc "A wardrobe that leans."}})]
+          (is (= {:name "Crooked wardrobe" :place "carriage-sweep" :fixed? true}
+                 (select-keys (items/item after (:made (works/work-order after "work-1"))) [:name :place :fixed?])))))
+      (finally (e/stop-run run)))))
+
+(def chandelier-day
+  "Hale, in the dining room, plans the delivered chandelier fitted there
+  and does it himself, without going to fetch it."
+  {"hale" {"08:00" [[:walk {:to "dining-room"}]
+                    [:plan-work {:kind "install" :target "brass-chandelier" :request "the chandelier hung over the dining table"}]
+                    [:order-work {:id "work-1" :worker "hale"}]
+                    [:do-work {:id "work-1"}]]}})
+
+(deftest a-delivered-chandelier-is-installed-in-the-dining-room
+  (let [run (start-with-items (with-scene-judge household/scenario (constantly {:outcome "as-planned"}))
+                              chandelier-day chandelier)]
+    (try
+      (until! run 1)
+      (let [world (e/world run)
+            input (judge-input (first (judge-calls run)))
+            wo (works/work-order world "work-1")
+            where "Bringing the Brass chandelier from the Carriage sweep (carriage-sweep), to be fitted in the Dining room (dining-room), where it was planned."]
+        (testing "the judge saw the chandelier and where it lies"
+          (is (= {:name "Brass chandelier" :from "Carriage sweep"} (select-keys (:target input) [:name :from]))))
+        (testing "the plan is in the dining room, from the carriage sweep, with no item"
+          (is (= {:kind :install :place "dining-room" :target "brass-chandelier" :from "carriage-sweep" :item nil}
+                 (select-keys wo [:kind :place :target :from :item]))))
+        (testing "the plan, the view and the public view say so"
+          (is (str/includes? (first (replies-to run "hale" "plan-work")) where))
+          (is (= where (:where (view-work run world "hale"))))
+          (is (= where (:where (first (:works (prompt/agent-view (:scenario run) (assoc-in world [:agents "lady-claudeworth" :location] "drawing-room")
+                                                                 "lady-claudeworth")))))))
+        (testing "do-work is in the dining room, the chandelier still at the sweep"
+          (is (= {:place "dining-room" :items ["dining-room"]} (select-keys (:data (first (of-type run :item/work-begun))) [:place :items])))
+          (is (= "carriage-sweep" (:place (items/item world "brass-chandelier"))))))
+      (until! run 5)
+      (let [world (e/world run)
+            it (items/item world "brass-chandelier")
+            [done] (of-type run :works/done)]
+        (is (str/includes? (get-in (first (scene-judge-calls run)) [:messages 1 :content])
+                           "- Fitted here: Brass chandelier (brass-chandelier): A six-light brass chandelier, still in its straw.; brought from the Carriage sweep"))
+        (testing "the same chandelier, now fixed in the dining room, its order kept"
+          (is (= (assoc chandelier :place "dining-room" :fixed? true) (dissoc it :touched))))
+        (is (= "Hale finishes work work-1: the Brass chandelier (brass-chandelier) is brought from the Carriage sweep and fitted in the Dining room."
+               (narrate/describe done (narrate/names world))))
+        (is (= "done as planned: Brass chandelier (brass-chandelier) fitted in the Dining room" (:result (view-work run world "hale"))))
+        (is (nil? (:made (works/work-order world "work-1")))))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+(deftest a-targeted-install-that-fails
+  (let [run (start-with household/scenario {})
+        world (self-ordered run (with-item (e/world run) chandelier) "dining-room"
+                            {:kind "install" :target "brass-chandelier" :request "hung"})
+        end (fn [w] (let [begun (act run w "hale" :do-work {:id "work-1"})
+                          job (works/job-for begun "work-1")]
+                      [(update begun :item-jobs dissoc (:id job)) job]))]
+    (try
+      (is (nil? (:item (works/work-order world "work-1"))) "the mock plans no item for a targeted install")
+      (testing "failed: it stays where it was"
+        (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
+          (is (= chandelier (dissoc (items/item after "brass-chandelier") :touched)))
+          (is (= "Work work-1 by Hale comes to nothing: the Brass chandelier stays where it was."
+                 (narrate/describe failed (narrate/names after))))))
+      (testing "flawed with the judge's item: fitted, as it really is"
+        (let [[after _] (finished run world "work-1" {:outcome :flawed :item {:name "Brass chandelier" :desc "A chandelier hung askew."}})]
+          (is (= {:place "dining-room" :fixed? true :desc "A chandelier hung askew."}
+                 (select-keys (items/item after "brass-chandelier") [:place :fixed? :desc])))))
+      (testing "gone when the job ends: failed"
+        (let [[ended job] (end world)
+              gone (items/remove-items ended ["brass-chandelier"] "smashed")
+              [_ failed] (works/after-job gone job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
+              after (w/apply-event gone failed)]
+          (is (= {:status :failed :failure :gone} (select-keys (works/work-order after "work-1") [:status :failure])))
+          (is (= "failed: the thing it was for was gone" (:result (view-work run after "hale"))))))
+      (testing "picked up when the job ends: failed, left with whoever has it"
+        (let [[ended job] (end world)
+              carried (-> ended (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+              [_ failed] (works/after-job carried job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
+              after (w/apply-event carried failed)]
+          (is (= :carried (get-in failed [:data :reason])))
+          (is (= "nellie" (:holder (items/item after "brass-chandelier"))))
+          (is (str/includes? (narrate/describe failed (narrate/names after)) "is being carried, so it can't be fitted"))))
+      (testing "do-work refuses while it's carried, and once it's gone"
+        (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+                                  "hale" :do-work {:id "work-1"})
+                           "is being carried"))
+        (is (str/includes? (check run (update world :items dissoc "brass-chandelier") "hale" :do-work {:id "work-1"}) "no longer there"))
+        (is (str/includes? (check run (assoc-in world [:agents "hale" :location] "carriage-sweep") "hale" :do-work {:id "work-1"})
+                           "done in the Dining room")))
+      (finally (e/stop-run run)))))
+
+(deftest checks-on-the-new-kinds
+  (let [run (start-with household/scenario {})
+        world (-> (e/world run) (with-item chairs) (with-item chandelier)
+                  (with-item {:id "parcel" :name "Parcel" :desc "A brown-paper parcel." :place "general-store"})
+                  (with-item {:id "letter" :name "Letter" :desc "A letter." :place "carriage-sweep" :contact-id "contact-1"})
+                  (with-item {:id "lamp" :name "Lamp" :desc "An oil lamp." :place "dining-room" :waiting {:for "hale" :keeper "briggs" :at "dining-room" :since 0}})
+                  (with-item {:id "box" :name "Box" :desc "A box." :place "carriage-sweep" :container :open})
+                  (with-item {:id "vase" :name "Vase" :desc "A vase." :in "box"})
+                  (assoc-in [:agents "hale" :location] "dining-room"))
+        c #(check run %1 "hale" :plan-work %2)]
+    (try
+      (testing "fabricate takes no target; alter needs one, here"
+        (is (nil? (c world {:kind "fabricate" :request "a sideboard"})))
+        (is (str/includes? (c world {:kind "fabricate" :target "family-portrait" :request "x"}) "takes no target"))
+        (is (str/starts-with? (c world {:kind "alter" :request "x"}) "an alter needs target"))
+        (is (nil? (c world {:kind "alter" :target "family-portrait" :request "cut down"})))
+        (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) "isn't here"))
+        (is (str/includes? (c world {:kind "fabricate" :to "kitchen" :request "x"}) "only a move takes to")))
+      (testing "an install's target may be anywhere in the home, but not outside it, carried or inside something"
+        (is (nil? (c world {:kind "install" :target "brass-chandelier" :request "hung"})))
+        (is (nil? (c world {:kind "install" :target "kitchen-chairs" :request "set"})))
+        (is (str/includes? (c world {:kind "install" :target "parcel" :request "x"}) "isn't in the home"))
+        (is (str/includes? (c world {:kind "install" :target "pocket-notebook" :request "x"}) "being carried"))
+        (is (str/includes? (c world {:kind "install" :target "vase" :request "x"}) "inside something"))
+        (is (str/starts-with? (c world {:kind "install" :target "nothing" :request "x"}) "there is no thing nothing; give the id of a thing in the home")))
+      (testing "goods sent up may be installed, moved or altered, never removed; letters and waiting goods never"
+        (let [here (assoc-in world [:agents "hale" :location] "carriage-sweep")]
+          (is (nil? (c here {:kind "move" :target "brass-chandelier" :to "dining-room" :request "x"})))
+          (is (nil? (c here {:kind "alter" :target "brass-chandelier" :request "x"})))
+          (is (str/includes? (c here {:kind "remove" :target "brass-chandelier" :request "x"}) "can't be worked on"))
+          (is (str/includes? (c world {:kind "install" :target "letter" :request "x"}) "can't be worked on"))
+          (is (str/includes? (c here {:kind "alter" :target "letter" :request "x"}) "can't be worked on"))
+          (is (str/includes? (c world {:kind "install" :target "lamp" :request "x"}) "can't be worked on"))))
+      (testing "one open work per thing, for a targeted install too"
+        (let [one (w/apply-event world (works/planned world "hale" {:kind "install" :target "brass-chandelier" :request "x"}
+                                                      (:plan (judge/check-answer world "install" true (:args (judge/mock-judge {:input {:kind "install" :request "x" :target {:name "Brass chandelier"}}}))))))]
+          (is (str/starts-with? (c one {:kind "install" :target "brass-chandelier" :request "y"}) "work work-1 is already open for the Brass chandelier"))
+          (is (str/starts-with? (check run (assoc-in one [:agents "hale" :location] "carriage-sweep") "hale" :plan-work
+                                       {:kind "move" :target "brass-chandelier" :to "kitchen" :request "y"})
+                                "work work-1 is already open"))))
+      (testing "plans stay private: the planner only"
+        (let [ev (works/planned world "hale" {:kind "alter" :target "family-portrait" :request "x"} (:plan (judge/check-answer world "alter" true restuffed)))]
+          (is (= #{"hale"} (:visible-to ev)))))
+      (finally (e/stop-run run)))))
+
+(deftest the-judge-checks-the-new-kinds
+  (let [run (start-with household/scenario {})
+        world (e/world run)
+        v #(judge/check-answer world %1 %2 %3)]
+    (try
+      (testing "fabricate and alter need item; an untargeted install too"
+        (is (str/includes? (:error (v "fabricate" false (dissoc wardrobe :item))) "a fabricate needs item"))
+        (is (str/includes? (:error (v "alter" true (dissoc restuffed :item))) "an alter needs item"))
+        (is (str/includes? (:error (v "install" false (dissoc wardrobe :item))) "an install needs item"))
+        (is (some? (:error (v "alter" true (assoc-in restuffed [:item :desc] " "))))))
+      (testing "a targeted install needs none, and one given is dropped"
+        (is (nil? (:item (:plan (v "install" true (dissoc wardrobe :item))))))
+        (is (nil? (:item (:plan (v "install" true wardrobe))))))
+      (testing "an alter's planned thing is kept, trimmed"
+        (is (= (:item restuffed) (:item (:plan (v "alter" true (update-in restuffed [:item :name] #(str " " % " "))))))))
+      (testing "the mock plans each kind"
+        (doseq [[kind target?] [["fabricate" false] ["alter" true] ["install" true] ["install" false]]]
+          (let [args (:args (judge/mock-judge {:input (cond-> {:kind kind :request "x"} target? (assoc :target {:name "Chairs"}))}))]
+            (is (:plan (v kind target? args)) (str kind " " target?))
+            (is (= (judge/needs-item? kind target?) (contains? args :item)) (str kind " " target?)))))
       (finally (e/stop-run run)))))

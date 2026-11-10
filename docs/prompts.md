@@ -61,7 +61,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | `spend-time` | ″ | `max-work-hours` |
 | `rules/sections/things.md` | Items and `find` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`) |
-| `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `do-work`), open works of the home shown to all and given by anyone, one open work per thing; `spend-time` makes only passing changes | ″ | |
+| `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `do-work`), open works of the home shown to all and given by anyone, one open work per thing; the other kinds in a sentence (install, fabricate, alter); `spend-time` makes only passing changes | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
 | `rules/sections/paying.md` | Paying people: only `pay` moves money between people; agreed wages and prices are paid only with it; what pays for itself and needs no `pay` | ″ | (`household-name`, from the pack) |
@@ -105,14 +105,14 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/visits/time-format.md` | Fragment: the date format for visits | `visits` | `example-date` |
 | `docs/contacts/recommend.md` | `recommend {wanted for}` | `contacts` | `max-wanted` |
 | `docs/contacts/send-for.md` | `send-for {id about?}` for a contact | `contacts` | `lead-hours` |
-| `docs/works/plan-work.md` | `plan-work`: planning a work (install, move, remove) | `works` | `max-open-plans` |
+| `docs/works/plan-work.md` | `plan-work`: planning a work (install with or without a target, fabricate, alter, move, remove) | `works` | `max-open-plans` |
 | `docs/works/order-work.md` | `order-work`: offering a plan to someone here, or taking it on oneself, at a price, paid from the household or one's own purse | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
 | `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys nothing; what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |
-| `docs/works/do-work.md` | `do-work`: doing an accepted work's current stage as a timed job, resumable | `works` | |
+| `docs/works/do-work.md` | `do-work`: doing an accepted work's current stage as a timed job, resumable, where the work is (a targeted install's place, not where its thing lies) | `works` | |
 | `docs/appointments/appoint.md`, `dismiss.md`, `assign-bedroom.md` | Changing posts and beds, for positions with `:appoints` | `appointments/actions` | |
 | `docs/gm/change-post.md` | The GM's `change-post` | `appointments/actions` | |
 | `docs/shop/quote-goods.md`, `buy.md`, `send-up.md` | The shop | `shop` | `max-lines`; send-up also `send-up-max-hours` |
@@ -130,7 +130,7 @@ must call.
 | `judges/post-check.md` | The post check: admits `appoint` and `dismiss` unless absurd in the setting | `appointments.post-check/request` | setting (`era`) |
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
 | `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects, people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
-| `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, the work happening only through `work` (never `made`, `gone` or `absorbed` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
+| `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, `work.item` for any flawed work (an alter's the whole thing as it now is), the work happening only through `work` (never `made`, `gone`, `absorbed` or `moved` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
 | `judges/inner.md` | The scene judge's lines on inner state | `inner/instructions` | `advised-value`, `keys` (`inner-keys.md`) |
@@ -145,7 +145,7 @@ must call.
 | `judges/find-person.md` | Whom a `find-person` seeker means | `find-person/instructions` | |
 | `judges/invitation.md` | Whom an `invite` means | `visits.judge/instructions` | `invitation-examples` (the pack's fragment) |
 | `judges/recommendation.md` | Whom a `recommend` with `wanted` means: for a place or a job | `contacts.judge/instructions` | |
-| `judges/works.md` | The works judge's planning: a `plan-work` request as a work plan (one phase of half an hour to two hours, one worker, `who` a recommendation only, `household` or the `trade` it wants), or refused | `works.judge/instructions` | `min-phase-minutes`, `max-phase-minutes`, `phase-step`, `max-phases`, `max-estimate`; the pack's `money-pricing.md` |
+| `judges/works.md` | The works judge's planning: a `plan-work` request as a work plan for its kind (install with or without a target, fabricate, alter, move, remove; `item` for fabricate, alter and an untargeted install; alter against upkeep; plan the whole thing; one phase of half an hour to two hours, one worker, `who` a recommendation only, `household` or the `trade` it wants), or refused | `works.judge/instructions` | `min-phase-minutes`, `max-phase-minutes`, `phase-step`, `max-phases`, `max-estimate`; the pack's `money-pricing.md` |
 | `judges/tools/work-plan.md` | The works judge's `work_plan` tool | `works.judge/request` | |
 | `judges/shop-appraiser.md` | The shop's appraisal of requested goods | `shop/instructions` | `max-lead-hours`, `max-quantity`; the pack's `money-pricing.md` |
 | `judges/tools/judge.md` | The scene judge's `judge` tool | `items.judge/judge-tool` | `activity` (act or work), `advised-aspect`, `max-summary`, `inner` (`judge-inner.md` + `" "`, or `""`), `relations` (`tools/relations.md` + `" "`, or `""`), `effects` (`judge-act.md` or `judge-work.md`, which takes `max-made`, followed for a work's job by `judge-work-order.md`, the `work` field) |

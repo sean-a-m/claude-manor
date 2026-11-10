@@ -797,6 +797,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   work ordered, haggled and paid; nothing carried out yet. Two guidance fixes followed (where a
   work goes, prices agreed in talk). The problems found are listed in
   [works-run-review-2026-11-08.md](works-run-review-2026-11-08.md), for planning fixes.
+- **Works away phase 2 is done** (mock-tested): `alter` and `fabricate` here, `install` with a
+  target (a delivered thing brought and fitted), per
+  [works-away-design.md](works-away-design.md) section 8; away (its phase 3) next.
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople

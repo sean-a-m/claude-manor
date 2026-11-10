@@ -59,9 +59,10 @@
           (try
             (loop [messages messages, attempt 0, step 0, looked 0]
               (when before-call (before-call))
-              (let [request {:model model :messages messages :tools tools
-                             :max-tokens (:max-tokens opts) :reasoning (:reasoning opts)
-                             :tool-choice (:tool-choice opts)}
+              (let [request (cond-> {:model model :messages messages :tools tools
+                                     :max-tokens (:max-tokens opts) :reasoning (:reasoning opts)
+                                     :tool-choice (:tool-choice opts)}
+                              (:provider opts) (assoc :provider (:provider opts)))
                     response (models/complete! run identity (assoc request :ctx (assoc ctx :step step :looked looked)))
                     _ (record! models/record-usage! run identity request response)
                     calls (:tool-calls response)

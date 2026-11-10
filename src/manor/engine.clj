@@ -29,7 +29,9 @@
   (checked narrow calls), resolve (applying actions and queries), turn (a
   turn's model calls), talk (conversations), seat (one seat's turn), work
   (jobs and the steward) and round."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.engine.round :as round]
@@ -64,7 +66,9 @@
 (def default-opts
   {:seed 1
    :llm :openrouter                 ; :openrouter, :pi (through pi's model layer: manor.io.pi-llm) or :mock
-   :model "deepseek/deepseek-v4.1-flash"
+   :model "deepseek/deepseek-v4.1-flash-1017"
+   :provider nil                    ; OpenRouter's provider routing object, sent as is, e.g.
+                                    ; {:order ["inference-net/us"] :allow_fallbacks false}
    :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
    :gm :llm                         ; who fills the GM seat: :llm, :human or :off
@@ -86,6 +90,34 @@
    :test? false})                   ; store under test-runs/ (disposable) instead of runs/
 
 (def ^:private non-data-opts [:bridge-stubs :llm-impl])
+
+(defn local-opts-file
+  "Where this machine's run options are: config/run.edn, or the system
+  property manor.run-config (\"\" for none; the tests set that)."
+  []
+  (System/getProperty "manor.run-config" "config/run.edn"))
+
+(defn local-opts
+  "This machine's run options (config/run.edn, gitignored; see
+  config/run.example.edn) for `scenario-key`: the file's top-level options
+  with its :scenarios entry for that scenario over them. nil without the
+  file. They go over `default-opts` and a scenario's :defaults, under the
+  options a run is started with (and under a loaded run's saved ones)."
+  [scenario-key]
+  (let [path (local-opts-file)
+        f (io/file path)]
+    (when (and (seq path) (.exists f))
+      (let [m (edn/read-string (slurp f))]
+        (when-not (and (map? m) (or (nil? (:scenarios m)) (map? (:scenarios m))))
+          (throw (ex-info (str path " must hold a map of run options (and an optional :scenarios map)")
+                          {:file path})))
+        (merge (dissoc m :scenarios) (get-in m [:scenarios scenario-key]))))))
+
+(defn defaults
+  "The run defaults on this machine: `default-opts` with config/run.edn's
+  top-level options over them (for calls made outside a run, e.g. roll-cast!)."
+  []
+  (merge default-opts (local-opts nil)))
 
 ;; ---------------------------------------------------------------------------
 ;; Scenarios
@@ -502,7 +534,7 @@
   ([scenario-key] (start-run scenario-key {}))
   ([scenario-key opts]
    (let [scenario (load-scenario scenario-key)
-         opts (merge default-opts (:defaults scenario) opts)
+         opts (merge default-opts (:defaults scenario) (local-opts scenario-key) opts)
          id (or (:run-id opts) (store/new-run-id scenario-key))
          dir (store/run-dir id (:test? opts))
          _ (when (.exists dir)
@@ -521,7 +553,7 @@
    (let [dir (store/run-dir id (:test? opts))
          {:keys [scenario] saved :opts} (store/read-config dir)
          sc (load-scenario scenario)
-         run (make-run id dir sc (merge default-opts (:defaults sc) saved opts))
+         run (make-run id dir sc (merge default-opts (:defaults sc) (local-opts scenario) saved opts))
          evs (store/read-events dir)]
      (reset! (:events run) evs)
      (reset! (:world run) (w/replay evs))

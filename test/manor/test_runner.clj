@@ -82,6 +82,7 @@
   (let [{:keys [root options result]} (edn/read-string (slurp manifest))
         started (System/nanoTime)]
     (System/setProperty "manor.test-runs-root" root)
+    (System/setProperty "manor.run-config" "")   ; ignore this machine's config/run.edn
     (println "Test artifacts:" root)
     (let [summary (timed-tests options)]
       (write-edn! result (assoc summary :seconds (/ (- (System/nanoTime) started) 1e9)))

@@ -848,7 +848,7 @@ error becomes `{:error msg}`.
 message}`. Each session is a long-lived `pi --mode rpc` process with its own workspace
 (`<run-dir>/pi/<session>/`, also its working directory) and a persisted conversation. Its
 settings are environment variables (documented at the top of the file): `PI_MCP_COMMAND` (for
-example a sandbox wrapper), `PI_MCP_MODEL` (default `deepseek/deepseek-v4.1-flash` via
+example a sandbox wrapper), `PI_MCP_MODEL` (default `deepseek/deepseek-v4.1-flash-1017` via
 OpenRouter), `PI_MCP_TOOLS` (pi tools allowed; default none), `PI_MCP_ISOLATED` (default on: no
 extensions, skills, context files or MCP inside pi), `PI_MCP_SYSTEM_PROMPT`, timeouts and limits.
 
@@ -2076,7 +2076,8 @@ in `:init`:
   map of the run's settings it replaces, each one whole: `:id` (the model; without it, the run's
   `:model`, so `--model` still changes them), `:reasoning`, `:tool-choice`, `:max-tokens` and
   `:cache-control`, sent as OpenRouter's top-level `cache_control` for providers that cache only
-  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it). The
+  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it), and
+  `:provider`, OpenRouter's provider routing object (the run's `:provider` otherwise). The
   shape is checked (`worldfile/ModelSpec`, a closed map); the id and the combination aren't
   (DeepSeek's endpoint rejects `"required"` with reasoning on). Judges, the steward and
   adjudicators keep the run's settings. Each call's settings are in `llm.edn` (`:settings`).
@@ -2269,7 +2270,7 @@ data, so there's one source and no call.
   sketches. Since the age comes from the position's `:ages`, set that range where the
   character's age matters; narrowing it also narrows who may be hired into the position. A fresh seed is returned and saved in
   `roll-cast.edn`; an explicit `:seed` reproduces basic readings, not necessarily model prose.
-  The default model/settings are the runs' (`deepseek/deepseek-v4.1-flash`, manor key).
+  The default model/settings are the runs' (`manor.engine/defaults`: `default-opts` with `config/run.edn` over them; manor key).
   `{:only ["Hobbs"]}` selects characters. `{:keep-traits? true}` keeps each agent's
   world-file `:temperament` and `:faculties` instead of the rolled ones, so traits set by
   hand get prose written to fit; pass the earlier roll's `:seed` to keep age and origin too.

@@ -75,7 +75,7 @@ clojure -M:run lodge --mock --offline --test # a free day: open the panel, Auto 
 # open http://localhost:8080
 ```
 
-With real models (default `deepseek/deepseek-v4.1-flash`, about $0.002 per agent per round) and
+With real models (default `deepseek/deepseek-v4.1-flash-1017`, about $0.002 per agent per round) and
 real historical weather:
 
 ```sh
@@ -179,7 +179,7 @@ logged in to in pi (`pi /login`, `~/.pi/agent/auth.json`) and pi's prompt cachin
 `<pi provider>/<model id>`; a name that isn't one is an OpenRouter id, still sent with manor's key.
 
 ```sh
-clojure -M:run claudeworth --model deepseek/deepseek-v4.1-flash          # OpenRouter (default)
+clojure -M:run claudeworth --model deepseek/deepseek-v4.1-flash-1017     # OpenRouter (default)
 clojure -M:run claudeworth --pi --model openai/gpt-6-luna                # pi: the OpenAI login
 ```
 
@@ -286,12 +286,21 @@ Loading an ad-hoc test run needs `{:test? true}` too: `(load! id {:test? true})`
 
 ## Options
 
-Passed to `start-run` / `start!` (defaults in `manor.engine/default-opts`):
+Passed to `start-run` / `start!` (defaults in `manor.engine/default-opts`).
+
+**This machine's defaults go in `config/run.edn`** (gitignored; copy `config/run.example.edn`),
+not in `default-opts`: any of the options below, at the top level for every run and under
+`:scenarios {<scenario> {...}}` for one. The order, last winning: `default-opts`, the scenario's
+`:defaults`, `config/run.edn`'s top level, its `:scenarios` entry, then the options a run is
+started with (CLI flags). A loaded run's saved `config.edn` goes over `config/run.edn`. The tests
+ignore the file (system property `manor.run-config` is `""`); `(e/defaults)` gives the merged
+defaults for calls outside a run (`roll-cast!`).
 
 | Option | Default | |
 |---|---|---|
 | `:llm` | `:openrouter` | or `:mock` (uses the scenario's mock policy) |
-| `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
+| `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
+| `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, GM, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
 | `:gm` | `:llm` | who holds the GM seat: `:llm`, `:human`, `:off` |
 | `:tool-choice` | `"auto"` | or `"required"` (CLI: `--tool-choice required`) to force a tool call on every reply. Not known to help: in a 4-round real run with `"auto"`, every reply called a tool. DeepSeek's own endpoint rejects `"required"` while reasoning is on. Under `"auto"`, a reply without a tool call is nudged once, then the turn ends |
 | `:offline?` | `false` | use the scenario's bridge stubs |

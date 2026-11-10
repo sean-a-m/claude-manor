@@ -839,7 +839,8 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   (fixtures-design decision 13): `fixed` in the view, `take`'s refusal giving the steps, open
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
-- **Next:** goods taken or made off the map (to discuss with the user).
+- **Next:** goods taken or made off the map: proposal in [works-away-design.md](works-away-design.md)
+  (`fabricate`, `alter`, `install` of an existing thing, works done away, `do-work`), not built.
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 

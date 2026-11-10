@@ -1,0 +1,241 @@
+# Works away, fabricate and alter: design proposal
+
+**Status:** proposal, from a discussion with the user on 2026-11-09/10. Nothing built. It extends
+the works of `docs/fixtures-design.md` (read that first, with its decision 13) and answers item B2
+of `docs/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
+
+## 1. The problem
+
+In `runs/claudeworth-small-20261109-064910` Levi Quince, an upholsterer from Ely, agreed to take two
+fixed kitchen chairs to his shop to be re-stuffed, and to come back in a fortnight with them, a
+carpet and a table. Nothing supports any of it:
+
+- `take` refused the fixed chairs. He planned a works `move` to the front yard (three plans for
+  the same chairs), then the finder made him a cart that nobody had seen arrive, and `spend-time`
+  "loaded" the chairs onto it, which left only aspects. He left with `take-leave` and no return.
+  The chairs are still in the front yard, and the promise exists only in his words.
+- No work changes an existing thing (`alter` was left out of fixtures phase 2). No work makes a
+  thing anywhere but where it will be fitted. Nothing is done away from the map.
+
+The same urge shows elsewhere: agents reach for carts and barrows when what they want is to
+move a load a long way (Alf's barrow was refused three times by the activity check in
+`runs/claudeworth-medium-20261107-194412`), and props like a motor car or a brougham draw
+agents into working out how to use them.
+
+## 2. Principles (the user's, 2026-11-10)
+
+1. **A few general tools, not a workflow per case.** Taking something away, changing it and
+   bringing it back is one case, but making something elsewhere, or only taking something away,
+   are others that would each need their own steps. Agents get a small set of general steps
+   and are told the **next step** at each point, rather than being locked into one long
+   single-purpose flow they must understand from the start.
+2. **No vehicles now.** A cart, a barrow or a carriage is a prop the judges weigh, never a
+   mechanism. If vehicles come later they're about how fast people get about (and a big load
+   might slow someone down); they never become a second way goods leave the map.
+3. **One worker, no coordination.** As in works.
+4. **Things that are set down stay fixed.** Edge cases can come later.
+5. **Agents may choose oddly; that's fine** when the result is only an extra work, not a dead
+   end (an install of a chair, fabricating an organ elsewhere).
+
+## 3. Three questions about any change
+
+Every case so far is an answer to three separate questions:
+
+1. **What becomes of things?** Something new comes into being, an existing thing changes, or a
+   thing goes.
+2. **Where is the labour done?** Here, or away (a workshop off the map).
+3. **How does the result come to stand where it is?** Just set there, or fitted: hung, hinged,
+   piped, built in.
+
+Today's `install` answers all three at once ("new, here, fitted"), which is right for a pipe
+organ, but not for a chandelier bought from a shop (only fitted) or a carpet woven in Ely (new,
+away, then just laid). Hence the kinds below. All of them are works: planned by the works judge,
+priced, paid on acceptance, the materials assumed to be got, and the outcome judged with luck.
+That assumption is what separates a work from `spend-time`, which uses only what's at hand and
+makes at most two small loose things: a goldsmith's sword is a work, and a sword out of the
+kitchen is not.
+
+## 4. The kinds
+
+| Kind | Takes | Done | Result |
+|---|---|---|---|
+| `fabricate` (new) | nothing | here or away | a new fixed thing, at the work's place, or at the meeting place when the worker comes back |
+| `alter` (new) | a thing | here or away | the same thing (same id) changed; away, it's loaded, taken, and left at the meeting place on return |
+| `install` (extended) | optionally a thing anywhere in the home | here | with a target: the thing brought to the work's place and fitted there; without: made and fitted here, as now |
+| `move` | a thing and a place | here | as now |
+| `remove` | a thing | here | as now |
+
+Every case so far, with these and nothing else:
+
+| Case | Steps |
+|---|---|
+| Quince's chairs | `alter` (away): `do-work` here loads them; `take-leave` with a return time; back, they're at the meeting place, changed; then `move` (or `install`) them in |
+| a carpet from Ely | `fabricate` (away): `take-leave`; back, it's at the meeting place; then `install` it in the parlour |
+| a shop's chandelier | delivered as now; then `install` with it as target, in the dining room |
+| a grand piano | delivered; `install` it, by a piano mover |
+| a pipe organ | `install` with no target, as now |
+| a door | `fabricate` and then `install`, or `install` with no target |
+| a carpenter building a wardrobe in the yard | `fabricate` here; then `install` or `move` it |
+| a dresser carted off for good | `remove`, as now |
+
+**Install with a target** also covers what fixtures-design once wanted `alter` for: setting a
+bought loose thing in place. Planned in the room where the thing belongs, it brings the thing
+there from anywhere in the home as part of the job (the judge counts the distance in its time).
+Movement isn't enforced (the user, 2026-11-10): the job covers the carrying, so a worker may
+seem to fetch it through a locked door. Keep the check easy to add: the target's place is known
+when the job starts, so a later "the worker must be with it" or "a path must be open" goes in
+`do-work`'s reason in one place.
+
+**Fabricate or install with no target.** They overlap, and both are fine. The works judge
+steers without refusing: for something built where it stands (an organ) a `fabricate` plan's
+summary says one install here with no target does it in one work; and it plans the whole
+thing asked for, treating a part (a door, a mantelpiece) as a work only when it's a thing in
+its own right, so agents aren't drawn into making pipes and keyboards. There's no way to
+combine things, so a stray part is only a lonely fixed item.
+
+**`alter` here** changes the target's aspects, and its name or desc if the plan says (see
+6.3). It keeps the id, so stores, containers and order books aren't disturbed. A target that's
+a store, `identity-bound?` or carried is refused, as works refuse now.
+
+## 5. Away
+
+### 5.1 The plan says it
+
+The works judge decides from the request whether the work is done **away** ("at my shop in
+Ely") and gives `away-days`, how long the worker needs off the map (1 to `max-away-days`). Only
+`fabricate` and `alter` can be away. It's set at planning because the price and time depend on
+it, and it shows in the plan's text, the offer and the view. Code checks only that it's a
+boolean for those kinds and the days are in bounds.
+
+### 5.2 One record, open throughout
+
+The work stays one record from acceptance until it's settled. Statuses after `:accepted`:
+
+| Status | Means | Got there by |
+|---|---|---|
+| `:loaded` | (alter away) the worker holds the target | `do-work` here, judged with luck: they load it (a failure leaves it where it was, maybe with damage) |
+| `:away` | the worker has left with the work | their `take-leave` while it's `:loaded`, or `:accepted` for a fabricate away |
+| `:done` / `:failed` | settled | the worker's return, with one judged call |
+
+Code checks it at only **two moments**:
+
+- **Leaving.** When the worker of an away work goes with `take-leave` while it's `:loaded` and
+  they still hold the target (or `:accepted`, for a fabricate), the work becomes `:away`. Their
+  `take-leave` must have a return time, and it must be at least `away-days` ahead; otherwise
+  it's refused with a reason ("work-3 needs 4 days at Ely: give a return time on or after
+  Thursday"). If they've put the target down or given it away, nothing happens to the work: it
+  goes back to `:accepted`, to be loaded again.
+- **Returning.** When their return visit brings them to the meeting place, the outcome is
+  judged once (6.2). The thing, changed or new, is put down **fixed at the meeting place**, as
+  deliveries leave goods at the carriage sweep. The worker doesn't hold it.
+
+In between, nothing can happen: away agents don't act. While it's away, the one-open-work rule
+(fixtures decision 13) keeps other works off the target, and the target is held by an away
+agent, so nobody on the map sees or touches it.
+
+### 5.3 The held fixed thing
+
+The one time a fixed thing is held is between loading and leaving. It follows the existing
+`:holder` rules: it goes where the worker walks or travels, and `put-down` sets it down,
+still fixed, anywhere. `give` is refused for a fixed thing (keep one hand on it). Walking with
+it costs nothing for now; a later rule may slow travel with something big.
+
+### 5.4 Never coming back
+
+A worker who never returns (dismissed elsewhere, dead, the run ending) leaves the work
+`:away` for good, with the target held by them off the map. That's fixtures decision 12 (no
+refunds or lapsing). Returns are capped at 7 days (`hiring/max-return-days`), so
+`max-away-days` is 7 unless that cap is raised; Quince's fortnight would be planned at 7 or
+refused with the judge's reason. Most runs end within a day, so an away work mostly shows as
+goods leaving cleanly, with a record and a promise.
+
+## 6. The engine
+
+### 6.1 Renaming `carry-out` to `do-work`
+
+Agents say "carry the chairs out", and Quince's plan did ("carry the two kitchen chairs ...
+out"). `carry-out` becomes `do-work` everywhere: the action, `docs/works/carry-out.md`, the
+rules' works section, the reminder, the positions' texts, the situation for someone sent for,
+the activity-check cases, the tests and the docs (15 files). Old runs aren't kept compatible.
+
+### 6.2 The judges
+
+- **The works judge** (`judges/works.md`, `tools/work-plan.md`): the new kinds; `away` and
+  `away-days` for fabricate and alter; `item` for fabricate (as for install); for alter, `item`
+  as the thing will be (its name, desc and aspects after the work); for an install with a
+  target, no `item` (it fits the target). The steering lines in section 4.
+- **The scene judge** judges every phase done here as now (fabricate here makes its item at the
+  place like an install; alter here applies its `item`; loading for alter away judges only the
+  loading: `work.outcome` `as-planned` means loaded).
+- **The return**: one checked narrow call for an away work's outcome, since there's no scene.
+  It sees the plan, the worker (trade, persona), `away-days` and a luck roll keyed on the work,
+  and answers `{outcome, item?}` as the scene judge's `work` entry does. A failed call counts as
+  as-planned, as for works now.
+
+### 6.3 Events and reducers
+
+- `:works/loaded`: the target held by the worker; status `:loaded`.
+- `:works/unloaded`: put down or given away while loaded; status back to `:accepted`. Emitted
+  by works from the item events, through an after-event hook or the item's reducers calling a
+  works function (as purchases are called from works' reducers).
+- `:works/away`: at the worker's `take-leave` (a visits hook, or works adding events to
+  `take-leave`'s effect through a scenario hook).
+- `:works/done` / `:works/failed` for away works: from the return; the thing set at the meeting
+  place. An alter keeps the id and gets the planned or judged `item`'s name, desc and aspects;
+  a fabricate gets a fresh id.
+- Reducers stay pure: the luck roll and the return call happen before the event, in the tick.
+
+### 6.4 Views and next steps
+
+Each open work's `next` line in the `works` view says the next step, for every status, so an
+agent never needs the whole flow:
+
+- accepted, alter away: "load the Kitchen chairs with `do-work` in the Parlour; then
+  `take-leave` with a return time on or after Thursday, and bring them back done"
+- loaded: "you have the Kitchen chairs; `take-leave` with a return time on or after Thursday"
+- accepted, fabricate away: "`take-leave` with a return time on or after Thursday; it'll be
+  left at the Front yard when you come back"
+- away, to the household: "Mr Quince has them at Ely, due back about Thursday"
+- done: "the Kitchen chairs, re-stuffed, are at the Front yard; `install` or `move` them in"
+
+The household's order book shows an away work as it does an accepted one, with its due date.
+
+### 6.5 Props: the finder
+
+Separate from works but part of the same fix (it made Quince's cart): the finder's template
+(`judges/finder.md`) says it never finds a conveyance, an animal, or anything someone would have
+seen arrive (a cart, a horse, a crate of goods) unless it's listed or the searcher's own
+belongings show it. Someone sent for brings what they carry; the arrival writer gives them their
+belongings. A judge instruction, not a word check.
+
+## 7. Not addressed
+
+- Vehicles, and travel slowed by a load (principle 2).
+- Moving things to places on the map outside the home (the forge, a cottage).
+- Merchants by letter, without a visit (trades-design phase 3).
+- Several phases and lead times for long works done here (fixtures phase 4). Until then a
+  fabricate here is one phase; the scene judge can show progress in the place's aspects.
+- Changing a location's description (a door would want it).
+- Several workers.
+
+## 8. Phases
+
+1. **Rename `carry-out` to `do-work`.** Mechanical, the full suite, nothing else.
+2. **`alter` and `fabricate` here; `install` with a target.** The judge's kinds, checks, outcome
+   events and reducers, the scene work brief, views, docs. Mock-tested with scripted verdicts:
+   chairs re-stuffed here, a wardrobe made in the yard, a delivered chandelier installed in the
+   dining room.
+3. **Away.** `away`/`away-days`, loading, the leaving and returning checks, the return call
+   and its mock, `next` lines, the order book. A scripted day: Quince loads the chairs, leaves
+   with a return time, comes back, the chairs are at the front yard re-stuffed, and Fenwick
+   moves them back. Replay and privacy tests.
+4. **The finder's props rule**, and a short real run with the user's go-ahead, started with an
+   upholsterer already sent for.
+
+## 9. Open questions
+
+- Is the meeting place right for everything brought back, or should a work name where its
+  result is left (the yard for a cart's load)? The meeting place is the simplest.
+- `give` of a loaded thing: refused (5.3), or allowed with the work waiting?
+- Should `alter` here be allowed on a thing not fixed (re-covering a cushion)? It's fine as a
+  work, but `spend-time` might do for loose things.

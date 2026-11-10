@@ -2,5 +2,6 @@ Send off a letter or parcel you carry, as the post office's business: it goes in
 
 - `item`: the id of the thing, as under `carrying`.
 - `to`: where or to whom it's going, in a few words (at most {{max-to}} characters), e.g. "{{post-example}}".
+- `from` (optional): the id of the person who handed it in.
 
 It's gone for good: you needn't bag, tie, check or mind it afterwards, and nobody here can get it back.

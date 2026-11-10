@@ -65,7 +65,8 @@
         (testing "refusals"
           (is (str/includes? (check run "mrs-bell" {:item "letter" :to "Dudley"}) "not carrying"))
           (is (str/includes? (check run "mrs-bell" {:item "hat" :to "Dudley"}) "not carrying"))
-          (is (some? (check run "mrs-bell" {:item "envelope"})))))
+          (is (some? (check run "mrs-bell" {:item "envelope"})))
+          (is (str/includes? (check run "mrs-bell" {:item "envelope" :to "Dudley" :from "nobody"}) "`from`"))))
       (testing "sent: the envelope and the letter in it leave the map, with a fate"
         (is (nil? (check run "mrs-bell" {:item "envelope" :to "Mrs Hale, Dudley"})))
         (let [spec (action run :dispatch)
@@ -78,6 +79,13 @@
             (is (nil? (items/item after "envelope")))
             (is (nil? (items/item after "letter")))
             (is (= "in the post to Mrs Hale, Dudley" (get-in after [:items-gone "envelope" :fate])))
+            (testing "kept as a record for a later postal system"
+              (let [r (get (post/records after) "post-1")]
+                (is (= {:id "post-1" :to "Mrs Hale, Dudley" :clerk "mrs-bell" :at "post-office" :status :sent}
+                       (select-keys r [:id :to :clerk :at :status])))
+                (is (= "Hale's fortnightly letter." (get-in r [:inside 0 :desc])))
+                (is (= "envelope" (get-in r [:item :id])))
+                (is (nil? (get-in r [:item :holder])))))
             (is (contains? (:items-gone after) "letter"))
             (is (empty? (items/held-by after "mrs-bell")))
             (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
@@ -100,7 +108,7 @@
 (deftest posting-through-turns
   (testing "in a mock turn: Hale hands his letter over, and Mrs Bell dispatches it"
     (let [day {"hale" {"20:00" [[:give {:item "hales-letter" :to "mrs-bell"}] [:pass {}]]}
-               "mrs-bell" {"20:30" [[:dispatch {:item "hales-letter" :to "Mrs Hale, Dudley"}] [:pass {}]]}}
+               "mrs-bell" {"20:30" [[:dispatch {:item "hales-letter" :to "Mrs Hale, Dudley" :from "hale"}] [:pass {}]]}}
           run (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy #(mock/scripted-policy day %)))]
                 (start))]
       (try
@@ -113,5 +121,6 @@
           (is (= ["hales-letter"] (map #(get-in % [:data :item]) (filter #(= :post/dispatched (:type %)) (e/events run)))))
           (is (nil? (items/item world "hales-letter")))
           (is (= "in the post to Mrs Hale, Dudley" (get-in world [:items-gone "hales-letter" :fate])))
+          (is (= {:from "hale" :status :sent :round 2} (select-keys (get (post/records world) "post-1") [:from :status :round])))
           (is (= world (w/replay (store/read-events (:dir run))))))
         (finally (e/stop-run run))))))

@@ -126,3 +126,29 @@ controls. `manor.mechanics.post`:
 - Not done: postage isn't charged by code (the doc says a stamp is sold at the counter or paid
   for with `pay`); there's no delivery to people on the map, and no replies. Letters handed over
   in older runs aren't affected.
+
+**Room to grow.** A dispatch isn't only a deletion. Each one is kept in `[:state :post]` as a
+record with status `:sent`. The record holds the whole item as it was, including its
+description, which holds a written letter's words, and everything inside it. It also holds
+`to`, the clerk, the counter, the round, and `from`: the person who handed it in, which the
+postmistress gives as an optional argument. A real postal system then needs no change here:
+- a tick (a scenario `:system`, like deliveries') reads the `:sent` records and emits its own
+  events (`:post/delivered`, `:post/answered`) that move their status on;
+- `items/added` re-creates the letter where it arrives, from the record's `:item`;
+- a judge can read the letter's words to decide whether it's an invitation, a request to send
+  for someone, or plain correspondence, and a writer can draft a reply.
+
+**Real-model check** (`old-test-runs/post-dispatch-contrived-hale-letter`, deepseek-v4.1-flash,
+4 of 6 rounds, $0.14). The world was contrived with `dev/post_check.clj`: Claudeworth at 09:00,
+Hale at the open post office with a sealed letter to Dudley and a goal to post it. In round 1
+Hale asked Mrs Bell for postage. She quoted a penny stamp with `quote-goods`, and Hale bought it
+and `give`s her the letter. On the same line Mrs Bell called
+`dispatch {item "letter-to-dudley", to "Mrs Hale, Dudley", from "hale"}` and said "It has gone
+into the bag … you need not stand over me." Hale noted it as posted and moved on. Mrs Bell's
+new goals include "See the mails go out with every collection and nothing sits unsent", and
+she never went back to it. There were no errors about the post. The run's 8 rejections were
+other tools.
+
+Small leftovers: the bought stamp stays in Hale's `carrying`, as nothing sticks it on.
+Harmless, but the dispatch doc could tell her to take the stamp too, or the sender could be
+told to give both. Postage still isn't required by code.

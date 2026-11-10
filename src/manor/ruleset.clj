@@ -28,6 +28,7 @@
   starting state, holidays) and mock (the scripted mock policy)."
   (:require [manor.mechanics.appointments :as appointments]
             [manor.mechanics.building :as building]
+            [manor.mechanics.building.plan-check :as plan-check]
             [manor.mechanics.contacts :as contacts]
             [manor.mechanics.deliveries :as deliveries]
             [manor.mechanics.find-person :as find-person]
@@ -149,7 +150,8 @@
        :on-spawn positions/starting-events
        :actions (vec (concat actions/actions [find-person/action payments/action] following/actions building/actions
                              shop/actions appointments/actions))
-       :adjudicators (merge shop/adjudicators hiring/adjudicators find-person/adjudicators appointments/adjudicators)
+       :adjudicators (merge shop/adjudicators hiring/adjudicators find-person/adjudicators appointments/adjudicators
+                           plan-check/adjudicators)
        :bridges (merge building/bridges hiring/bridges)
        :offline-stubs (merge building/offline-stubs hiring/offline-stubs)
        :mcp-servers (merge building/mcp-servers people/mcp-servers)

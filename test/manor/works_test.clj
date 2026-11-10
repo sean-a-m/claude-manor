@@ -25,6 +25,7 @@
             [manor.mechanics.visits :as visits]
             [manor.mechanics.works :as works]
             [manor.mechanics.works.judge :as judge]
+            [manor.mechanics.works.return :as return]
             [manor.narrate :as narrate]
             [manor.prompt :as prompt]
             [manor.ruleset :as ruleset]
@@ -1827,5 +1828,179 @@
       (is (= :loaded (:status (works/work-order (e/world run) "work-1"))))
       (step! "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"})
       (is (= :away (:status (works/work-order (e/world run) "work-1"))))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; The return (phase 3b)
+
+(defn- gone-away
+  "`loaded-world`, then Hale taking leave with the chairs, back on Monday at 13:30."
+  [run]
+  (act run (loaded-world run) "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"}))
+
+(defn- back
+  "`world` with `who` active again at the carriage sweep, `rounds` later."
+  [world who rounds]
+  (-> world
+      (update :round + rounds)
+      (update-in [:agents who] #(-> % (assoc :status :active :location "carriage-sweep")))))
+
+(defn- returned
+  "`world` after the works system's tick with `verdicts` (work id -> verdict, nil: failed calls)."
+  [world verdicts]
+  (let [evs (works/return-tick world {:result verdicts})]
+    [(reduce w/apply-event world evs) evs]))
+
+(def lumpy {:name "Lumpy chairs" :desc "Two chairs, badly stuffed." :aspects {:repair "the stuffing lumpy"}})
+
+(deftest the-chairs-come-back-re-stuffed
+  (let [run (start-with household/scenario {})]
+    (try
+      (let [away (gone-away run)
+            world (back away "hale" 96)]
+        (testing "nothing settles while the worker is away"
+          (is (empty? (works/returning-works away)))
+          (is (empty? (works/return-tick away {:result {}}))))
+        (testing "as planned: the same chairs, altered, fixed at the meeting place, out of his hands"
+          (let [[after [done]] (returned world {"work-1" {:outcome :as-planned}})
+                it (items/item after "kitchen-chairs")]
+            (is (= :works/done (:type done)))
+            (is (= {:name "Upholstered chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
+                    :aspects {:repair "the leather fresh and tight"} :place "carriage-sweep" :fixed? true}
+                   (select-keys it [:name :desc :aspects :place :fixed? :holder :in])))
+            (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order after "work-1") [:status :outcome])))
+            (is (= "Hale is back with work work-1: the Kitchen chairs (kitchen-chairs), now the Upholstered chairs, left at the Carriage sweep."
+                   (narrate/describe done (narrate/names after))))
+            (is (= (works/return-luck world "work-1") (get-in done [:data :luck])))
+            (is (every? (:visible-to done) ["hale"]))
+            (is (str/starts-with? (:status (first (work-entries after))) "done") "the order book settles")
+            (is (= (str "the Upholstered chairs (kitchen-chairs) is at the Carriage sweep (carriage-sweep); "
+                        "plan an install or a move with plan-work to put it in place")
+                   (:next (view-work run after "hale"))))
+            (testing "and a member of the household may plan them moved back"
+              (let [there (assoc-in after [:agents "lady-claudeworth" :location] "carriage-sweep")]
+                (is (nil? (check run there "lady-claudeworth" :plan-work
+                                 {:kind "move" :target "kitchen-chairs" :to "drawing-room" :request "the chairs back in the drawing room"})))
+                (is (nil? (check run there "lady-claudeworth" :plan-work
+                                 {:kind "install" :target "kitchen-chairs" :request "the chairs set in the drawing room"})))))))
+        (testing "flawed, with the judge's item"
+          (let [[after [done]] (returned world {"work-1" {:outcome :flawed :item lumpy}})]
+            (is (= (assoc lumpy :place "carriage-sweep" :fixed? true)
+                   (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+            (is (str/includes? (narrate/describe done (narrate/names after)) "now the Lumpy chairs, though not as well as it should be"))))
+        (testing "failed: unchanged, but set down at the meeting place"
+          (let [[after [failed]] (returned world {"work-1" {:outcome :failed}})]
+            (is (= :works/failed (:type failed)))
+            (is (= (assoc chairs :place "carriage-sweep") (dissoc (items/item after "kitchen-chairs") :touched)))
+            (is (= :failed (:status (works/work-order after "work-1"))))
+            (is (= "Hale is back with work work-1, but nothing came of it: the Kitchen chairs (kitchen-chairs) is unchanged, left at the Carriage sweep."
+                   (narrate/describe failed (narrate/names after))))
+            (is (str/includes? (:next (view-work run after "hale")) "the Kitchen chairs (kitchen-chairs) is at the Carriage sweep"))))
+        (testing "a failed call counts as as planned"
+          (let [[after _] (returned world {"work-1" nil})]
+            (is (= "Upholstered chairs" (:name (items/item after "kitchen-chairs"))))
+            (is (= :as-planned (:outcome (works/work-order after "work-1")))))
+          (is (= {"work-1" nil} (works/return-compose world {:adjudicate (fn [_ _] (throw (ex-info "no answer" {})))}))))
+        (testing "back early, it settles all the same"
+          (let [[after _] (returned (back away "hale" 2) {})]
+            (is (= :done (:status (works/work-order after "work-1"))))
+            (is (= "carriage-sweep" (:place (items/item after "kitchen-chairs"))))))
+        (testing "the chairs no longer in his hands are not moved"
+          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :holder) (assoc :place "kitchen")))
+                [after _] (returned lost {"work-1" {:outcome :as-planned}})]
+            (is (= {:name "Upholstered chairs" :place "kitchen"} (select-keys (items/item after "kitchen-chairs") [:name :place]))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-wardrobe-comes-back-from-the-carpenters
+  (let [run (start-with household/scenario {})]
+    (try
+      (let [ordered (self-ordered run (from-elsewhere (e/world run) "hale") "drawing-room"
+                                  {:kind "fabricate" :request "an oak wardrobe"} wardrobe-away)
+            world (back (act run ordered "hale" :take-leave {:return-date "1904-10-18" :return-time "09:00"}) "hale" 150)]
+        (testing "made: a new fixed thing at the meeting place, owned by the household"
+          (let [[after [done]] (returned world {"work-1" {:outcome :as-planned}})
+                wo (works/work-order after "work-1")]
+            (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"}
+                   (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :holder])))
+            (is (= "Hale is back with work work-1: the Oak wardrobe (oak-wardrobe), left at the Carriage sweep."
+                   (narrate/describe done (narrate/names after))))
+            (is (str/starts-with? (:next (view-work run after "hale")) "the Oak wardrobe (oak-wardrobe) is at the Carriage sweep"))))
+        (testing "failed: nothing"
+          (let [[after [failed]] (returned world {"work-1" {:outcome :failed}})]
+            (is (nil? (items/item after "oak-wardrobe")))
+            (is (= "Hale is back with work work-1, but nothing came of it: no Oak wardrobe is made."
+                   (narrate/describe failed (narrate/names after))))
+            (is (nil? (:next (view-work run after "hale")))))))
+      (finally (e/stop-run run)))))
+
+(deftest the-return-judge
+  (let [run (start-with household/scenario {})]
+    (try
+      (testing "it checks structure only"
+        (is (= {:outcome :as-planned} (return/check-answer {:outcome "as-planned"})))
+        (is (= {:outcome :as-planned} (return/check-answer {:outcome "as-planned" :item lumpy})) "an item only for flawed")
+        (is (= {:outcome :flawed :item lumpy} (return/check-answer (json/write-value-as-string {:outcome "flawed" :item lumpy}))))
+        (is (= {:outcome :flawed :item {:name "X" :desc "Y"}} (return/check-answer {:outcome "flawed" :item {:name "X" :desc "Y" :aspects {}}}))
+            "empty aspects are dropped")
+        (is (some? (:error (return/check-answer {:outcome "mended"}))))
+        (is (some? (:error (return/check-answer {}))))
+        (is (= "item needs a name and desc" (:error (return/check-answer {:outcome "flawed" :item {:name " " :desc "x"}})))))
+      (testing "what it sees"
+        (let [world (back (gone-away run) "hale" 96)
+              in (works/return-input world (works/work-order world "work-1"))]
+          (is (= {:kind "alter" :summary "Re-stuff and re-cover the two kitchen chairs." :who "An upholsterer." :away-days 2 :days-away 2.0
+                  :as-planned (:item restuffed) :thing-before (select-keys chairs [:name :desc :aspects])}
+                 (dissoc in :worker :luck)))
+          (is (= "Hale" (get-in in [:worker :name])))
+          (is (<= 1 (:luck in) 100))
+          (is (str/includes? (get-in (return/request world in) [:messages 0 :content]) "England in 1904"))))
+      (finally (e/stop-run run)))))
+
+(defn- return-calls [run] (filter #(= "adjudicator/works/return" (:agent %)) (store/read-llm (:dir run))))
+
+(deftest the-chairs-go-and-come-back-in-a-run
+  (let [answers (atom [{:outcome "flawed" :item {:name "Lumpy chairs" :desc " "}} {:outcome "flawed" :item lumpy}])
+        scenario (assoc-in household/scenario [:adjudicators :works/return :mock]
+                           (fn [_] (let [a (first @answers)] (swap! answers #(vec (rest %))) {:tool :work_return :args (or a {:outcome "as-planned"})})))
+        run (start-with scenario {})
+        step! (fn [actor tool args]
+                (let [world (e/world run)]
+                  (is (nil? (check run world actor tool args)) (str tool))
+                  (e/emit! run (a/effect-events (action run tool) world actor (:args (a/decode-args (action run tool) args))))))]
+    (try
+      (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
+                    {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
+                    {:type :visits/scheduled :visible-to :gm
+                     :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
+                            :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
+      (let [world (e/world run)]
+        (e/emit! run [(works/planned world "hale" alter-away-args
+                                     (:plan (judge/check-answer world "alter" true (assoc restuffed-away :away-days 1))))]))
+      (step! "hale" :order-work {:id "work-1" :worker "hale"})
+      (step! "hale" :do-work {:id "work-1"})
+      (let [world (e/world run)
+            job (works/job-for world "work-1")]
+        (e/emit! run (works/after-job world job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})))
+      (step! "hale" :take-leave {:return-date "1904-10-16" :return-time "08:00"})
+      (let [due (:due (works/work-order (e/world run) "work-1"))]
+        (is (= :away (:status (works/work-order (e/world run) "work-1"))))
+        (until! run (+ 2 due)))
+      (let [world (e/world run)
+            [done] (of-type run :works/done)]
+        (is (= :active (:status (w/agent world "hale"))))
+        (is (= :done (:status (works/work-order world "work-1"))))
+        (is (= (assoc lumpy :place "carriage-sweep" :fixed? true)
+               (select-keys (items/item world "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+        (is (some? done))
+        (testing "one call, retried once with the reason"
+          (let [[call retry] (return-calls run)]
+            (is (= 2 (count (return-calls run))) "each attempt is recorded")
+            (is (some #(str/includes? (str (:content %)) "error: item needs a name and desc") (:messages retry)))
+            (is (= "alter" (:kind (judge-input call))))))
+        (testing "the arrival comes before the return, in the same round"
+          (let [[arrived] (filter #(= "hale" (get-in % [:data :guest])) (of-type run :visits/arrived))]
+            (is (some? arrived))
+            (is (= (:round arrived) (:round done))))))
       (replay! run)
       (finally (e/stop-run run)))))

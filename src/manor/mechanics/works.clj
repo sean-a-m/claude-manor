@@ -39,8 +39,10 @@
             [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
             [manor.mechanics.works.judge :as judge]
+            [manor.mechanics.works.return :as return]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
+            [manor.rng :as rng]
             [manor.world :as w]))
 
 ;; Plans not yet given to anyone, per planner (decision 11).
@@ -968,7 +970,8 @@
         {:keys [outcome] :as work} (or work {:outcome :as-planned})
         it (when target (items/item world target))
         place (:place job)
-        base {:id id :kind kind :worker (:worker wo) :place place :outcome outcome}
+        base (cond-> {:id id :kind kind :worker (:worker wo) :place place :outcome outcome}
+               (away? wo) (assoc :away? true))
         ev (fn [type data] {:type type :visible-to (outcome-audience world job wo) :data (merge base data)})]
     (cond
       (and target (nil? it))
@@ -1015,13 +1018,24 @@
       (dissoc :aspects)
       (cond-> (seq (:aspects item)) (assoc :aspects (:aspects item)))))
 
+(defn- brought-back
+  "Item `id`, if `worker` still holds it, out of their hands and set down
+  fixed at `place`: a thing back from a work done away. A thing no longer
+  in their hands (by some other path) isn't moved."
+  [world id worker place]
+  (if (and id (= worker (:holder (items/item world id))))
+    (update-in world [:items id] #(-> % (dissoc :holder :in) (assoc :place place :fixed? true :touched (:round world))))
+    world))
+
 (defn- apply-done
   "The structural change of a work done: a new fixed item (an untargeted
   install or a fabricate), a thing brought to the work's place and fixed
   there (a targeted install; a flawed one with the judge's `item` if it
   gave one, since the thing may lie outside the judged scene), a thing changed in place (an alter), a thing
-  moved, or a thing removed with what it held left at its place."
-  [world {:keys [kind item target to place fate from left]}]
+  moved, or a thing removed with what it held left at its place. An alter
+  done away also brings its thing back (`brought-back`): its place is
+  where it's left."
+  [world {:keys [kind item target to place fate from left away? worker]}]
   (let [round (:round world)]
     (case kind
       (:install :fabricate)
@@ -1029,7 +1043,8 @@
         (update-in world [:items target] #(cond-> (-> % (dissoc :holder :in) (assoc :place place :fixed? true :touched round))
                                             item (altered item round)))
         (assoc-in world [:items (:id item)] (assoc item :touched round)))
-      :alter (update-in world [:items target] altered item round)
+      :alter (cond-> (update-in world [:items target] altered item round)
+               away? (brought-back target worker place))
       :move (update-in world [:items target] #(-> % (dissoc :holder :in) (assoc :place to :touched round)))
       :remove (-> (reduce (fn [w id] (update-in w [:items id] #(-> % (dissoc :in) (assoc :place from :touched round))))
                           world left)
@@ -1044,14 +1059,26 @@
 
 (defmethod w/apply-event :works/failed [world {:keys [data]}]
   (-> world
+      (cond-> (:away? data) (brought-back (:target data) (:worker data) (:place data)))
       (settle data :failed)
       (purchases/work-settled (:id data) :failed nil)))
 
 (defn- flaw-note [outcome] (when (= :flawed outcome) ", though not as well as it should be"))
 
+(defn- describe-return
+  "A work done away brought back: what is left at the meeting place."
+  [{:keys [id kind worker place item target target-name outcome]} names]
+  (str (n/who names worker) " is back with work " id ": "
+       (if (= :alter kind)
+         (str "the " target-name " (" target ")" (when (not= target-name (:name item)) (str ", now the " (:name item))))
+         (str "the " (:name item) " (" (:id item) ")"))
+       (flaw-note outcome) ", left at the " (n/place names place) "."))
+
 (defmethod n/describe :works/done [{:keys [data]} names]
   (let [{:keys [id kind worker place item target target-name from to fate left outcome]} data
         who (n/who names worker)]
+    (if (:away? data)
+      (describe-return data names)
     (str who " finishes work " id ": "
          (case kind
            :install (if target
@@ -1065,17 +1092,23 @@
            :move (str "the " target-name " is moved to the " (n/place names to))
            :remove (str "the " target-name " is gone (" fate ")"
                         (when (seq left) (str "; what was in it is left in the " (n/place names place)))))
-         (flaw-note outcome) ".")))
+         (flaw-note outcome) "."))))
 
 (defmethod n/describe :works/failed [{:keys [data]} names]
-  (let [{:keys [id kind worker place target target-name item-name reason]} data]
+  (let [{:keys [id kind worker place target target-name item-name reason away?]} data]
+    (if (and away? (= :judged reason))
+      (str (n/who names worker) " is back with work " id ", but nothing came of it: "
+           (if (= :alter kind)
+             (str "the " target-name " (" target ") is unchanged, left at the " (n/place names place))
+             (str "no " item-name " is made"))
+           ".")
     (str "Work " id " by " (n/who names worker) " comes to nothing: "
          (cond (= :gone reason) (str "the " (get names [:item target] target) " it was for is no longer there")
                (= :carried reason) (str "the " target-name " is being carried, so it can't be fitted")
                item-name (str "no " item-name " is " (if (= :fabricate kind) "made" "put in") ", in the " (n/place names place))
                (= :alter kind) (str "nothing about the " target-name " is changed")
                :else (str "the " target-name " stays where it was"))
-         ".")))
+         "."))))
 
 (defn loading-events
   "The events that end the loading of work `wo`, an alter done away, after
@@ -1211,6 +1244,16 @@
       (str who " has the " (:name (items/item world target) target) " away, due back about " due-label)
       (str who " is making it at their own place, due about " due-label))))
 
+(defn returned-next
+  "For a settled work done away whose thing still lies where it was left:
+  where it is, and how to put it in place. Nil otherwise."
+  [world {:keys [status back-at made target] :as wo}]
+  (when (and (away? wo) (#{:done :failed} status))
+    (when-let [it (some->> (or made target) (items/item world))]
+      (when (and back-at (= back-at (:place it)) (nil? (:in it)))
+        (str "the " (:name it) " (" (:id it) ") is at the " (place-name world back-at) " (" back-at ")"
+             "; plan an install or a move with plan-work to put it in place")))))
+
 (defn- view-entry
   "A work as `id` sees it under `works`."
   [world id {:keys [orderer worker price status] :as wo}]
@@ -1229,6 +1272,7 @@
       (assoc :paid "in full when accepted; nothing more is owed for it")
       (= :offered status) (assoc :next (offer-next world id wo))
       (#{:done :failed} status) (assoc :result (result-text world wo))
+      (returned-next world wo) (assoc :next (returned-next world wo))
       (and (#{:accepted :finishing} status) (not (and (away? wo) (= :fabricate (:kind wo))))) (merge (phase-entry wo))
       (and (= id worker) (= :accepted status) (not (away? wo)))
       (assoc :next (str "use do-work with id \"" (:id wo) "\""
@@ -1471,7 +1515,8 @@
 
 (defmethod w/apply-event :works/away [world {:keys [data]}]
   (-> world
-      (update-in [:state :work-orders (:id data)] assoc :status :away :due (:due data) :due-label (:due-label data))
+      (update-in [:state :work-orders (:id data)] assoc :status :away :due (:due data) :due-label (:due-label data)
+                 :left (:round world))
       (purchases/work-away (:id data) (:due data))))
 
 (defmethod n/describe :works/away [{:keys [data]} names]
@@ -1479,6 +1524,87 @@
     (str (n/who names worker) " takes work " id " away"
          (if (= :alter kind) (str ", with the " target-name ",") ", to make it at their own place,")
          " due back about " due-label ".")))
+
+;; ---------------------------------------------------------------------------
+;; The return (docs/works-away-design.md 5.2, 6.2): an away work settles when
+;; its worker is back on the map, judged once by the return judge
+
+(defn returning-works
+  "The :away works whose workers are back on the map (active again: their
+  return visit, or any other, has brought them to the meeting place),
+  oldest first. They settle now, whatever the due round."
+  [world]
+  (filter #(and (= :away (:status %)) (w/active? world (:worker %))) (ordered world)))
+
+(defn return-luck
+  "The luck of work `id`'s return, 1 to 100, the same for its request and its record."
+  [world id]
+  (inc (rng/roll world [:works/return id] 100)))
+
+(defn- days-away
+  "Days since work `wo` went away, to a tenth of a day."
+  [world wo]
+  (let [rounds (- (:round world) (:left wo (:round world)))]
+    (/ (Math/round (* 10.0 (/ rounds (double (clock/rounds-per-day (:clock world)))))) 10.0)))
+
+(defn return-input
+  "What the return judge sees of away work `wo`: the plan (kind, summary,
+  who, the planned item, for an alter the thing as it was), the worker
+  (name, trade or position, persona), the days planned and spent away, and
+  the luck."
+  [world {:keys [id kind summary who item target worker away-days] :as wo}]
+  (let [a (w/agent world worker)
+        it (some->> target (items/item world))]
+    (cond-> {:kind (name kind) :summary summary :who who
+             :worker (cond-> {:name (:name a worker) :is (worker-fitness world worker)}
+                       (:persona a) (assoc :nature (:persona a)))
+             :away-days away-days
+             :luck (return-luck world id)}
+      item (assoc (if (= :alter kind) :as-planned :planned-thing) (select-keys item [:name :desc :aspects]))
+      it (assoc :thing-before (select-keys it [:name :desc :aspects]))
+      (:clock world) (assoc :days-away (days-away world wo)))))
+
+(defn return-compose
+  "The works system's :compose: the return judge's checked verdict for each
+  returning work, by id, ({:outcome kw :item?}), or nil for a failed call.
+  nil, calling nothing, when no work is returning."
+  [world {:keys [adjudicate]}]
+  (when-let [wos (seq (returning-works world))]
+    (into {} (for [wo wos]
+               [(:id wo) (try (adjudicate :works/return {:input (return-input world wo)})
+                              (catch Exception _ nil))]))))
+
+(defn- return-place
+  "Where away work `wo`'s thing is left: the meeting place it comes back to;
+  an alter's thing no longer in its worker's hands stays where it lies."
+  [world {:keys [kind target worker back-at]}]
+  (let [it (some->> target (items/item world))]
+    (if (and (= :alter kind) it (not= worker (:holder it)))
+      (or (items/place-of world it) back-at)
+      back-at)))
+
+(defn return-events
+  "The events settling returning work `wo` from the return judge's
+  `verdict` (nil counts as as-planned), through `outcome-events`, at the
+  place its thing is left, with the luck recorded."
+  [world wo verdict]
+  (mapv #(assoc-in % [:data :luck] (return-luck world (:id wo)))
+        (outcome-events world {:place (return-place world wo)} wo verdict)))
+
+(defn return-tick
+  "The works system's :tick: each returning work settles from its verdict
+  in what compose made, oldest first, each on the world the earlier ones
+  left (so a fabricate's new thing gets a fresh id)."
+  [world {:keys [result]}]
+  (second (reduce (fn [[world evs] wo]
+                    (let [new (return-events world wo (get result (:id wo)))]
+                      [(reduce w/apply-event world new) (into evs new)]))
+                  [world []] (returning-works world))))
+
+(def return-system
+  "The works system: away works settle as their workers come back. After
+  visits' tick, so it sees this round's arrivals."
+  {:name :works/returns :compose return-compose :tick return-tick})
 
 (defn- wrapped
   "`actions` with the scenario's leaving tools, if it has them, wrapped for
@@ -1503,7 +1629,8 @@
   (let [names (set (map :name actions))]
     (-> scenario
         (update :actions (fn [as] (into (wrapped (remove #(names (:name %)) as)) actions)))
-        (update :adjudicators merge judge/adjudicators)
+        (update :adjudicators merge judge/adjudicators return/adjudicators)
+        (update :systems #(conj (vec (remove (fn [sys] (= :works/returns (:name sys))) %)) return-system))
         (assoc :early-reminder early-reminder)
         (cond-> (:calendar scenario) (assoc-in [:calendar :managed :works] calendar-owner))
         (cond-> (:items scenario) (update :items assoc :work-brief work-brief :fixed-hint fixed-hint))

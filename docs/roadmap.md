@@ -851,8 +851,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
   1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
   that didn't reach the away path). Next: a contrived scenario that runs the whole away flow in a
-  few rounds; then **altering the building itself** (`alter` with no target, after the
-  `descriptions` branch lands `items/redescribe`; the design's section 7).
+  few rounds. **Altering the building itself**: the aspects half is built (`alter` with no target,
+  2026-11-10, mock-tested; design section 8, "Place alters"); its desc and detail follow once the
+  `descriptions` branch lands `items/redescribe`.
 
 ### B21a. The activity check: less strict (done, 2026-11-09)
 

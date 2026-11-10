@@ -3106,7 +3106,9 @@ acceptance (phase 2a).
   the judge's `:summary`, `:who` (a recommendation, never enforced), `:household` (true when
   the household's own people can do it), `:trade` (when it wants a tradesperson: "gas fitter";
   advice only), `:item` (an untargeted install or a fabricate: the new thing; an alter: the
-  thing as it will be; a targeted install has none), `:fate`
+  thing as it will be; a targeted install and an alter of the place have none), `:place-aspects` and
+  `:place-aspects-before` (an alter with no target, of the place itself: its aspects after the work,
+  and as they were when planned), `:fate`
   (remove), `:estimate`, `:materials`, `:phases [{:doing :minutes :done}]`, `:known-to`, and
   once given `:orderer`, `:worker`, `:price`, `:priced-by` and `:account` (the paying account:
   `"household"` or the orderer's id); a work done away (fabricate or alter) has `:away? true`,
@@ -3117,12 +3119,14 @@ acceptance (phase 2a).
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
   the setting's period and money guidance, the planner, the place and its things, the target, the
-  destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? fate?
+  destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? fate?
   away? away-days? estimate materials phases`). Code checks only structure: `away` only for a fabricate
-  or an alter, with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
+  or an alter of a thing (never an alter of the place), with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
-  units), the item's lengths, an item for a fabricate, an alter and an install with no target
-  (`judge/needs-item?`; a targeted install's item, if given, is dropped), a fate for a removal, exactly one phase
+  units), the item's lengths, an item for a fabricate, an alter with a target and an install with no target
+  (`judge/needs-item?`; a targeted install's item, if given, is dropped), for an alter with no
+  target (`judge/place-alter?`) `place-aspects` instead, at least one, well-formed aspects (the
+  place's whole set after the work; `place` then includes its `detail`), a fate for a removal, exactly one phase
   of 30 to 120 minutes in half hours, as long as the judge thinks one worker needs
     (`judge/min-phase-minutes`, `max-phase-minutes`, `phase-step`). A bad answer gets one retry.
   The template says when a work is done away (the request says at the worker's own shop, or the
@@ -3136,7 +3140,9 @@ acceptance (phase 2a).
 - **Actions** (tool docs in `docs/works/`):
   - `plan-work {kind request target? to?}`, a query, anyone: at the place; a fabricate takes no
     target, an install optionally a thing anywhere in the home (`space/home-location?` of its
-    place), an alter, move or removal a thing here; a target never carried, inside something or
+    place), an alter, move or removal a thing here (an alter with no target works on the place
+    itself, its doors, walls, floors, windows: one open place alter per place,
+    `works/open-place-alter`, apart from works on its things); a target never carried, inside something or
     a store, and never a written character or goods waiting at a shop; goods sent up
     (`:order-id`) may be installed, altered or moved, since those keep the id, but not removed
     (`works/bound-against?`); only a move takes `to`, another place in the home; at most 3 plans not yet
@@ -3173,13 +3179,14 @@ acceptance (phase 2a).
     (both), back to planned.
   - `cancel-work {id}`, free, the planner only, before acceptance (someone who offers another's
     plan can't cancel it; the worker can decline it): `:works/cancelled`, seen by its `:known-to`.
-  - `do-work {id}`, final, the worker, at the work's place (`works/work-place`: an install's or
-    fabricate's place, else where the target lies), the target still there and not carried, no
+  - `do-work {id}`, final, the worker, at the work's place (`works/work-place`: an install's,
+    fabricate's or place alter's place, else where the target lies), the target still there and not carried, no
     job for the work already going (a targeted install's thing may lie elsewhere: the job covers
     bringing it, and nothing checks the way; `works/work-target-reason` is where such a check would go):
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
-    place for an install or a fabricate. For an alter away the job is only loading the thing
+    place for an install, a fabricate or an alter of the place. `works/job-targets` gives what a
+    work's job changes through `work` (`#{target}`, or `#{place}` for a place alter). For an alter away the job is only loading the thing
     (`works/loading?`; the scene judge's work section says so): `as-planned` or `flawed` gives
     `:works/loaded` (the thing held by the worker, still fixed, status `:loaded`), `failed`
     `:works/load-failed` (accepted again, the phase's progress back to 0). A fabricate away, or a
@@ -3238,7 +3245,11 @@ acceptance (phase 2a).
   the work's place, owned by the paying account (the judge's `item` if flawed and given); a
   targeted install's thing moved to the work's place and made fixed (a flawed one's desc and
   aspects from the judge's `item` if given); an alter's thing, same id, place, owner and the rest,
-  with the planned (or flawed and judged) item's name, desc and aspects; a moved target; or a
+  with the planned (or flawed and judged) item's name, desc and aspects; an alter of the place,
+  the planned (or flawed and judged `work.place-aspects`) aspects set on the place
+  (`items/place-aspects-changed`), those it had when planned and the set leaves out removed, ones
+  gained since kept (the event carries `:place`, `:place-aspects`, `:removed` and `:changed`, the
+  phrases narrated); a moved target; or a
   removed one (`items-gone`, what was directly in it left at its place). No verdict counts as
   as-planned; a work whose target has gone fails (`:failure :gone`), and a targeted install whose
   thing is being carried fails (`:failure :carried`). Narration of other events names items as

@@ -8,5 +8,6 @@
  :amount-examples "\"a stone\", \"2 lb\", \"half a dozen\", \"3\""
  :invite-example "my father, Sir Henry Vane"
  :known-as-example "a curate from Ely"
+ :post-example "Mrs Ash, Cranbrook, Kent"
  :courier-position :errand-boy
  :clock {:label "EEEE d MMMM yyyy, HH:mm"}}

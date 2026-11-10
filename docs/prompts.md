@@ -64,6 +64,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `carry-out`), open works of the home shown to all and given by anyone, one open work per thing; `spend-time` makes only passing changes | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
+| `rules/sections/post.md` | The post: `give` to the counter, `dispatch` sends it off for good; posting brings nobody. Only with a post office and a position that dispatches | `post/rules` | none |
 | `rules/sections/paying.md` | Paying people: only `pay` moves money between people; agreed wages and prices are paid only with it; what pays for itself and needs no `pay` | ″ | (`household-name`, from the pack) |
 | `rules/sections/shopping-order-book.md` | The order books: what `household.orders` and `shop-orders` show | `ruleset.rules/order-book` | |
 | `rules/sections/building.md` | Building, only with an architect | ″ | `sizes`, `fee-percent` |
@@ -109,6 +110,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/works/order-work.md` | `order-work`: offering a plan to someone here, or taking it on oneself, at a price, paid from the household or one's own purse | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
+| `docs/post/dispatch.md`, `fate.md`, `reply.md` | `dispatch {item to}`: the postmistress sends off something handed in; the fate in `:items-gone` and the narration ("in the post to …"); what she's told | `post` | dispatch: `max-to`, `post-example` (pack); fate and reply: `to` |
 | `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys nothing; what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |

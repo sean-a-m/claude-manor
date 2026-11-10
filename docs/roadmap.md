@@ -649,7 +649,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
     Until then every invitation is accepted, whoever is invited, and anyone may invite.
   - **A larger postal or remote communication system:** letters as items, postal transport
     and delivery, telegrams, correspondence with people elsewhere, with invitations as one kind
-    of message.
+    of message. A stopgap is built: the postmistress's `dispatch` takes a letter off the map
+    so it isn't carried about forever (`manor.mechanics.post`,
+    `docs/letters-and-post-investigation.md`); nothing arrives and no reply comes.
 - **Also deferred (design section 14):**
   - cancelling invitations in-world;
   - invitations to places other than the manor;

@@ -417,6 +417,21 @@ Claudeworth's `find-allowed?` refuses `find` there too. Their repairs, sweeping,
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
+**The post, a stopgap** (`manor.mechanics.post`; why in `docs/letters-and-post-investigation.md`).
+Someone whose position has the `:dispatches` capability (England: the postmistress), at a
+location with the `:post-office` service, can `dispatch {item to}` something they carry
+themselves: free, offered only there and only while they carry something, and on their line
+in a conversation. The item and everything inside it leave the map in one `:post/dispatched`
+event (seen by those present), recorded under `:items-gone` with the fate "in the post to …".
+Nothing arrives anywhere and no reply comes; it exists so a posted letter doesn't stay in the
+postmistress's hands forever. Identity-bound items (a written character, goods sent up or
+waiting), fixed things and stores can't be sent. The rules get a "The post" section only when
+the world has both a post office and a position that dispatches. All its words are templates
+(`docs/post/dispatch.md`, `fate.md`, `reply.md`, `rules/sections/post.md`), which a pack may
+override; a pack that sends letters some other way (a palace gate, a courier's office) gives
+`:dispatches` to that position and `:post-office` to that place. A world's `:roles` entry that
+sets `:capabilities` replaces the set, so restate `:dispatches` with it.
+
 **Deliveries** (`manor.mechanics.deliveries`, design in `docs/deliveries-design.md`). A shop
 sends goods out when its location has a `:delivery-profile`: at most 400 characters, describing
 its delivery scope in general terms, never a list of goods (so it doesn't suggest purchases).
@@ -2377,7 +2392,7 @@ England; old run money/state/event shapes are not supported. A pack contains:
 
 - `setting.edn`: prompt parameters (`:era`, `:home`, `:household-name`, `:everyday-things`,
   `:measures`, `:unit-examples` and `:amount-examples` for the shop, `:invite-example`,
-  `:known-as-example`), `:clock` and `:courier-position` (England `:errand-boy`, overridable by a
+  `:known-as-example`, `:post-example` for `dispatch`'s `to`), `:clock` and `:courier-position` (England `:errand-boy`, overridable by a
   shop's `:courier`). `:clock {:label "EEEE d MMMM yyyy, HH:mm"}` formats the time now; optional
   `:day-label` (a time on another day, default `"EEE HH:mm"`, copied into the run's clock by the
   ruleset's `init` and used by `clock/short-label`) and `:date-label` (a date in prose, default
@@ -2569,9 +2584,10 @@ An entry:
   has no `:sleeps` because they live elsewhere.
 - `:capabilities` are what code and tools go by (see `:needs` under `:actions`): `:shop-clerk`
   (quote goods at a shop), `:architect` (draw plans for clients, earn commission fees) and
-  `:appoints` (change other people's posts and beds; see "Changing posts"). The butcher,
-  shopkeeper, draper, publican and postmistress are separate positions with the same counter
-  capability.
+  `:appoints` (change other people's posts and beds; see "Changing posts") and `:dispatches`
+  (send off the post with `dispatch`; see "The post, a stopgap"). The butcher, shopkeeper,
+  draper, publican and postmistress are separate positions with the same counter capability;
+  the postmistress also dispatches.
 - A world file's `:roles` entry is merged over the catalogue's, and `merge` replaces the whole
   `:capabilities` set: a world giving `:appoints` to a shop position must restate `:shop-clerk`
   (`:capabilities #{:shop-clerk :appoints}`), or the holder stops serving at the counter.

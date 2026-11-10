@@ -65,6 +65,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `do-work`), open works of the home shown to all and given by anyone, one open work per thing; the other kinds in a sentence (install, fabricate, alter); `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
+| `rules/sections/post.md` | The post: `give` to the counter, `dispatch` sends it off for good; posting brings nobody. Only with a post office and a position that dispatches | `post/rules` | none |
 | `rules/sections/paying.md` | Paying people: only `pay` moves money between people; agreed wages and prices are paid only with it; what pays for itself and needs no `pay` | ″ | (`household-name`, from the pack) |
 | `rules/sections/shopping-order-book.md` | The order books: what `household.orders` and `shop-orders` show | `ruleset.rules/order-book` | |
 | `rules/sections/building.md` | Building, only with an architect | ″ | `sizes`, `fee-percent` |
@@ -90,6 +91,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/gm/spawn-agent.md`, `retire-agent.md`, `announce.md`, `ask-human.md`, `done.md` | The GM's actions | `builtins/gm-actions` | |
 | `docs/gm/add-location.md`, `open-route.md`, `close-route.md` | The GM's map actions | `space/actions` | |
 | `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
+| `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `following/actions` | |
@@ -110,6 +112,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/works/order-work.md` | `order-work`: offering a plan to someone here, or taking it on oneself, at a price, paid from the household or one's own purse | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
+| `docs/post/dispatch.md`, `fate.md`, `reply.md` | `dispatch {item to}`: the postmistress sends off something handed in; the fate in `:items-gone` and the narration ("in the post to …"); what she's told | `post` | dispatch: `max-to`, `post-example` (pack); fate and reply: `to` |
 | `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys nothing; what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |
@@ -130,12 +133,15 @@ must call.
 | `judges/tools/check-activity.md` | Admission verdict: allowed, or rejected with a correction | ″ | |
 | `judges/post-check.md` | The post check: admits `appoint` and `dismiss` unless absurd in the setting | `appointments.post-check/request` | setting (`era`) |
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
-| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects, people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
+| `judges/plan-check.md` | The plan check: admits a `draw-plans` scheme unless a room can't be built as described (one entry describing several rooms, a change to standing rooms, a door between floors with no stair); engine-marked cross-floor doors, permissive otherwise; only `allowed` and a refusal `reason` in the answer | `building.plan-check/request` | setting (`era`) |
+| `judges/scene.md` | The scene judge: activity types, scene evidence (including how what the worker carries bears on the work), item representations and effects (with `redescribed`, a fixed description made plainly false, and the naming rule for `made`), people, and summary consistency; no effects for travel-dependent timed activities | `items.judge/judge-instructions` | `advised-aspect`, `max-aspects`, `max-made`, `max-impediments`, `max-summary` |
 | `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, `work.item` for any flawed work (an alter's the whole thing as it now is), `work.place-aspects` for a flawed alter of the place (never the same aspects through `changes`), the work happening only through `work` (never `made`, `gone`, `absorbed` or `moved` for it), side effects in the ordinary fields; for an alter done away, the job only loading the thing | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
 | `judges/inner.md` | The scene judge's lines on inner state | `inner/instructions` | `advised-value`, `keys` (`inner-keys.md`) |
 | `judges/inner-keys.md` | Fragment: the inner-state keys every person has, and how many more | `inner/key-instructions` | `open`, `keys` (the scenario's keys and glosses, one line each) |
+| `judges/place-review.md` | The place reviewer, after a work changed a place or the GM asked: rewrite a desc or detail only where now false or repeating a listed thing, the place's aspects, never items or names | `items.place-review/request` | `advised-aspect`, `max-aspects`, `max-desc`, `max-detail` |
+| `judges/tools/review-place.md` | The reviewer's `review_place` tool | ″ | |
 | `judges/steward.md` | The nightly steward | `items.steward/steward-instructions` | `advised-aspect` |
 | `judges/steward-inner.md` | The steward's lines on sleepers' inner state | `items.steward` | `advised-value`, `keys` |
 | `judges/finder.md` | The finder: inspect candidates, identify one or several existing things, or rate the odds of finding something with `find`; never a conveyance, an animal or a large arrival unless listed or carried | `items.find/finder-instructions` | `advised-aspect`, `max-existing` |

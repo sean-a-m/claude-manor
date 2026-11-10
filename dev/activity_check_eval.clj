@@ -33,7 +33,7 @@
 
 (def call-settings
   "The engine's defaults for a judge call (manor.engine/default-opts)."
-  {:model "deepseek/deepseek-v4.1-flash" :reasoning {:effort "low"}
+  {:model "deepseek/deepseek-v4.1-flash-1017" :reasoning {:effort "low"}
    :max-tokens 32000 :tool-choice "auto"})
 
 (defn cases []

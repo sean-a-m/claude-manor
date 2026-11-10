@@ -28,6 +28,7 @@
   starting state, holidays) and mock (the scripted mock policy)."
   (:require [manor.mechanics.appointments :as appointments]
             [manor.mechanics.building :as building]
+            [manor.mechanics.building.plan-check :as plan-check]
             [manor.mechanics.contacts :as contacts]
             [manor.mechanics.deliveries :as deliveries]
             [manor.mechanics.find-person :as find-person]
@@ -36,6 +37,7 @@
             [manor.mechanics.payments :as payments]
             [manor.mechanics.people :as people]
             [manor.mechanics.positions :as positions]
+            [manor.mechanics.post :as post]
             [manor.mechanics.shop :as shop]
             [manor.mechanics.visits :as visits]
             [manor.mechanics.works :as works]
@@ -66,7 +68,8 @@
   someone sent for in it a place, or accept or decline a place offered; an open
   counter's clerk can check goods; the keeper of a shop that sends goods out
   can send goods up from it, open or not; a customer with quotes made for
-  them at this shop can buy; anyone can order a work to someone in it, or
+  them at this shop can buy; whoever keeps the post can dispatch what they
+  were just handed; anyone can order a work to someone in it, or
   accept or decline one offered. The contacts tools are taken from `actions`,
   the scenario's installed actions (so `recommend` and `send-for` are the
   ones its turns offer); without it, contacts' own, as a scenario with no
@@ -84,7 +87,9 @@
      (nil? (shop/sending-reason world speaker))
      (into (filter #(= :send-up (:name %)) shop/actions))
      (seq (shop/quotes-here world speaker))
-     (into (filter #(= :buy (:name %)) shop/actions)))))
+     (into (filter #(= :buy (:name %)) shop/actions))
+     (post/can-dispatch? world speaker)
+     (conj post/action))))
 
 (defn- speaking-actions-and-following
   "The scenario's :speaking-actions hook, over its installed `actions`:
@@ -147,9 +152,10 @@
        :roles rules/roles
        :agent-brief rules/agent-brief
        :on-spawn positions/starting-events
-       :actions (vec (concat actions/actions [find-person/action payments/action] following/actions building/actions
+       :actions (vec (concat actions/actions [find-person/action payments/action post/action] following/actions building/actions
                              shop/actions appointments/actions))
-       :adjudicators (merge shop/adjudicators hiring/adjudicators find-person/adjudicators appointments/adjudicators)
+       :adjudicators (merge shop/adjudicators hiring/adjudicators find-person/adjudicators appointments/adjudicators
+                           plan-check/adjudicators)
        :bridges (merge building/bridges hiring/bridges)
        :offline-stubs (merge building/offline-stubs hiring/offline-stubs)
        :mcp-servers (merge building/mcp-servers people/mcp-servers)

@@ -57,11 +57,38 @@
     (with-redefs [http/request (fn [{:keys [body]}]
                                  (swap! bodies conj (json/read-value body json/keyword-keys-object-mapper))
                                  {:status 200 :body reply})]
-      (doseq [extra [{} {:cache-control {:type "ephemeral" :ttl "1h"}}]]
+      (doseq [extra [{} {:cache-control {:type "ephemeral" :ttl "1h"}
+                         :provider {:order ["inference-net/us"] :allow_fallbacks false}}]]
         (llm/complete (llm/->OpenRouter "test-key" "https://unused.invalid" 1000)
                       (merge {:model "m" :messages [{:role "user" :content "Speak."}]} extra))))
-    (is (not (contains? (first @bodies) :cache_control)))
-    (is (= {:type "ephemeral" :ttl "1h"} (:cache_control (second @bodies))))))
+    (is (not-any? #(contains? (first @bodies) %) [:cache_control :provider]))
+    (is (= {:type "ephemeral" :ttl "1h"} (:cache_control (second @bodies))))
+    (is (= {:order ["inference-net/us"] :allow_fallbacks false} (:provider (second @bodies))))))
+
+(deftest call-settings-carry-the-run's-provider
+  (is (= (assoc run-settings :provider {:order ["p"]})
+         (models/call-settings (assoc opts :provider {:order ["p"]}) {:role :maid})))
+  (is (= (assoc run-settings :provider {:only ["q"]})
+         (models/call-settings (assoc opts :provider {:order ["p"]}) {:role :maid :model {:provider {:only ["q"]}}}))))
+
+(deftest local-run-options-go-between-the-scenario's-defaults-and-the-run's
+  (let [file (io/file store/test-runs-root (str (gensym "run-config-") ".edn"))
+        before (System/getProperty "manor.run-config")]
+    (io/make-parents file)
+    (spit file (pr-str {:model "local/model" :max-cost 0.5 :provider {:order ["p"]}
+                        :scenarios {:claudeworth {:max-cost 0.25}}}))
+    (System/setProperty "manor.run-config" (str file))
+    (try
+      (is (= {:model "local/model" :max-cost 0.5 :provider {:order ["p"]}} (e/local-opts :village)))
+      (is (= 0.25 (:max-cost (e/local-opts :claudeworth))))
+      (is (= "local/model" (:model (e/defaults))))
+      (let [run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :max-cost 0.1})]
+        (try
+          (is (= ["local/model" {:order ["p"]} 0.1] ((juxt :model :provider :max-cost) (:opts run))))
+          (is (= "local/model" (get-in (store/read-config (:dir run)) [:opts :model])) "saved with the run")
+          (finally (e/stop-run run))))
+      (finally (System/setProperty "manor.run-config" (or before ""))))
+    (is (nil? (e/local-opts :village)) "the tests otherwise ignore config/run.edn")))
 
 (defn- update-agent [agents agent-name f]
   (mapv #(if (= agent-name (:name %)) (f %) %) agents))

@@ -21,4 +21,13 @@
   :peak-hours {:weekdays [1 2 3 4 5] :utc [[1 4] [6 10]]}
   :cache-block 128
   :tokens-per-char 0.2869
+  :tool-chars 431}
+ ;; The 1017 snapshot as inference-net/us served it in November 2026: one flat
+ ;; price, so both tiers are the same. Other providers price it differently.
+ "deepseek/deepseek-v4.1-flash-1017"
+ {:tiers {:off-peak {:input 8e-8 :cache-read 8e-9 :output 5.77e-7}
+          :peak {:input 8e-8 :cache-read 8e-9 :output 5.77e-7}}
+  :peak-hours {:weekdays [] :utc []}
+  :cache-block 128
+  :tokens-per-char 0.2869
   :tool-chars 431}}

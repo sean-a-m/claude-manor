@@ -287,7 +287,8 @@ construction system (every round)
    └─ when due: :building/works-completed + :space/location-added + :space/route-opened (travel 0)
 ```
 
-- **`draw-plans {for name floor desc connects-to size}`**. `desc` is free text: what the room is
+- **`draw-plans {for name floor desc connects-to size}`** (since 2026-11-09 `{for rooms}`, a list of
+  such rooms; see "Schemes of rooms" below). `desc` is free text: what the room is
   and what it's like. `connects-to` is one or more existing rooms of the house; doors to several
   rooms are fine. `size` is `small`, `medium`, `large` or `grand` and sets the price. The engine
   adds the current house map (`:domain :house` places: id, name, floor, connects-to) to the bridge
@@ -306,6 +307,19 @@ construction system (every round)
 
   The server's draft is treated as untrusted input and checked against the same list before the
   plan is stored.
+- **The plan check** (added 2026-11-09, after the small house's runs drew "Offices with cook's bed
+  over" and a "Kitchen wing" with a scullery and larder behind, each built as one room). Before the
+  server drafts, a light judge (`building.plan-check`) refuses only what can't be built as one new
+  room: several rooms in one plan, a change to rooms already standing, or a door to a room on another
+  floor with nothing to climb between them. It allows anything unwise or odd and leans towards
+  allowing. A refusal goes to the architect alone, with how to redraw it, and nothing is stored.
+- **Schemes of rooms** (added 2026-11-09). `draw-plans {for rooms}` takes one or more rooms, in
+  building order; a later room may join an earlier one by name. Each room becomes a plan of its
+  own (priced, commissioned and built separately, one work at a time), and a plan joined to a room
+  of its scheme can't be commissioned until that room is built (`:after`). So a kitchen, the back
+  stair beside it and the cook's room over it are three rooms drawn together and built over three
+  days. The other limits stand: no new floors, rooms are always `:kind :room`, nothing is altered
+  or removed.
 - **Plans are not items** (decision 42). A drawn plan is held at once by the architect and the
   client, and by anyone it is shown to; it is never carried, given, copied, lost or searched for.
   The rules say so, the plans-drawn line names who holds it, and the work judge is told never to

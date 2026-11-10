@@ -417,6 +417,21 @@ Claudeworth's `find-allowed?` refuses `find` there too. Their repairs, sweeping,
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
+**The post, a stopgap** (`manor.mechanics.post`; why in `docs/letters-and-post-investigation.md`).
+Someone whose position has the `:dispatches` capability (England: the postmistress), at a
+location with the `:post-office` service, can `dispatch {item to}` something they carry
+themselves: free, offered only there and only while they carry something, and on their line
+in a conversation. The item and everything inside it leave the map in one `:post/dispatched`
+event (seen by those present), recorded under `:items-gone` with the fate "in the post to …".
+Nothing arrives anywhere and no reply comes; it exists so a posted letter doesn't stay in the
+postmistress's hands forever. Identity-bound items (a written character, goods sent up or
+waiting), fixed things and stores can't be sent. The rules get a "The post" section only when
+the world has both a post office and a position that dispatches. All its words are templates
+(`docs/post/dispatch.md`, `fate.md`, `reply.md`, `rules/sections/post.md`), which a pack may
+override; a pack that sends letters some other way (a palace gate, a courier's office) gives
+`:dispatches` to that position and `:post-office` to that place. A world's `:roles` entry that
+sets `:capabilities` replaces the set, so restate `:dispatches` with it.
+
 **Deliveries** (`manor.mechanics.deliveries`, design in `docs/deliveries-design.md`). A shop
 sends goods out when its location has a `:delivery-profile`: at most 400 characters, describing
 its delivery scope in general terms, never a list of goods (so it doesn't suggest purchases).
@@ -848,7 +863,7 @@ error becomes `{:error msg}`.
 message}`. Each session is a long-lived `pi --mode rpc` process with its own workspace
 (`<run-dir>/pi/<session>/`, also its working directory) and a persisted conversation. Its
 settings are environment variables (documented at the top of the file): `PI_MCP_COMMAND` (for
-example a sandbox wrapper), `PI_MCP_MODEL` (default `deepseek/deepseek-v4.1-flash` via
+example a sandbox wrapper), `PI_MCP_MODEL` (default `deepseek/deepseek-v4.1-flash-1017` via
 OpenRouter), `PI_MCP_TOOLS` (pi tools allowed; default none), `PI_MCP_ISOLATED` (default on: no
 extensions, skills, context files or MCP inside pi), `PI_MCP_SYSTEM_PROMPT`, timeouts and limits.
 
@@ -934,7 +949,7 @@ operator placing, arrivals) take nobody along.
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
 values 1-200 characters, 80 advised), about the room as a whole: its floor, hearth and air, never the things in
 it. A world file may give them (checked like an item's); afterwards only work changes them (see
-Work and the judge). The per-turn view shows them under `:location :here :aspects`, and `look`
+Work and the judge), and the place reviewer (see Descriptions that change). The per-turn view shows them under `:location :here :aspects`, and `look`
 under `:place`; a place with none shows none.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
@@ -957,7 +972,7 @@ An item:
 
 ```clojure
 {:id "china-cabinet" :name "China cabinet"
- :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters; changed only by a works alter
+ :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters (see Writing names and descriptions); changed only by a judge's redescription or a works alter
  :aspects {:cleanliness "dusty" :repair "the glass cracked"}  ; optional (see Aspects)
  :place "drawing-room"      ; exactly one of :place (a location id)
  ;; :holder "hale"          ;   or :holder (an agent id)
@@ -1100,7 +1115,60 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **`:detail`** is an optional location key: a paragraph about the room that only `look` shows,
   never the view (which has `:id :name :desc`, and `:aspects` if the place has any). Keep the `:desc` short and put what someone
   would notice on looking round in `:detail`; in a world file it goes last, after `:desc`. Things
-  people could use or carry belong in items, not in either text.
+  people could use or carry belong in items, not in either text. The scene judge sees it, and
+  it can change (see Descriptions that change).
+
+#### Writing names and descriptions
+
+Each fact about a thing or a place lives in one place, so that when it changes, the change
+lands where everyone reads it. World files, and every prompt that writes things (the finder's
+`found`, the judge's `made`, belongings, works' `item`, the architect's rooms), follow these rules:
+
+- **A name and id say what a thing is**, never its condition or where it lies: "Wrought-iron
+  gate" (`iron-gate`), not "Broken gate" (`broken-gate`). Names and ids never change, so a name
+  that holds a state is wrong the moment the state changes.
+- **A thing's `:desc` says what it is made of and looks like**: what work wouldn't change. Its
+  condition goes in its aspects (`:repair "off its hinges, two bars rusted through"`), and
+  where it lies is its position; neither goes in the desc ("lying in the nettles").
+- **A place's `:desc` and `:detail` describe the place itself**: its fabric (walls, floor,
+  windows, roof, doors) and outlook. A thing with its own item record may be mentioned there
+  for where it stands ("a dresser along the north wall"), never for its state, which is its own;
+  the place's own state goes in its aspects.
+- **Never say the same thing twice.** The Claudeworth gate was once "Broken gate", "lying in
+  the nettles", `:repair "off its hinges"`, the gateposts' `:state "no gate between them"`, the
+  yard's desc "a gateway with no gate in it" and its detail "a broken gate lies in the nettles":
+  six texts, of which work could change two. Once it was hung, the other four were false.
+- **The building's fabric isn't items.** Doors, walls, floors, roofs and windows belong to the
+  place: its desc, detail and aspects. Make a fixture an item only when something is done to
+  it as a thing (the range, a dresser, the gateposts that hold a gate).
+
+#### Descriptions that change
+
+An item's `:desc`, and a place's `:desc` and `:detail`, may be rewritten when they become
+plainly false; names and ids never change (docs/descriptions-design.md).
+
+- **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
+  place (`desc`, `detail`) or a thing in focus (`desc`), with the whole new text. It is refused
+  for things not in focus, a person, anything gone or absorbed, and a thing's `detail`.
+  An immediate act, the steward and a planned work's job (a job with `:work-order`) have no
+  `redescribed`: a work changes things through its `work` entry, and the reviewer below sees
+  the place once it's done.
+  Unchanged text is left out; `:item/work-done` carries the rest under `:redescribed`
+  (`{:item id :desc d :was {:desc old}}` or `{:place id :desc? :detail? :was {...}}`), and its
+  reducer applies them with `items/redescribe`.
+- **The place reviewer** (`manor.mechanics.items.place-review`) runs as each round starts,
+  after systems: for each place a `:works/done` changed since the last review (its `:place`,
+  and a move's `:to` or a removal's `:from`; not the place of an alter of the place itself,
+  `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
+  {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
+  aspects, the things lying there (at most 24, those the works named first) and what happened
+  (at most 6 lines), and may
+  rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
+  never items. Its `:items/place-reviewed` (with `:was`) is GM-only;
+  `:items/place-review-ran {:through id}` marks how far events were reviewed, so a place isn't
+  reviewed twice for one work; a failed review (`:items/place-review-failed`) isn't retried.
+  Only events since the round before are read. `:items :place-review? false` turns it off,
+  `review-place` with it; mocks use `:mock-place-review` (default: no change).
 - Say in a brief that things are under `items` in the view and what you carry under `carrying`,
   that `look` shows their descriptions, aspects and owners (and the room's `:detail`), so it
   is for examining something closely rather than looking routinely on arrival, that some things
@@ -2076,7 +2144,8 @@ in `:init`:
   map of the run's settings it replaces, each one whole: `:id` (the model; without it, the run's
   `:model`, so `--model` still changes them), `:reasoning`, `:tool-choice`, `:max-tokens` and
   `:cache-control`, sent as OpenRouter's top-level `cache_control` for providers that cache only
-  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it). The
+  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it), and
+  `:provider`, OpenRouter's provider routing object (the run's `:provider` otherwise). The
   shape is checked (`worldfile/ModelSpec`, a closed map); the id and the combination aren't
   (DeepSeek's endpoint rejects `"required"` with reasoning on). Judges, the steward and
   adjudicators keep the run's settings. Each call's settings are in `llm.edn` (`:settings`).
@@ -2143,7 +2212,20 @@ instructions, and the five architect actions aren't offered (their `:available?`
 `building/office?`; like every tool with such a check, they come at the end of the tool list).
 Only an agent whose position
 has the `:architect` capability is offered `draw-plans`, and draws only for a client with them
-at the open office. Each starting
+at the open office. `draw-plans {for rooms}` draws a scheme of one or more new rooms (at most
+six), listed in building order; each room's `connects-to` names house room ids or the name of an
+earlier room of the scheme (nested argument keys are normalised like top-level ones). Each room is
+stored as a plan of its own, priced from its size and commissioned separately; a plan joined to an
+earlier room of its scheme records it under `:after`, and `commission` refuses it until that room
+is built (and still only one work at a time). Before the server drafts, the plan check
+(`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only
+what can't be built as described: one room described as several, a change to rooms that stand, or
+a door between floors with no stair. The engine marks cross-floor doors `:between-floors`
+(outside places count as ground level), including doors to earlier rooms in the scheme;
+the judge decides whether a stair makes the connection possible. Its answer has only `allowed`
+and an optional refusal `reason`, not a separate reasoning field. It uses the run's normal
+reasoning setting (default effort `low`). The architect gets the reason privately
+(`:building/plan-refused`); if any room's draft is bad, none is stored. Each starting
 character still needs a bedroom, including living-out shopkeepers; the empty maid's room must
 remain unassigned if it is to show as free in the household view.
 
@@ -2269,7 +2351,7 @@ data, so there's one source and no call.
   sketches. Since the age comes from the position's `:ages`, set that range where the
   character's age matters; narrowing it also narrows who may be hired into the position. A fresh seed is returned and saved in
   `roll-cast.edn`; an explicit `:seed` reproduces basic readings, not necessarily model prose.
-  The default model/settings are the runs' (`deepseek/deepseek-v4.1-flash`, manor key).
+  The default model/settings are the runs' (`manor.engine/defaults`: `default-opts` with `config/run.edn` over them; manor key).
   `{:only ["Hobbs"]}` selects characters. `{:keep-traits? true}` keeps each agent's
   world-file `:temperament` and `:faculties` instead of the rolled ones, so traits set by
   hand get prose written to fit; pass the earlier roll's `:seed` to keep age and origin too.
@@ -2363,7 +2445,7 @@ England; old run money/state/event shapes are not supported. A pack contains:
 
 - `setting.edn`: prompt parameters (`:era`, `:home`, `:household-name`, `:everyday-things`,
   `:measures`, `:unit-examples` and `:amount-examples` for the shop, `:invite-example`,
-  `:known-as-example`), `:clock` and `:courier-position` (England `:errand-boy`, overridable by a
+  `:known-as-example`, `:post-example` for `dispatch`'s `to`), `:clock` and `:courier-position` (England `:errand-boy`, overridable by a
   shop's `:courier`). `:clock {:label "EEEE d MMMM yyyy, HH:mm"}` formats the time now; optional
   `:day-label` (a time on another day, default `"EEE HH:mm"`, copied into the run's clock by the
   ruleset's `init` and used by `clock/short-label`) and `:date-label` (a date in prose, default
@@ -2555,9 +2637,10 @@ An entry:
   has no `:sleeps` because they live elsewhere.
 - `:capabilities` are what code and tools go by (see `:needs` under `:actions`): `:shop-clerk`
   (quote goods at a shop), `:architect` (draw plans for clients, earn commission fees) and
-  `:appoints` (change other people's posts and beds; see "Changing posts"). The butcher,
-  shopkeeper, draper, publican and postmistress are separate positions with the same counter
-  capability.
+  `:appoints` (change other people's posts and beds; see "Changing posts") and `:dispatches`
+  (send off the post with `dispatch`; see "The post, a stopgap"). The butcher, shopkeeper,
+  draper, publican and postmistress are separate positions with the same counter capability;
+  the postmistress also dispatches.
 - A world file's `:roles` entry is merged over the catalogue's, and `merge` replaces the whole
   `:capabilities` set: a world giving `:appoints` to a shop position must restate `:shop-clerk`
   (`:capabilities #{:shop-clerk :appoints}`), or the holder stops serving at the counter.

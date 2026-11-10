@@ -59,6 +59,10 @@
    [:vector (into [:map [:thing :string] [:fate [:string {:min 1 :max items/max-aspect :json-schema/maxLength items/advised-aspect}]]]
                   (when hosts? [[:on {:optional true} :string] [:aspect {:optional true} :string] [:value {:optional true} aspect-value]]))]])
 
+(def max-redescribed
+  "At most this many descriptions rewritten in one judgement."
+  3)
+
 (def judge-schema
   [:map
    [:changes {:optional true} [:vector [:map [:thing :string] [:aspect :string] [:value aspect-value]]]]
@@ -75,6 +79,11 @@
                              [:held {:optional true} :boolean]
                              [:in {:optional true} :string]
                              taken-entry]]]
+   [:redescribed {:optional true} [:vector {:max max-redescribed}
+                                   [:map
+                                    [:thing :string]
+                                    [:desc {:optional true} [:string {:min 1 :max items/max-desc}]]
+                                    [:detail {:optional true} [:string {:min 1 :max items/max-detail}]]]]]
    [:summary [:string {:min 1 :max items/max-summary}]]])
 
 (def work-outcomes ["as-planned" "flawed" "failed"])
@@ -97,8 +106,9 @@
     [:place-aspects {:optional true} [:map-of :keyword :string]]]])
 
 (def ^:private not-in-acts
-  "What an immediate act can't do: make things gone, absorb or make them."
-  #{:gone :absorbed :made})
+  "What an immediate act can't do: make things gone, absorb or make them,
+  or rewrite descriptions."
+  #{:gone :absorbed :made :redescribed})
 
 (defn answer-schema
   "The judge's answer: `judge-schema` with `physical-entries` before the
@@ -107,7 +117,9 @@
   relations (the scenario's :relations, see manor.mechanics.relations) a
   `relations` list after it. For an immediate act (`act?`), nothing used
   up, absorbed or made, and `moved` instead. For a work's job (`work?`),
-  `work-entry` before the summary. The steward's schema comes from it,
+  `work-entry` before the summary, and no `redescribed`: what a work
+  changes comes through `work`, and the place reviewer
+  (manor.mechanics.items.place-review) sees the place once it's done. The steward's schema comes from it,
   without relations."
   ([inner-config] (answer-schema inner-config false))
   ([inner-config act?] (answer-schema inner-config act? nil))
@@ -115,7 +127,9 @@
   ([inner-config act? relations-config work?]
    (let [[m changes & more] judge-schema
          summary (last more)
-         more (cond->> (butlast more) act? (remove #(not-in-acts (first %))))]
+         more (cond->> (butlast more)
+                act? (remove #(not-in-acts (first %)))
+                work? (remove #(= :redescribed (first %))))]
      (into [m changes] (concat (when inner-config [inner/answer-entry])
                                (when relations-config [relations/answer-entry])
                                more physical-entries
@@ -148,7 +162,7 @@
   (prompts/render world "judges/scene.md"
                   {:advised-aspect items/advised-aspect :max-aspects items/max-aspects
                    :max-made items/max-made :max-impediments items/max-impediments
-                   :max-summary items/max-summary}))
+                   :max-summary items/max-summary :max-desc items/max-desc :max-detail items/max-detail}))
 
 (def pretty (json/object-mapper {:pretty true}))
 
@@ -205,6 +219,7 @@
         inner-config (:inner scenario)
         relations-config (:relations scenario)
         {:keys [place focus carried also-here stores people]} (item-work/scene world job)
+        place (cond-> place (:detail (space/location world (:place job))) (assoc :detail (:detail (space/location world (:place job)))))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus)}
                      (seq carried) (assoc :carried (judged-json carried)))
@@ -579,6 +594,52 @@
                        item (assoc :item item)
                        (seq place-aspects) (assoc :place-aspects place-aspects))))))
 
+(defn redescribed-problem
+  "Why the judge can't rewrite descriptions as `entries` say, or nil: each
+  names the place or a focus thing of the job once, not one that's gone or
+  absorbed; an item takes a `desc`, the place a `desc` or a `detail`."
+  [world job things removed entries]
+  (let [by-id (into {} (map (juxt :id identity)) things)
+        focus (set (map :id (item-work/focus-things world job)))
+        allowed (filter #(or (:room? %) (and (focus (:id %)) (not (:person? %)))) things)
+        ids (map :thing entries)]
+    (cond
+      (not= (count ids) (count (distinct ids))) "rewrite each thing's description only once"
+      :else
+      (first (for [{:keys [thing desc detail]} entries
+                   :let [it (by-id thing)]]
+               (cond
+                 (not (some #(= thing (:id %)) allowed))
+                 (str "redescribed may name only the place or the things worked on: " (ids-or-none allowed) "; not " thing)
+                 (removed thing) (str "the " (:name it) " (" thing ") is gone or put away; don't rewrite its description")
+                 (and detail (not (:room? it))) "only the place has a detail; give a thing only desc"
+                 (and (str/blank? desc) (str/blank? detail)) (str "give " thing " a new desc" (when (:room? it) " or detail"))))))))
+
+(defn- with-redescribed
+  "`v` (a checked verdict) with the checked rewritten descriptions under
+  :redescribed ([{:item id :desc d :was old} or {:place id :desc? :detail?
+  :was {...}}]), leaving out text that doesn't change, or the reason they
+  won't do."
+  [v world job things {:keys [redescribed]}]
+  (let [removed (into (set (map :thing (:gone v))) (map :thing (:absorbed v)))
+        by-id (into {} (map (juxt :id identity)) things)
+        entries (for [{:keys [thing desc detail]} redescribed]
+                  {:thing thing :desc (some-> desc str/trim not-empty) :detail (some-> detail str/trim not-empty)})]
+    (if-let [p (redescribed-problem world job things removed entries)]
+      {:error p}
+      (let [out (vec (for [{:keys [thing desc detail]} entries
+                           :let [it (by-id thing)
+                                 place? (:room? it)
+                                 old (if place? (space/location world thing) it)
+                                 desc (when (not= desc (:desc old)) desc)
+                                 detail (when (and place? (not= detail (:detail old))) detail)]
+                           :when (or desc detail)]
+                       (cond-> {(if place? :place :item) thing}
+                         desc (assoc :desc desc)
+                         detail (assoc :detail detail)
+                         true (assoc :was (cond-> {} desc (assoc :desc (:desc old)) detail (assoc :detail (:detail old)))))))]
+        (cond-> v (seq out) (assoc :redescribed out))))))
+
 (defn- verdict [world arguments things inner-config job relations-config]
   (let [act? (:act? job)
         work? (work-job? job)
@@ -586,6 +647,7 @@
         place (:id (first (filter :room? things)))
         v (when-not error (checked-verdict world args things (items/stores-for world place) false job))
         v (if (or error (:error v)) v (with-physical v world things args act?))
+        v (if (or error (:error v) act?) v (with-redescribed v world job things args))
         v (if (or error (:error v) (not work?)) v (with-work v args))
         v (if (or error (:error v) (nil? inner-config)) v (with-inner v inner-config world things (:inner args)))]
     (cond error {:error error}

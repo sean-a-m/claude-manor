@@ -187,7 +187,7 @@
   ([path] (roll-cast! path {}))
   ([path opts]
    (let [dir (store/run-dir (store/new-run-id :roll-cast) true)
-         result (people/roll-cast! path (merge {:max-cost 0.20} (select-keys e/default-opts [:model :max-tokens :reasoning :tool-choice])
+         result (people/roll-cast! path (merge {:max-cost 0.20} (select-keys (e/defaults) [:model :max-tokens :reasoning :tool-choice :provider])
                                                (dissoc opts :llm)
                                                {:llm (if (= :mock (:llm opts)) (llm/mock people/mock-polish) (llm/openrouter))
                                                 :dir dir}))]

@@ -8,6 +8,7 @@
  :amount-examples "\"a jin\", \"2 liang\", \"half a dozen\", \"3\""
  :invite-example "my father, Wanggiya Fulu"
  :known-as-example "a physician of the Imperial Pharmacy"
+ :post-example "the Wanggiya household, Hangzhou"
  :courier-position :errand-eunuch
  ;; Gregorian dates without weekdays (decision 4): :label for the time
  ;; now, :day-label for a time on another day, :date-label for a date in prose.

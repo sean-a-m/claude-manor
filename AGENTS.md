@@ -11,13 +11,20 @@ information is enforced per event. The real world is reachable only through engi
 
 ## Documents
 
+**`README-FOR-AGENTS.md` is your readme.** Treat it as you would a project's real README: read
+it, rely on it, and keep it current when you change options, commands or behaviour it describes.
+**Never update `README.md` autonomously.** It is written for humans; change it only when the
+user explicitly asks.
+
 | File | Purpose |
 |---|---|
-| `README.md` | quick start, options, commands |
+| `README-FOR-AGENTS.md` | quick start, options, commands: the readme as far as agents are concerned |
+| `README.md` | for humans only; never edit it autonomously |
 | `DESIGN.md` | architecture and the decisions behind it |
 | `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues |
 | `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
+| `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
 | `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
 | `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
 | `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |
@@ -36,6 +43,7 @@ information is enforced per event. The real world is reachable only through engi
 | `docs/works-away-design.md` | proposal: `fabricate` and `alter` works, `install` of an existing thing, works done away off the map (loaded, taken, brought back), `carry-out` renamed `do-work` (phase 1, done), the finder making no props; the rest not built |
 | `docs/works-run-review-2026-11-08.md` | problems found in the first real runs of works (and the hiring, trades and visits around them), for planning fixes; nothing decided |
 | `docs/household-1904-proposal.md` | proposal: a second Claudeworth scenario, a modest household with new ironstone income that means to expand; not started |
+| `docs/descriptions-design.md` | descriptions that change: writing rules (no state in names), the scene judge's `redescribed`, the place reviewer after works and on the GM's `review-place`; built and mock-tested |
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
@@ -145,6 +153,8 @@ src/manor/
                    `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
                    decline-place and send-away for someone sent for; its arrival situation and the rules section
                    (rules/sections/sending-for.md)
+    items/place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
+                   and aspects where now false (docs/descriptions-design.md)
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
     following.clj  follow and follow-stop: followers go along on the walks and journeys of the person they follow
@@ -215,7 +225,7 @@ clojure -M:test                               # all tests, up to four isolated J
 clojure -M:test --workers 1                   # serial; -n namespace / -v namespace/test select tests
 clojure -M:run village --mock --offline --test --port 8091   # panel at http://localhost:8091, free, disposable
 clj -M:dev                                    # REPL; see dev/user.clj docstring
-clojure -M:cache report runs/<id>             # cache hits and cost by kind and agent; also simulate, compare (README)
+clojure -M:cache report runs/<id>             # cache hits and cost by kind and agent; also simulate, compare (README-FOR-AGENTS)
 ```
 
 - **Port 8080 is the user's.** They watch their own runs in the panel there, often while agents

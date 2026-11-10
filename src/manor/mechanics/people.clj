@@ -306,7 +306,7 @@
 (defn polish!
   "Make the polish call for `input` (see `polish-request`) with `llm`, with
   one correction attempt. `opts` gives :model, :max-tokens, :reasoning and
-  :tool-choice, plus optional :max-cost. Returns a :polish containing circumstances,
+  :tool-choice, plus optional :provider and :max-cost. Returns a :polish containing circumstances,
   persona, manner and appearance, and any goals and aspects, or {:failure reason},
   with :calls (each call's messages, response and replies) and :cost (USD)."
   [llm opts input]
@@ -315,7 +315,7 @@
     (loop [messages messages, attempt 0, calls []]
       (if (and (:max-cost opts) (>= (cost-of calls) (:max-cost opts)))
         {:failure "The character-writing cost limit has been reached." :calls calls :cost (cost-of calls)}
-        (let [request (merge (select-keys opts [:model :max-tokens :reasoning :tool-choice])
+        (let [request (merge (select-keys opts [:model :max-tokens :reasoning :tool-choice :provider])
                              {:messages messages :tools tools})
               response (llm/complete llm (assoc request :ctx (assoc ctx :step attempt)))
               {:keys [verdict error replies]} (check response)

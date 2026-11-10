@@ -13,6 +13,7 @@
             [manor.mechanics.items :as items]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
+            [manor.mechanics.post :as post]
             [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
             [manor.prompts :as prompts]
@@ -101,6 +102,7 @@
                                            :money (prompts/render world "money.md" {})
                                            :order-book (order-book world)})
                 (section world "paying")
+                (post/rules world)
                 (when architect?
                   (section world "building" {:sizes (str/join ", " (map :size (get-in world [:state :architect-prices :sizes])))
                                              :fee-percent building/fee-percent}))

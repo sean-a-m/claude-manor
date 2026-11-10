@@ -2,8 +2,9 @@
   "Model access. The engine builds every request itself (messages and tools)
   and keeps no conversation state here, so each call is self-contained.
 
-  Request:  {:model \"deepseek/deepseek-v4.1-flash\" :messages [...] :tools [...]
+  Request:  {:model \"deepseek/deepseek-v4.1-flash-1017\" :messages [...] :tools [...]
              :max-tokens 2000 :reasoning {:effort \"low\"} :tool-choice \"auto\"
+             :provider {:order [\"inference-net/us\"]}  ; optional: OpenRouter's provider routing, sent as is
              :cache-control {:type \"ephemeral\"}   ; optional: for providers that cache only when asked
              :cache-key \"<run>/<agent>\"            ; who's calling, for caches grouped by a key; OpenRouter ignores it
              :ctx {...}}
@@ -105,7 +106,7 @@
 
 (defrecord OpenRouter [key base-url timeout-ms]
   LLM
-  (complete [_ {:keys [model messages tools max-tokens reasoning tool-choice cache-control]}]
+  (complete [_ {:keys [model messages tools max-tokens reasoning tool-choice cache-control provider]}]
     (let [body (json/write-value-as-string
                 (cond-> {:model model
                          :messages messages
@@ -113,7 +114,8 @@
                          :usage {:include true}}
                   (seq tools) (assoc :tools tools :tool_choice (or tool-choice "auto"))
                   reasoning (assoc :reasoning reasoning)
-                  cache-control (assoc :cache_control cache-control)))
+                  cache-control (assoc :cache_control cache-control)
+                  provider (assoc :provider provider)))
           send #(try
                   (http/request {:method :post
                                  :url (str base-url "/chat/completions")

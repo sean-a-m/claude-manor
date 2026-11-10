@@ -17,7 +17,9 @@ architect, general store and butcher: half-hour turns, sleep and pastimes, items
 put away and work on, plans and rooms built over a delay; the architect is a babashka MCP server;
 its world is `resources/worlds/claudeworth.edn`). Work on items
 changes their aspects (and the room's) when it ends, through a separate judge model call, which may also use up
-consumables (food, fuel) and make things from them. The kitchen has a pantry
+consumables (food, fuel) and make things from them, and rewrite a description work made plainly false; after
+a works job, a place reviewer rewrites the place's description, detail and aspects where they no longer hold
+(the GM can ask for one with `review-place`; see docs/descriptions-design.md). The kitchen has a pantry
 with container shelves and a scullery; the cook and scullery maid sleep in the upstairs servants'
 quarters. Mr Briggs at the general store and Mr Hobbs at the butcher's check requested portable
 goods with an adjudicator grounded in their own shop's profile and offer firm quotes, a whole
@@ -75,7 +77,7 @@ clojure -M:run lodge --mock --offline --test # a free day: open the panel, Auto 
 # open http://localhost:8080
 ```
 
-With real models (default `deepseek/deepseek-v4.1-flash`, about $0.002 per agent per round) and
+With real models (default `deepseek/deepseek-v4.1-flash-1017`, about $0.002 per agent per round) and
 real historical weather:
 
 ```sh
@@ -98,8 +100,15 @@ measured real run. Read `test-runs/<id>/transcript.md` afterwards and keep the p
 its directory to `old-test-runs/<descriptive-name>` before any manual cleanup. Use `--port N` if
 8080 is occupied; never send commands to an unrelated panel.
 
-Claudeworth's architect bridge is an MCP server: with `--offline` the engine uses a stub with the
-same three tools, so the whole building slice runs free. `:build-rounds` (a run option, REPL only)
+Claudeworth's architect draws schemes with `draw-plans {for rooms}`: up to six new rooms in
+building order, each priced and commissioned separately. Later rooms can join earlier ones by
+name and must wait for them to be built. A light judge checks the scheme before drafting,
+returning only a verdict and an optional refusal reason; it uses the run's normal judge model
+and reasoning effort (default `low`), with no separate reasoning output field.
+
+The architect bridge is an MCP server: with `--offline` the engine uses a stub with the
+same three tools. Use `:llm :mock` as well for a free scripted check, including the judge.
+`:build-rounds` (a run option, REPL only)
 shortens the build delay, and `:start` moves the clock:
 
 ```clojure
@@ -170,6 +179,26 @@ under "Positions, posts and situations" there.
 Whenever a run stops running rounds (it pauses, `auto!`'s rounds are done, a manual step ends,
 `pause!` or `stop-run`), the engine writes `<run-dir>/transcript.md`: each round's events with who
 saw them, then every model call with its tool calls and the engine's replies.
+
+## Models: OpenRouter or pi
+
+By default model calls go straight to OpenRouter with `MANOR_OPENROUTER_API_KEY`. With `--pi`
+(run option `:llm :pi`) they go through pi's model layer instead, using the providers you're
+logged in to in pi (`pi /login`, `~/.pi/agent/auth.json`) and pi's prompt caching. Models are then
+`<pi provider>/<model id>`; a name that isn't one is an OpenRouter id, still sent with manor's key.
+
+```sh
+clojure -M:run claudeworth --model deepseek/deepseek-v4.1-flash-1017     # OpenRouter (default)
+clojure -M:run claudeworth --pi --model openai/gpt-6-luna                # pi: the OpenAI login
+```
+
+A run keeps its choice in `config.edn`, so `--load` uses it again. Per-agent `:model`s in a world
+file must name models the run's route knows. Costs for subscription providers are pi's estimates
+from catalog prices, so `:max-cost` caps notional dollars there. Providers added by pi extensions
+work only when `PI_LLM_EXTENSIONS` (set under `:pi-llm :env` in `config/mcp.edn`) names them.
+`pi-claude-code`'s `claude-code` provider does, so `--pi --model claude-code/claude-opus-5-5` runs
+on a Claude Code subscription via `claude -p`. `pi-claude-bridge` is not a provider and doesn't
+work: see `mcp-servers/pi-llm/server.mjs`.
 
 ## Operator scene and panel
 
@@ -266,12 +295,21 @@ Loading an ad-hoc test run needs `{:test? true}` too: `(load! id {:test? true})`
 
 ## Options
 
-Passed to `start-run` / `start!` (defaults in `manor.engine/default-opts`):
+Passed to `start-run` / `start!` (defaults in `manor.engine/default-opts`).
+
+**This machine's defaults go in `config/run.edn`** (gitignored; copy `config/run.example.edn`),
+not in `default-opts`: any of the options below, at the top level for every run and under
+`:scenarios {<scenario> {...}}` for one. The order, last winning: `default-opts`, the scenario's
+`:defaults`, `config/run.edn`'s top level, its `:scenarios` entry, then the options a run is
+started with (CLI flags). A loaded run's saved `config.edn` goes over `config/run.edn`. The tests
+ignore the file (system property `manor.run-config` is `""`); `(e/defaults)` gives the merged
+defaults for calls outside a run (`roll-cast!`).
 
 | Option | Default | |
 |---|---|---|
 | `:llm` | `:openrouter` | or `:mock` (uses the scenario's mock policy) |
-| `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
+| `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
+| `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, GM, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
 | `:gm` | `:llm` | who holds the GM seat: `:llm`, `:human`, `:off` |
 | `:tool-choice` | `"auto"` | or `"required"` (CLI: `--tool-choice required`) to force a tool call on every reply. Not known to help: in a 4-round real run with `"auto"`, every reply called a tool. DeepSeek's own endpoint rejects `"required"` while reasoning is on. Under `"auto"`, a reply without a tool call is nudged once, then the turn ends |
 | `:offline?` | `false` | use the scenario's bridge stubs |
@@ -317,6 +355,20 @@ A worker crash, failed assertion or selection matching no tests makes the comman
 Engine tests use `manor.test-support/with-runs` to wait for shutdown and close forgotten runs,
 including on assertion errors, without removing evidence. Direct REPL test invocations also get
 isolated directories through that fixture. Artifacts can accumulate; cleanup is the operator's choice.
+
+Tests use mocks, HTTP stubs and local MCP subprocesses, not paid models. Node.js and Babashka
+are needed for the local MCP coverage.
+
+Namespaces are assigned to workers by estimated cost, not round-robin namespace count.
+`test/test-costs.edn` holds scheduling hints; unknown namespaces get weight 1. Summaries include
+namespace and test-var wall times, and discovery/loading time; the console lists the five
+slowest tests per worker. Namespace times include fixtures and test-var times; do not add
+both together. Worker startup precedes these measurements. Update the cost hints from
+`:timings :namespaces` when the suite changes substantially.
+
+More workers are not necessarily faster: every JVM loads and compiles the application, and
+competes for CPU and memory. Benchmark without other suites running. The current suite has
+not been demonstrated to finish below a minute; see roadmap issue 15 for the investigation.
 
 Mechanics tests use the test-only `:household` scenario with fixed world and mock-day data in
 `test/fixtures/household.edn` and `household-day.edn`. These preserve controlled test conditions;

@@ -27,6 +27,7 @@
             [manor.ruleset.rules :as rules]
             [manor.ruleset.views :as views]
             [manor.mechanics.building :as building]
+            [manor.mechanics.building.plan-check :as plan-check]
             [manor.mechanics.money :as money]
             [manor.scenarios.household :as fixture]
             [manor.world :as w]))
@@ -125,6 +126,11 @@
 (def draft {:for "lord-claudeworth" :name "Library" :floor "ground" :size "large"
             :desc "A quiet library." :connects-to ["study"]})
 
+(defn- scheme
+  "draw-plans's args for a one-room `draft` (the room's fields and :for)."
+  [draft]
+  {:for (:for draft) :rooms [(dissoc draft :for)]})
+
 (defn- drafted [world actor args]
   (reduce w/apply-event world
           (building/store-draft world actor args
@@ -134,7 +140,7 @@
   (let [run (start) world (assoc (e/world run) :round 3)
         office (-> world (at "lord-claudeworth" "architects-office"))
         shop (at world "hale" "general-store")
-        check (fn [world actor tool args] (a/check (action run tool) world actor args))]
+        check (fn [world actor tool args] (a/check (action run tool) world actor (cond-> args (= :draw-plans tool) scheme)))]
     (testing "office, hours, architect, client, floor and connections"
       (is (str/includes? (check world "lord-claudeworth" :draw-plans draft) "go to an architect's office"))
       (is (str/includes? (check (assoc office :round 1) "pugh" :draw-plans draft) "is closed"))
@@ -150,9 +156,9 @@
       (is (nil? (check office "pugh" :draw-plans (assoc draft :floor "Ground floor"))))
       (is (= :first (:floor (get-in (drafted office "pugh" (assoc draft :floor "First Floor"))
                                     [:state :plans "library"]))))
-      (is (= "floor must be one of: first, ground" (check office "pugh" :draw-plans (assoc draft :floor "attic"))))
-      (is (str/includes? (check office "pugh" :draw-plans (assoc draft :connects-to ["abbey-church"])) "not a room of the house"))
-      (is (= "size must be one of: small, medium, large, grand"
+      (is (= "Library: floor must be one of: first, ground" (check office "pugh" :draw-plans (assoc draft :floor "attic"))))
+      (is (str/includes? (check office "pugh" :draw-plans (assoc draft :connects-to ["abbey-church"])) "neither a room of the house nor an earlier room"))
+      (is (= "Library: size must be one of: small, medium, large, grand"
              (check office "pugh" :draw-plans (assoc draft :size "huge")))))
     (testing "holders, roles, fees and repeat commissions"
       (let [world (drafted office "pugh" (assoc draft :for "lord-claudeworth"))
@@ -253,10 +259,10 @@
                                                         (str (io/file store/test-runs-root prices-name)))))
         run (start {:world-file (str (io/file store/test-runs-root world-name))})
         world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
-        check (fn [args] (a/check (action run :draw-plans) world "pugh" args))]
+        check (fn [args] (a/check (action run :draw-plans) world "pugh" (scheme args)))]
     (is (= prices (get-in world [:state :architect-prices])))
     (is (= prices ((:query-fn (action run :price-list)) world "lord-claudeworth" {} nil)))
-    (is (= "size must be one of: cottage" (check draft)))
+    (is (= "Library: size must be one of: cottage" (check draft)))
     (is (nil? (check (assoc draft :size "cottage"))))
     (is (= (money/authored->units (money/spec world) 50)
            (get-in (drafted world "pugh" (assoc draft :size "cottage")) [:state :plans "library" :price])))
@@ -347,7 +353,7 @@
         world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
         args (assoc draft :name "Bathroom" :connects-to ["dining-room" "gallery"])
         result (building/draft-stub (building/draft-args world "pugh" args) {})]
-    (is (nil? (a/check (action run :draw-plans) world "pugh" args)))
+    (is (nil? (a/check (action run :draw-plans) world "pugh" (scheme args))))
     (let [drawn (drafted world "pugh" args)
           [commissioned [event]] (perform run drawn "lord-claudeworth" :commission {:plan-id "bathroom"})
           completed (reduce w/apply-event commissioned ((:tick building/construction) (assoc commissioned :round 4) {}))]
@@ -952,4 +958,119 @@
         (is (nil? (a/check (action run :find) world "hale" {:what "a letter"})))
         (is (str/includes? (rules/rules world) "Carry things such as dishes with `take` and `walk`; they are used up where they are eaten, not while being carried.")))
       (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+      (finally (e/stop-run run)))))
+
+(deftest the-plan-check
+  (let [verdict (atom {:allowed true})
+        seen (atom [])
+        scenario (assoc-in fixture/scenario [:adjudicators :building/plan-check :mock]
+                           (fn [ctx] (swap! seen conj ctx) {:tool :check-plan :args @verdict}))
+        run (with-redefs [e/load-scenario (constantly scenario)] (start))
+        world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
+        draw! #(resolve/run-query! run "pugh" (action run :draw-plans) (scheme %))]
+    (try
+      (reset! (:world run) world) ; office hours and the client present, without playing rounds
+      (testing "an allowed plan is checked, then drawn"
+        (let [{:keys [reply]} (draw! draft)]
+          (is (= "Library" (:name (first (:rooms (last @seen))))))
+          (is (str/includes? reply "has plans drawn for Library"))
+          (is (contains? (get-in (e/world run) [:state :plans]) "library"))))
+      (testing "a refused plan stores nothing and tells the architect why"
+        (reset! verdict {:allowed false :reason "That is two rooms: draw the bedroom over it as its own plan."})
+        (let [before (get-in (e/world run) [:state :plans])
+              {:keys [reply]} (draw! (assoc draft :name "Kitchen with room over"))]
+          (is (= "refused: That is two rooms: draw the bedroom over it as its own plan." reply))
+          (is (= before (get-in (e/world run) [:state :plans])))
+          (is (= #{"pugh"} (:visible-to (last (of-type run :building/plan-refused)))))))
+      (testing "the judge sees the request and the house, with floors and kinds"
+        (let [req (plan-check/request world "pugh" (building/check-args world (scheme draft)) [])
+              data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
+          (is (= #{:setting :rooms :house} (set (keys data))))
+          (is (= [{:id "study" :name "Study" :floor "ground" :kind "study"}] (get-in data [:rooms 0 :doors-to])))
+          (is (every? :floor (:house data)))
+          (is (= #{:allowed :reason}
+                 (set (keys (get-in req [:tools 0 :function :parameters :properties])))))))
+      (testing "only a verdict and a refusal reason, with no separate reasoning field"
+        (is (= {:allowed true} (plan-check/check-answer {:allowed true})))
+        (is (= {:allowed true} (plan-check/check-answer {:allowed true :reasoning "extra field"})))
+        (is (= {:allowed false :reason "Draw the bedroom as a separate room."}
+               (plan-check/check-answer {:allowed false :reason "Draw the bedroom as a separate room."})))
+        (doseq [bad [{} {:allowed false} {:allowed false :reason " "}]]
+          (is (:error (plan-check/check-answer bad)))))
+      (finally (e/stop-run run)))))
+
+(deftest plan-check-door-levels
+  (let [house [{:id "yard" :name "Yard" :floor :outside :kind :yard}
+               {:id "kitchen" :name "Kitchen" :floor "ground" :kind :kitchen}
+               {:id "landing" :name "Landing" :floor :first :kind :landing}]
+        rooms [{:name "Back stair" :floor :ground :connects-to ["yard" "kitchen" "landing"]}
+               {:name "Bedroom" :floor "first" :connects-to [" back STAIR " "landing" "yard"]}
+               {:name "Linen room" :floor :first :connects-to ["bedroom"]}]
+        proposed (:rooms (plan-check/proposal {} {:house house :rooms rooms}))]
+    (testing "outside and ground are one level; a standing upstairs room is not"
+      (is (= [{:id "yard" :name "Yard" :floor "outside" :kind "yard"}
+              {:id "kitchen" :name "Kitchen" :floor "ground" :kind "kitchen"}
+              {:id "landing" :name "Landing" :floor "first" :kind "landing" :between-floors true}]
+             (:doors-to (first proposed)))))
+    (testing "earlier rooms resolve by name, with their floors; prose is left to the judge"
+      (is (= [{:new-room " back STAIR " :floor "ground" :between-floors true}
+              {:id "landing" :name "Landing" :floor "first" :kind "landing"}
+              {:id "yard" :name "Yard" :floor "outside" :kind "yard" :between-floors true}]
+             (:doors-to (second proposed))))
+      (is (= [{:new-room "bedroom" :floor "first"}]
+             (:doors-to (last proposed)))))))
+
+(deftest a-scheme-of-rooms
+  (let [run (start {:build-rounds 1 :offline? false}) ; the real architect server drafts the scheme
+        world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
+        rooms [{:name "Back stair" :floor "ground" :desc "A narrow stair from the kitchen to the floor above."
+                :connects-to ["kitchen"] :size "small"}
+               {:name "Cook's room" :floor "first" :desc "A small bedroom at the head of the back stair."
+                :connects_to ["Back stair"] :size "small"}
+               {:name "Linen room" :floor "first" :desc "Shelves for linen, beside the cook's room."
+                :connects-to ["cook's room" "gallery"] :size "small"}]
+        decoded (:args (a/decode-args (action run :draw-plans) {:for "lord-claudeworth" :rooms rooms}))
+        draw! (fn [args] (reset! (:world run) world) (resolve/run-query! run "pugh" (action run :draw-plans) args))]
+    (try
+      (testing "nested keys are normalised, and later rooms may join earlier ones by name"
+        (is (= ["Back stair"] (get-in decoded [:rooms 1 :connects-to])))
+        (is (nil? (a/check (action run :draw-plans) world "pugh" decoded)))
+        (is (str/includes? (a/check (action run :draw-plans) world "pugh" (update decoded :rooms (comp vec reverse)))
+                           "Linen room: cook's room is neither a room of the house nor an earlier room"))
+        (is (= "each room of the plan needs a name of its own"
+               (a/check (action run :draw-plans) world "pugh" (assoc-in decoded [:rooms 1 :name] "back STAIR")))))
+      (let [{:keys [reply]} (draw! decoded)
+            plans (get-in (e/world run) [:state :plans])]
+        (testing "each room is a plan of its own, drawn in one call"
+          (is (= 3 (count (str/split-lines reply))))
+          (is (= ["kitchen"] (get-in plans ["back-stair" :connects-to])))
+          (is (nil? (get-in plans ["back-stair" :after])))
+          (is (= ["back-stair"] (get-in plans ["cook-s-room" :connects-to]) (get-in plans ["cook-s-room" :after])))
+          (is (= ["cook-s-room" "gallery"] (get-in plans ["linen-room" :connects-to])))
+          (is (= :first (get-in plans ["cook-s-room" :floor])))
+          (is (contains? @(get-in run [:mcp :conns]) :architect)))
+        (testing "a room joined to an unbuilt room of its scheme waits for it"
+          (let [w (e/world run)]
+            (is (str/includes? (a/check (action run :commission) w "lord-claudeworth" {:plan-id "cook-s-room"})
+                               "joins the Back stair (back-stair), not built yet"))
+            (is (nil? (a/check (action run :commission) w "lord-claudeworth" {:plan-id "back-stair"})))))
+        (testing "built in order, each joins the rooms built before it"
+          (let [build (fn [w id]
+                        (let [w (reduce w/apply-event w (a/effect-events (action run :commission) w "lord-claudeworth" {:plan-id id}))
+                              w (assoc w :round (inc (:round w)))]
+                          (reduce w/apply-event w ((:tick building/construction) w {}))))
+                w (build (e/world run) "back-stair")
+                _ (is (nil? (a/check (action run :commission) w "lord-claudeworth" {:plan-id "cook-s-room"})))
+                w (build w "cook-s-room")
+                w (build w "linen-room")]
+            (is (= #{"kitchen" "cook-s-room"} (set (map :to (space/exits w "back-stair")))))
+            (is (= #{"cook-s-room" "gallery"} (set (map :to (space/exits w "linen-room")))))
+            (is (= :first (:floor (space/location w "linen-room")))))))
+      (testing "a bad draft of any room stores none of them"
+        (let [before (get-in (e/world run) [:state :plans])
+              results (mapv #(building/draft-stub (building/draft-args world "pugh" (assoc % :connects-to ["kitchen"])) {}) (:rooms decoded))
+              events (building/store-drafts world "pugh" decoded (assoc-in results [1 :plan :desc] ""))]
+          (is (= [:building/draft-refused] (mapv :type events)))
+          (is (str/starts-with? (get-in (first events) [:data :reason]) "Cook's room:"))
+          (is (= before (get-in (e/world run) [:state :plans])))))
       (finally (e/stop-run run)))))

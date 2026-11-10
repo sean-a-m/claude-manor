@@ -5,7 +5,7 @@ Determine what changes take place as a result of the activity given to you, usin
 | Activity | What to judge |
 |---|---|
 | Work or activity over a given interval | What would have happened over the time actually worked, including an early stop, if it takes place. A short session may complete only part of the work if you believe the intended action would require more time than allotted. |
-| Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed` or `made`. |
+| Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
 | Quick job | Items have already been put into a store. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
 
 Use only fields offered by the tool. In some situations activities change little; and an idle pastime may change nothing. Empty effect lists are valid. Do not invent unlikely changes or outcomes to make an activity eventful.
@@ -49,6 +49,7 @@ Dialogue alone does not establish that a particular object was bought, delivered
 | Supplies were drawn from a store as a separate item | `made` with `from` |
 | Something recorded in an aspect became a separate item | `made` with `taken` |
 | An immediate act transferred a carried item locally | `moved` |
+| The place's or a worked thing's fixed description became plainly false | `redescribed` |
 
 Leave unchanged things out. Do not both consume an item and absorb it. Do not describe an item as put away or attached in an aspect while also leaving its separate record unchanged.
 
@@ -80,7 +81,7 @@ A container can be absorbed only with all its contents absorbed too. Adjust the 
 
 ### Separate objects produced or drawn out
 
-`made` contains at most {{max-made}} entries. Give each `name`, `desc`, a `consumable` boolean and optional `aspects`.
+`made` contains at most {{max-made}} entries. Give each `name`, `desc`, a `consumable` boolean and optional `aspects`. A `name` says what the thing is, never its condition or where it lies; the `desc` what it is made of and looks like; its condition goes in `aspects`.
 
 There are four sources:
 
@@ -97,6 +98,15 @@ Choose placement explicitly when it matters:
 - `held: true`: the worker's hands.
 - `held: false`: the job's location.
 - Without either, the engine uses the worker's hands unless the job has place-bound focus, in which case it uses the job's location.
+
+### Descriptions that became false
+
+A thing's `desc` (and the place's `desc` and `detail`) says what it is: its make, material and look, and for a place its fabric. These rarely change: state belongs in aspects. Use `redescribed: [{thing, desc?, detail?}]` only when the work has made the fixed text plainly false, so that someone reading it would be misled: a chair "covered in cracked brown leather" once re-covered in green velvet, a room's "bare plaster walls" once papered. Ordinary wear, cleaning, mending and dirt never need it: change aspects instead.
+
+- Only the place, or a thing in `focus`, may be redescribed. It is not offered for a planned work's job, whose change comes through `work`.
+- Give the whole new text, keeping everything still true and its wording; change only what is now false. Never rename anything.
+- A thing's `desc` is at most {{max-desc}} characters; a place's `detail` (only the place has one) at most {{max-detail}}. Leave the thing's state, and where it lies, out of its `desc`: those are aspects and its position.
+- Usually leave `redescribed` out.
 
 ## 5. Changes to people
 

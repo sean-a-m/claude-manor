@@ -649,7 +649,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
     Until then every invitation is accepted, whoever is invited, and anyone may invite.
   - **A larger postal or remote communication system:** letters as items, postal transport
     and delivery, telegrams, correspondence with people elsewhere, with invitations as one kind
-    of message.
+    of message. A stopgap is built: the postmistress's `dispatch` takes a letter off the map
+    so it isn't carried about forever (`manor.mechanics.post`,
+    `docs/letters-and-post-investigation.md`); nothing arrives and no reply comes.
 - **Also deferred (design section 14):**
   - cancelling invitations in-world;
   - invitations to places other than the manor;
@@ -881,6 +883,71 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   then the cart) relabelled to refuse. On the merged prompt, 3 calls a case: clear 177/180 (accept
   111/114, all three misses `r35` before relabelling; refuse 66/66), the paying cases 12/12;
   $0.03.
+
+### B22. The architect: plan check, schemes of rooms, then a wider structure
+
+[Architect follow-up](architect-follow-up.md) preserves the recovered conversation's wider
+scope, open decisions, implementation limits and verification caveats. The list below is the
+summary, not an implementation specification.
+
+Building added one room per plan, checked only for structure, so agents described several rooms
+in one plan ("Offices with cook's bed over", a "Kitchen wing" with a scullery and larder behind),
+built as a single location whose description promised rooms the map didn't have.
+
+- **Done (2026-11-09): the plan check and one-room guidance.** A light judge of `draw-plans`
+  (`building.plan-check`, `judges/plan-check.md`) refuses only what can't be built as described:
+  one room described as several, a change to rooms that stand, a door between floors with no
+  stair; it allows the unwise and leans towards allowing. Ten cases from the small house's runs,
+  judged by deepseek-v4.1-flash: `old-test-runs/plan-check-judge-*` (about $0.02 in all; one
+  borderline miss, a "kitchen wing" whose scullery and larder "lie behind", allowed once).
+- **Done (2026-11-09): schemes of rooms.** `draw-plans {for rooms}` draws up to six rooms in
+  building order, later rooms joining earlier ones by name; each is its own plan, priced and
+  commissioned separately, and waits for the rooms of its scheme it joins (`:after`). Argument
+  decoding now normalises nested keys too.
+- **First real run (2026-11-09, `old-test-runs/claudeworth-small-plan-check-schemes-9-rounds`,
+  9 rounds, $0.21 at the cap, deepseek-v4.1-flash-1017 on inference-net).** Pugh drew a six-room
+  scheme (kitchen, scullery, larder, back stair, landing, cook's chamber) as six plans, and the
+  kitchen was commissioned and built onto the passage. The judge was too strict at first: it
+  refused three sound schemes because a description named the rooms its doors led to, which
+  cost Pugh four tries over two turns and two hours of game time. The prompt now says doors go both
+  ways and that naming neighbours is fine; Pugh's refused calls and the earlier cases then
+  passed (`old-test-runs/plan-check-judge-run-cases-*`). The one remaining refusal is defensible
+  (a larder "kept off the kitchen by a lobby" with no lobby entry). Also seen: Pugh commissioned
+  the kitchen himself from household funds (item 5), and Lord Claudeworth guessed a plan id
+  (`kitchen`); `commission` now lists the plan ids you hold.
+- **Recovery (2026-11-10):** kept the permissive prompt and engine-marked cross-floor doors
+  (outside counts as ground), removed the experimental `reasoning` answer field and its prompt
+  instructions. The answer is just `allowed` and an optional refusal `reason`; normal run
+  reasoning remains configurable, default `low`. The worktree's local config was still `none`
+  and is now `low`. Do not rely on the last low/none comparison: both `plan-check-eval-low-1`
+  and `plan-check-eval-none-1` recorded effort `none`, and each had 60 invalid-answer replies
+  involving the experimental field's 400-character limit. Paid evaluation logs and the
+  pre-recovery patch are preserved in the main checkout's
+  `old-test-runs/architect-judge-recovery/` (eval-6 was copied, its original left untouched).
+  No new paid run during recovery. Full offline suite: 628 tests, 11,265 assertions, no
+  failures/errors, including the real local architect MCP and multi-room construction checks;
+  added schema and cross-floor regression tests, and restored an unrelated replay assertion
+  dropped by the earlier patch. Further judge tuning is deferred, not a prerequisite to use.
+- **Next, not started:**
+  1. Floors: allow a known list (`:basement` … `:attic`) or any floor, not only those the house
+     has; perhaps `:outside` for outbuildings and garden buildings. Also resolve floor semantics
+     and, separately, detached buildings, other domains and connections outside the home area.
+  2. The new room's `:kind` from the plan (bedroom, stair, kitchen…), so a new bedroom counts as
+     one for `sleep` and the household's bedrooms.
+  3. Remodelling: works that change a standing room's description or kind, or remove it.
+     Merging, splitting, replacing and changing connections were also discussed, not specified.
+  4. The reference library: replace the Ashcombe documents with a curated, per-setting one.
+  5. Perhaps restrict the architect commissioning his own plans from household money for a fee.
+     This needs a decision: all characters may currently spend household funds by design.
+  The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
+  it is not a prerequisite to proceeding.
+
+### B23. Descriptions that change: built (2026-11-10)
+
+- **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](descriptions-design.md).
+  Writing rules (no state in names; each fact in one place); the scene judge's `redescribed`;
+  the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
+  rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
 ## C. Known issues and small fixes
 

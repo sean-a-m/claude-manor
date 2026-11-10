@@ -72,7 +72,9 @@
         (is (not (re-find #"(?i)my lord|my lady|\bMrs? [A-Z]|Claudeworth|Pugh|Hale|Nellie|address" about)) (str id))))
     (testing "counter trades share a capability; service-only trades do not sell services as goods"
       (doseq [id [:draper :publican :postmistress :baker :poulterer :fishmonger]]
-        (is (= #{:shop-clerk} (get-in catalogue [id :capabilities])) (str id)))
+        (is (= #{:shop-clerk} (disj (get-in catalogue [id :capabilities]) :dispatches)) (str id)))
+      (is (= #{:postmistress} (set (keep (fn [[id p]] (when (contains? (:capabilities p) :dispatches) id)) catalogue)))
+          "only the postmistress sends off the post (manor.mechanics.post)")
       (doseq [id [:blacksmith :chimney-sweep :barber :laundress :cobbler :police-constable]]
         (is (contains? catalogue id))
         (is (not (contains? (get-in catalogue [id :capabilities] #{}) :shop-clerk)) (str id))))

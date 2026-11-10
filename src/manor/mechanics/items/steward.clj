@@ -114,12 +114,13 @@
 
 (defn- answer-schema
   "The steward's answer: the judge's (see item-judge/answer-schema, with
-  `inner` when the scenario has inner state), without `made` or deaths,
+  `inner` when the scenario has inner state), without `made`, deaths or
+  rewritten descriptions,
   with things only used up, never left on others, and with faculties only
   cleared or eased (`eased-entry`)."
   [inner-config]
   (let [entries (->> (rest (item-judge/answer-schema inner-config))
-                     (remove #(#{:made :died :physical} (first %)))
+                     (remove #(#{:made :redescribed :died :physical} (first %)))
                      (map #(if (= :gone (first %)) (item-judge/gone-entry false) %)))]
     (into [:map] (concat (butlast entries) [eased-entry (last entries)]))))
 

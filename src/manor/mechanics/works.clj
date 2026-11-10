@@ -121,6 +121,28 @@
   [world target]
   (first (filter #(and (some? target) (= target (:target %)) (contains? open-statuses (:status %))) (ordered world))))
 
+(defn place-alter?
+  "Is work `wo` an alter with no target: work on its place itself (its
+  doors, walls, floors, roof, windows)?"
+  [{:keys [kind target]}]
+  (and (= :alter kind) (nil? target)))
+
+(defn open-place-alter
+  "The open alter of place `place` itself, or nil: one at a time per place,
+  apart from the works on the things in it."
+  [world place]
+  (first (filter #(and (place-alter? %) (= place (:place %)) (contains? open-statuses (:status %))) (ordered world))))
+
+(defn job-targets
+  "What the work `job` carries out (a job with :work-order) changes through
+  its `work` entry, so other rewrites should leave it alone: #{target} for
+  a work on a thing, #{place} for an alter of the place itself, nil for a
+  job that isn't a work's (or a work with neither)."
+  [world job]
+  (when-let [wo (some->> (get-in job [:work-order :id]) (work-order world))]
+    (cond (:target wo) #{(:target wo)}
+          (place-alter? wo) #{(:place wo)})))
+
 ;; ---------------------------------------------------------------------------
 ;; The record
 
@@ -195,7 +217,9 @@
                      (targeted-install? wo) (str "Fitting " thing " in " (at place) ", where it was planned.")
                      :else (str "It goes in " (at place) ", where it was planned."))
       :fabricate (str "It is made in " (at place) ", where it was planned.")
-      :alter (str "On " thing ", in place in " (at place) ".")
+      :alter (if target
+               (str "On " thing ", in place in " (at place) ".")
+               (str "On " (at place) " itself, where it was planned."))
       :move (str "From " (at place) " to " (at to) ".")
       :remove (str "From " (at place) ".")
       nil)))
@@ -215,14 +239,20 @@
   [kind {:keys [name desc]}]
   (str (if (= :alter kind) "As it will be: " "It makes: ") name ", " desc " "))
 
+(defn- aspect-list
+  "Aspects as \"key: value; key: value\"."
+  [aspects]
+  (str/join "; " (map (fn [[k v]] (str (name k) ": " v)) aspects)))
+
 (defn- plan-text
   "What a plan says: the work and where, who should do it, its stages,
   what it makes or what becomes of the thing, and its money."
-  [{:keys [id summary who phases item fate kind] :as data} names]
+  [{:keys [id summary who phases item fate kind place-aspects] :as data} names]
   (str "Work plan " id ": " summary " " (where-text data names) " Who should do it: " who
        " " (count phases) (if (= 1 (count phases)) " stage, " " stages, ")
        (str/join "; " (map #(str (duration (:minutes %)) ": \"" (:doing %) "\"") phases)) ". "
        (when item (item-text kind item))
+       (when place-aspects (str "As the place will be: " (aspect-list place-aspects) ". "))
        (when fate (str "The old thing: " fate ". "))
        (materials-text names data)))
 
@@ -242,7 +272,7 @@
        (trade-hint data)
        " Use order-work with id \"" id "\" to give it to someone to carry out; it is offered at the estimate"
        " unless you give price, so if you've agreed another price with them, give that."
-       (when (#{:install :fabricate} (:kind data))
+       (when (or (#{:install :fabricate} (:kind data)) (place-alter? data))
          (str " If this isn't where it should go, cancel-work it and plan it again in the right place."))))
 
 (defmethod n/describe :works/planned [{:keys [data]} names]
@@ -289,21 +319,33 @@
          "); see it under works in your view"
          (when (= :planned status) (str ", and give it to someone, or yourself, with order-work id \"" id "\"")))))
 
+(defn- open-place-alter-reason
+  "Why no new alter of the place may be planned while open work `wo` alters it."
+  [world {:keys [id status worker planner place]}]
+  (let [who #(n/who (n/names world) %)]
+    (str "work " id " is already open on the " (:name (space/location world place) place) " itself (" (name status)
+         (if worker (str ", " (who worker) " to do it") (str ", planned by " (who planner)))
+         "); see it under works in your view, and put everything for the place into one work"
+         (when (= :planned status) (str ", or give it to someone, or yourself, with order-work id \"" id "\"")))))
+
 (defn plan-reason
-  "Why `actor` can't plan this work, or nil."
+  "Why `actor` can't plan this work, or nil. An alter with no target
+  works on the place itself: one open at a time per place."
   [world actor {:keys [kind target to request]}]
   (let [here (space/location-of world actor)]
     (cond (nil? here) "you must be somewhere to plan a work there"
           (not (kinds kind)) "kind must be install, fabricate, alter, move or remove"
           (str/blank? request) "say in request what you want done, in your words"
           (and (= "fabricate" kind) target) "a fabricate makes something new: it takes no target"
-          (and (#{"alter" "move" "remove"} kind) (nil? target)) (str "a" (when (= "alter" kind) "n") " " kind " needs target, the id of a thing here")
+          (and (#{"move" "remove"} kind) (nil? target)) (str "a " kind " needs target, the id of a thing here")
           (and (= "move" kind) (nil? to)) "a move needs to, a place in the home to move it to"
           (and (not= "move" kind) to) "only a move takes to"
           (and to (not (space/home-location? world to))) (str to " is not a place in the home; to must be one")
           (and to (= to here)) "it is here already; to must be another place"
           (and target (target-reason world actor kind target)) (target-reason world actor kind target)
           (and target (open-work-on world target)) (open-work-reason world (open-work-on world target))
+          (and (= "alter" kind) (nil? target) (open-place-alter world here))
+          (open-place-alter-reason world (open-place-alter world here))
           (>= (count (open-plans world actor)) max-open-plans)
           (str "you have " max-open-plans " plans not yet given to anyone; give them out or let them go first"))))
 
@@ -320,6 +362,8 @@
                            :known-to #{actor} :status :planned}
                           (when target {:target-name (:name (items/item world target))})
                           (update plan :phases (fn [ps] (mapv #(assoc % :done 0) ps))))
+             (and (= "alter" kind) (nil? target))
+             (assoc :place-aspects-before (or (:aspects (space/location world (space/location-of world actor))) {}))
              (and (= "install" kind) target)
              (assoc :from (some->> (items/item world target) (items/place-of world)))
              (:away? plan) (assoc :back-at (get-in world [:state :meeting-place])))}))
@@ -637,7 +681,7 @@
   [world ev]
   (let [wo (work-order world (get-in ev [:data :id]))]
     (update ev :data assoc :summary (:summary wo)
-            :plan (select-keys (as-now world wo) [:summary :who :phases :item :fate :estimate :materials :kind :place :to :target :target-name :from]))))
+            :plan (select-keys (as-now world wo) [:summary :who :phases :item :place-aspects :fate :estimate :materials :kind :place :to :target :target-name :from]))))
 
 (declare place-name)
 
@@ -797,11 +841,12 @@
 (defn- remaining [phase] (- (:minutes phase) (:done phase)))
 
 (defn work-place
-  "Where work `wo` is done: an install (with a target or without) or a
-  fabricate at its place, where it was planned; an alter, move or removal
-  where its target lies now (nil if it's carried or gone)."
-  [world {:keys [kind place target]}]
-  (if (#{:install :fabricate} kind)
+  "Where work `wo` is done: an install (with a target or without), a
+  fabricate or an alter of the place itself at its place, where it was
+  planned; an alter, move or removal of a thing where its target lies now
+  (nil if it's carried or gone)."
+  [world {:keys [kind place target] :as wo}]
+  (if (or (#{:install :fabricate} kind) (place-alter? wo))
     place
     (some->> (items/item world target) (items/place-of world))))
 
@@ -852,8 +897,8 @@
   "The job for the current phase (seen by the GM), with a :work-order
   reference {:id :phase}, its :doing the phase's text and its length the
   phase's minutes not yet worked, and the occupation that carries the job
-  id (seen by everyone here). The target is the job's item; an install or
-  fabricate works on the place itself (a targeted install's thing comes
+  id (seen by everyone here). The target is the job's item; an install, a
+  fabricate or an alter with no target works on the place itself (a targeted install's thing comes
   from elsewhere, and the work section names it). Job ids come from the
   world's event count, as for spend-time."
   [world actor {:keys [id]}]
@@ -864,7 +909,7 @@
         job-id (str "job-" (inc (:seq world)))
         due (+ (:round world) (clock/rounds-for (:clock world) (remaining phase)))]
     [{:type :item/work-begun :visible-to :gm
-      :data {:id job-id :actor actor :items [(if (#{:install :fabricate} kind) place target)] :doing doing
+      :data {:id job-id :actor actor :items [(if (or (#{:install :fabricate} kind) (place-alter? wo)) place target)] :doing doing
              :place place :started (:round world) :due due :work-order {:id id :phase i}}}
      (assoc-in (b/occupy world actor doing due) [:data :job] job-id)]))
 
@@ -925,7 +970,7 @@
 (defn work-section
   "The scene judge's \"## The work\" section for `job`, a phase of work `wo`."
   [world job wo]
-  (let [{:keys [kind summary who phases item target to]} wo
+  (let [{:keys [kind summary who phases item target to place-aspects]} wo
         phase (get-in job [:work-order :phase])
         it (some->> target (items/item world))
         from (when (and it (targeted-install? wo)) (items/place-of world it))]
@@ -940,6 +985,10 @@
                            (when it (str ": " (:desc it) (aspects-text (:aspects it))))
                            (when (and from (not= from (:place job))) (str "; brought from the " (place-name world from)))
                            "\n"))
+         (when (place-alter? wo)
+           (let [loc (space/location world (:place job))]
+             (str "- Worked on: the place itself, the " (:name loc) " (" (:place job) ")" (aspects-text (:aspects loc)) "\n"
+                  "- As the place will be: its aspects " (aspect-list place-aspects) "\n")))
          (when to (str "- To: " (place-name world to) " (" to ")\n"))
          (when (loading? wo)
            (str "- Done away: the work itself is done at the worker's own place, about " (days-text (:away-days wo))
@@ -964,6 +1013,12 @@
   planner and the orderer."
   [world {:keys [place]} wo]
   (into (space/present world place) (remove nil? [(:worker wo) (:planner wo) (:orderer wo)])))
+
+(defn- judged-place-aspects
+  "The place's aspects as an alter of the place leaves them: the judge's
+  `place-aspects` for a flawed work if it gave them, else the planned ones."
+  [wo {:keys [outcome place-aspects]}]
+  (if (and (= :flawed outcome) place-aspects) place-aspects (:place-aspects wo)))
 
 (defn- judged-item
   "The thing as the work leaves it: the judge's `item` for a flawed work if
@@ -1011,6 +1066,18 @@
 
       (and (targeted-install? wo) (:holder (items/outermost world it)))
       [(ev :works/failed {:target target :target-name (:name it) :reason :carried})]
+
+      (and (place-alter? wo) (= :failed outcome))
+      [(ev :works/failed {:reason :judged :place-alter? true})]
+
+      ;; the seam for desc and detail: once items/redescribe exists, the
+      ;; plan's (or the flawed judgement's) new desc or detail go here too
+      (place-alter? wo)
+      (let [after (judged-place-aspects wo work)
+            now (:aspects (space/location world place))]
+        [(ev :works/done {:place-alter? true :place-aspects after
+                          :removed (vec (sort (remove (set (keys after)) (keys (:place-aspects-before wo)))))
+                          :changed (into {} (remove (fn [[k v]] (= v (get now k)))) after)})])
 
       (= :failed outcome)
       [(ev :works/failed (cond-> {:reason :judged}
@@ -1066,8 +1133,12 @@
   gave one, since the thing may lie outside the judged scene), a thing changed in place (an alter), a thing
   moved, or a thing removed with what it held left at its place. An alter
   done away also brings its thing back (`brought-back`): its place is
-  where it's left."
-  [world {:keys [kind item target to place fate from left away? worker]}]
+  where it's left. An alter of the place itself sets the judged aspects
+  (the whole set after the work, as an alter's item gives the thing's) and
+  removes those the place had when planned that the set leaves out
+  (`:removed`); aspects it gained since (the scene judge's side effects of
+  the work itself, say) stay."
+  [world {:keys [kind item target to place fate from left away? worker place-aspects removed]}]
   (let [round (:round world)]
     (case kind
       (:install :fabricate)
@@ -1075,8 +1146,10 @@
         (update-in world [:items target] #(cond-> (-> % (dissoc :holder :in) (assoc :place place :fixed? true :touched round))
                                             item (altered item round)))
         (assoc-in world [:items (:id item)] (assoc item :touched round)))
-      :alter (cond-> (update-in world [:items target] altered item round)
-               away? (brought-back target worker place))
+      :alter (if target
+               (cond-> (update-in world [:items target] altered item round)
+                 away? (brought-back target worker place))
+               (items/place-aspects-changed world place place-aspects removed))
       :move (update-in world [:items target] #(-> % (dissoc :holder :in) (assoc :place to :touched round)))
       :remove (-> (reduce (fn [w id] (update-in w [:items id] #(-> % (dissoc :in) (assoc :place from :touched round))))
                           world left)
@@ -1118,8 +1191,11 @@
                            (when (and from (not= from place)) (str ", brought from the " (n/place names from))))
                       (str "putting in the " (:name item) " (" (:id item) "), in the " (n/place names place)))
            :fabricate (str "making the " (:name item) " (" (:id item) "), fixed in the " (n/place names place))
-           :alter (str "altering the " target-name " (" target ")"
-                       (when (not= target-name (:name item)) (str ", now the " (:name item))))
+           :alter (if (:place-alter? data)
+                    (str "altering the " (n/place names place)
+                         (when (seq (:changed data)) (str ": " (str/join "; " (vals (:changed data))))))
+                    (str "altering the " target-name " (" target ")"
+                         (when (not= target-name (:name item)) (str ", now the " (:name item)))))
            :move (str "moving the " target-name " to the " (n/place names to))
            :remove (str "taking away the " target-name " (" fate ")"
                         (when (seq left) (str "; what was in it is left in the " (n/place names place)))))
@@ -1137,6 +1213,7 @@
          (cond (= :gone reason) (str "what it was for, the " (get names [:item target] target) ", is no longer there")
                (= :carried reason) (str "someone is carrying the " target-name ", which can't be fitted")
                item-name (str "no " item-name " " (if (= :fabricate kind) "made" "put in") ", in the " (n/place names place))
+               (:place-alter? data) (str "nothing about the " (n/place names place) " is changed")
                (= :alter kind) (str "nothing about the " target-name " is changed")
                :else (str "it leaves the " target-name " where it was"))
          "."))))
@@ -1222,7 +1299,7 @@
 
 (defn- result-text
   "How a done or failed work came out, for the view."
-  [world {:keys [status outcome failure made kind to target place]}]
+  [world {:keys [status outcome failure made kind to target place] :as wo}]
   (let [thing #(str (:name (items/item world %) %) " (" % ")")]
     (cond (= :gone failure) "failed: the thing it was for was gone"
           (= :carried failure) "failed: the thing it was for was being carried"
@@ -1230,6 +1307,7 @@
           :else (str (if (= :flawed outcome) "done, but with faults" "done as planned")
                      (cond made (str ": " (thing made))
                            (= :install kind) (str ": " (thing target) " fitted in the " (place-name world place))
+                           (place-alter? wo) (str ": the " (place-name world place) " (" place ") altered")
                            (= :alter kind) (str ": now " (thing target))
                            (= :move kind) (str ": now in the " (place-name world to))
                            :else "")))))

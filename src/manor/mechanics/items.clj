@@ -491,6 +491,16 @@
     person (set-aspect world [:agents person] aspect to)
     :else (set-aspect world [:space :locations place] aspect to)))
 
+(defn place-aspects-changed
+  "Place `place` with the aspect keys `removed` taken away and `aspects`
+  set (each key to its phrase), through the same path as the scene judge's
+  changes to a place; for reducers (an alter of the place itself,
+  manor.mechanics.works)."
+  [world place aspects removed]
+  (as-> world w
+    (reduce #(changed %1 {:place place :aspect %2 :to nil}) w removed)
+    (reduce (fn [w [k v]] (changed w {:place place :aspect k :to v})) w aspects)))
+
 (defn in-reach
   "The job's items still to hand (lying at the job's place, in a container or
   not, or carried by the worker), or stores in scope, each followed by everything inside it."

@@ -82,7 +82,8 @@
 (def work-entry
   "How a work's phase came out, required when the judged job carries one
   out (a job with :work-order, see manor.mechanics.works): the outcome and,
-  for a flawed install, the thing as it really is."
+  for a flawed work, the thing as it really is, or for a flawed alter of
+  the place itself the place's aspects as they really are."
   [:work {:optional true}
    [:map
     [:outcome (into [:enum] work-outcomes)]
@@ -91,7 +92,9 @@
       [:name [:string {:min 1 :max items/max-name}]]
       [:desc [:string {:min 1 :max items/max-desc}]]
       ;; value lengths are checked by items/aspects-problem
-      [:aspects {:optional true} [:map-of :keyword :string]]]]]])
+      [:aspects {:optional true} [:map-of :keyword :string]]]]
+    ;; value lengths are checked by items/aspects-problem
+    [:place-aspects {:optional true} [:map-of :keyword :string]]]])
 
 (def ^:private not-in-acts
   "What an immediate act can't do: make things gone, absorb or make them."
@@ -550,25 +553,31 @@
 
 (defn work-problem
   "Why a work's job's `work` entry won't do, or nil: it must be there, its
-  item's aspects well formed."
-  [{:keys [item] :as work}]
+  item's aspects and its place-aspects well formed."
+  [{:keys [item place-aspects] :as work}]
   (cond (nil? work) (str "this job carries out a work: give work, its outcome (" (str/join ", " work-outcomes) ")")
         (and item (some str/blank? [(:name item) (:desc item)])) "work item needs a name and desc"
-        (and (:aspects item) (items/aspects-problem (:aspects item))) (str "work item: " (items/aspects-problem (:aspects item)))))
+        (and (:aspects item) (items/aspects-problem (:aspects item))) (str "work item: " (items/aspects-problem (:aspects item)))
+        (and place-aspects (empty? place-aspects)) "work place-aspects, if given, needs at least one aspect; leave it out to keep the planned ones"
+        (and place-aspects (items/aspects-problem place-aspects)) (str "work place-aspects: " (items/aspects-problem place-aspects))))
 
 (defn- with-work
   "`v` (a checked verdict) with the work's checked outcome under :work
-  ({:outcome kw :item?}), or the reason it won't do."
+  ({:outcome kw :item? :place-aspects?}), or the reason it won't do."
   [v {:keys [work]}]
   (let [item (when-let [it (:item work)]
                (let [it (-> (select-keys it [:name :desc :aspects])
                             (update :name str/trim) (update :desc str/trim)
                             (update :aspects update-keys a/kebab-key))]
                  (if (seq (:aspects it)) it (dissoc it :aspects))))
-        work (some-> work (assoc :item item) (cond-> (nil? item) (dissoc :item)))]
+        place-aspects (some-> (:place-aspects work) (update-keys a/kebab-key) (update-vals str/trim))
+        work (some-> work (assoc :item item) (cond-> (nil? item) (dissoc :item))
+                     (cond-> (contains? work :place-aspects) (assoc :place-aspects place-aspects)))]
     (if-let [p (work-problem work)]
       {:error p}
-      (assoc v :work (cond-> {:outcome (keyword (:outcome work))} item (assoc :item item))))))
+      (assoc v :work (cond-> {:outcome (keyword (:outcome work))}
+                       item (assoc :item item)
+                       (seq place-aspects) (assoc :place-aspects place-aspects))))))
 
 (defn- verdict [world arguments things inner-config job relations-config]
   (let [act? (:act? job)

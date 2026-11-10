@@ -1566,7 +1566,7 @@
       (testing "fabricate takes no target; alter needs one, here"
         (is (nil? (c world {:kind "fabricate" :request "a sideboard"})))
         (is (str/includes? (c world {:kind "fabricate" :target "family-portrait" :request "x"}) "takes no target"))
-        (is (str/starts-with? (c world {:kind "alter" :request "x"}) "an alter needs target"))
+        (is (nil? (c world {:kind "alter" :request "x"})) "no target: the place itself")
         (is (nil? (c world {:kind "alter" :target "family-portrait" :request "cut down"})))
         (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) ": not here"))
         (is (str/includes? (c world {:kind "fabricate" :to "kitchen" :request "x"}) "only a move takes to")))
@@ -2058,4 +2058,170 @@
             (is (some? arrived))
             (is (= (:round arrived) (:round done))))))
       (replay! run)
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Altering the place itself (docs/works-away-design.md 8, place alters)
+
+(def stable
+  "A stable off the carriage sweep, its doors on rusted hinges."
+  {:id "stable" :name "Stable" :domain :house :floor :outside :kind :outbuilding
+   :desc "A brick stable with two stalls and a hayloft."
+   :detail "Swallows nest in the rafters."
+   :aspects {:doors "hanging on rusted hinges, dragging on the cobbles" :smell "of old hay"}})
+
+(defn- with-stable
+  "`world` with the stable, open from the carriage sweep."
+  [world]
+  (-> world
+      (w/apply-event {:type :space/location-added :data {:location stable}})
+      (w/apply-event {:type :space/route-opened :data {:from "carriage-sweep" :to "stable" :travel 0}})))
+
+(def hinged
+  "The works judge's plan for the stable's doors hung on new strap hinges."
+  {:summary "Hang the stable doors on new strap hinges." :who "A blacksmith." :household false
+   :trade "blacksmith" :estimate 480 :materials 240
+   :place-aspects {:doors "on new strap hinges, swinging freely" :smell "of old hay"}
+   :phases [{:doing "fitting strap hinges to the stable doors" :minutes 120}]})
+
+(def hinges-day
+  "Hale goes to the stable, plans the doors' new hinges, takes it on and does it."
+  {"hale" {"08:00" [[:walk {:to "stable"}]
+                    [:plan-work {:kind "alter" :request "new strap hinges on the doors"}]
+                    [:order-work {:id "work-1" :worker "hale"}]
+                    [:do-work {:id "work-1"}]]}})
+
+(deftest the-stable-doors-get-new-hinges
+  (let [run (start-with (-> household/scenario
+                            (with-judge (constantly {:tool :work_plan :args hinged}))
+                            (with-scene-judge (constantly {:outcome "as-planned"})))
+                        hinges-day)]
+    (e/emit! run [{:type :space/location-added :visible-to :gm :data {:location stable}}
+                  {:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "stable" :travel 0}}])
+    (try
+      (until! run 1)
+      (let [world (e/world run)
+            input (judge-input (first (judge-calls run)))
+            wo (works/work-order world "work-1")]
+        (testing "the judge saw the stable, its detail included, as the thing worked on"
+          (is (= "alter" (:kind input)))
+          (is (nil? (:target input)))
+          (is (= {:name "Stable" :desc (:desc stable) :detail (:detail stable)}
+                 (select-keys (:place input) [:name :desc :detail]))))
+        (testing "the plan is on the stable itself"
+          (is (= {:kind :alter :target nil :place "stable" :place-aspects (:place-aspects hinged)}
+                 (select-keys wo [:kind :target :place :place-aspects])))
+          (is (str/includes? (first (replies-to run "hale" "plan-work")) "On the Stable (stable) itself, where it was planned."))
+          (is (str/includes? (first (replies-to run "hale" "plan-work")) "As the place will be: doors: on new strap hinges")))
+        (testing "the job works on the stable"
+          (is (= ["stable"] (get-in (first (of-type run :item/work-begun)) [:data :items])))
+          (is (= #{"stable"} (works/job-targets world (works/job-for world "work-1"))))))
+      (until! run 6)
+      (let [world (e/world run)
+            [done] (of-type run :works/done)
+            call (first (scene-judge-calls run))]
+        (testing "the scene judge was told the place is worked on, and how it will be"
+          (is (str/includes? (get-in call [:messages 1 :content]) "- Worked on: the place itself, the Stable (stable)"))
+          (is (str/includes? (get-in call [:messages 1 :content]) "- As the place will be: its aspects doors: on new strap hinges"))
+          (is (str/includes? (get-in call [:messages 0 :content]) "work.place-aspects")))
+        (testing "the stable's aspects change, side effects kept"
+          (is (= "on new strap hinges, swinging freely" (get-in (space/location world "stable") [:aspects :doors])))
+          (is (= "of old hay" (get-in (space/location world "stable") [:aspects :smell])))
+          (is (= (:desc stable) (:desc (space/location world "stable")))))
+        (testing "the done event carries the place, and the narration says what changed"
+          (is (= "stable" (get-in done [:data :place])))
+          (is (= "Hale finishes work work-1: altering the Stable: on new strap hinges, swinging freely."
+                 (narrate/describe done (narrate/names world)))))
+        (is (= "done as planned: the Stable (stable) altered" (:result (view-work run world "hale"))))
+        (is (= "stable" (:place (first (works/operator-entries world))))))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+(deftest a-flawed-or-failed-place-alter
+  (let [run (start-with household/scenario {})
+        world (self-ordered run (with-stable (e/world run)) "stable"
+                            {:kind "alter" :request "new strap hinges on the doors"} hinged)
+        aspects #(:aspects (space/location % "stable"))]
+    (try
+      (testing "flawed with the judge's aspects: the place as it really is; an aspect left out is removed"
+        (let [[after [_ done]] (finished run world "work-1" {:outcome :flawed :place-aspects {:doors "on new hinges, already sagging"}})]
+          (is (= {:doors "on new hinges, already sagging"} (aspects after)))
+          (is (= "stable" (get-in done [:data :place])))
+          (is (str/includes? (narrate/describe done (narrate/names after)) "not as well"))))
+      (testing "flawed without aspects: as planned"
+        (let [[after _] (finished run world "work-1" {:outcome :flawed})]
+          (is (= (:place-aspects hinged) (aspects after)))))
+      (testing "an aspect gained since the plan stays"
+        (let [w2 (update-in world [:space :locations "stable" :aspects] assoc :floor "swept")
+              [after _] (finished run w2 "work-1" {:outcome :as-planned})]
+          (is (= (assoc (:place-aspects hinged) :floor "swept") (aspects after)))))
+      (testing "failed: unchanged"
+        (let [[after [_ failed]] (finished run world "work-1" {:outcome :failed})]
+          (is (= (:aspects stable) (aspects after)))
+          (is (= :failed (:status (works/work-order after "work-1"))))
+          (is (= "Work work-1 by Hale comes to nothing: nothing about the Stable is changed."
+                 (narrate/describe failed (narrate/names after))))))
+      (finally (e/stop-run run)))))
+
+(deftest checks-on-place-alters
+  (let [run (start-with household/scenario {})
+        world (-> (e/world run) with-stable (with-item (assoc chairs :place "stable"))
+                  (assoc-in [:agents "hale" :location] "stable"))
+        c #(check run %1 "hale" :plan-work %2)
+        plan (fn [w args answer]
+               (w/apply-event w (works/planned w "hale" args (:plan (judge/check-answer w (:kind args) (some? (:target args)) answer)))))]
+    (try
+      (is (nil? (c world {:kind "alter" :request "new hinges"})))
+      (testing "one open place alter per place; works on its things beside it are fine"
+        (let [one (plan world {:kind "alter" :request "new hinges"} hinged)]
+          (is (str/starts-with? (c one {:kind "alter" :request "the walls limewashed"})
+                                "work work-1 is already open on the Stable itself"))
+          (is (nil? (c one {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"})))
+          (is (nil? (c (assoc-in one [:agents "hale" :location] "drawing-room") {:kind "alter" :request "x"}))
+              "another place's alter is fine")
+          (let [two (plan one {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"} restuffed)]
+            (is (some? (works/work-order two "work-2")))
+            (is (str/includes? (c two {:kind "alter" :target "kitchen-chairs" :request "y"}) "already open for the Kitchen chairs")))))
+      (testing "move and remove still need a target"
+        (is (str/starts-with? (c world {:kind "remove" :request "x"}) "a remove needs target")))
+      (testing "job-targets: the thing for an item work, nil for other jobs"
+        (let [w (as-> (plan world {:kind "alter" :target "kitchen-chairs" :request "re-stuffed"} restuffed) w
+                  (act run w "hale" :order-work {:id "work-1" :worker "hale"})
+                  (act run w "hale" :do-work {:id "work-1"}))]
+          (is (= #{"kitchen-chairs"} (works/job-targets w (works/job-for w "work-1"))))
+          (is (nil? (works/job-targets w {:id "job-x"})))))
+      (finally (e/stop-run run)))))
+
+(deftest the-judge-checks-place-alters
+  (let [run (start-with household/scenario {})
+        world (e/world run)
+        v #(judge/check-answer world %1 %2 %3)]
+    (try
+      (testing "an alter with no target gives place-aspects, not item"
+        (is (= (:place-aspects hinged) (:place-aspects (:plan (v "alter" false hinged)))))
+        (is (nil? (:item (:plan (v "alter" false (assoc hinged :item (:item restuffed)))))))
+        (is (str/includes? (:error (v "alter" false (dissoc hinged :place-aspects))) "give place-aspects"))
+        (is (str/includes? (:error (v "alter" false (assoc hinged :place-aspects {}))) "give place-aspects"))
+        (is (str/includes? (:error (v "alter" false (assoc hinged :place-aspects {:doors (apply str (repeat 300 "x"))}))) "place-aspects"))
+        (is (some? (:error (v "alter" false (assoc hinged :place-aspects {:Bad_Key! "x"}))))))
+      (testing "snake_case keys are normalised"
+        (is (= {:door-hinges "new"} (:place-aspects (:plan (v "alter" false (assoc hinged :place-aspects {:door_hinges "new"})))))))
+      (testing "never away"
+        (is (str/includes? (:error (v "alter" false (assoc hinged :away true :away-days 2))) "never away")))
+      (testing "an alter with a target ignores place-aspects"
+        (is (not (contains? (:plan (v "alter" true (assoc restuffed :place-aspects {:a "b"}))) :place-aspects))))
+      (testing "the mock plans a place alter"
+        (let [args (:args (judge/mock-judge {:input {:kind "alter" :request "new hinges"}}))]
+          (is (:plan (v "alter" false args)))
+          (is (not (contains? args :item)))))
+      (testing "the scene judge's work entry: place-aspects well formed"
+        (let [wjob {:id "job-9" :actor "hale" :items ["stable"] :place "stable" :doing "x" :started 0 :due 2
+                    :work-order {:id "work-1" :phase 0}}
+              things [{:id "stable" :name "Stable" :room? true}]
+              answer (fn [work] {:tool-calls [{:id "c1" :name "judge" :arguments {:work work :summary "Done."}}]})
+              judged #(item-judge/judgement (answer %) world things nil wjob)]
+          (is (= {:outcome :flawed :place-aspects {:doors "sagging"}}
+                 (:work (:verdict (judged {:outcome "flawed" :place-aspects {:doors " sagging "}})))))
+          (is (some? (:error (judged {:outcome "flawed" :place-aspects {:doors (apply str (repeat 300 "x"))}}))))
+          (is (some? (:error (judged {:outcome "flawed" :place-aspects {}}))))))
       (finally (e/stop-run run)))))

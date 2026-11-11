@@ -121,7 +121,7 @@ enforces.
   turn; `travel` (to another area) ends the turn. The generic `move` is one per turn.
 - **Agents have `:status :active | :retired`.** `w/active-agents` drives turns, `space/present`,
   conversations, whisper targets and hibernation, so anyone not `:active` drops out of all of them.
-- **Items are held through `:holder`**, with no hands or slots. "Carrying" means anything on
+- **Items are held through `:custodian`**, with no hands or slots. "Carrying" means anything on
   the person. There is no way to take something another person holds: only `give`.
 - **Person aspects** (`person-aspects-design.md`): at most 4 keyed outward phrases, seen by
   everyone present, set by the work judge on the worker and the people named in `on`, and

@@ -167,7 +167,7 @@ fact is a user decision, not something to leave implicit in a prompt.
 
 ### 4.3 Hidden items: conceal presence, not physical existence
 
-Keep a hidden item in `:items` with its real `:place`, `:holder` or `:in`. Concealment must not
+Keep a hidden item in `:items` with its real `:place`, `:custodian` or `:in`. Concealment must not
 be a second location system. An illustrative extra property is:
 
 ```clojure

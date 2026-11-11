@@ -138,7 +138,7 @@ agent, so nobody on the map sees or touches it.
 ### 5.3 The held fixed thing
 
 The one time a fixed thing is held is between loading and leaving. It follows the existing
-`:holder` rules: it goes where the worker walks or travels, and `put-down` sets it down,
+`:custodian` rules: it goes where the worker walks or travels, and `put-down` sets it down,
 still fixed, anywhere. `give` is refused for a fixed thing (keep one hand on it). Walking with
 it costs nothing for now; a later rule may slow travel with something big.
 
@@ -311,7 +311,7 @@ belongings. A judge instruction, not a word check.
      place with works of theirs at `:away` (`(filter #(and (= :away (:status %)) (= guest (:worker %))) ...)`),
      judge each once (the return call) and apply it through `works/outcome-events` with a job-like
      map `{:place (:back-at wo)}`; `apply-done`'s alter/fabricate branches then need the thing
-     taken from the worker's hands (`dissoc :holder`, `:place` `:back-at`, `:fixed? true`). The
+     taken from the worker's hands (`dissoc :custodian`, `:place` `:back-at`, `:fixed? true`). The
      order book's `purchases/work-settled` already settles an `:away` record.
    *3b done* (the return): `manor.mechanics.works.return` (the return judge: `judges/works-return.md`,
    `judges/tools/work-return.md`, `return/check-answer`, `return/mock-judge`), the system

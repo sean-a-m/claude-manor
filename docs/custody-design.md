@@ -3,7 +3,7 @@
 **Status:** agreed design, from the user's brief and answers of 2026-11-10 (section 9). Each
 phase in section 8 has its own status; update it as work lands.
 
-Read `AGENTS.md` first, then `src/manor/mechanics/following.clj`, "The held fixed thing" (5.3) of
+Read `AGENTS.md` first, then `src/manor/mechanics/custody.clj` (`following.clj` before phase 1), "The held fixed thing" (5.3) of
 `docs/works-away-design.md`, decision 13 of `docs/fixtures-design.md`, and sections 4.6 and 13 of
 `docs/physical-status-design.md`. `docs/containers-as-stores-design.md` (another branch) touches
 the same views and judge scenes; section 7 says where the two meet.
@@ -333,4 +333,8 @@ feature needs one.
 ## 10. Still open
 
 Nothing blocks phase 1. Follow-ups: what becomes of a person taken off the map (decision 8);
-whether `take-hold` folds into `act-on` (decision 5); vehicles (2.1).
+whether `take-hold` folds into `act-on` (decision 5); vehicles (2.1): `custody/party` walks
+custody only through people, so a driver's party includes the car but not people in the car's
+custody; settle that with how passengers attach. Phase 2 also takes up the movers phase 1 left
+out of `along` (hibernation, the operator's `place`, arrivals) with "a custodian of other people
+doesn't hibernate".

@@ -56,7 +56,7 @@ the rules of individual mechanics that it joins in.
 |---|---|---|---|
 | `rules/how-things-work.md` | The section around the parts below | `ruleset.rules/rules` | `sections` (joined by a blank line) |
 | `rules/sections/turns.md` | Turns, time, queries | ″ | `turn`, `max-queries`, `counted` (`turns-counted-architect.md` or `turns-counted.md`) |
-| `rules/sections/getting-about.md` | `walk`, `travel`, `call` | ″ | |
+| `rules/sections/getting-about.md` | `walk`, `travel`, `call`, following, and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
 | `rules/sections/sleep.md` | Sleep and being busy | ″ | setting, `lodging` (`sleep-lodging.md` where the world has lodging, else empty) |
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
@@ -98,8 +98,11 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/conversation/converse.md` | Starting a conversation | `conversation/converse` | `max-others`, `passes`, `line-limit` |
 | `docs/conversation/reply.md`, `end-conversation.md`, `stay-silent.md`, `leave.md` | The speaking-turn tools | `conversation/speaking-actions` | `line-limit` (reply) |
 | `docs/items/spend-time.md` | `spend-time` and its old alias `work-on` | `items.actions/timed-activity` | `alias` (`work-on-alias.md` + `" "`, or `""`), `on`, `act-on` (`spend-time-act-on.md` + `" "`, or `""`), `advised-doing`, `max-work-hours`, `max-work-items` |
-| `docs/items/act-on.md` | Doing something to people at once | `items.actions/act-on` | `max-act-on`, `max-act-with`, `advised-doing` |
-| `docs/items/find.md`, `look.md`, `take.md`, `open.md`, `put-in.md`, `put-down.md`, `give.md` | The item actions | `items.actions/actions` | |
+| `docs/items/act-on.md` | Doing something to people at once (breaking free of someone, pulling someone away from another, pointing to `take-hold` to take someone along) | `items.actions/act-on` | `max-act-on`, `max-act-with`, `advised-doing` |
+| `docs/items/take-hold.md` | Taking people into your charge (custody), judged at once like `act-on` | `items.actions/take-hold` | `max-act-on`, `max-act-with`, `advised-doing` |
+| `docs/items/put-down.md` | Putting a thing down, or letting go of a person in your charge (judged) | `items.actions/put-down` | `advised-doing` |
+| `docs/hints/put-down.md` | `put-down`'s own hint (free for a thing, turn-ending for a person) | `items.actions/put-down` | |
+| `docs/items/find.md`, `look.md`, `take.md`, `open.md`, `put-in.md`, `give.md` | The item actions | `items.actions/actions` | |
 | `docs/find-person.md` | `find-person` | `find-person` | `max-who` |
 | `docs/hiring/engage.md`, `accept-place.md`, `decline-place.md`, `send-away.md`, `take-leave.md` | Contacts' place tools (and `take-leave`, visits', shared by guests, people sent for and the dismissed) | `contacts`, `visits` | `take-leave`: `max-return-days`, `example-date` |
 | `docs/hiring/return-time-format.md` | Fragment: the date format for returns | `hiring` | `example-date` |
@@ -165,6 +168,32 @@ must call.
 | `judges/made-review.md`, `judges/tools/review.md` | The work judge's second look at things it made from nothing tracked: new, or the same object as a candidate | `items.made-review/review-request` | |
 | `judges/tools/finder.md`, `seek.md`, `invitee.md`, `recommendation.md`, `appraise.md` | The finder's, find-person's, invitation judge's, recommendation judge's and shop's tools | their request functions | |
 | `judges/tools/polish.md`, `appearance.md` | The persona writers' tools | `people/polish-request`, `people/appearance-request` | `polish.md`: `belongings` (conditional output-field description; no kit recommendations) |
+
+| `judges/custody-take.md`, `custody-let-go.md` | A line of the scene judge's activity for `take-hold` and for `put-down` of a person: what to put in `moved` if it succeeds | `items.judge/judge-request` (the job's `:custody`) | `actor`, `people` |
+
+## Custody phrases (`custody/`)
+
+Fixed phrases for custody (docs/custody-design.md section 6), chosen by code from structure
+(`custody/link`: following, taken, carried, body) and shown in views, `look`, the judges' scenes
+and narration. Agents never read "custody" or "held". Each takes `person`, `custodian` (names),
+`person-id`, `custodian-id`, and `their`, `them`, `they-go` (pronouns of one of them, from their
+`:sex`); the move lines also take `from`, `to` and `arrives`.
+
+| Template | Used for | Rendered by |
+|---|---|---|
+| `custody/you-taken.md` | `you.taken`: the taken person's own view | `custody/shown` |
+| `custody/with-following.md`, `with-taken.md`, `with-carried.md`, `with-body.md` | `with` on a person in custody, as others see them | `custody/shown` |
+| `custody/you-have-taken.md`, `you-have-carried.md`, `you-have-body.md` | `you.in-your-charge`: the custodian's own view | `custody/shown` |
+| `custody/has-taken.md`, `has-carried.md`, `has-body.md` | `charge` on a custodian, as others see them | `custody/shown` |
+| `custody/refused-taken.md` | The refusal of `walk`, `travel`, `follow`, `follow-stop` and `take-leave` to someone taken, pointing to `act-on` | `custody/going-reason` |
+| `custody/moved-taken.md`, `moved-carried.md`, `moved-body.md`, `departed-taken.md`, `departed-carried.md`, `departed-body.md` | The move line of someone taken along | `narrate` (`:agent/moved`, `:agent/departed` with `:as`) |
+| `custody/moved-to.md`, `moved-free.md` | A person in an act's `Moved:` | `items` (`:person/acted-on`) |
+| `custody/got-away.md`, `let-go.md` | A taken person leaving custody: walking away from a helpless custodian, or otherwise parted | `custody` (`:agent/stopped-following`) |
+| `custody/taken-away.md` | The reason on the `:people/departed` of someone taken off the map | `custody/leaving` |
+| `custody/letting-go.md` | `put-down`'s `doing` for a person when none is given | `items.actions/put-down` |
+
+Narration reads the setting pack's override through `narrate/render` (the pack's prompts are in
+`names` under `[:prompts]`).
 
 ## Situations (`situations/`)
 

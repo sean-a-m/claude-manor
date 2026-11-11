@@ -38,7 +38,7 @@ user explicitly asks.
 | `docs/sending-for-run-review-2026-11-09.md` | the first real run of sending for people: what worked, and the problems found (no informal `pay`, goods taken or made off the map, moving things across rooms), with the user's first thoughts; the starting point for the next session |
 | `docs/trades-design.md` | tradespeople and merchants found through `recommend` with a `trade`, contacts and `send-for`; phases 1–2 implemented, superseded in part by sending-for-design.md (one `recommend {wanted}`, `:caller`, no idle departure) |
 | `docs/physical-status-design.md` | physical status (bound, gagged, blind, deaf, unconscious, dead), impediments, the immediate `act-on`; built and mock/offline-tested, ordinary real-model compatibility smoke checked |
-| `docs/custody-design.md` | proposal: custody, one rule for what moves together (carried things, followers, people taken along, bodies, fixed things, later vehicles); one `:custodian` key replacing `:holder` and `:following`, a judged `take-hold`; replaces following, the works `move` kind and `:loaded`; agreed, phase 1 (the key and the namespace) built, phases in its section 8 |
+| `docs/custody-design.md` | proposal: custody, one rule for what moves together (carried things, followers, people taken along, bodies, fixed things, later vehicles); one `:custodian` key replacing `:holder` and `:following`, a judged `take-hold`; replaces following, the works `move` kind and `:loaded`; agreed, phases 1 (the key) and 2 (taking people) built, phases in its section 8 |
 | `docs/settings-design.md` | one ruleset for many settings: setting packs, prompt templates, money specs and private accounts, `manor.ruleset`, a palace skeleton; progress in its section 8 |
 | `docs/fixtures-design.md` | design: work plans (`plan-work`, then `order-work` to anyone) to install, move, remove (and perhaps alter) things, fixed ones included; the outcome judged with luck by the scene judge; phases 1 and 2 (money and trades) done and mock-tested (roadmap B20), a real-model check next |
 | `docs/works-away-design.md` | proposal: `fabricate` and `alter` works, `install` of an existing thing, works done away off the map (loaded, taken, brought back), `carry-out` renamed `do-work` (phase 1, done), the finder making no props; the rest not built |
@@ -158,8 +158,9 @@ src/manor/
                    and aspects where now false (docs/descriptions-design.md)
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
-    custody.clj    custody (:custodian on items and people): custodian, party, along (every mover takes its party),
-                   follow and follow-stop
+    custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
+                   mover takes its party), follow and follow-stop, the refusals of the taken, leaving, the phrases
+                   (resources/prompts/custody/); take-hold and the judged put-down are in items/actions
     visits/        judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
     building.clj   household money, plans, the architect and construction
     shop.clj       store-profile-grounded adjudication, portable purchases via firm quotes

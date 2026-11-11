@@ -948,8 +948,32 @@ movement can't make the journey (`physical/movement-reason`) is left behind (`:l
 by everyone there), and so are their followers. The view gets `you.following {:id :name}` while
 they're together and `you.followed-by [{:id :name}]` for followers here. Following counts only
 while both are active: once either dies, retires or goes away, `custody/custodian` is nil (the
-record stays on the agent), so the dead are never taken along and nobody follows a corpse. Moves
-made by the engine (hibernation, GM or operator placing, arrivals) take nobody along.
+record stays on the agent), so nobody follows a corpse. Moves made by the engine (hibernation,
+GM or operator placing, arrivals) take nobody along.
+
+*Taking people* (phase 2): a person `moved` into someone's custody by a judged act (`take-hold`,
+`act-on`, see Immediate acts) has `:taken? true` beside `:custodian`. `(custody/taken? world id)`
+holds while they're with their custodian (in one place or on one journey), the custodian active
+and the person active or dead (a body); `custody/link` is `:following`, `:taken`, `:carried`
+(unconscious) or `:body`. Someone taken goes along whatever their state: asleep (they wake),
+bound, unconscious or dead, with `:as` (the link) on their move event, narrated from
+`custody/moved-*.md` ("Will takes Slade from Dining room to Entrance hall", "Will carries
+Albert's body from ..."); the dead keep what they carry, and a dead traveller arrives
+(`space/arrivals`). Their `walk`, `travel`, `follow`, `follow-stop` and `take-leave` are refused
+(`custody/refusing-taken`, `custody/going-reason`) with `custody/refused-taken.md`, naming who has
+them and pointing to `act-on`; wrap your own moving actions with `custody/taking-along` or
+`refusing-taken`. A custodian who is helpless (`physical/helpless?`) doesn't bind them: they may
+walk away, which ends the custody (`:agent/stopped-following` with `:taken? true`, `:own-way`,
+narrated "Slade gets away from Will."). A sleeping custodian still has them. Someone moved
+apart some other way (the operator's `place`) leaves the custody when either next goes
+(`:apart`). `custody/leaving-along` wraps `take-leave`: the living taken go off the map with the
+leaver (their own `:people/departed`, reason from `custody/taken-away.md`), followers and bodies
+are left behind. The ruleset's hibernation keeps anyone taken, or with anyone in their custody,
+in play. Views: `you.taken` (a phrase, for someone taken and conscious) and
+`you.in-your-charge` (phrases), and on each of `people-here`, in `look` and in the judges'
+`people`, `with` and `charge` (`custody/shown-to-others`; add `custody/add-to-people-here` for
+a view built outside `prompt/agent-view`). The phrases are templates under `custody/`, which
+a setting pack may override.
 
 **Aspects of a place** (with items, see the next section): a location may have `:aspects`, the
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
@@ -1740,11 +1764,27 @@ deaths, but cannot make, use up or absorb things. Only an act accepts
 to a judged person's id or `"place"` (dropped here). Container contents stay inside it.
 Other people's or loose items cannot be transferred this way; known reachable items still
 use `take`. Duplicate transfers or destinations outside the judged people are rejected;
-no-op transfers are omitted.
+no-op transfers are omitted. An entry's `item` may also be a judged person (the actor or one
+named): `to` a living judged person puts them in that person's custody, taken (`:custodian`,
+`:taken? true`, see Custody and following); `to: "place"` ends whatever custody they were in. It
+is refused for someone moved to themselves or to the dead, for a loop of custody, and for more
+than `custody/max-taken` (4) people taken by one person; freeing someone in nobody's custody, or
+moving someone to the person who already has them, is omitted as a no-op.
+
+**`take-hold {of, with?, doing}`** (offered with `act-on`) is the same judged final act with
+`of` in place of `on`: 1–3 other people here, alive or dead, not already taken by the actor;
+things are refused, pointing to `take`. Its job carries `:custody :take`, which adds a line to
+the judge's activity (`judges/custody-take.md`) saying to put each in the actor's charge with
+`moved` if it succeeds. **`put-down {item, doing?}`** naming a person the actor has taken lets
+go of them: its `:kind-for` makes that call final, and `resolve` judges it (`:judge-job`, job
+`:custody :let-go`, `judges/custody-let-go.md`, `doing` defaulting to `custody/letting-go.md`);
+a thing is put down free, as before. A follower can't be put down. The mock judge succeeds at
+both (`:custody` on the job); scenario mock judges should look at `:custody` too.
 
 `:person/acted-on` records `{:act :place :on :with? :doing :luck :summary? :changes :moved?}`,
 with the actor as `:actor`. Its reducer applies aspects and transfers (`:moved` entries
-have `:item :from` and either `:custodian` or `:place`); physical and private inner changes follow
+have `:item :from` and either `:custodian` or `:place`, or for a person `:person :from?
+:custodian?`); physical and private inner changes follow
 as their existing events. The act is seen by people here who can see, and always by the
 people acted on unless unconscious. It interrupts named busy people even if no status
 changed, except those made unconscious or dead. Its tool reply is the summary.

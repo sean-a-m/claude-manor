@@ -284,9 +284,37 @@ feature needs one.
    following and take followers along, a change the design doesn't describe for this phase (and
    a follower present is company, so it rarely arises); section 3.2's "a custodian of other
    people doesn't hibernate" belongs with phase 2.
-2. **Taking people.** *Status: not started.* `:taken?`, `take-hold` for people, `moved` widened, judged `put-down`, the
+2. **Taking people.** *Status: built (2026-11-11), mock-tested; the short real run not yet done.*
+   `:taken?`, `take-hold` for people, `moved` widened, judged `put-down`, the
    refusals, moving the unconscious and the dead, the helpless custodian, leaving the map. Test
    bed: the burglary scenario. A short real run.
+   *Built:* in `custody.clj`, `taken?` (custody of someone taken counts while they're with their
+   custodian: one place or one journey), `link` (`:following`, `:taken`, `:carried`, `:body`),
+   `taken-by`, `going-reason` and `refusing-taken` (walk, travel, follow, follow-stop and
+   take-leave refused with `custody/refused-taken.md`), `along` taking the taken whatever their
+   state (`:as` on their move event), `leaving`/`leaving-along` for `take-leave`, `shown` and
+   `shown-to-others` with the phrases as templates under `resources/prompts/custody/` (narration
+   through a new `narrate/render`, which reads a pack's override), `add-to-view` (`you.taken`,
+   `you.in-your-charge`) and `add-to-people-here`; `with`/`charge` on people in views, `look`
+   and the judges' scenes. `take-hold {of, with?, doing}` in `items/actions.clj` on act-on's
+   machinery, its job marked `:custody :take`; `put-down` of a taken person judged
+   (`:custody :let-go`) through `:kind-for`, which now takes `(world args)` and which `resolve`
+   uses to judge only the call that ends the turn. The judge's `moved` takes people (checks:
+   judged, not to themselves or the dead, no loops, at most `custody/max-taken` = 4 taken each),
+   the reducer sets or clears `:custodian`/`:taken?`. The dead taken count as in play for
+   custody, and arrive from journeys. Hibernation keeps the taken and anyone with people in
+   their custody in play. Tests: `test/manor/taking_people_test.clj`.
+   *Choices the design left open:* the phrases use the person's `:sex` for pronouns ("their"
+   without one); the unconscious and the dead both read "carried by" to others, and the
+   custodian is told "you are carrying Hale" / "Hale's body"; an unconscious or dead person is
+   told nothing (`you.taken` only for the conscious). Someone moved apart from their custodian
+   by the operator isn't taken any more and leaves the custody (`:apart`) when either next goes.
+   Getting away from a helpless custodian is `:agent/stopped-following` (`:own-way`, with
+   `:taken? true`); no new event type. The judge's job gets a `:custody` line telling it what
+   `moved` means for this act, since the actor's `doing` alone doesn't say. A taken person is
+   refused `take-leave`; one taken off the map gets a `:people/departed` of their own (no return
+   time). Hibernation's moves, the operator's `place` and arrivals still don't go through
+   `along` (as in phase 1); only the hibernation check changed.
 3. **Taking fixed things.** *Status: not started.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
    scene judge's view of the worker's party, the activity check's text. A short real run with a
    wardrobe and a barrow.
@@ -335,6 +363,17 @@ feature needs one.
 Nothing blocks phase 1. Follow-ups: what becomes of a person taken off the map (decision 8);
 whether `take-hold` folds into `act-on` (decision 5); vehicles (2.1): `custody/party` walks
 custody only through people, so a driver's party includes the car but not people in the car's
-custody; settle that with how passengers attach. Phase 2 also takes up the movers phase 1 left
-out of `along` (hibernation, the operator's `place`, arrivals) with "a custodian of other people
-doesn't hibernate".
+custody; settle that with how passengers attach. Phase 2 kept hibernation, the operator's `place`
+and arrivals out of `along`, adding only "a custodian of other people, or someone taken, doesn't
+hibernate".
+
+Left open by phase 2:
+- **Taken off the map** (decision 8): someone taken away with `take-leave` is `:away` with no
+  return, like anyone gone; whether they can be sent for, invited or come back on their own, what
+  their visit and post become, and whether the leaver's return brings them, aren't settled. A
+  body (someone dead) is left behind rather than taken off.
+- **Taken people in conversations:** `converse` and speaking turns don't look at custody; a
+  taken person still talks, and is taken out of a conversation only as anyone who leaves.
+- **Hiding and finding a body** (the rest of "bodies as items") aren't built: `find-person`
+  finds the living only.
+- **A short real run** of phase 2 (burglary or a constable scenario) is still to do.

@@ -421,12 +421,15 @@ stamping:
 ## 13. Deferred (roadmap follow-ups)
 
 - **Bodies as items:** retire the dead agent and leave a body item that can be carried,
-  hidden, found and given aspects.
+  hidden, found and given aspects. *Replaced by custody (docs/custody-design.md, phase 2):* the
+  dead stay agents and are carried with `take-hold`, keeping what they carried; hiding and
+  finding a body are not built.
 - **GM tools** to set and clear statuses, kill and revive, once the GM is used.
-- **Arrests:** a constable, a lockup, custody.
+- **Arrests:** a constable, a lockup, custody. *Taking someone is custody phase 2*
+  (`take-hold`; getting away with `act-on`); a lockup is not built.
 - **Impeded sight and hearing** (dim, half-deaf), if a scenario needs them.
 - **The posts of the dead:** vacancies, wages, mourning, the household's reaction.
-- **Dragging or carrying people.**
+- **Dragging or carrying people.** *Done by custody phase 2* (`take-hold`, judged `put-down`).
 - **Combat resolution** beyond one judge call.
 - **Who a blind person knows is there.** `physical/view-by-sight` drops `people-here` for
   someone who can't see, so their relations (`you.feelings-toward`, see

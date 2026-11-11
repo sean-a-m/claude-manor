@@ -689,12 +689,15 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   check for sensible physical outcomes, immediate versus timed actions, steward recovery and
   behaviour/privacy. Those were covered by mock tests, not this ordinary morning run.
 - **Deferred (design section 13):**
-  - dead bodies as items that can be carried, hidden and found;
+  - dead bodies as items that can be carried, hidden and found: replaced by custody phase 2
+    (docs/custody-design.md): the dead stay agents and are carried with `take-hold`; hiding and
+    finding a body aren't built;
   - GM tools for statuses;
-  - arrests (a constable, a lockup);
+  - arrests (a constable, a lockup): taking someone is custody phase 2 (`take-hold`); a lockup
+    isn't built;
   - impeded sight and hearing;
   - the posts of the dead;
-  - dragging people;
+  - dragging people: custody phase 2 (`take-hold`, judged `put-down`), mock-tested;
   - combat resolution beyond the judge.
 
 ### B16. Following: done
@@ -710,6 +713,10 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   `scenario-authoring.md` (`manor.mechanics.custody`, formerly `manor.mechanics.following`). Mock-tested only so far.
 - **Not done:** a real-model check of whether agents use it when asked to come along. (The
   village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
+- **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
+  `take-hold`, `moved` naming people, judged `put-down` of a person, carrying the unconscious
+  and the dead) built and mock-tested; a short real run of phase 2, then phases 3 (fixed
+  things) and 4 (works), are next.
 
 ### B17. The rest of the prompts in templates
 

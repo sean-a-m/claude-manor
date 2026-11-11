@@ -221,12 +221,12 @@
   (let [run (start)
         _ (e/emit! run (items/init-events
                         [{:id "box" :name "Servant's box" :desc "A deal box." :holder "ben" :container :closed
-                          :aspects {:contents "Aprons and stockings."}}
+                          :aspects {:stock "aprons and stockings"}}
                          {:id "letter" :name "Character" :desc "A signed character." :in "box"}]))
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall
         check (fn [world actor n args] (a/check (action run n) world actor args))]
     (testing "the carrier sees what's in a closed box they carry; others only that they carry it"
-      (is (= {:id "box" :name "Servant's box" :aspects {:contents "Aprons and stockings."}
+      (is (= {:id "box" :name "Servant's box" :aspects {:stock "aprons and stockings"}
               :contents [{:id "letter" :name "Character"}]}
              (first (filter #(= "box" (:id %)) (get-in (prompt/agent-view (:scenario run) world "ben") [:you :carrying])))))
       (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) world "ada")) "letter"))))

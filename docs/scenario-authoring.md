@@ -234,9 +234,10 @@ Each action is a map. Each role's actions become that role's LLM tools.
  :roles   #{:explorer}               ; or :all (every non-GM role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
  :kind    :final                     ; :final (default) | :free | :query | :act (| :converse, built in)
- :kind-for (fn [args] kind)          ; optional: the kind of a call with these args, for an action free
-                                     ; with some and a query with others (visits' invite); give it
-                                     ; both kinds' keys (:effect, :query-fn ...) and a :hint
+ :kind-for (fn [world args] kind)    ; optional: the kind of a call with these args, for an action free
+                                     ; with some and a query (visits' invite) or final (put-down of a
+                                     ; person) with others; give it both kinds' keys (:effect,
+                                     ; :query-fn, :judge-job ...) and a :hint
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
  :valid?  (fn [world actor args] nil-or-reason-string)
  :admission :your/task ; optional final-action adjudicator, before any effects

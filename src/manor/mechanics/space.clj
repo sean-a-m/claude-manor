@@ -215,9 +215,9 @@
 
 (defn arrivals
   "Arrival events for travellers due by the current round: the living, and
-  the dead carried on a journey (manor.mechanics.custody)."
+  the dead carried on a journey (:taken?, manor.mechanics.custody)."
   [world]
-  (for [a (filter #(#{:active :dead} (:status %)) (w/agents-in-order world))
+  (for [a (filter #(or (= :active (:status %)) (and (= :dead (:status %)) (:taken? %))) (w/agents-in-order world))
         :let [{:keys [from to arrives]} (:travel a)]
         :when (and arrives (<= arrives (:round world)))]
     {:type :agent/arrived :actor (:id a) :data {:from from :to to}

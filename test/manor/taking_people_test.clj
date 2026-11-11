@@ -19,6 +19,8 @@
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.items.work :as work]
             [manor.mechanics.physical :as physical]
+            [manor.mechanics.positions :as positions]
+            [manor.mechanics.space :as space]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
             [manor.ruleset.hibernation :as hibernation]
@@ -248,4 +250,78 @@
             (is (str/includes? user "in Will's charge"))
             (is (str/includes? user "Taking hold"))
             (is (str/includes? (:content (first (:messages request))) "A person in `moved`")))))
+      (finally (stop! run)))))
+
+(deftest a-body-on-a-journey-arrives-and-the-dead-on-the-road-do-not
+  (let [run (start)]
+    (try
+      @(e/place! run "will" "carriage-sweep")
+      @(e/place! run "albert" "carriage-sweep")
+      (e/emit! run [{:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
+      (act! run "will" "take-hold" {:of ["albert"] :doing "lifting the body onto his shoulder"})
+      (is (:ok (act! run "will" "travel" {:to "village-green"})))
+      (is (= "village-green" (get-in (e/world run) [:agents "albert" :travel :to])))
+      (let [arrives (get-in (e/world run) [:agents "albert" :travel :arrives])]
+        (e/emit! run [{:type :round/started :visible-to :system :data {:round arrives}}])
+        (testing "a dead person carried on a journey arrives with their custodian"
+          (e/emit! run (vec (space/arrivals (e/world run))))
+          (is (= "village-green" (where run "albert") (where run "will")))
+          (is (custody/taken? (e/world run) "albert")))
+        (testing "someone dead on the road who isn't carried doesn't arrive"
+          (let [world (-> (e/world run)
+                          (assoc-in [:agents "slade" :status] :dead)
+                          (assoc-in [:agents "slade" :location] nil)
+                          (assoc-in [:agents "slade" :travel] {:from "carriage-sweep" :to "village-green" :arrives arrives}))]
+            (is (not-any? #(= "slade" (:actor %)) (space/arrivals world))))))
+      (is (replays? run))
+      (finally (stop! run)))))
+
+(deftest a-taken-person-goes-off-the-map-with-take-leave
+  (let [run (start)]
+    (try
+      @(e/place! run "will" "dining-room")
+      (e/emit! run [(positions/post-changed (e/world run) "will" :none {:employer "crane"})])
+      (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
+      (act! run "ivy" "follow" {:who "will"})
+      (testing "Slade can't take leave himself"
+        (is (:rejected (act! run "slade" "take-leave" {}))))
+      (testing "Will's take-leave takes Slade away with him and leaves Ivy behind"
+        (is (:ok (act! run "will" "take-leave" {})))
+        (let [world (e/world run)]
+          (is (= :away (:status (w/agent world "will"))))
+          (is (= :away (:status (w/agent world "slade"))))
+          (is (= "taken away by Will" (get-in (first (filter #(= "slade" (get-in % [:data :id])) (of-type run :people/departed)))
+                                              [:data :reason])))
+          (is (w/active? world "ivy"))
+          (is (= "dining-room" (where run "ivy")))
+          (is (nil? (custody/custodian world "ivy")))))
+      (testing "coming back from elsewhere leaves the custody"
+        (e/emit! run [{:type :people/returned :visible-to :gm :data {:id "slade" :at "carriage-sweep"}}
+                      {:type :people/returned :visible-to :gm :data {:id "will" :at "carriage-sweep"}}])
+        (is (not (custody/taken? (e/world run) "slade")))
+        (is (nil? (get-in (e/world run) [:agents "slade" :custodian]))))
+      (is (replays? run))
+      (finally (stop! run)))))
+
+(deftest someone-placed-apart-from-their-custodian
+  (let [run (start)]
+    (try
+      @(e/place! run "will" "dining-room")
+      (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
+      @(e/place! run "slade" "entrance-hall")
+      (let [world (e/world run)]
+        (is (nil? (custody/link world "slade")) "not taken, and not a follower either")
+        (is (nil? (custody/shown world "ivy" "slade")))
+        (is (not ((:available? (get (a/by-name (:actions run)) "follow-stop")) world "slade"))))
+      (is (:ok (act! run "slade" "walk" {:to "kitchen"})))
+      (is (nil? (get-in (e/world run) [:agents "slade" :custodian])))
+      (testing "the walk's reply shows who has whom in their charge"
+        @(e/place! run "slade" "dining-room")
+        (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
+        @(e/place! run "ivy" "entrance-hall")
+        @(e/afflict! run "ivy" {:faculty :sight :level :normal})
+        (let [reply (resolve/free-reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {})]
+          (is (str/includes? reply "in Will's charge"))
+          (is (str/includes? reply "has Slade in their charge"))))
+      (is (replays? run))
       (finally (stop! run)))))

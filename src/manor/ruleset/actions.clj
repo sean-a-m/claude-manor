@@ -31,7 +31,9 @@
   [world id]
   (let [here (space/location-of world id)
         hours (:hours (space/location world here))
-        loc (:location (physical/view-by-sight world id (item-views/add-to-view {:location (space/view world id)} world id)))]
+        loc (:location (physical/view-by-sight world id (-> {:location (space/view world id)}
+                                                            (item-views/add-to-view world id)
+                                                            (custody/add-to-people-here world id))))]
     (cond-> (select-keys loc [:here :people-here :cant-see])
       hours (update :here merge {:open (str/join "-" hours) :open-now? (building/open-now? world hours)}))))
 

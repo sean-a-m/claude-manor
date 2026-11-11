@@ -93,11 +93,13 @@
 (defn link
   "How `id` is in someone's custody, chosen from structure: :following,
   :taken (conscious), :carried (taken, unconscious) or :body (taken, dead);
-  nil if in nobody's."
+  nil if in nobody's, or taken but apart from their custodian (moved some
+  other way: they leave the custody when either next goes)."
   [world id]
   (cond (taken? world id) (cond (w/dead? world id) :body
                                 (not (physical/can? world id :consciousness)) :carried
                                 :else :taken)
+        (get-in world [:agents id :taken?]) nil
         (custodian world id) :following))
 
 (defn people-in-custody
@@ -169,7 +171,7 @@
   - `id` in someone's custody: to themselves, `you.taken` (nil for a
     follower: `you.following` says it, and for the senseless); to others,
     \"with Lady Claudeworth\", \"in Constable Rudge's charge\", \"carried by
-    Hale\";
+    Hale\", only while the two are together;
   - with `of`, `id` as the custodian of the person `of`: to themselves
     \"you have Hale in your charge: he goes where you go\", to others \"has
     Hale in his charge\" (nil for a follower: `followed-by` says it)."
@@ -178,7 +180,7 @@
      (let [c (custodian world id)]
        (if (= viewer id)
          (when (= :taken l) (phrase world "you-taken" id c c))
-         (phrase world (str "with-" (name l)) id c c)))))
+         (when (with? world id c) (phrase world (str "with-" (name l)) id c c))))))
   ([world viewer id of]
    (when-let [l (when (= id (custodian world of)) (link world of))]
      (when-not (= :following l)

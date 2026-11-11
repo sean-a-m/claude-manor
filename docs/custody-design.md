@@ -308,7 +308,10 @@ feature needs one.
    without one); the unconscious and the dead both read "carried by" to others, and the
    custodian is told "you are carrying Hale" / "Hale's body"; an unconscious or dead person is
    told nothing (`you.taken` only for the conscious). Someone moved apart from their custodian
-   by the operator isn't taken any more and leaves the custody (`:apart`) when either next goes.
+   by the operator isn't taken any more (no link is shown, nor is `follow-stop` offered) and
+   leaves the custody (`:apart`) when either next goes. Someone returning from elsewhere
+   (`:people/returned`) comes back out of anyone's custody, and nobody is in theirs. Only the
+   dead who are taken arrive from journeys; someone who died on the road doesn't.
    Getting away from a helpless custodian is `:agent/stopped-following` (`:own-way`, with
    `:taken? true`); no new event type. The judge's job gets a `:custody` line telling it what
    `moved` means for this act, since the actor's `doing` alone doesn't say. A taken person is

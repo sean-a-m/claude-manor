@@ -303,7 +303,7 @@
       (some #(of-reason world actor %) (distinct of))
       (some #(with-reason world actor %) (distinct with))))
 
-(defn- held-job
+(defn- custody-job
   "`job` (an act's) marked as taking hold of its people (:custody :take)
   or letting go of them (:custody :let-go), for the judge (manor.mechanics.items.judge)."
   [job custody]
@@ -323,7 +323,7 @@
           [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
    :valid? take-hold-reason
    :judge-job (fn [world actor {:keys [of] :as args}]
-                (let [job (held-job (item-work/act-job world actor (assoc args :on of)) :take)]
+                (let [job (custody-job (item-work/act-job world actor (assoc args :on of)) :take)]
                   {:job job :work (item-work/act-work world job)}))
    :on-result act-on-events
    :reply act-on-reply})
@@ -368,7 +368,7 @@
                :visible-to (space/here world actor)}])
    :judge-job (fn [world actor {id :item :keys [doing]}]
                 (let [doing (or doing (prompts/render world "custody/letting-go.md" {:person (:name (w/agent world id))}))
-                      job (held-job (item-work/act-job world actor {:on [id] :doing doing}) :let-go)]
+                      job (custody-job (item-work/act-job world actor {:on [id] :doing doing}) :let-go)]
                   {:job job :work (item-work/act-work world job)}))
    :on-result act-on-events
    :reply (fn

@@ -443,7 +443,45 @@ What was built, and where it differs from or adds to the steps below:
    JSON schemas' `maxLength`, the prompts' `{{advised-aspect}}` and the tests that name 80
    follow. This applies to every aspect, on things, places and people.
 
-**Phase 2: dirty marks and the tidy judge. Status: not started.**
+**Phase 2: dirty marks and the tidy judge. Status: done 2026-11-11, mock-tested; no real run yet.**
+What was built, and where it differs from or adds to section 5:
+- Marks (`:items-dirty`, `items/dirty`, `items/mark-dirty`): `:item/put-in` marks the container
+  it goes into and the one it came out of; `:item/taken`, `:item/put-down` and `:item/given`
+  the container it came out of; `:item/added` its `:in`, except starting items (`init-events`
+  sets `:start? true`); `:deliveries/sent-up` the shop container the goods were in. Judge-made
+  changes and works don't mark (as section 5 says). A container removed by any path loses its
+  mark.
+- The pass (`work/run-tidy!`) runs at round start after arrivals, releases, coming to and
+  hibernation, just before the jobs ending then are judged; the `ending` jobs are still decided
+  before the releases. Places are judged concurrently on one snapshot, and their records and
+  events emitted in place-id order, as `finish-jobs!` does for jobs. A carried dirty container
+  counts at its holder's place (`items/current-place`) and waits while they travel.
+- **Past the cost limit** (not in section 5; the user's decision, 2026-11-11): no call is made
+  and the marks are kept, since they are world state and the pass runs when the run goes on. A
+  place needing no call (the skip) is still cleared. Only a failed answer, after the usual
+  attempts, clears the marks with nothing changed (`:items/tidied` with `:failure`, GM-only), so
+  one bad answer can't loop. A skip is `:items/tidied` with `:skipped? true`, `:visible-to :system`.
+- The request's `containers` keep each thing's `desc` and `owner` (`judge/containers-json`
+  drops desc): the instructions ask the judge to weigh a thing's name, description, aspects and
+  owner before folding it in. Carried dirty containers are marked `carried`.
+- The checks are `judge/checked-verdict` with every container here and all it holds as the
+  judged things, plus `tidy/scope-problem` (changes only on containers, absorbed only things in
+  one); the schema allows only `stock` and `lacking`.
+- `find/place-history` now includes `:item/given` (placed by the container it came out of), so
+  the tidy judge and the finder see hand-overs out of containers.
+- The quick job is gone: `put-in` emits only `:item/put-in`; `items/put-away-judged?`,
+  `:item/work-extended`, the `:quick?` branches, `judge/mock-put-away`, the scene judge's
+  "Quick job" row and line are removed.
+- The mock shop appraisal (`shop/mock-appraisal`) calls a line consumable when its name has
+  candle(s), soap, polish or matches, as the appraiser's rule does; before, every mock purchase
+  was non-consumable. The palace mock day's bundle of candles is now folded into the supply
+  shelves' stock a round after it is put there (`palace_test`); its charcoal stays a thing.
+- Cache report kind `:tidy` (agent `"tidy"`); `dev/prompt_capture.clj` renders `tidy.md`.
+- Tests: `tidy_test` (marks by each path and none by judges, replay, the skip, one call per
+  place, carried containers, the request, the checks, a failed answer, the cost limit, nothing
+  narrated, the larder case), `containers_test` (`put-ins-are-tidied-next-round-without-occupation`,
+  `a-put-in-does-not-stop-another-occupation`, `ordinary-container-put-in-needs-no-judge`),
+  `palace_test`, `cache_report_test`.
 Section 5: the marks in the reducers, `judges/tidy.md` and its tool, the round-start pass, the
 skip, `:items/tidied` and its reducer, the mock, and removing the quick job. The cache report
 gets a `tidy` kind, so its calls and cost can be counted.

@@ -105,6 +105,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mock-policy   (fn [ctx] {:tool :dig :args {}})
    :mock-judge    (fn [ctx] {:tool :judge :args {..}})  ; optional, the judge in mock runs (see Items)
    :mock-steward  (fn [ctx] {:tool :steward :args {..}})  ; optional, the nightly steward in mock runs
+   :mock-tidy     (fn [ctx] {:tool :tidy :args {..}})     ; optional, the tidy judge in mock runs (see Items)
    :speaking-actions (fn [world speaker conv] actions)    ; optional free/query tools in conversations
    :mock-conversation (fn [ctx] {:tool :reply :args {..}})  ; optional, speaking turns in mock runs (see Conversations)
    :mock-conversation-judge (fn [ctx] {:tool :react :args {..}})  ; optional, the conversation judge in mock runs (see Inner state)
@@ -958,7 +959,7 @@ id. Objects people can pick up and carry are items (next section).
 ### Items (`manor.mechanics.items`)
 
 The core namespace holds the accessors, checks, every item event's reducer and narration; its
-parts are in `manor.mechanics.items.*`: `views`, `actions`, `work`, `judge`, `steward` and `find`.
+parts are in `manor.mechanics.items.*`: `views`, `actions`, `work`, `judge`, `steward`, `tidy` and `find`.
 
 Items are things with a description and a few aspects that lie in a place, are carried by
 someone, or are inside another item: a piano, a pocket watch, an umbrella someone bought, the
@@ -1335,12 +1336,10 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
   `:holds`, not their contents. Open containers can be opened too.
 - **`put-in {item container}`** (free): the item is carried by you or could be taken here (so not
   fixed); the container is in reach and is one; the item isn't the container, around it, or
-  already directly in it. Reasons say which. The item moves at once. It also starts a **quick
-  put-away job**, judged at the next round start (see Work and the judge), so that a judge keeps
-  the container's `:stock` and `:lacking` true, unless a judge could change nothing
-  (`items/put-away-judged?`: the container has no `:stock` or `:lacking`, and nothing absorbable
-  went in, as with a notebook put in the sideboard); then it is deterministic and makes no judge
-  call. `put-down` still puts what you carry on the floor.
+  already directly in it. Reasons say which. The item moves at once, and nothing else happens
+  in the turn: no job, no occupation, no judge. The container (and the one the item came out
+  of) is marked dirty, and the tidy judge looks at it as the next round starts (see The tidy
+  judge). `put-down` still puts what you carry on the floor.
 - **Hidden contents stay hidden from agents:** reasons that list "items here" list only what can be seen
   (`items/visible-at`), never what's in closed containers. Judges and the finder see everything
   inside every container in scope (`items/containers-for`; see Work and the judge, and Finding). Something inside what another person
@@ -1402,8 +1401,8 @@ and its replies by fate kept things that were only aspects from ever being found
    thing not being listed is not proof that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
    the game hooks), so the aspects are evidence of presence.
    `history` is the last 20 narrated item events at this place after the world began, whoever
-   saw them: `:item/added`, `:item/taken`, `:item/put-down`, `:item/put-in` (placed by where the
-   container is now), `:item/work-done`, `:person/acted-on`, `:items/stewarded`, `:item/found`
+   saw them: `:item/added`, `:item/taken`, `:item/put-down`, `:item/put-in` and `:item/given`
+   (placed by where the container is now), `:item/work-done`, `:person/acted-on`, `:items/stewarded`, `:item/found`
    and `:item/not-found` (`find/place-history`). It is the evidence of what is really here, so
    a thing another person put away here, unseen by the searcher, can still be found. No other
    person's notes or persona is supplied.
@@ -1545,30 +1544,15 @@ classification has not yet been checked.
   `{:id :actor :items [..] :doing :place :started round :due round}`, with `:people [..]` when
   `on` named people (an id that is an item's or the place's is a thing, never a person). Read it
   with `items/jobs`.
-- **Quick put-away jobs** come from free `put-in` into a container, unless a judge could change
-  nothing there (`items/put-away-judged?`: the container has no `:stock` or `:lacking`, and
-  nothing absorbable went in). The move happens immediately;
-  the job has `:quick? true`, `:container` (the destination id), focus on the item and container,
-  doing "putting the <item> away in the <container>", and `:due` the next round. It creates no
-  occupation: the actor keeps their turn, may leave or start other work, and a missing or
-  different `:busy :job` does not stop it. Further put-ins by the same actor into that container
-  in the same round merge focus and doing in the same job via `:item/work-extended`
-  (`{:job :items :doing}`, GM-only, pure reducer). Different workers or containers stay separate.
-  Quick jobs join ending jobs' usual due/id ordering and parallel batches, with zero minutes
-  and `:stopped-early? false`; unlike ordinary no-time jobs they are judged. The judge can
-  absorb things into stock, change a container's `:lacking`/`:stock`, change affected aspects,
-  or leave things untouched. (Phase 2 of docs/containers-as-stores-design.md replaces this job
-  with a tidy judge.) Retired workers' jobs are still dropped.
-- **Judged effects wait until the work is over** (a quick put-away job's move already happened). At the start of each round, after arrivals,
-  releases and hibernation and before approved bridges and systems, the engine takes the jobs that
+- **Judged effects wait until the work is over.** At the start of each round, after arrivals,
+  releases, hibernation and the tidy judge, and before approved bridges and systems, the engine takes the jobs that
   end, in order of `:due` then id (decided on the world as the round starts, before releases):
 
   | Situation | What happens |
   |---|---|
   | the worker has been retired | dropped: `:item/work-ended`, visible to the GM, no call |
-  | a quick job's `:due` has come | finished at zero minutes, regardless of occupation |
-  | an ordinary job's worker's `:busy :job` is no longer this job (they stopped after `rouse`, or something replaced the occupation) | stopped early; minutes worked = (this round − 1 − started) × minutes per round |
-  | an ordinary job's `:due` has come | finished; minutes worked = (due − started) × minutes per round |
+  | the worker's `:busy :job` is no longer this job (they stopped after `rouse`, or something replaced the occupation) | stopped early; minutes worked = (this round − 1 − started) × minutes per round |
+  | the job's `:due` has come | finished; minutes worked = (due − started) × minutes per round |
   | otherwise | still going on |
 
   `carry-on` keeps the occupation and its job, so the work runs to its end.
@@ -1583,7 +1567,7 @@ classification has not yet been checked.
   are still at the job's place, alive or dead). Dead people lying at the place are included too.
   **Judged things** (`item-work/judged-things`) are the place, focus, carried things,
   other loose things, the containers and all they hold, and the judged people, once each (a person whose id is also a
-  judged thing's isn't judged). With no time worked (except quick put-away jobs), the job ends
+  judged thing's isn't judged). With no time worked, the job ends
   with `:item/work-ended`, seen by the worker and people at the place, and no call. Every other
   activity is judged, even one naming nothing at an empty place, because the worker can always
   change. The engine
@@ -1818,12 +1802,7 @@ classification has not yet been checked.
   else to `item-judge/mock-judge` (each focused thing gets cleanliness "just seen to", and each person
   named in `on` who is still here a state "just seen to"; it leaves the worker alone unless named,
   so without `on` it changes nothing and makes nothing, and never changes inner or physical state;
-  an immediate act changes nothing by default). For quick put-away jobs the default mock instead
-  absorbs deposited consumables (only with absorbable consumable contents), giving the
-  container's stock (its own phrase, or with none the absorbed things' names), and clears matching
-  semicolon-separated shortages using whole-word matches against their names ("sugar" matches
-  "Loaf sugar", but "tea" does not match "meat"). Other shortages survive. Thus
-  `:mock-policy` never sees the judge. Its context has
+  an immediate act changes nothing by default). Thus `:mock-policy` never sees the judge. Its context has
   `:world :job :things` (all judged things), `:focus` (named things still in reach),
   `:minutes :stopped-early? :luck :step`, and it returns `{:tool :judge :args {..}}`.
   `item-judge/judgement` takes the response, world and judged things, so every check includes real
@@ -1865,6 +1844,64 @@ the already-returned proposal replies. A later actor made unconscious by an earl
 rejected before judging. `:mock-judge` handles acts as well as work; inspect `:job :act?`.
 The burglary fixture demonstrates both binding and a seizure with a transfer, without
 classifying `doing` prose.
+
+#### The tidy judge
+
+Putting a thing in a container, or taking one out, changes what it holds at once, but its
+`stock` and `lacking` change only when a judge says so. So the reducers mark a container
+**dirty** (`:items-dirty`, a set of ids in the world; `items/dirty`) whenever a deterministic
+action changes its contents: `put-in` into it (and out of the container the thing was in),
+`take`, `give` or `put-down` out of it, a thing added straight into it during play
+(`:item/added` without `:start?`: belongings, not a world file's or `:init`'s items), and goods
+a shop sends up out of it (`:deliveries/sent-up`). Changes a judge made itself never mark: the
+scene judge's `made … in`, `gone` and `absorbed`, an act's `moved`, the finder's `from`, the
+steward's, and works (install, move, remove). A container that is gone loses its mark. The
+marks are reducer state, so they replay.
+
+**When.** At the start of each round, after arrivals, releases, coming to and hibernation, and
+before the jobs ending then are judged (`work/run-tidy!`). The dirty containers are grouped by
+place (`tidy/due-places`): a carried one counts where its holder is (`items/current-place`),
+and waits, keeping its mark, while they travel. Each place gets one call, the places
+concurrently on one snapshot; then each place's records and its event are emitted in place-id
+order. Places can't overlap, since a container is at one place.
+
+**Skipped** without a call when code knows the judge could change nothing (`tidy/skip?`): no
+container there has `stock` or `lacking`, and nothing in a dirty one is absorbable (a
+notebook put in the sideboard). The marks are cleared all the same, by
+`:items/tidied {:place :clears [ids] :skipped? true}`, `:visible-to :system`. **Past the run's
+`:max-cost`** no call is made and the marks are kept, so the pass runs when the run goes on.
+
+**What it sees** (`tidy/request`; agent `"tidy"` in `llm.edn`, kind `:tidy` in the cache
+report): the place (id, name, desc, aspects); `containers`, every container lying there and
+every dirty one carried there, each followed by everything inside it at any depth, open or
+closed, as the judges see them (`judge/containers-json`) with each thing's `desc` and `owner`,
+dirty ones marked `dirty: true` and carried ones `carried: true`; and `recent`, the last 12
+narrated item lines at the place (`find/place-history`). No people.
+
+**What it may answer** (tool `tidy`, `resources/prompts/judges/tidy.md` and
+`judges/tools/tidy.md`): `absorbed: [{thing, into}]`, `changes: [{thing, aspect, value}]` with
+`aspect` only `stock` or `lacking` and `thing` only a container here (any of them, not just the
+dirty ones), and `summary` (for the GM, at most 300 characters). The checks are the scene
+judge's (`judge/checked-verdict`): only absorbable things inside a container, a container only
+with all it holds, `into` a container here that stays, each container absorbed into given its
+`stock` in the same answer (C9; a repeated phrase is accepted and not recorded as a change),
+identity-bound things refused. A bad answer is sent back with the reason; after the usual
+attempts it fails, and `:items/tidied {:place :clears :failure reason}` (GM-only) clears the
+marks with nothing changed, so one bad answer can't loop for ever.
+
+**What it emits.** `:items/tidied {:place :summary :changes [..] :absorbed [{:item :name :into}]
+:clears [ids]}`, visible to the GM only: nothing is narrated to the characters, who see the
+result in their view. Its reducer applies the changes, removes the absorbed things (recorded
+under `:items-gone` with the fate "put away in the <container>"), and clears the marks.
+
+**Mock runs.** A call with role `:tidy` goes to the scenario's `:mock-tidy`, else
+`tidy/mock-tidy`: it absorbs the absorbable things in the dirty containers (whole subtrees
+only) into the nearest container that stays, giving its stock (its own phrase, or with none
+the absorbed names), and on every container here drops the `;`-separated `lacking` entries
+that name, by whole word, a thing now in a dirty container ("sugar" matches "Loaf sugar", but
+"tea" does not match "meat"; meat put in the safe clears "meat" from the shelves beside it).
+Its context has `:world :place :dirty`. The mock shop appraisal calls a line consumable when
+its name has the word candle(s), soap, polish or matches, as the appraiser's rule does.
 
 #### The nightly steward
 

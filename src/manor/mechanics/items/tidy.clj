@@ -80,12 +80,14 @@
 
 (defn- containers-json
   "The containers here and all they hold as the judges see them
-  (item-judge/containers-json), each thing with its owner, the dirty
-  containers marked `dirty` and carried ones `carried`."
+  (item-judge/containers-json), each thing with its description and owner
+  (what the judge weighs before folding a thing in), the dirty containers
+  marked `dirty` and carried ones `carried`."
   [world place containers dirty]
   (let [dirty? (set dirty)]
     (mapv (fn [it json]
             (cond-> json
+              (:desc it) (assoc :desc (:desc it))
               (:owner it) (assoc :owner (:owner it))
               (dirty? (:id it)) (assoc :dirty true)
               (and (:container it) (:holder it)) (assoc :carried true)))

@@ -218,7 +218,7 @@
       (let [travelling (update-in world [:agents "ben"] dissoc :location)]
         (is (= {"hall" ["safe" "shelves"] "porch" ["porch-box"]} (tidy/due-places travelling)))))
     (testing "a carried dirty container is among those the judge sees"
-      (is (some #(= {:id "trunk" :name "Trunk" :container true :closed true :dirty true :carried true} %)
+      (is (some #(= {:id "trunk" :name "Trunk" :desc "A tin trunk." :container true :closed true :dirty true :carried true} %)
                 (:containers (request-json (tidy/request world [] "hall" ["safe" "trunk"]))))))))
 
 (defn- two-places!

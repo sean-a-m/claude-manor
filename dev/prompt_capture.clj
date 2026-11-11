@@ -39,6 +39,7 @@
             [manor.mechanics.shop :as shop]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.steward :as item-steward]
+            [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.engine.turn :as turn]))
@@ -211,7 +212,7 @@
                                          :tools (mapv #(a/->tool % world) (a/for-role (:actions run) :gm))})}))
 
 (defn- rendered-engine
-  "Name -> text: the judges', the steward's, the GM's and the turn's prompts
+  "Name -> text: the judges', the steward's, the tidy judge's, the GM's and the turn's prompts
   that a mock day doesn't always build, against Claudeworth at its start."
   []
   (let [[run world] (start-world :claudeworth)
@@ -222,6 +223,7 @@
     {"scene-judge-act.md" (request-text "judge" (item-judge/judge-request scenario world act {:luck 50 :recent []}))
      "steward-no-inner.md" (request-text "steward" (item-steward/steward-request world "kitchen" [] [] nil []))
      "steward-inner.md" (request-text "steward" (item-steward/steward-request world "kitchen" [] [] inner []))
+     "tidy.md" (request-text "tidy" (tidy/request world [] "pantry" ["pantry-shelves"]))
      "finder.md" (request-text "finder" (item-find/finder-request world "mrs-finch" {:what "a blue umbrella"}))
      "conversation-judge.md" (request-text "react" (conversation-judge/judge-request
                                                     inner world {:initiator "mrs-finch" :members ["mrs-finch" "bert"]} []))

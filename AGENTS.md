@@ -26,7 +26,7 @@ user explicitly asks.
 | `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
 | `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
 | `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
-| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user; phases 0 (judges and `find` see inside every container, `holds` on closed ones) and 1 (one kind: no `:store`, one `here.items` list, `stock` and `lacking` for containers only) built, phases 2–4 not |
+| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user; phases 0 (judges and `find` see inside every container, `holds` on closed ones), 1 (one kind: no `:store`, one `here.items` list, `stock` and `lacking` for containers only) and 2 (dirty marks and the tidy judge, replacing the quick put-away job) built, phases 3–4 not |
 | `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
 | `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |
 | `docs/scene-view-design.md` | graphical scene page: phases 1–5 implemented and integration-checked; independent review pending |
@@ -119,9 +119,9 @@ src/manor/
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
   engine/        its parts, lowest first: run (the run's state, emit!), models (making and recording
                  model calls), judges (checked narrow calls: work and conversation judges, steward,
-                 adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), talk (conversations and their judge), seat (one seat's turn), work (jobs
-                 ending, the steward), round
+                 tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
+                 loop), talk (conversations and their judge), seat (one seat's turn), work (the tidy
+                 pass, jobs ending, the steward), round
   world.clj      world value, apply-event multimethod (reducers), visibility rules
   actions.clj    action specs -> tools; arg decoding (kebab normalisation, unknown keys dropped)
   narrate.clj    describe multimethod: event -> text agents read
@@ -136,7 +136,7 @@ src/manor/
     items.clj      items: accessors, checks, every item event's reducer and narration
     items/         its parts: views (look, open, agents' views), actions (carrying, work-on), work (jobs
                    that end, the judged scene), judge (its request, tool and checked verdict), steward,
-                   find
+                   tidy (the tidy judge for containers whose contents changed), find
     adjudication.clj shared checked-tool-response parser (the judges and scenario adjudication queries)
     people.clj     people and traits: the polish (checked persona call), the prompt's "Your nature", roll-cast!
     positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of

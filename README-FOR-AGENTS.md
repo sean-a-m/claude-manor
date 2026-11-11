@@ -260,7 +260,7 @@ clojure -M:cache compare test-runs/<a> test-runs/<b> [--order ...] [--tier ...]
 - `report`: prompt, cached, uncached, completion and thinking tokens; the cost split into uncached
   input, cached input and output; cost per price tier and what the run would have cost all
   off-peak; calls, prompt tokens, hit % and uncached cost by kind of call (turn-first,
-  turn-follow-up, conversation, judge, adjudicator, gm) and by agent; and the top N misses, each
+  turn-follow-up, conversation, judge, tidy, adjudicator, gm) and by agent; and the top N misses, each
   with where its prompt first differs from the same agent's previous call of that kind (`system >
   ## Your role`, `tools[0] send-for (added)`, `messages[1] user > ## Your view > json location`).
   Cached tokens and the tier come from the log when it has them (`:usage :cached-tokens`, `:at`),

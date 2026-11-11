@@ -38,7 +38,8 @@
 
 (deftest kinds-of-call
   (is (= [:turn-first :turn-follow-up :conversation :judge :adjudicator :gm]
-         (map :kind (c/load-calls inferred-dir)))))
+         (map :kind (c/load-calls inferred-dir))))
+  (is (= :tidy (c/kind {:agent "tidy"}))))
 
 (defn- entry
   "A small request: `system` and `user` messages and `tools` (names)."

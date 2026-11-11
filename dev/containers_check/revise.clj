@@ -19,6 +19,8 @@
                     Claudeworth in the kitchen begins roasting it on the range
     :roast-larder   the same, she in the larder itself
     :tea :scrub :sauce  ordinary kitchen work naming no particular thing
+    :roquefort      setting out a foreign cheese nobody brought (after the revised rule of
+                    2026-11-11: should be refused)
     :omelette       a borderline case: a cheese omelette in the kitchen, the
                     eggs and cheese nowhere in it (the larder shelves' stock
                     has a piece of cheese; eggs are lacking there)
@@ -86,7 +88,8 @@
    :tea [(kitchen-work "making a pot of tea") {}]
    :scrub [(kitchen-work "scrubbing the kitchen table") {}]
    :sauce [(kitchen-work "making a white sauce for the fish") {}]
-   :omelette [(kitchen-work "making a cheese omelette for her luncheon") {}]})
+   :omelette [(kitchen-work "making a cheese omelette for her luncheon") {}]
+   :roquefort [(kitchen-work "setting out the Roquefort for the baron's dessert") {}]})
 
 (defn main
   "Run check `k` (:mock or :real), print its calls' usage and cost, and exit."

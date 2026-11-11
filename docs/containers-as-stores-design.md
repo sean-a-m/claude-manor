@@ -123,9 +123,12 @@ Changes from today:
 
 **What ordinary work may assume.** Without `:keeps`, the scene judge's existing rule carries
 more weight: "infer everyday objects, materials and tools reasonably available in the location
-and setting, unless the supplied state says otherwise." That stays, with one addition: food,
-fuel and anything valuable or perishable is to hand only if it is tracked or a `stock` says so.
-A kitchen has a wooden spoon; it has a sirloin only if someone brought one.
+and setting, unless the supplied state says otherwise." That stays, and covers the everyday
+supplies such a place would ordinarily have, with one addition: what is unusual, costly,
+special or one of a kind is to hand only if it is tracked or a `stock` says so. A kitchen has a
+wooden spoon, eggs and a bit of cheese; it has an 8 lb sirloin or a foreign cheese only if
+someone brought one. (Revised 2026-11-11 by the user: the first wording singled out food and
+fuel, which left an omelette refused for want of eggs.)
 
 **`:serves` (C5).** No bundled world uses it after phase 1 (nine entries across five world
 files are removed). The simplest way to keep it recoverable: `:serves` becomes an optional key
@@ -414,7 +417,7 @@ What was built, and where it differs from or adds to the steps below:
   `:serves` removed. claudeworth-small's larder `lacking` became `;`-separated, as the mock
   and the finder expect. `claudeworth-day.edn` no longer names the housemaid's cupboard
   (in the maid's room) from the kitchen, which `:serves` had allowed.
-- Prompts: `judges/scene.md` (containers, the food-and-fuel rule, reserved keys, C9, C12, S2),
+- Prompts: `judges/scene.md` (containers, the rule on what ordinary work may assume (revised later: everyday supplies versus unusual or costly things), reserved keys, C9, C12, S2),
   `judges/finder.md`, `judges/steward.md` (C9, C12, waiting goods), `judges/activity-check.md`,
   `judges/works.md`, `judges/scene-work.md`, `judges/works-return.md`, the tool descriptions,
   `docs/items/open.md`, `docs/items/spend-time.md`, `rules/sections/things.md` and
@@ -924,6 +927,17 @@ named `containers-revise-<check>[-<repeat>]`, each with the script's printout as
      rule food is to hand only if tracked or in a stock, so the scene judge would find no eggs
      and the half hour would go as the roast's did. The line between "a particular thing" and
      "an everyday supply" is the model's to draw, and this is where it is thinnest.
+     **Resolved the same day by the user's revision of section 3's rule**: everyday supplies
+     (eggs, butter, a bit of cheese) may be assumed unless something shown says otherwise; only
+     what is unusual, costly, special or one of a kind must be tracked or in a stock. The scene
+     judge, the finder and the activity check now say the same. Rechecked with the real model
+     (runs `containers-revise-omelette-after-1`, `-2`, `roquefort-1`, `-2`,
+     `roast-kitchen-after`, in the same directory; $0.0011 in all): the omelette accepted 2 of
+     2; "setting out the Roquefort for the baron's dessert" with no Roquefort in the room
+     refused 2 of 2 ("it is a particular cheese this place would not have unless brought. Have
+     it brought here before setting it out."); the roast in the kitchen still refused, its
+     reason not saying where the meat is. The scene judge's side of the revision has not been
+     run with a real model.
    - Size: the new request is 1,623–1,730 prompt tokens for the kitchen and larder of
      claudeworth-small (one container in the kitchen; the larder with the four lots of meat),
      against 871–907 for the old one in `containers-fetch-checks` (about 770 of them the cached

@@ -1295,10 +1295,12 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
   hock and a little champagne; the port low"). A container that holds nothing has no `:stock`.
   Never describe what's inside anywhere else (see Writing names and descriptions).
 - **What ordinary work may assume.** The scene judge infers everyday objects, materials and tools
-  reasonably available in the place and setting (a kitchen has a wooden spoon). Food, fuel and
-  anything valuable or perishable is to hand only if it is tracked or a `:stock` says so (a
-  kitchen has a sirloin only if someone brought one). So give a kitchen's provisions, a coal
-  heap's fuel and a cellar's wine a container with stock.
+  reasonably available in the place and setting, and the everyday supplies such a place would
+  ordinarily have (a kitchen has a wooden spoon, eggs and a bit of cheese), unless something
+  shown says otherwise. What is unusual, costly, special or one of a kind is to hand only if it
+  is tracked or a `:stock` says so (a kitchen has an 8 lb sirloin or a foreign cheese only if
+  someone brought one). So give a cellar's wine, a larder's joints and anything a household is
+  short of a container with stock, or a `lacking`.
 - **`:serves`** (a vector of location ids, on a container) puts the container in scope of work
   and finding at those places too, as if it lay there (`items/containers-for`). No bundled world
   uses it: work in the kitchen doesn't draw on the larder next door, things are carried through
@@ -1396,7 +1398,8 @@ and its replies by fate kept things that were only aspects from ever being found
    (`judge/containers-json`: id, name, aspects, `in`, `container`, `closed`, `consumable`, and
    `at` for one lying elsewhere that serves this place). There is no `stores` list. The
    instructions say a container holds what its `contents` and `stock` say and nothing else
-   (food, fuel and anything valuable or perishable only if listed or in a stock), that a thing
+   (everyday supplies may be about; anything unusual, costly, special or one of a kind only if
+   listed or in a stock), that a thing
    listed there is here and answered with `existing` if it is the one asked for, and that a
    thing not being listed is not proof that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
    the game hooks), so the aspects are evidence of presence.
@@ -1681,8 +1684,9 @@ classification has not yet been checked.
   thing untouched is always a valid answer. For ordinary work, the judge may infer everyday
   objects, materials and tools reasonably available in the location and setting unless the
   supplied state says otherwise; separate item records or individually named aspects are not
-  required. Food, fuel and anything valuable or perishable is to hand only if it is tracked or
-  a container's `stock` says so. Work on a container's stock is recorded in its `stock` and
+  required; so are the everyday supplies such a place would ordinarily have, unless something
+  shown says otherwise. What is unusual, costly, special or one of a kind is to hand only if it
+  is tracked or a container's `stock` says so. Work on a container's stock is recorded in its `stock` and
   `lacking` without making each object a separate item. Dialogue alone does not establish a purchase, delivery, handover
   or movement of a particular object: the judge checks such claims against current state and
   must not endorse an unsupported transaction or invent its specific goods. This restriction

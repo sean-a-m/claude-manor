@@ -716,8 +716,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
   `take-hold`, `moved` naming people, judged `put-down` of a person, carrying the unconscious
   and the dead) and phase 3 (taking fixed things: `take-hold` and judged `put-down` of a fixed
-  thing, `heavy` in `carrying`, "moving the wardrobe" to others) built and mock-tested; short real
-  runs of phases 2 and 3, then phase 4 (works), are next.
+  thing, `heavy` in `carrying`, "moving the wardrobe" to others) and phase 4 (works: the `move`
+  kind and `:loaded` gone, an away alter's thing taken with `take-hold`) built and mock-tested;
+  short real runs of phases 2 to 4 are next.
 
 ### B17. The rest of the prompts in templates
 
@@ -784,6 +785,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 ---
 
 ### B20. Works: installing, moving and removing things
+
+*Since custody phase 4 (2026-11-11, docs/custody-design.md) there is no works `move` kind:
+moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are history.*
 
 - **Why:** fixed things (a piano, a range, a gasolier) could never change: `take` refuses them
   and `spend-time` makes only passing changes. A household that means to improve its house
@@ -855,12 +859,13 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   still vanishes; no double-payment guard. Phases 1 and 2 done; a first real run (8 rounds) used `pay`
   for wages, a sweep's fee and a job, with no rejections and no paying twice (design section 9).
 - **Moving fixed things (review B3):** done and mock-tested, merged 2026-11-09
-  (fixtures-design decision 13): `fixed` in the view, `take`'s refusal giving the steps, open
+  (fixtures-design decision 13; since custody phases 3 and 4, by `take-hold` and walking, not a work): `fixed` in the view, `take`'s refusal giving the steps, open
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
 - **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
   1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
-  that didn't reach the away path). **The away flow itself (loading, leaving, the return) is not
+  that didn't reach the away path; since custody phase 4 an away alter's thing is taken with
+`take-hold`, not loaded by `do-work`). **The away flow itself (taking, leaving, the return) is not
   yet tested with a real model:** an away day is 48 rounds, so it needs a longer scenario or a
   deliberate test harness, later. **Altering the building itself: built** (`alter` with no target
   changes the place's aspects, and its desc and detail through `items/redescribe`, merged from the

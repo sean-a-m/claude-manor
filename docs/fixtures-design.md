@@ -71,6 +71,8 @@ another room, alters what it is (`:desc` never changes) or takes one away.
 8. **Kinds: `install`, `move` and `remove`, and `alter` if it stays simple** (section 4).
    `remove` makes something vanish; moving something elsewhere is a `move`. No `supply`:
    small things come from shops.
+   *Superseded 2026-11-11 (docs/custody-design.md phase 4):* the `move` kind is gone; moving a
+   thing is `take-hold`, walking and `put-down`.
 9. **Plans are private** to whoever planned them, until offered with `order-work`.
    *Superseded 2026-11-09 by decision 13:* open works are shown to everyone in the home.
 10. **`spend-time` keeps making temporary changes:** aspects, as now. Lasting changes to what a
@@ -91,6 +93,12 @@ another room, alters what it is (`:desc` never changes) or takes one away.
     - the judge sets the one phase's length, **30 to 120 minutes** in half hours (kept short for
       testing).
     A separate judged move action, and unfixing small furniture, were set aside for now.
+    *Superseded in part 2026-11-11 (docs/custody-design.md, decision 9 and phase 4):* the
+    judged move action came after all, as custody's `take-hold`: a fixed thing is taken hold
+    of, walked with and set down (`put-down`, judged), and the works `move` kind is gone (the
+    works judge refuses a request that is only a move). `take`'s refusal now names
+    `take-hold`. The rest of this decision (public open works, anyone may give a plan, one open
+    work per thing, the phase lengths) stands.
 
 ## 3. For the characters
 

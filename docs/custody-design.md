@@ -344,14 +344,42 @@ feature needs one.
    `take-hold`, `put-down`, `give`, `put-in`, `spend-time`) say to take hold and walk. Tests:
    `test/manor/taking_fixed_things_test.clj`.
    *Choices the design left open:* a fixed thing can be taken hold of only when it stands at the
-   place itself (not inside anything). Setting down a thing loaded for a work (`:loaded`) stays
-   free, as before, until phase 4 removes `:loaded`; the works `move` kind is unchanged. The
+   place itself (not inside anything). Setting down a thing loaded for a work (`:loaded`) stayed
+   free until phase 4 removed `:loaded`; the works `move` kind stayed until phase 4. The
    world-file checks needed no change: a fixed thing may already give `:custodian` instead of
    `:place`. The scene judge's work scene (`work/scene`) was not changed: the worker's fixed
    things already appear in `carried` (as `carried-things`), now marked `fixed`. The act's
    narration reads "Will acts: ..." when only things are named.
-4. **Works.** *Status: not started.* Remove `:loaded` and its wrappers and the `move` kind; update the works judge, the
+4. **Works.** *Status: built (2026-11-11), mock-tested; no real run.* Remove `:loaded` and its wrappers and the `move` kind; update the works judge, the
    prompts and the three design documents.
+   *Built:* the works kinds are `install`, `fabricate`, `alter` and `remove`: `plan-work` has no
+   `to` (a stray one is dropped as an unknown key) and refuses `kind "move"` through its enum;
+   the record, where-text, outcome, reducer, narration, view result and the works judge's input
+   have no destination. The works judge's template (`judges/works.md`) says moving a thing is not
+   a work, whatever kind it's asked as, and to refuse a request that is only a move, pointing to
+   `take-hold`; the scene judge's `scene-work.md` and `custody-take.md` no longer mention moves or
+   loading. `:loaded`, `:works/loaded`, `:works/load-failed`, `:works/unloaded`, `loaded?`,
+   `as-held`, `loading?`, `loading-events`, `loaded-work-of`, `refusing-loaded`, the
+   `put-down` wrapper (`unloading-put-down`), `item-actions`, `left-behind-events` and the
+   `send-away` wrapper are gone; `work-order(s)` read the record as stored. An away alter stays
+   `:accepted` until its worker leaves; `works/has-target?` asks whether the target's
+   `:custodian` is the worker, and `works/going-works` takes an accepted alter away only then
+   (a fabricate as before). `do-work` refuses any accepted work done away with the next step;
+   `works/away-next` reads "take hold of the Kitchen chairs with take-hold {of:
+   ["kitchen-chairs"]} in the Drawing room (drawing-room); then take-leave with a return time on
+   or after …", and "you have the Kitchen chairs; take-leave …" once they have them. A returned
+   thing's `next` says to take hold of it and walk, or plan an install. The place reviewer's due
+   places drop a move's `:to`. Rules (`works.md`), tool docs (`plan-work`, `do-work`,
+   `take-leave`) and the docs say the same. Tests: `works_test` (the piano and cabinet works are
+   removals now; the chairs taken hold of, the next lines, leaving, an alter away without its thing,
+   the run that takes hold with the mock scene judge, leaves and comes back, and replay),
+   `descriptions_test` (a targeted install from another room for the two reviewed places).
+   *Choices the design left open:* the `next` line names `take` instead of `take-hold` for an
+   alter's thing that isn't fixed (any thing in the worker's custody goes with them). Someone
+   dismissed, or leaving with no return time, now simply takes no work away: what they have goes
+   with them as anything carried does (before, a loaded thing was set down first); the work stays
+   accepted. The judge's `phases` for an alter away are as usual (no loading phase), though none
+   of it is done here. Old runs with `:loaded` works or `move` works aren't kept compatible.
 5. **Vehicles.** Not planned here.
 
 ## 9. Decisions (the user's, 2026-11-10)

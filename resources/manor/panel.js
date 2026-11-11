@@ -111,8 +111,15 @@ function sendHuman(form) {
 }
 
 const es = new EventSource('/stream' + location.search);
+// Only the latest page is live; an earlier day or page stays as it was loaded.
+// The live list is trimmed so a tab left open doesn't grow without bound.
+const FEED_MAX = 400;
 es.addEventListener('ev', message => {
-  document.getElementById('feed').insertAdjacentHTML('afterbegin', message.data);
+  const feed = document.getElementById('feed');
+  if (feed.dataset.live === 'true') {
+    feed.insertAdjacentHTML('afterbegin', message.data);
+    while (feed.children.length > FEED_MAX) feed.lastElementChild.remove();
+  }
   refresh();
 });
 es.addEventListener('status', refresh);

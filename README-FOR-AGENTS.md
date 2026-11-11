@@ -209,7 +209,14 @@ and viewport across updates. Claudeworth also shows construction ghosts, funds, 
 Room positions stay fixed within their floor panel; growing panels can shift the outer picture.
 
 The original control panel remains at `/panel`, including `?as=<agent-id>` feed filtering and the
-human act form. When a human-controlled seat is waiting, choose an action/tool to see its
+human act form. The feed is paged by in-world day (blocks of 48 rounds without a clock), newest
+first, 400 events a page (`manor.tools.feed`): earlier/later day links, a day menu with counts,
+newer/older pages, and `?day=1904-10-15&page=2` in the URL. Only the latest day's first page
+updates live (trimmed to 400 entries); others stay as loaded, with a "latest (live)" link back.
+`/jobs` (linked from the panel and scene headers; `manor.tools.jobs`) lists everything in
+progress for debugging: item jobs, busy people, work orders (open first, closed greyed),
+building works and plans, deliveries and scheduled or present visits, each with its raw EDN
+folded; anything due before the current round is orange. Reload to refresh. When a human-controlled seat is waiting, choose an action/tool to see its
 instructions and schema-generated fields: required/optional labels, constrained numbers,
 choice menus, text, and lists (one entry per line). Blank optional fields are omitted. Complex
 values have a JSON field with their schema; **Advanced: JSON arguments** lets you supply the

@@ -65,9 +65,9 @@
 
 (defn- with-whom
   "\" with Emily\" for someone who goes along with the person they follow
-  (:with, see manor.mechanics.following), else \"\"."
+  (:with, see manor.mechanics.custody), else \"\"."
   [names data]
-  (if-let [leader (:with data)] (str " with " (who names leader)) ""))
+  (if-let [custodian (:with data)] (str " with " (who names custodian)) ""))
 
 (defmethod describe :agent/moved [{:keys [actor data]} names]
   (str (who names actor) " goes" (with-whom names data) " from " (place names (:from data))

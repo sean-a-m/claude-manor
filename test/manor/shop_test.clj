@@ -95,7 +95,7 @@
             [offer] (vals (get-in world [:state :quotes]))
             events (e/events run)]
         (is (= 600 (get-in world [:state :accounts "household"])))
-        (is (empty? (items/items-where world :holder)))
+        (is (empty? (items/items-where world :custodian)))
         (is (= 6 (:price offer)))
         (is (= "customer" (:buyer offer)))
         (is (= "clerk" (:clerk offer)))
@@ -110,10 +110,10 @@
           (is (= 7 (get-in after [:state :unrelated :untouched])))
           (is (empty? (get-in after [:state :quotes])))
           (testing "one parcel for the whole quantity, its amount and state as aspects"
-            (is (= [{:id "packet-of-needles" :name "packet of needles" :owner "household" :holder "customer"
+            (is (= [{:id "packet-of-needles" :name "packet of needles" :owner "household" :custodian "customer"
                      :aspects {:amount "2 × a paper packet of ten needles" :state "new"}
                      :desc "Ten steel sewing needles in a folded paper packet."}]
-                   (map #(dissoc % :touched) (items/items-where after #(= "customer" (:holder %)))))))
+                   (map #(dissoc % :touched) (items/items-where after #(= "customer" (:custodian %)))))))
           (is (str/includes? (shop/buy-reason after "customer" {:quote-ids [(:id offer)]}) "unspent quote"))
           (is (= after (w/replay (store/read-events (:dir run)))))
           (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
@@ -188,7 +188,7 @@
                (assoc available :qty 1.5) (assoc available :qty "2")
                {:available false} {:available false :reason " "}]]
     (is (:error (appraised bad)) (pr-str bad)))
-  (let [verdict (:verdict (appraised (assoc available :holder "clerk" :owner "clerk" :id "stolen"
+  (let [verdict (:verdict (appraised (assoc available :custodian "clerk" :owner "clerk" :id "stolen"
                                             :price 0 :amount "999" :fixed? true :container "open")))]
     (is (= {:lines [available]} verdict)))
   (let [snake (-> available (dissoc :unit-price) (assoc :unit_price 5))]
@@ -314,7 +314,7 @@
             names (n/names after)]
         (testing "one item for twenty pounds, the amount and the condition as aspects, consumable"
           (is (= [:shop/bought :item/added] (map :type evs)))
-          (is (= [{:id "plain-household-flour" :name "Plain household flour" :holder "customer" :owner "household"
+          (is (= [{:id "plain-household-flour" :name "Plain household flour" :custodian "customer" :owner "household"
                    :desc "Fine white flour in a blue paper bag." :aspects {:amount "20 × 1 lb" :state "fresh, dry, unbleached"}
                    :consumable? true}]
                  (map #(dissoc % :touched) (items/held-by after "customer")))))
@@ -378,7 +378,7 @@
           (is (= {:name "packet of needles" :place "counter" :owner "household"
                   :aspects {:amount "2 × a paper packet of ten needles" :state "new"}
                   :waiting {:for "customer" :keeper "clerk" :at "counter" :since 2}}
-                 (select-keys it [:name :place :owner :aspects :waiting :holder])))
+                 (select-keys it [:name :place :owner :aspects :waiting :custodian])))
           (is (= "leave" (get-in bought [:data :hand-over]))))
         (testing "the purchase says the goods are left, and the buyer is told where they are"
           (is (= "Customer buys packet of needles (2 × a paper packet of ten needles) for 6d at the Counter, and leaves the goods there to be collected or sent up. Paid: 6d from the household account to the Counter. Nothing more is owed."
@@ -390,7 +390,7 @@
           (is (not (contains? (shop/observe world "clerk") :waiting-at-shops))))
         (testing "collected, they wait no longer"
           (let [taken (w/apply-event world {:type :item/taken :actor "customer" :data {:item (:id it) :from-place "counter"}})]
-            (is (= "customer" (:holder (items/item taken (:id it)))))
+            (is (= "customer" (:custodian (items/item taken (:id it)))))
             (is (not (contains? (shop/observe taken "customer") :waiting-at-shops)))))
         (is (= world (w/replay (store/read-events (:dir run)))))
         (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
@@ -418,7 +418,7 @@
           (is (= #{"customer" "clerk"} (:visible-to event)))
           (is (= 600 (get-in world [:state :accounts "household"])))
           (is (empty? (get-in world [:state :quotes])))
-          (is (empty? (items/items-where world :holder)))
+          (is (empty? (items/items-where world :custodian)))
           (is (= world (w/replay (e/events run)))))
         (finally (e/stop-run run)))))
   (doseq [[responder success calls] [[(fn [{:keys [step]}] {:tool :appraise :args {:lines [(if (zero? step) {:available true} available)]}}) true 2]
@@ -434,7 +434,7 @@
           (is (= calls (count logged)))
           (is (= success (boolean (seq (get-in world [:state :quotes])))))
           (is (= 600 (get-in world [:state :accounts "household"])))
-          (is (empty? (items/items-where world :holder)))
+          (is (empty? (items/items-where world :custodian)))
           (is (= (not success) (boolean (seq failed))))
           (is (every? #(= :system (:visible-to %)) failed)))
         (finally (e/stop-run run))))))
@@ -471,7 +471,7 @@
       (try
         (rounds! run 2)
         (is (= 594 (get-in (e/world run) [:state :accounts "household"])))
-        (is (= 1 (count (items/items-where (e/world run) #(= "customer" (:holder %))))))
+        (is (= 1 (count (items/items-where (e/world run) #(= "customer" (:custodian %))))))
         (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
         (finally (e/stop-run run))))))
 
@@ -483,7 +483,7 @@
         (rounds! run 2)
         (let [world (e/world run)]
           (is (= 594 (get-in world [:state :accounts "household"])) (name role))
-          (is (= 1 (count (items/items-where world #(= "customer" (:holder %))))))
+          (is (= 1 (count (items/items-where world #(= "customer" (:custodian %))))))
           (is (= world (w/replay (e/events run)))))
         (finally (e/stop-run run)))))
   (is (empty? (a/for-role shop/actions :gm))))
@@ -702,7 +702,7 @@
         (is (= "briggs" (:actor (second events))))
         (is (str/includes? summary (str "quote " quote)))
         (is (empty? (get-in (e/world run) [:state :quotes])))
-        (is (some #(= "lord-claudeworth" (:holder %)) (items/items-where (e/world run) :holder)))
+        (is (some #(= "lord-claudeworth" (:custodian %)) (items/items-where (e/world run) :custodian)))
         (is (not-any? #(= :action/forfeited (:type %)) evs))
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))

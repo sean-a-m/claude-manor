@@ -922,28 +922,34 @@ the reply names the person, their place id and what they're doing ("walk to gall
 and no one meant, both reply "You look about for <who> but don't find them.", so a miss gives
 nothing away. The mock finds someone listed whose id, name or surname `who` contains.
 
-**Following** (`manor.mechanics.following`, used by Claudeworth): add `following/actions` to your
+**Custody and following** (`manor.mechanics.custody`, used by Claudeworth; docs/custody-design.md):
+anything, a thing or a person, may be in one person's custody, and goes where they go. Both items
+and agents record it as `:custodian`, an id: on an item it means carried (see Items); on an agent
+it means following. `(custody/custodian world id)` is whom a person follows, `(custody/party world
+id)` is `{:people [ids] :things [ids]}`, everyone in their custody and in those people's custody in
+turn, and the things any of them carry. Add `custody/actions` (`follow`, `follow-stop`) to your
 actions and, so people can follow from a conversation, to your `:speaking-actions`; wrap the
-events of each action that moves its actor with `(following/along world actor travel events)`
-(`travel` the journey's rounds, 0 for a walk); and call `(following/add-to-view view world id)`
-from `:observe`. `follow {who}` (free, once a turn) needs `who` active and in the same place, not
-already followed by the actor, not following the actor directly or through others, and the actor
-able to move; it records `:agent/following {:leader id}` (seen by everyone here; the reducer sets
-`:following` on the agent), after a `:agent/stopped-following` if they followed someone else.
-`follow-stop` (free, offered only while following) records `:agent/stopped-following {:leader
-:reason :chose}`. `along` puts `:agent/stopped-following` (`:own-way`) before the move when the
-mover was following someone, and after their `:agent/moved` or `:agent/departed` adds, for each
-follower and their followers in turn, the same event with the follower as actor and `:with` the
-person they went with (narrated "Hale goes with Lord Claudeworth from ..."), preceded by
-`:agent/freed` (`:by` the leader) for one who was busy: their job stops and is judged on the
-time done. A follower who isn't in the place the mover leaves gets `:stopped-following`
-(`:apart`, seen only by them); one asleep, hibernating, travelling or whose movement can't make
-the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen by everyone there),
-and so are their followers. The view gets `you.following {:id :name}` while they're together and
-`you.followed-by [{:id :name}]` for followers here. Following counts only while both are active:
-once either dies, retires or goes away, `following/leader` is nil (the record stays on the agent),
-so the dead are never taken along and nobody follows a corpse. Moves made by the engine (hibernation, GM or
-operator placing, arrivals) take nobody along.
+events of each action that moves its actor with `(custody/along world actor travel events)`
+(`travel` the journey's rounds, 0 for a walk); and call `(custody/add-to-view view world id)`
+from `:observe`. The engine's own `move` is already wrapped (`custody/with-move-along`), so the
+village's followers go along too. `follow {who}` (free, once a turn) needs `who` active and in the
+same place, not already followed by the actor, not following the actor directly or through others,
+and the actor able to move; it records `:agent/following {:custodian id}` (seen by everyone here;
+the reducer sets `:custodian` on the agent), after a `:agent/stopped-following` if they followed
+someone else. `follow-stop` (free, offered only while following) records
+`:agent/stopped-following {:custodian :reason :chose}`. `along` puts `:agent/stopped-following`
+(`:own-way`) before the move when the mover was following someone, and after their `:agent/moved`
+or `:agent/departed` adds, for each follower and their followers in turn, the same event with the
+follower as actor and `:with` the person they went with (narrated "Hale goes with Lord Claudeworth
+from ..."), preceded by `:agent/freed` (`:by` the custodian) for one who was busy: their job stops
+and is judged on the time done. A follower who isn't in the place the mover leaves gets
+`:stopped-following` (`:apart`, seen only by them); one asleep, hibernating, travelling or whose
+movement can't make the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen
+by everyone there), and so are their followers. The view gets `you.following {:id :name}` while
+they're together and `you.followed-by [{:id :name}]` for followers here. Following counts only
+while both are active: once either dies, retires or goes away, `custody/custodian` is nil (the
+record stays on the agent), so the dead are never taken along and nobody follows a corpse. Moves
+made by the engine (hibernation, GM or operator placing, arrivals) take nobody along.
 
 **Aspects of a place** (with items, see the next section): a location may have `:aspects`, the
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
@@ -975,7 +981,7 @@ An item:
  :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters (see Writing names and descriptions); changed only by a judge's redescription or a works alter
  :aspects {:cleanliness "dusty" :repair "the glass cracked"}  ; optional (see Aspects)
  :place "drawing-room"      ; exactly one of :place (a location id)
- ;; :holder "hale"          ;   or :holder (an agent id)
+ ;; :custodian "hale"       ;   or :custodian (an agent id: who carries it)
  ;; :in "sideboard"         ;   or :in (the id of a container item)
  :owner "household"         ; optional: an agent id or any label; shown, not enforced
  :fixed? true               ; optional: furniture, can't be taken
@@ -985,12 +991,12 @@ An item:
 ```
 
 Ids are kebab-case and unique; at most 60 characters of name. No other keys are allowed (the
-engine adds `:touched` and may add `:drawn-from`, below). A carried item goes wherever its holder goes, and things in a container go wherever it goes, with
+engine adds `:touched` and may add `:drawn-from`, below). A carried item goes wherever its custodian (the person carrying it) goes, and things in a container go wherever it goes, with
 no events of their own. Work can remove an item by making it gone (used up, or left on another
 thing and kept only as one of its aspects) or absorbing it into stock; the nightly steward by
 using it up or absorbing it.
 The world retains `:items-gone {id {:name .. :place .. :round .. :fate ..}}`: where it was
-(the holder's place if carried), when it went and what happened to it. `items/names` still
+(the custodian's place if carried), when it went and what happened to it. `items/names` still
 names old lines, and `fresh-id` never gives an old id out again. Old runs are not migrated.
 
 - **Aspects** say what's notable about a thing's state: a map of at most 4 (`items/max-aspects`)
@@ -1033,7 +1039,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   something away from `:at`. Picked up, packed or put down by the keeper at the shop, it stays
   waiting. A world file gives `:for` and `:keeper` as names; the exported map leaves the marker
   out, as it does `:touched`.
-- **Starting items** come from `:init` (`:items`, a vector, holders and owners as ids), or from a
+- **Starting items** come from `:init` (`:items`, a vector, custodians and owners as ids), or from a
   world file's `:items` (see World files). The engine checks them and adds each with an
   `:item/added` event, visible to the GM, after the agents are spawned.
 - **Reading items:** never read `(:items world)` yourself; use the accessors, so the storage can
@@ -1241,7 +1247,7 @@ container or one can be seen where they are. Others see only that they carry the
 - `:container :open`: what's inside can be seen from the room (shelves, glass). `:closed`: only
   `open` shows it (a cupboard). It's a fixed fact: there are no open or closed states, no locks,
   and no events for opening.
-- **Checks** (world files, `:init` and `items/added`): exactly one of `:place`, `:holder` and
+- **Checks** (world files, `:init` and `items/added`): exactly one of `:place`, `:custodian` and
   `:in`; `:in` names an existing item (in the same list or already in the world) that has
   `:container`; and no loops ("its containers go round in a loop"). Contents may be listed
   before their container. Nesting is allowed; there are no sizes or capacities.
@@ -1738,7 +1744,7 @@ no-op transfers are omitted.
 
 `:person/acted-on` records `{:act :place :on :with? :doing :luck :summary? :changes :moved?}`,
 with the actor as `:actor`. Its reducer applies aspects and transfers (`:moved` entries
-have `:item :from` and either `:holder` or `:place`); physical and private inner changes follow
+have `:item :from` and either `:custodian` or `:place`); physical and private inner changes follow
 as their existing events. The act is seen by people here who can see, and always by the
 people acted on unless unconscious. It interrupts named busy people even if no status
 changed, except those made unconscious or dead. Its tool reply is the summary.
@@ -2118,7 +2124,7 @@ in `:init`:
            :model {:reasoning {:effort "low"}}     ; optional: their own model or call settings (below)
            :physical {:grasp {:level :impeded :cause "a sprained wrist"}}}  ; optional (see Physical status),
           {:name "Cal" :role :resident :status :dead :died {:cause "a fall"}}] ; as are :impediments, :status :dead
- :items [{:id "pipe" :name "Pipe" :holder "Ben" :owner "Ben"   ; optional, see Items
+ :items [{:id "pipe" :name "Pipe" :custodian "Ben" :owner "Ben"   ; optional, see Items
           :aspects {:state "still warm"} :desc "A briar pipe."}]
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
  :shop {...}}                                       ; your own sections, from :world-file
@@ -2151,10 +2157,10 @@ in `:init`:
   adjudicators keep the run's settings. Each call's settings are in `llm.edn` (`:settings`).
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
-- `:items` (optional) lists items as in Items, with `:holder`, an agent `:owner`
+- `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as
   `"household"`, are kept). Each item is checked: its fields and lengths, a unique id, exactly one
-  of `:place` (a location of the file) and `:holder` (an agent of the file). A scenario that leaves
+  of `:place` (a location of the file) and `:custodian` (an agent of the file). A scenario that leaves
   out one of the file's agents should leave out the items that agent holds (Claudeworth's
   `:leave-out` does). A location's `:aspects` are checked the same way
   ("location \"hall\": {:aspects {:hearth [\"should be at least 1 character\"]}}").

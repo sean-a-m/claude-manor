@@ -94,7 +94,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
-| `docs/following/follow.md`, `follow-stop.md` | Following | `following/actions` | |
+| `docs/following/follow.md`, `follow-stop.md` | Following | `custody/actions` | |
 | `docs/conversation/converse.md` | Starting a conversation | `conversation/converse` | `max-others`, `passes`, `line-limit` |
 | `docs/conversation/reply.md`, `end-conversation.md`, `stay-silent.md`, `leave.md` | The speaking-turn tools | `conversation/speaking-actions` | `line-limit` (reply) |
 | `docs/items/spend-time.md` | `spend-time` and its old alias `work-on` | `items.actions/timed-activity` | `alias` (`work-on-alias.md` + `" "`, or `""`), `on`, `act-on` (`spend-time-act-on.md` + `" "`, or `""`), `advised-doing`, `max-work-hours`, `max-work-items` |

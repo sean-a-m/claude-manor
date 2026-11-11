@@ -8,7 +8,7 @@
             [manor.clock :as clock]
             [manor.mechanics.building :as building]
             [manor.mechanics.contacts :as contacts]
-            [manor.mechanics.following :as following]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.shop :as shop]
@@ -78,7 +78,7 @@
                 (visits/add-to-view world id)
                 (contacts/add-to-view world id)
                 (works/add-to-view world id)
-                (following/add-to-view world id))
+                (custody/add-to-view world id))
       (or (positions/household-member? world id) (visits/from-elsewhere? world id))
       (assoc-in [:household :bedrooms] (home-bedrooms world))
       hours (update :here merge {:open (str/join "-" hours) :open-now? (building/open-now? world hours)})

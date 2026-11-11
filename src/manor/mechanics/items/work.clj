@@ -131,7 +131,7 @@
                 (map #(vector :person %) (cons actor people))
                 (for [it (items/in-reach world job)]
                   [:place (or (items/place-of world it)
-                              (space/location-of world (:holder (items/outermost world it)))
+                              (space/location-of world (:custodian (items/outermost world it)))
                               (space/location-of world actor))]))))
 
 (defn- audience
@@ -167,7 +167,7 @@
                                           (:reference job) (assoc :contact-id (get-in job [:reference :contact-id]))
                                           (and from (not consumable)) (assoc :drawn-from from)
                                           in (assoc :in in)
-                                          (and (not in) held?) (assoc :holder actor)
+                                          (and (not in) held?) (assoc :custodian actor)
                                           (and (not in) (not held?)) (assoc :place place)))]
                  [(assoc-in world [:items (:id it)] it) (conj its it)]))
              [world []] made))))
@@ -220,7 +220,7 @@
   "Event: the checked result of the act `job`, seen by everyone at the place
   (and always by the people acted on, see manor.mechanics.items): its
   summary (none if the judge failed), the aspects it changed, and the
-  things it moved, each to a judged person's hands (:holder) or put down
+  things it moved, each to a judged person's hands (:custodian) or put down
   here (:place)."
   [world {:keys [id actor place items people doing]} {:keys [luck]} verdict]
   {:type :person/acted-on :actor actor :visible-to (into (space/here world actor) people)
@@ -230,9 +230,9 @@
            (seq items) (assoc :with items)
            (seq (:moved verdict))
            (assoc :moved (mapv (fn [{:keys [item to]}]
-                                 (cond-> {:item item :from (:holder (items/item world item))}
+                                 (cond-> {:item item :from (:custodian (items/item world item))}
                                    (= "place" to) (assoc :place place)
-                                   (not= "place" to) (assoc :holder to)))
+                                   (not= "place" to) (assoc :custodian to)))
                                (:moved verdict))))})
 
 (defn judge-failed

@@ -71,7 +71,7 @@
       (not (post-office? world (space/location-of world actor))) "you can send things off only at the post office"
       (not (physical/can? world actor :grasp)) (physical/disabled-reason world actor :grasp "handle the post")
       (nil? it) (str "there's no item with id " id)
-      (not= actor (:holder it)) (str "you are not carrying " id "; it must be handed to you first (`give`)")
+      (not= actor (:custodian it)) (str "you are not carrying " id "; it must be handed to you first (`give`)")
       (or (:fixed? it) (items/store? it)) (str "the " (:name it) " can't be sent")
       (items/identity-bound? it) (str "the " (:name it) " can't be sent by post")
       (not (seq to)) "say where it's going in `to`"
@@ -93,7 +93,7 @@
   (let [it (items/item world id)]
     {:type :post/dispatched :visible-to (space/here world actor)
      :data (cond-> {:id (next-id world) :item id :name (:name it) :to to :place (space/location-of world actor)
-                    :record {:item (dissoc it :holder :touched)
+                    :record {:item (dissoc it :custodian :touched)
                              :inside (mapv #(dissoc % :touched) (items/within world id))}
                     :inside (mapv :id (items/within world id))
                     :fate (prompts/render world "docs/post/fate.md" {:to to})}

@@ -231,7 +231,7 @@
   [world buyer quote hand-over owner]
   (cond-> {:name (:item quote) :desc (:desc quote) :owner owner
            :aspects {:amount (amount (:qty quote) (:unit quote)) :state (:condition quote)}}
-    (= "take" hand-over) (assoc :holder buyer)
+    (= "take" hand-over) (assoc :custodian buyer)
     (= "leave" hand-over) (assoc :place (:location quote)
                                  :waiting {:for buyer :keeper (:clerk quote) :at (:location quote) :since (:round world)})
     (:consumable quote) (assoc :consumable? true)))

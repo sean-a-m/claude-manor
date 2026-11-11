@@ -79,7 +79,7 @@
           (is (= (- 5000 18) (get-in world [:state :accounts "zhao-deshou"])))
           (is (= "4 taels 982 cash" (get-in (prompt/agent-view (:scenario run) world "zhao-deshou") [:you :purse]))))
         (testing "the hairpin was given, and the stores put away"
-          (is (= "tan-qiaoyun" (:holder (items/item world "jade-hairpin"))))
+          (is (= "tan-qiaoyun" (:custodian (items/item world "jade-hairpin"))))
           (is (= "supply-shelves" (:in (items/item world "bundle-of-candles"))))
           (is (= "supply-shelves" (:in (items/item world "basket-of-charcoal")))))
         (testing "the stall keeper came at the consort's message, and was asked again in person"

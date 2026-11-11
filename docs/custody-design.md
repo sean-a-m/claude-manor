@@ -263,10 +263,27 @@ feature needs one.
 
 ## 8. Phases
 
-1. **The key and the namespace, no change in behaviour.** *Status: not started.* `:holder` and `:following` renamed to
+1. **The key and the namespace, no change in behaviour.** *Status: done (2026-11-10), mock-tested.*
+   `:holder` and `:following` renamed to
    `:custodian` everywhere (code, tests, world files, docs); `custody.clj` in place of
    `following.clj`, with `party`, `custodian` and `along` used by every mover (which also gives
    the village's `move` its followers, a known gap); the phrases for following. The suite passes.
+   *Built:* `manor.mechanics.custody` with `custodian`, `people-in-custody`, `party`
+   (`{:people :things}`), `along`, `taking-along` and `with-move-along`, `follow`/`follow-stop`
+   and `add-to-view`; `walk` and `travel` use `along`, and the engine wraps its built-in `move`
+   with `with-move-along` in `engine/all-actions` (space.clj doesn't require custody.clj, which
+   requires space). The events' leader key is now `:custodian` too (`:agent/following
+   {:custodian id}`, `:agent/stopped-following {:custodian :reason}`); `:with` on move events is
+   unchanged. A custodian that is an item is read as an id by `custodian` and `party`;
+   `follow` still allows only people. Phrases shown to agents are unchanged. Tests:
+   `test/manor/custody_test.clj` (renamed from following_test), with the village `move` and
+   `party`. *Choices the design left open:* the world-file check option `:holders` of
+   `items/problems` keeps its name, as it also covers a `:waiting` marker's `:for` and `:keeper`;
+   hibernation's moves (`builtins/hibernation-events`), the operator's `place` and arrivals do
+   **not** go through `along`: routing hibernation through it would make a hibernator stop
+   following and take followers along, a change the design doesn't describe for this phase (and
+   a follower present is company, so it rarely arises); section 3.2's "a custodian of other
+   people doesn't hibernate" belongs with phase 2.
 2. **Taking people.** *Status: not started.* `:taken?`, `take-hold` for people, `moved` widened, judged `put-down`, the
    refusals, moving the unconscious and the dead, the helpless custodian, leaving the map. Test
    bed: the burglary scenario. A short real run.

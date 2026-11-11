@@ -707,9 +707,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   person they follow on every `walk` and `travel`, at once and within that person's turn; a
   busy follower stops their work to go, and one who can't (asleep, unable to move, no longer
   with them) is left behind and stops following. Contract under Locations in
-  `scenario-authoring.md` (`manor.mechanics.following`). Mock-tested only so far.
-- **Not done:** the village scenario's `move` doesn't take followers along; a real-model check
-  of whether agents use it when asked to come along.
+  `scenario-authoring.md` (`manor.mechanics.custody`, formerly `manor.mechanics.following`). Mock-tested only so far.
+- **Not done:** a real-model check of whether agents use it when asked to come along. (The
+  village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
 
 ### B17. The rest of the prompts in templates
 

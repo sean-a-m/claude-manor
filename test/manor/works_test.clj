@@ -1541,14 +1541,14 @@
           (is (= "failed: the thing it was for was gone" (:result (view-work run after "hale"))))))
       (testing "picked up when the job ends: failed, left with whoever has it"
         (let [[ended job] (end world)
-              carried (-> ended (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+              carried (-> ended (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :custodian] "nellie"))
               [_ failed] (works/after-job carried job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
               after (w/apply-event carried failed)]
           (is (= :carried (get-in failed [:data :reason])))
-          (is (= "nellie" (:holder (items/item after "brass-chandelier"))))
+          (is (= "nellie" (:custodian (items/item after "brass-chandelier"))))
           (is (str/includes? (narrate/describe failed (narrate/names after)) "someone is carrying the Brass chandelier, which can't be fitted"))))
       (testing "do-work refuses while it's carried, and once it's gone"
-        (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+        (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :custodian] "nellie"))
                                   "hale" :do-work {:id "work-1"})
                            "someone is carrying the Brass chandelier"))
         (is (str/includes? (check run (update world :items dissoc "brass-chandelier") "hale" :do-work {:id "work-1"}) "no longer there"))
@@ -1722,7 +1722,7 @@
                 it (items/item after "kitchen-chairs")
                 loaded (last evs)]
             (is (= :works/loaded (:type loaded)))
-            (is (= {:holder "hale" :fixed? true} (select-keys it [:holder :fixed? :place :in])))
+            (is (= {:custodian "hale" :fixed? true} (select-keys it [:custodian :fixed? :place :in])))
             (is (= :loaded (:status (works/work-order after "work-1"))))
             (is (= "Hale loads the Kitchen chairs (kitchen-chairs) for work work-1, to take away to be done."
                    (narrate/describe loaded (narrate/names after))))
@@ -1744,7 +1744,7 @@
           (let [begun (act run world "hale" :do-work {:id "work-1"})
                 job (works/job-for begun "work-1")
                 carried (-> begun (update :item-jobs dissoc (:id job))
-                            (update-in [:items "kitchen-chairs"] #(-> % (dissoc :place) (assoc :holder "lady-claudeworth"))))
+                            (update-in [:items "kitchen-chairs"] #(-> % (dissoc :place) (assoc :custodian "lady-claudeworth"))))
                 evs (works/after-job carried job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})]
             (is (= {:reason :carried} (select-keys (:data (last evs)) [:reason]))))))
       (finally (e/stop-run run)))))
@@ -1765,12 +1765,12 @@
           (let [moved (assoc-in world [:agents "hale" :location] "dining-room")
                 after (act run moved "hale" :put-down {:item "kitchen-chairs"})
                 wo (works/work-order after "work-1")]
-            (is (= {:place "dining-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :holder])))
+            (is (= {:place "dining-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :custodian])))
             (is (= :accepted (:status wo)))
             (is (= 0 (get-in wo [:phases 0 :done])))
             (is (str/includes? (:next (view-work run after "hale")) "load the Kitchen chairs with do-work id \"work-1\" in the Dining room"))))
         (testing "out of his hands by any other path, the work reads as accepted"
-          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :holder) (assoc :place "kitchen")))]
+          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :custodian) (assoc :place "kitchen")))]
             (is (= :accepted (:status (works/work-order lost "work-1"))))
             (is (nil? (works/loaded-work-of lost "kitchen-chairs")))
             (is (nil? (check run lost "hale" :take-leave {}))))))
@@ -1799,7 +1799,7 @@
                    (narrate/describe (first evs) (narrate/names after)))))
           (testing "the chairs are held by the away Hale and at no place"
             (is (= :away (:status (w/agent after "hale"))))
-            (is (= "hale" (:holder (items/item after "kitchen-chairs"))))
+            (is (= "hale" (:custodian (items/item after "kitchen-chairs"))))
             (is (nil? (items/place-of after (items/item after "kitchen-chairs"))))
             (is (not-any? #(= "kitchen-chairs" (:id %)) (items/items-at after "drawing-room"))))
           (testing "it stays open, one work on the chairs, and shows as away"
@@ -1824,7 +1824,7 @@
                 evs (a/effect-events (action run :take-leave) dismissed "hale" {})
                 after (reduce w/apply-event dismissed evs)]
             (is (= [:item/put-down :works/unloaded] (take 2 (map :type evs))))
-            (is (= {:place "drawing-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :holder])))
+            (is (= {:place "drawing-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :custodian])))
             (is (= :accepted (:status (works/work-order after "work-1"))))
             (is (str/includes? (narrate/describe (second evs) (narrate/names after)) "sets the Kitchen chairs, loaded for work work-1, down in the Drawing room"))))
         (testing "sent away: the same"
@@ -1930,7 +1930,7 @@
             (is (= :works/done (:type done)))
             (is (= {:name "Kitchen chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
                     :aspects {:repair "the leather fresh and tight"} :place "carriage-sweep" :fixed? true}
-                   (select-keys it [:name :desc :aspects :place :fixed? :holder :in])))
+                   (select-keys it [:name :desc :aspects :place :fixed? :custodian :in])))
             (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order after "work-1") [:status :outcome])))
             (is (= "Hale is back with work work-1: the Kitchen chairs (kitchen-chairs), altered, left at the Carriage sweep."
                    (narrate/describe done (narrate/names after))))
@@ -1949,7 +1949,7 @@
         (testing "flawed, with the judge's item"
           (let [[after [done]] (returned world {"work-1" {:outcome :flawed :item lumpy}})]
             (is (= (assoc lumpy :name "Kitchen chairs" :place "carriage-sweep" :fixed? true)
-                   (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+                   (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :place :fixed? :custodian])))
             (is (str/includes? (narrate/describe done (narrate/names after)) "(kitchen-chairs), altered, though not as well as it should be"))))
         (testing "failed: unchanged, but set down at the meeting place"
           (let [[after [failed]] (returned world {"work-1" {:outcome :failed}})]
@@ -1969,7 +1969,7 @@
             (is (= :done (:status (works/work-order after "work-1"))))
             (is (= "carriage-sweep" (:place (items/item after "kitchen-chairs"))))))
         (testing "the chairs no longer in his hands are not moved"
-          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :holder) (assoc :place "kitchen")))
+          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :custodian) (assoc :place "kitchen")))
                 [after _] (returned lost {"work-1" {:outcome :as-planned}})]
             (is (= {:desc (get-in restuffed [:item :desc]) :place "kitchen"} (select-keys (items/item after "kitchen-chairs") [:desc :place]))))))
       (finally (e/stop-run run)))))
@@ -1984,7 +1984,7 @@
           (let [[after [done]] (returned world {"work-1" {:outcome :as-planned}})
                 wo (works/work-order after "work-1")]
             (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"}
-                   (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :holder])))
+                   (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :custodian])))
             (is (= "Hale is back with work work-1: the Oak wardrobe (oak-wardrobe), left at the Carriage sweep."
                    (narrate/describe done (narrate/names after))))
             (is (str/starts-with? (:next (view-work run after "hale")) "the Oak wardrobe (oak-wardrobe): left at the Carriage sweep"))))
@@ -2055,7 +2055,7 @@
         (is (= :active (:status (w/agent world "hale"))))
         (is (= :done (:status (works/work-order world "work-1"))))
         (is (= (assoc lumpy :name "Kitchen chairs" :place "carriage-sweep" :fixed? true)
-               (select-keys (items/item world "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+               (select-keys (items/item world "kitchen-chairs") [:name :desc :aspects :place :fixed? :custodian])))
         (is (some? done))
         (testing "one call, retried once with the reason"
           (let [[call retry] (return-calls run)]

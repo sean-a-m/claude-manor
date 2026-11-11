@@ -44,6 +44,7 @@
             [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.conversation :as conversation]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.goals :as goals]
             [manor.mechanics.inner :as inner]
@@ -132,11 +133,12 @@
 
 (defn all-actions
   "Built-in and scenario actions (with the item actions if the scenario has
-  :items), minus the scenario's :exclude-actions."
+  :items), minus the scenario's :exclude-actions. The built-in `move` takes
+  its mover's party along (manor.mechanics.custody)."
   [scenario]
   (let [excluded (set (:exclude-actions scenario))]
     (remove #(excluded (:name %))
-            (a/merge-actions (b/agent-actions) (goals/actions) [conversation/converse] (space/actions)
+            (a/merge-actions (b/agent-actions) (goals/actions) [conversation/converse] (custody/with-move-along (space/actions))
                              (when (:items scenario) (item-actions/actions (:items scenario)))
                              (when (place-review/enabled? scenario) [place-review/action])
                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario)))))
@@ -441,7 +443,7 @@
             c)))
 
 (defn- check-items!
-  "Throw if the starting items don't fit the world: ids, fields, places and holders."
+  "Throw if the starting items don't fit the world: ids, fields, places and custodians."
   [world items]
   (when-let [ps (seq (items/problems items {:places (set (keys (get-in world [:space :locations])))
                                             :holders (set (keys (:agents world)))}))]

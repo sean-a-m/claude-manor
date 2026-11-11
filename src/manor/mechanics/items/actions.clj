@@ -40,9 +40,9 @@
   of it (dead, unconscious or unable to grasp, see manor.mechanics.physical),
   or nil."
   [world actor it]
-  (let [holder (:holder (items/outermost world it))]
-    (when (and holder (not= actor holder) (space/together? world actor holder) (physical/helpless? world holder))
-      holder)))
+  (let [custodian (:custodian (items/outermost world it))]
+    (when (and custodian (not= actor custodian) (space/together? world actor custodian) (physical/helpless? world custodian))
+      custodian)))
 
 (defn- grasp-reason
   "Why `actor` can't take hold of things, or nil."
@@ -61,14 +61,14 @@
   ([world actor args] (take-reason nil world actor args))
   ([fixed-hint world actor {id :item}]
   (let [it (items/item world id)
-        holder (:holder it)]
+        custodian (:custodian it)]
     (cond
       (nil? (space/location-of world actor)) "you can't pick things up while travelling"
       (not (physical/can? world actor :grasp)) (grasp-reason world actor "pick things up")
-      (= actor holder) (str "you are already carrying the " (:name it))
+      (= actor custodian) (str "you are already carrying the " (:name it))
       (and it (held-by-helpless world actor it)) nil
-      (and holder (space/together? world actor holder))
-      (str (:name (w/agent world holder)) " is holding the " (:name it))
+      (and custodian (space/together? world actor custodian))
+      (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (not (and it (items/reachable? world actor it))) (str id " is not here; " (here-list world actor))
       (:fixed? it) (str "the " (:name it) " is fixed in place"
                         (when fixed-hint (str "; " (if (fn? fixed-hint) (fixed-hint world it) fixed-hint))))))))
@@ -88,7 +88,7 @@
   [fixed-hint world actor {id :item to :container}]
   (let [it (items/item world id)]
     (or (grasp-reason world actor "put things in anything")
-        (when-not (and it (= actor (:holder it))) (take-reason fixed-hint world actor {:item id}))
+        (when-not (and it (= actor (:custodian it))) (take-reason fixed-hint world actor {:item id}))
         (container-reason world actor to "put things in")
         (cond
           (or (= id to) (some #(= to (:id %)) (items/within world id)))
@@ -103,13 +103,13 @@
     "you can't open things while travelling"))
 
 (defn- carrying-reason [world actor id]
-  (when-not (= actor (:holder (items/item world id)))
+  (when-not (= actor (:custodian (items/item world id)))
     (str "you are not carrying " id "; " (carried-list world actor))))
 
 (defn- carried-or-packed?
   "Does `actor` carry the item `id`, or something it's inside?"
   [world actor id]
-  (some->> (items/item world id) (items/outermost world) :holder (= actor)))
+  (some->> (items/item world id) (items/outermost world) :custodian (= actor)))
 
 (defn- give-reason
   "Why `actor` can't give the item `id` to `to`, or nil: they carry it, or
@@ -145,11 +145,11 @@
   are allowed."
   [world actor id]
   (let [it (items/item world id)
-        holder (:holder it)
+        custodian (:custodian it)
         here (space/location-of world actor)]
     (cond
-      (= actor holder) nil
-      (and holder (space/together? world actor holder)) (str (:name (w/agent world holder)) " is holding the " (:name it))
+      (= actor custodian) nil
+      (and custodian (space/together? world actor custodian)) (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (and it (items/reachable? world actor it)) nil
       (= id here) nil
       (some #(= id (:id %)) (items/stores-for world here)) nil

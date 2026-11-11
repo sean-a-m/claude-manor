@@ -9,7 +9,7 @@
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.building :as building]
-            [manor.mechanics.following :as following]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
@@ -93,9 +93,9 @@
                       (str (places/loc-name world to) " is not within walking distance of here; use travel")
                       :else (physical/movement-reason world actor 0))))
     :effect (fn [world actor {:keys [to]}]
-              (following/along world actor 0
-                               [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
-                                 :visible-to (into (space/here world actor) (space/present world to))}]))
+              (custody/along world actor 0
+                             [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
+                               :visible-to (into (space/here world actor) (space/present world to))}]))
     :reply (fn [world actor _] (arrival world actor))}
 
    {:name :call
@@ -133,12 +133,12 @@
               (let [here (space/location-of world actor)
                     dest (destination world actor to)
                     d (space/distance world here dest)]
-                (following/along world actor d
-                                 (if (<= d 1)
-                                   [{:type :agent/moved :data {:from here :to dest}
-                                     :visible-to (into (space/here world actor) (space/present world dest))}]
-                                   [{:type :agent/departed :data {:from here :to dest :arrives (+ (:round world) d)}
-                                     :visible-to (space/here world actor)}]))))}
+                (custody/along world actor d
+                               (if (<= d 1)
+                                 [{:type :agent/moved :data {:from here :to dest}
+                                   :visible-to (into (space/here world actor) (space/present world dest))}]
+                                 [{:type :agent/departed :data {:from here :to dest :arrives (+ (:round world) d)}
+                                   :visible-to (space/here world actor)}]))))}
 
    {:name :sleep
     :doc (prompts/doc "docs/sleep.md" {:max-sleep-hours max-sleep-hours})

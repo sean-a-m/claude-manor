@@ -320,7 +320,7 @@
       (when (:fixed? item) [:p "Fixed item."])
       [:div "Owner: " (if (w/agent world (:owner item)) (link world "agent" (:owner item)) (label (:owner item)))]
       [:div "Where: " (cond (:in item) (link world "item" (:in item))
-                                 (:holder item) (link world "agent" (:holder item))
+                                 (:custodian item) (link world "agent" (:custodian item))
                                  (:place item) (link world "place" (:place item)) :else "not recorded")]
       (when-let [place (items/place-of world item)] [:div "Place: " (link world "place" place)])
       (when (:container item) (field "Container" (:container item)))

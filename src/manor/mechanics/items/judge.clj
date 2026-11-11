@@ -332,7 +332,7 @@
   [world {:keys [place actor]} it]
   (let [o (items/outermost world it)]
     (or (= place (:place o))
-        (and (= actor (:holder o)) (= place (space/location-of world actor))))))
+        (and (= actor (:custodian o)) (= place (space/location-of world actor))))))
 
 (defn- left-on-problem
   "Why the thing `it` can't be left on something, kept only as an aspect,
@@ -542,8 +542,8 @@
   held by a judged person, to a judged person or \"place\"."
   [world things moved]
   (let [judged (set (map :id (filter :person? things)))
-        carried (filter #(judged (:holder %)) (items/all world))
-        bad-item (first (remove #(judged (:holder (items/item world %))) (map :item moved)))
+        carried (filter #(judged (:custodian %)) (items/all world))
+        bad-item (first (remove #(judged (:custodian (items/item world %))) (map :item moved)))
         bad-to (first (remove #(or (= "place" %) (judged %)) (map :to moved)))]
     (cond
       (not= (count moved) (count (distinct (map :item moved)))) "move each thing only once"
@@ -557,7 +557,7 @@
   reason they won't do."
   [v world things args act?]
   (let [changes (physical-changes args)
-        moved (vec (remove #(= (:to %) (:holder (items/item world (:item %)))) (:moved args)))]
+        moved (vec (remove #(= (:to %) (:custodian (items/item world (:item %)))) (:moved args)))]
     (if-let [p (or (physical-problem world things changes) (when act? (moved-problem world things (:moved args))))]
       {:error p}
       (cond-> v (seq changes) (assoc :physical changes) (seq moved) (assoc :moved moved)))))

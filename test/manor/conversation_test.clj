@@ -128,7 +128,7 @@
                                                (store/read-llm (:dir run))))]
     (testing "a line can give what the speaker carries, to someone in the conversation only"
       (is (str/starts-with? first-give "rejected: give on your line only to someone in this conversation"))
-      (is (= "hale" (:holder (first (filter #(= "pocket-watch" (:id %)) (vals (:items world))))))))
+      (is (= "hale" (:custodian (first (filter #(= "pocket-watch" (:id %)) (vals (:items world))))))))
     (testing "the giving is part of the conversation the initiator hears back"
       (let [converse-call (first (filter #(and (= "lord-claudeworth" (:agent %)) (nil? (:conversation %)))
                                          (store/read-llm (:dir run))))]
@@ -147,7 +147,7 @@
                       :else {:tool :reply :args {:text "There."}}))
         run (household (earl-opens {:with ["hale"]} speak))
         _ (e/emit! run (items/init-events
-                        [{:id "earls-box" :name "Box" :desc "A deal box." :holder "lord-claudeworth" :container :closed}
+                        [{:id "earls-box" :name "Box" :desc "A deal box." :custodian "lord-claudeworth" :container :closed}
                          {:id "earls-letter" :name "Letter" :desc "A character." :in "earls-box"}]))
         run (round! run)
         world (e/world run)
@@ -155,7 +155,7 @@
     (testing "a line carrying a closed box is offered open, and can give what's inside"
       (is (some #{"open"} (:tools last-word)))
       (is (str/includes? (get-in last-word [:replies 0 :content]) "Letter"))
-      (is (= "hale" (:holder (items/item world "earls-letter"))))
+      (is (= "hale" (:custodian (items/item world "earls-letter"))))
       (is (nil? (:in (items/item world "earls-letter")))))
     (testing "replay reproduces the world"
       (is (= world (w/replay (store/read-events (:dir run))))))

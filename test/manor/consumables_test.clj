@@ -34,7 +34,7 @@
    {:id "bag" :name "Paper bag" :place "hall" :container :open :consumable? true :aspects {:state "crumpled"} :desc "A baker's paper bag."}
    {:id "bun" :name "Bun" :in "bag" :consumable? true :aspects {:state "fresh"} :desc "A currant bun."}
    {:id "woodpile" :name "Woodpile" :place "hall" :fixed? true :consumable? true :aspects {:state "stacked"} :desc "Split logs by the hearth."}
-   {:id "apple" :name "Apple" :holder "Ben" :consumable? true :aspects {:state "ripe"} :desc "A red apple."}])
+   {:id "apple" :name "Apple" :custodian "Ben" :consumable? true :aspects {:state "ripe"} :desc "A red apple."}])
 
 (def world-file
   (update (wf/read-file "test/fixtures/hamlet.edn") :items into consumables))
@@ -187,7 +187,7 @@
       (let [d (item-work/work-done world (assoc job :items ["apple"]) {:minutes 30 :luck 50}
                                    (verdict-of {:gone (used "apple") :made [{:consumable true :name "Apple core" :desc "A core." :aspects {:state "brown"}}]
                                                 :summary "Ben ate the apple."}))]
-        (is (= {:holder "ben" :consumable? true} (select-keys (first (get-in d [:data :made])) [:holder :consumable? :place])))
+        (is (= {:custodian "ben" :consumable? true} (select-keys (first (get-in d [:data :made])) [:custodian :consumable? :place])))
         (is (= ["apple-core" "pipe"] (map :id (items/held-by (w/apply-event world d) "ben"))))))
     (testing "two made with one name get their own ids"
       (let [d (item-work/work-done world job {:minutes 30 :luck 50}
@@ -307,20 +307,20 @@
               event (item-work/work-done world activity {:minutes 30} verdict)
               made (first (get-in event [:data :made]))]
           (is (nil? error))
-          (is (= {:holder "ben" :drawn-from "pantry" :consumable? false}
-                 (select-keys made [:holder :place :drawn-from :consumable?])))
+          (is (= {:custodian "ben" :drawn-from "pantry" :consumable? false}
+                 (select-keys made [:custodian :place :drawn-from :consumable?])))
           (is (= {:state "full"} (:aspects made)))
           (is (= "Dripping tin" (get (items/names (w/apply-event world event)) [:item (:id made)])))))
       (testing "placement in a container, at a named place-bound focus, or in the hands"
         (doseq [[focus entry expected] [[["saucepan"] (assoc tin :in "saucepan") {:in "saucepan"}]
                                         [["hall"] tin {:place "hall"}]
                                         [["beef"] tin {:place "hall"}]
-                                        [["apple"] tin {:holder "ben"}]
-                                        [[] (assoc tin :consumable true) {:holder "ben"}]]]
+                                        [["apple"] tin {:custodian "ben"}]
+                                        [[] (assoc tin :consumable true) {:custodian "ben"}]]]
           (let [activity (assoc activity :items focus)
                 done (item-work/work-done world activity {:minutes 30} (:verdict (check activity {:made [entry]})))
                 made (first (get-in done [:data :made]))]
-            (is (= expected (select-keys made [:in :place :holder])))
+            (is (= expected (select-keys made [:in :place :custodian])))
             (is (= (not (:consumable entry)) (contains? made :drawn-from))))))
       (testing "only in-scope stores authorize drawing; source-free products are allowed"
         (is (:error (check activity {:made [(assoc tin :from "remote")]})))
@@ -432,7 +432,7 @@
             done (item-work/work-done world job {:minutes 30 :luck 50} verdict)
             after (w/apply-event world done)]
         (is (= [{:item "clock" :aspect :state :from "ticking, a goose hung from its case" :to "ticking"}] (:changes verdict)))
-        (is (= "ben" (:holder (items/item after "goose"))))
+        (is (= "ben" (:custodian (items/item after "goose"))))
         (is (= {:state "ticking" :cleanliness "dusty"} (:aspects (items/item after "clock")))))
       (is (= [{:item "clock" :aspect :state :from "ticking, a goose hung from its case" :to nil}]
              (:changes (:verdict (judge {:made [(assoc goose :taken {:thing "clock" :aspect "state" :value ""})]}))))))
@@ -458,15 +458,15 @@
     (try
       (let [world (e/world run)
             [done] (of-type run :item/work-done)]
-        (is (= {:holder "ben" :consumable? false}
-               (select-keys (items/item world "household-list") [:holder :place :consumable? :drawn-from])))
+        (is (= {:custodian "ben" :consumable? false}
+               (select-keys (items/item world "household-list") [:custodian :place :consumable? :drawn-from])))
         (is (= {:place "hall" :consumable? true}
-               (select-keys (items/item world "clear-soup") [:holder :place :consumable? :drawn-from])))
+               (select-keys (items/item world "clear-soup") [:custodian :place :consumable? :drawn-from])))
         (is (empty? (get-in done [:data :gone])))
         (is (empty? (of-type run :item/judge-failed)))
         (is (str/ends-with? (n/describe done (n/names world)) "Made: Household list; Clear soup."))
         (is (= world (w/replay (store/read-events (:dir run)))))
-        (doseq [[focus entry expected] [[[] (dissoc letter :held) {:holder "ben"}]
+        (doseq [[focus entry expected] [[[] (dissoc letter :held) {:custodian "ben"}]
                                         [["hall"] (dissoc letter :held) {:place "hall"}]
                                         [[] dish {:place "hall"}]
                                         [["hall"] (assoc letter :in "saucepan") {:in "saucepan"}]]]
@@ -474,7 +474,7 @@
                 verdict (:verdict (item-judge/judgement (judge-says {:made [entry] :summary "Made."}) world
                                                         (item-work/judged-things world (assoc activity :items ["saucepan"]))))
                 made (first (get-in (item-work/work-done world activity {:minutes 30} verdict) [:data :made]))]
-            (is (= expected (select-keys made [:holder :place :in])))))
+            (is (= expected (select-keys made [:custodian :place :in])))))
         (let [bad (item-judge/judgement (judge-says {:made [(assoc letter :held "yes")] :summary "Made."}) world
                                         (item-work/judged-things world job))]
           (is (:error bad))))
@@ -494,7 +494,7 @@
         (is (= "hall" (:place (items/item (e/world run) "beef")))))
       (perform! :take {:item "beef"})
       (perform! :move {:to "porch"})
-      (is (= "ben" (:holder (items/item (e/world run) "beef"))))
+      (is (= "ben" (:custodian (items/item (e/world run) "beef"))))
       (let [world (e/world run)
             activity (assoc job :items ["beef"] :place "porch" :doing "eating the joint")
             verdict (:verdict (item-judge/judgement (judge-says {:gone (used "beef") :summary "Ben ate the joint."})

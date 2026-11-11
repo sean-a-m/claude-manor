@@ -59,7 +59,7 @@
   work whose thing has left the worker's hands by any path (death, the scene
   judge) reads as accepted again (`work-orders`), so it can't be stuck."
   [world {:keys [status worker target]}]
-  (and (= :loaded status) (some? target) (= worker (:holder (items/item world target)))))
+  (and (= :loaded status) (some? target) (= worker (:custodian (items/item world target)))))
 
 (defn- as-held
   "Work `wo` as it stands: a :loaded work whose worker no longer holds its
@@ -293,7 +293,7 @@
         here (space/location-of world actor)
         install? (= "install" kind)]
     (cond (nil? it) (str "there is no thing " target "; give the id of a thing " (if install? "in the home" "here"))
-          (:holder (items/outermost world it)) (str "someone is carrying the " (:name it) "; set it down first, or move it yourself")
+          (:custodian (items/outermost world it)) (str "someone is carrying the " (:name it) "; set it down first, or move it yourself")
           (and install? (not (space/home-location? world (items/place-of world it))))
           (str "the " (:name it) ": not in the home; only a thing in the home can be brought and fitted")
           (and (not install?) (not= here (items/place-of world it)))
@@ -860,7 +860,7 @@
   [world {:keys [id target]}]
   (let [it (items/item world target)]
     (cond (nil? it) (str "the thing work " id " was for is no longer there")
-          (:holder (items/outermost world it))
+          (:custodian (items/outermost world it))
           (str "someone is carrying the " (:name it) ", which must be set down to be worked on"))))
 
 (declare away-next)
@@ -1075,7 +1075,7 @@
       (and target (nil? it))
       [(ev :works/failed {:target target :reason :gone})]
 
-      (and (targeted-install? wo) (:holder (items/outermost world it)))
+      (and (targeted-install? wo) (:custodian (items/outermost world it)))
       [(ev :works/failed {:target target :target-name (:name it) :reason :carried})]
 
       (and (place-alter? wo) (= :failed outcome))
@@ -1132,8 +1132,8 @@
   fixed at `place`: a thing back from a work done away. A thing no longer
   in their hands (by some other path) isn't moved."
   [world id worker place]
-  (if (and id (= worker (:holder (items/item world id))))
-    (update-in world [:items id] #(-> % (dissoc :holder :in) (assoc :place place :fixed? true :touched (:round world))))
+  (if (and id (= worker (:custodian (items/item world id))))
+    (update-in world [:items id] #(-> % (dissoc :custodian :in) (assoc :place place :fixed? true :touched (:round world))))
     world))
 
 (defn- apply-done
@@ -1154,7 +1154,7 @@
     (case kind
       (:install :fabricate)
       (if target
-        (cond-> (update-in world [:items target] #(-> % (dissoc :holder :in) (assoc :place place :fixed? true :touched round)))
+        (cond-> (update-in world [:items target] #(-> % (dissoc :custodian :in) (assoc :place place :fixed? true :touched round)))
           item (altered target item))
         (assoc-in world [:items (:id item)] (assoc item :touched round)))
       :alter (if target
@@ -1162,7 +1162,7 @@
                  away? (brought-back target worker place))
                (-> (items/place-aspects-changed world place place-aspects removed)
                    (items/redescribe {:place place :desc place-desc :detail place-detail})))
-      :move (update-in world [:items target] #(-> % (dissoc :holder :in) (assoc :place to :touched round)))
+      :move (update-in world [:items target] #(-> % (dissoc :custodian :in) (assoc :place to :touched round)))
       :remove (-> (reduce (fn [w id] (update-in w [:items id] #(-> % (dissoc :in) (assoc :place from :touched round))))
                           world left)
                   (items/remove-items [target] fate)))))
@@ -1243,13 +1243,13 @@
         ev (fn [type data] {:type type :visible-to (outcome-audience world job wo)
                             :data (merge {:id id :kind :alter :worker worker :place (:place job) :target target} data)})]
     (cond (nil? it) [(ev :works/failed {:reason :gone :outcome outcome})]
-          (:holder (items/outermost world it)) [(ev :works/failed {:reason :carried :target-name (:name it) :outcome outcome})]
+          (:custodian (items/outermost world it)) [(ev :works/failed {:reason :carried :target-name (:name it) :outcome outcome})]
           (= :failed outcome) [(ev :works/load-failed {:target-name (:name it)})]
           :else [(ev :works/loaded {:target-name (:name it) :outcome outcome})])))
 
 (defmethod w/apply-event :works/loaded [world {:keys [data]}]
   (-> world
-      (update-in [:items (:target data)] #(-> % (dissoc :place :in) (assoc :holder (:worker data) :touched (:round world))))
+      (update-in [:items (:target data)] #(-> % (dissoc :place :in) (assoc :custodian (:worker data) :touched (:round world))))
       (assoc-in [:state :work-orders (:id data) :status] :loaded)))
 
 (defmethod w/apply-event :works/load-failed [world {:keys [data]}]
@@ -1699,7 +1699,7 @@
   an alter's thing no longer in its worker's hands stays where it lies."
   [world {:keys [kind target worker back-at]}]
   (let [it (some->> target (items/item world))]
-    (if (and (= :alter kind) it (not= worker (:holder it)))
+    (if (and (= :alter kind) it (not= worker (:custodian it)))
       (or (items/place-of world it) back-at)
       back-at)))
 

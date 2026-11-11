@@ -24,7 +24,7 @@
   [{:id "pantry" :name "Pantry shelves" :desc "Stout shelves." :place "hall" :fixed? true :store {:keeps "food and utensils"}}
    {:id "loaf-sugar" :name "Loaf sugar" :desc "A loaf of sugar." :place "hall" :consumable? true}
    {:id "tin" :name "Dripping tin" :desc "A tin." :place "hall" :drawn-from "pantry"}
-   {:id "carried" :name "Carried bun" :desc "A bun." :holder "ben" :consumable? true}
+   {:id "carried" :name "Carried bun" :desc "A bun." :custodian "ben" :consumable? true}
    {:id "closed" :name "Closed cupboard" :desc "A shut cupboard." :place "hall" :container :closed :fixed? true}
    {:id "hidden" :name "Hidden bun" :desc "A bun." :in "closed" :consumable? true}
    {:id "fixed" :name "Fixed food" :desc "Fixed." :place "hall" :fixed? true :consumable? true}

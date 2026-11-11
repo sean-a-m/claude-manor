@@ -1,5 +1,5 @@
-(ns manor.following-test
-  "Following (manor.mechanics.following): who can follow whom, going along
+(ns manor.custody-test
+  "Custody (manor.mechanics.custody), following so far: who can follow whom, going along
   on walks and journeys, busy followers stopped, those left behind, chains,
   following from a conversation, the view and replay."
   (:require [clojure.string :as str]
@@ -11,7 +11,7 @@
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.mechanics.builtins :as b]
-            [manor.mechanics.following :as following]
+            [manor.mechanics.custody :as custody]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
             [manor.world :as w]))
@@ -45,16 +45,16 @@
 (deftest who-can-follow-whom
   (let [run (start)
         world (e/world run)
-        reason #(following/follow-reason %1 %2 {:who %3})]
+        reason #(custody/follow-reason %1 %2 {:who %3})]
     (try
       (is (nil? (reason world "hale" "lord-claudeworth")))
       (is (= "you can't follow yourself" (reason world "hale" "hale")))
       (is (= "no one has the id nobody" (reason world "hale" "nobody")))
       (is (= "Briggs is not here" (reason world "hale" "briggs")))
-      (let [world (w/apply-event world (following/started world "hale" "lord-claudeworth"))]
+      (let [world (w/apply-event world (custody/started world "hale" "lord-claudeworth"))]
         (is (= "you are already following Lord Claudeworth" (reason world "hale" "lord-claudeworth")))
         (is (= "Hale is following you, so you can't follow them" (reason world "lord-claudeworth" "hale")))
-        (let [world (w/apply-event world (following/started world "lady-claudeworth" "hale"))]
+        (let [world (w/apply-event world (custody/started world "lady-claudeworth" "hale"))]
           (is (= "Lady Claudeworth is following you, so you can't follow them"
                  (reason world "lord-claudeworth" "lady-claudeworth"))
               "nor through someone else")))
@@ -99,8 +99,8 @@
         (is (= ["study" "dining-room" "dining-room"] (map #(where run %) ["lord-claudeworth" "hale" "lady-claudeworth"])))
         (is (= "Hale can't go with Lord Claudeworth, and stops following them."
                (last (narrated run :agent/stopped-following))))
-        (is (nil? (following/leader (e/world run) "hale")))
-        (is (= "hale" (following/leader (e/world run) "lady-claudeworth")) "she still follows Hale"))
+        (is (nil? (custody/custodian (e/world run) "hale")))
+        (is (= "hale" (custody/custodian (e/world run) "lady-claudeworth")) "she still follows Hale"))
       (is (replays? run))
       (finally (e/stop-run run)))))
 
@@ -116,7 +116,7 @@
       (testing "when the follower goes somewhere themselves"
         (act! run "lady-claudeworth" "follow" {:who "hale"})
         (act! run "lady-claudeworth" "walk" {:to "kitchen"})
-        (is (nil? (following/leader (e/world run) "lady-claudeworth")))
+        (is (nil? (custody/custodian (e/world run) "lady-claudeworth")))
         (act! run "hale" "walk" {:to "study"})
         (is (= "kitchen" (where run "lady-claudeworth"))))
       (testing "when the follower is no longer with them, which only they are told"
@@ -132,7 +132,7 @@
         @(e/place! run "lady-claudeworth" "dining-room")
         (act! run "hale" "follow" {:who "lord-claudeworth"})
         (is (:ok (act! run "hale" "follow" {:who "lady-claudeworth"})))
-        (is (= "lady-claudeworth" (following/leader (e/world run) "hale"))))
+        (is (= "lady-claudeworth" (custody/custodian (e/world run) "hale"))))
       (is (replays? run))
       (finally (e/stop-run run)))))
 
@@ -179,14 +179,14 @@
         @(e/afflict! run "lady-claudeworth" {:died "a fall"})
         (act! run "lord-claudeworth" "walk" {:to "study"})
         (is (= "dining-room" (where run "lady-claudeworth")))
-        (is (nil? (following/leader (e/world run) "lady-claudeworth")))
-        (is (empty? (following/followers (e/world run) "lord-claudeworth"))))
+        (is (nil? (custody/custodian (e/world run) "lady-claudeworth")))
+        (is (empty? (custody/people-in-custody (e/world run) "lord-claudeworth"))))
       (testing "following a dead leader doesn't count: not in the view, and no follow-stop"
         @(e/place! run "hale" "study")
         @(e/afflict! run "hale" {:faculty :consciousness :level :normal})
         (act! run "hale" "follow" {:who "lord-claudeworth"})
         @(e/afflict! run "lord-claudeworth" {:died "a stroke"})
-        (is (nil? (following/leader (e/world run) "hale")))
+        (is (nil? (custody/custodian (e/world run) "hale")))
         (is (nil? (get-in (prompt/agent-view (:scenario run) (e/world run) "hale") [:you :following])))
         (is (= "you aren't following anyone" (:rejected (act! run "hale" "follow-stop" {})))))
       (is (replays? run))
@@ -218,4 +218,38 @@
                (:id (first (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))))
       (is (empty? (of-type run :action/forfeited)))
       (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest the-village-move-takes-followers-along
+  (let [run (e/start-run :village {:llm :mock :offline? true :test? true :run-id (str (gensym "custody-village-"))})]
+    (try
+      @(e/place! run "ana" "square")
+      @(e/place! run "bruno" "square")
+      (e/emit! run [(custody/started (e/world run) "bruno" "ana")])
+      (testing "a move of a round takes the follower along"
+        (is (:ok (act! run "ana" "move" {:to "market"})))
+        (is (= "market" (where run "ana") (where run "bruno")))
+        (is (= "Bruno goes with Ana from Village square to Market." (last (narrated run :agent/moved)))))
+      (testing "a longer move leaves them both travelling, to arrive together"
+        @(e/place! run "ana" "square")
+        @(e/place! run "bruno" "square")
+        (is (:ok (act! run "ana" "move" {:to "lisbon"})))
+        (is (= (get-in (e/world run) [:agents "ana" :travel])
+               (get-in (e/world run) [:agents "bruno" :travel]))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-party
+  (let [run (start)]
+    (try
+      (act! run "hale" "follow" {:who "lord-claudeworth"})
+      (act! run "lady-claudeworth" "follow" {:who "hale"})
+      (let [world (e/world run)
+            world (assoc world :items {"watch" {:id "watch" :name "Watch" :custodian "lady-claudeworth"}})]
+        (testing "the people in custody, and in theirs in turn, and the things any of them carry"
+          (is (= {:people ["hale" "lady-claudeworth"] :things ["watch"]} (custody/party world "lord-claudeworth"))))
+        (testing "a custodian that is a thing is read as an id, though nobody can follow one yet"
+          (let [world (assoc-in world [:agents "hale" :custodian] "watch")]
+            (is (= "watch" (custody/custodian world "hale")))
+            (is (= ["hale" "lady-claudeworth"] (:people (custody/party world "watch")))))))
       (finally (e/stop-run run)))))

@@ -28,7 +28,7 @@ uses old pence internally (£1 = 240d), shown as pounds, shillings and pence. St
 old Claudeworth runs are not compatible with this store/currency change.
 
 `lodge` is Ashby Lodge: a widow, her cook-general and the shopkeeper across the street,
-on the same household, stores, shop and work-judge mechanics. All places are a free walk apart;
+on the same household, containers with stock, shop and work-judge mechanics. All places are a free walk apart;
 the maid's room is vacant. Its rolled cast lives in `resources/worlds/lodge.edn`, with a free
 scripted day in `lodge-day.edn`. There is no architect or building business; hiring comes later.
 
@@ -267,7 +267,7 @@ clojure -M:cache compare test-runs/<a> test-runs/<b> [--order ...] [--tier ...]
 - `report`: prompt, cached, uncached, completion and thinking tokens; the cost split into uncached
   input, cached input and output; cost per price tier and what the run would have cost all
   off-peak; calls, prompt tokens, hit % and uncached cost by kind of call (turn-first,
-  turn-follow-up, conversation, judge, adjudicator, gm) and by agent; and the top N misses, each
+  turn-follow-up, conversation, judge, tidy, adjudicator, gm) and by agent; and the top N misses, each
   with where its prompt first differs from the same agent's previous call of that kind (`system >
   ## Your role`, `tools[0] send-for (added)`, `messages[1] user > ## Your view > json location`).
   Cached tokens and the tier come from the log when it has them (`:usage :cached-tokens`, `:at`),

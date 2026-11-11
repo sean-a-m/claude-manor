@@ -123,17 +123,18 @@
 (defn kind
   "What sort of call an llm.edn entry is: :turn-first (an agent turn's first
   call, just the system and user messages), :turn-follow-up, :conversation (a
-  speaking turn), :judge, :adjudicator (scenario adjudication, the steward
-  and the conversation judge) or :gm."
+  speaking turn), :judge, :tidy (the tidy judge), :adjudicator (scenario
+  adjudication, the steward and the conversation judge) or :gm."
   [{:keys [agent conversation messages]}]
   (cond (= agent "judge") :judge
+        (= agent "tidy") :tidy
         (or (str/starts-with? (str agent) "adjudicator/") (#{"steward" "conversation-judge"} agent)) :adjudicator
         (= agent "gm") :gm
         conversation :conversation
         (= ["system" "user"] (mapv :role messages)) :turn-first
         :else :turn-follow-up))
 
-(def kinds [:turn-first :turn-follow-up :conversation :judge :adjudicator :gm])
+(def kinds [:turn-first :turn-follow-up :conversation :judge :tidy :adjudicator :gm])
 
 (defn- usage-of [entry]
   (let [u (:usage entry)]

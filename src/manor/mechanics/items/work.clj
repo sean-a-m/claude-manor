@@ -22,11 +22,10 @@
 
 (defn- job-outcome
   "How `job` stands as the round starts, or nil while it's still going on."
-  [world {:keys [id actor started due quick?]}]
+  [world {:keys [id actor started due]}]
   (let [round (:round world)]
     (cond
       (and (not (w/active? world actor)) (not (w/dead? world actor))) {:outcome :dropped :minutes 0}
-      quick? (when (<= due round) {:outcome :finished :minutes 0 :stopped-early? false})
       (not= id (:job (w/busy world actor)))
       {:outcome :stopped :minutes (minutes-of world (- round 1 started)) :stopped-early? true}
       (<= due round) {:outcome :finished :minutes (minutes-of world (- due started)) :stopped-early? false})))
@@ -91,19 +90,25 @@
 (defn scene
   "The activity's local scene: place, named focus (including container contents),
   for work the worker's other carried things (see `carried-things`), at most
-  twelve other visible items, stores in scope, and people: those present and
+  twelve other loose things lying here (not containers or in them), every
+  container in scope with all it holds at any depth, open or closed (see
+  items/containers-for), and people: those present and
   the dead lying here, with the judged people (see `judged-people`) as
   person things, and the others by id and name; all with their physical
   statuses. For an act (:act?), the judged people's :carrying instead."
   [world {:keys [place act?] :as job}]
   (let [focus (focus-things world job)
+        carried (if act? [] (carried-things world job))
         named (set (map :id focus))
-        judged (set (judged-people world job))]
+        judged (set (judged-people world job))
+        in-scope (items/containers-for world place)
+        boxed (set (map :id in-scope))
+        containers (vec (remove #(named (:id %)) in-scope))]
     {:place (assoc (select-keys (space/location world place) [:id :name :desc :aspects]) :room? true)
      :focus focus
-     :carried (if act? [] (carried-things world job))
-     :also-here (vec (take 12 (remove #(or (named (:id %)) (items/store? %)) (items/visible-at world place))))
-     :stores (vec (items/stores-for world place))
+     :carried carried
+     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %))) (items/visible-at world place))))
+     :containers containers
      :people (mapv (fn [id]
                      (cond-> (if (judged id)
                                (person-thing world id)
@@ -114,22 +119,23 @@
 
 (defn judged-things
   "Everything the scene judge may change, once each: place, focus, the
-  worker's other carried things, other visible items (at most twelve),
-  stores in scope and the judged people. A person whose id is also a
-  thing's isn't judged."
+  worker's other carried things, other loose things (at most twelve), the
+  containers in scope and all they hold, and the judged people. A person
+  whose id is also a thing's isn't judged."
   [world job]
-  (let [{:keys [place focus carried also-here stores people]} (scene world job)]
-    (->> (concat [place] focus carried also-here stores (filter :person? people))
+  (let [{:keys [place focus carried also-here containers people]} (scene world job)]
+    (->> (concat [place] focus carried also-here containers (filter :person? people))
          (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
          vec)))
 
 (defn job-scope
-  "Places, stores and people a job can affect, including the places of
-  named focus items (a store may serve several places), the worker and the
-  people named. Tagged keys avoid id collisions."
+  "Places, containers and people a job can affect, including the places of
+  named focus items, the containers in scope (one with :serves may be in
+  scope of several places), the worker and the people named. Tagged keys
+  avoid id collisions."
   [world {:keys [place actor people] :as job}]
   (into #{[:place place]}
-        (concat (map #(vector :store (:id %)) (items/stores-for world place))
+        (concat (map #(vector :container (:id %)) (filter :container (items/containers-for world place)))
                 (map #(vector :person %) (cons actor people))
                 (for [it (items/in-reach world job)]
                   [:place (or (items/place-of world it)
@@ -176,7 +182,7 @@
 
 (defn removal-data
   "Checked removals as named event data: what's gone with its fate, and
-  what's absorbed with its store."
+  what's absorbed with the container it went into."
   [world {:keys [gone absorbed]}]
   (cond-> {}
     (seq gone) (assoc :gone (mapv (fn [{:keys [thing fate]}] {:item thing :name (:name (items/item world thing)) :fate fate}) gone))

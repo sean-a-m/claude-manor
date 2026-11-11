@@ -28,7 +28,7 @@
 (def letter-text "private-letter-sentinel")
 (def kit
   [{:name "Servant's box" :desc "A worn wooden box." :container :closed
-    :aspects {:contents "Spare linen and mending things."}
+    :aspects {:stock "spare linen and mending things"}
     :contents [{:name "Written character" :desc letter-text :reference? true}]}
    {:name "Keepsake" :desc "A small wooden keepsake."}])
 
@@ -68,9 +68,10 @@
                     [{:name (apply str (repeat 61 "x")) :desc "An object."}]
                     [{:name "Thing" :desc (apply str (repeat 401 "x"))}]
                     [{:name "Thing" :desc "An object." :aspects {:Bad "value"}}]
-                    [{:name "Thing" :desc "An object." :aspects {:contents 12}}]
-                    [{:name "Thing" :desc "An object." :aspects {:contents " "}}]
-                    [{:name "Thing" :desc "An object." :aspects {:contents (apply str (repeat 201 "x"))}}]
+                    [{:name "Thing" :desc "An object." :aspects {:stock "odds and ends"}}]
+                    [{:name "Thing" :desc "An object." :aspects {:state 12}}]
+                    [{:name "Thing" :desc "An object." :aspects {:state " "}}]
+                    [{:name "Thing" :desc "An object." :aspects {:state (apply str (repeat 201 "x"))}}]
                     [{:name "Thing" :desc "An object." :aspects {:a "a" :b "b" :c "c" :d "d" :e "e"}}]]]
       (is (:error (check-answer (assoc writer-args :belongings objects))) (pr-str objects))))
   (testing "unknown state keys are dropped and nested argument spellings normalised"
@@ -161,7 +162,7 @@
           (is (= #{id} (set (map :owner (items/all world)))))
           (is (= id (:custodian box)))
           (is (= (:id box) (:in letter)))
-          (is (= {:contents "Spare linen and mending things."} (:aspects box)))
+          (is (= {:stock "spare linen and mending things"} (:aspects box)))
           (is (some #(= (:id box) (:id %)) (get-in (prompt/agent-view (:scenario run) world id) [:you :carrying]))))
         (testing "the written character carries the contact's id"
           (is (= "contact-1" (:contact-id letter)))
@@ -204,7 +205,7 @@
       (finally (e/stop-run run)))))
 
 (deftest empty-and-reference-free-kits-are-consumed
-  (doseq [objects [[] [{:name "Bundle" :desc "A plain bundle." :aspects {:contents "Ordinary personal things."}}]]]
+  (doseq [objects [[] [{:name "Bundle" :desc "A plain bundle." :container :closed :aspects {:stock "ordinary personal things"}}]]]
     (let [run (start-kit hiring-test/housemaid-day (constantly {:tool :polish :args (assoc writer-args :belongings objects)}))]
       (try
         (hiring-test/until! run 7)

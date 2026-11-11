@@ -1,1 +1,1 @@
-Return `allowed: true` if the activity passes the admission rules. Otherwise return `allowed: false` and a short `reason` explaining the violation and how to correct it. Do not describe work as completed.
+Return `allowed: true` if the activity passes the admission rules. Otherwise return `allowed: false` and a short `reason` explaining the violation and how to correct it: for a main material that isn't here, what is missing and that it must be brought here first, never where it might be. Do not describe work as completed.

@@ -246,11 +246,11 @@
   [{:keys [kind line]}]
   (if (or (str/blank? line) (str/includes? (str/lower-case line) "seeking a place"))
     [{:name "Travelling box" :desc "A small worn wooden box." :container :closed
-      :aspects {:contents "Spare linen and a few mending things."}
+      :aspects {:stock "spare linen and a few mending things"}
       :contents [(cond-> {:name "Written character" :desc "A signed character from a former employer."}
                    (= :sent-for kind) (assoc :reference? true))]}]
     [{:name "Tool bag" :desc "A stout canvas bag with leather handles." :container :closed
-      :aspects {:contents "Rags, a tin of grease and a few small fittings."}
+      :aspects {:stock "rags, a tin of grease and a few small fittings"}
       :contents [{:name "Spanner" :desc "A heavy adjustable spanner."}
                  {:name "Hammer" :desc "A small hammer with a worn ash handle."}]}]))
 

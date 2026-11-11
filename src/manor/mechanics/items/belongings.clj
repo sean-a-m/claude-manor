@@ -46,12 +46,15 @@
 
 (defn problem
   "Why decoded descriptions are invalid, or nil. Only structure is checked;
-  the writer, not code, judges the plausibility of the possessions."
+  the writer, not code, judges the plausibility of the possessions. A
+  container's ordinary contents are its `stock` aspect, which only a
+  container may have (items/container-aspects-problem)."
   [objects sent-for?]
   (let [all (all-objects objects)
         children (mapcat :contents objects)
         references (filter :reference? all)
-        aspect-problem (some #(when (:aspects %) (items/aspects-problem (:aspects %))) all)]
+        aspect-problem (some #(when (:aspects %) (items/aspects-problem (:aspects %))) all)
+        stock-problem (some #(when-not (:container %) (items/container-aspects-problem (str "the " (:name %)) (:aspects %))) all)]
     (cond
       (> (count all) max-objects) (str "at most " max-objects " belongings in total")
       (some #(or (contains? % :container) (contains? % :contents)) children)
@@ -63,6 +66,7 @@
       (> (count references) 1) "at most one object may be marked reference?"
       (some #(str/blank? %) (mapcat (juxt :name :desc) all)) "belonging names and descriptions must not be blank"
       aspect-problem aspect-problem
+      stock-problem stock-problem
       (some #(some str/blank? (vals (:aspects %))) all) "belonging aspects must not be blank")))
 
 (defn descriptions

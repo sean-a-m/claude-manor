@@ -155,8 +155,8 @@
 
 (defn- work-reason
   "Why `actor` can't name `id` as focus: items here or carried, the place
-  they're in, a store serving it, or a person here (themselves included)
-  are allowed."
+  they're in, a container in scope (see items/containers-for), or a person
+  here (themselves included) are allowed."
   [world actor id]
   (let [it (items/item world id)
         custodian (:custodian it)
@@ -166,7 +166,7 @@
       (and custodian (space/together? world actor custodian)) (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (and it (items/reachable? world actor it)) nil
       (= id here) nil
-      (some #(= id (:id %)) (items/stores-for world here)) nil
+      (items/in-scope? world here id) nil
       (person-id? world actor id)
       (when-not (or (= id actor) (space/together? world actor id))
         (str (:name (w/agent world id)) " is not here; " (people-list world actor)))
@@ -195,24 +195,10 @@
      (assoc-in (b/occupy world actor doing due) [:data :job] id)]))
 
 (defn- put-in-events
-  "Move at once; a store also gets one unoccupied quick job per worker and
-  round. Further put-ins extend its focus, rather than adding judge calls."
+  "Move at once. The reducer marks the containers dirty, and the tidy judge
+  keeps their stock and lacking true next round (manor.mechanics.items.tidy)."
   [world actor {id :item to :container}]
-  (let [store (items/item world to)
-        pending (first (filter #(and (:quick? %) (= actor (:actor %))
-                                     (= to (:store %)) (= (:round world) (:started %))) (items/jobs world)))
-        focus (vec (distinct (concat (:items pending) [id to])))
-        doing (str "putting " (str/join " and " (map #(str "the " (items/lower-first (:name (items/item world %)))) (remove #{to} focus)))
-                   " away in the " (items/lower-first (:name store)))]
-    (cond-> [{:type :item/put-in :data {:item id :into to} :visible-to (space/here world actor)}]
-      (items/store? store)
-      (conj (if pending
-              {:type :item/work-extended :visible-to :gm
-               :data {:job (:id pending) :items focus :doing doing}}
-              {:type :item/work-begun :visible-to :gm
-               :data {:id (str "job-" (+ 2 (:seq world))) :actor actor :items focus :doing doing
-                      :place (space/location-of world actor) :started (:round world) :due (inc (:round world))
-                      :quick? true :store to}})))))
+  [{:type :item/put-in :data {:item id :into to} :visible-to (space/here world actor)}])
 
 (defn- timed-activity
   "One activity, with work-on's old argument spelling retained as an alias.
@@ -306,14 +292,13 @@
 
 (defn- fixed-of-reason
   "Why `actor` can't take hold of the thing `id`, or nil: a fixed thing,
-  not a store, standing here, not inside anything, or one someone here has who can't
+  standing here, not inside anything, or one someone here has who can't
   keep hold of it (see `held-by-helpless`). An ordinary thing is taken
   with `take`."
   [world actor id]
   (let [it (items/item world id)
         custodian (:custodian it)]
     (cond (not (:fixed? it)) (str "the " (:name it) " isn't fixed: to carry it, use `take`")
-          (items/store? it) (str "the " (:name it) " is a store of supplies, which can't be moved")
           (= actor custodian) (str "you already have the " (:name it))
           (held-by-helpless world actor it) (grasp-reason world actor "take hold of things")
           (and custodian (space/together? world actor custodian))

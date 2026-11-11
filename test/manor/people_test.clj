@@ -266,7 +266,7 @@
     (testing "the schema advises goal and aspect lengths"
       (let [props (get-in (people/polish-request {:record record}) [:tools 0 :function :parameters :properties])]
         (is (= 200 (get-in props [:goals :items :maxLength])))
-        (is (= 80 (get-in props [:aspects :items :properties :value :maxLength])))))
+        (is (= 100 (get-in props [:aspects :items :properties :value :maxLength])))))
     (testing "earlier goals reach the writer only when there are some"
       (let [sent #(json/read-value (get-in (people/polish-request %) [:messages 1 :content]) json/keyword-keys-object-mapper)]
         (is (= ["Mend the gate."] (:goals (sent {:record record :goals ["Mend the gate."]}))))

@@ -1,14 +1,20 @@
 (ns manor.mechanics.items.activity-check
   "Admission to a timed activity, before any job or occupation starts.
-  A small semantic check, not a prediction of the work's outcome."
+  A small semantic check, not a prediction of the work's outcome: the main
+  activity must stay here, and its main material or object must be here or
+  be what such a place has to hand."
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.items :as items]
+            [manor.mechanics.items.judge :as item-judge]
+            [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.prompt :as prompt]
-            [manor.prompts :as prompts]))
+            [manor.prompts :as prompts]
+            [manor.world :as w]))
 
 (def answer-schema
   [:map
@@ -25,22 +31,42 @@
       {:error "A rejected activity needs a short reason explaining what to do instead."}
       :else args)))
 
+(defn- people-json
+  "The other people at `place`, the dead among them, by name as the actor
+  sees them."
+  [world actor place]
+  (mapv #(hash-map :name (:name (w/agent world %)))
+        (sort (into (disj (space/present world place) actor) (physical/dead-at world place)))))
+
+(defn room
+  "What the check sees of `actor`'s place, the room as they could see it and
+  nothing of other rooms: the place's name, description, detail and aspects;
+  the things lying loose here; every container here with its aspects (its
+  `stock` and `lacking`) and all it holds, closed ones too, as the judges see
+  them (decision C6); what the actor carries; and the other people here."
+  [world actor]
+  (let [place (space/location-of world actor)
+        loose (remove :container (items/by-name (items/items-at world place)))]
+    {:place (select-keys (space/location world place) [:id :name :desc :detail :aspects])
+     :loose (item-judge/judged-json loose)
+     :containers (item-judge/containers-json place (items/containers-at world place))
+     :carrying (item-judge/judged-json (item-work/carried-things world {:actor actor :place place}))
+     :people (people-json world actor place)}))
+
 (defn request
-  "Only the proposal, current place and in-scope store names. No history,
-  inventory, other rooms, private state or prediction of possible results."
+  "The proposal and the actor's room (`room`): enough to tell whether the
+  activity's main material is here or such a place would have it. No
+  history, other rooms, private state or prediction of possible results.
+  The system message and tool come first, so they are cached."
   [world actor {:keys [doing]} _events]
-  (let [place (space/location-of world actor)]
-    {:messages [{:role "system" :content (prompts/render world "judges/activity-check.md" {})}
-                {:role "user" :content (prompt/->json
-                                        {:doing doing
-                                         :place (select-keys (space/location world place) [:id :name])
-                                         :stores (mapv #(select-keys % [:id :name]) (items/stores-for world place))})}]
-     :tools [{:type "function"
-              :function {:name "check-activity"
-                         :description (prompts/render world "judges/tools/check-activity.md" {})
-                         :parameters (mjs/transform answer-schema)}}]
-     :ctx {:doing doing}
-     :check #(adjudication/answer "check-activity" % check-answer)}))
+  {:messages [{:role "system" :content (prompts/render world "judges/activity-check.md" {})}
+              {:role "user" :content (prompt/->json (merge {:doing doing} (room world actor)))}]
+   :tools [{:type "function"
+            :function {:name "check-activity"
+                       :description (prompts/render world "judges/tools/check-activity.md" {})
+                       :parameters (mjs/transform answer-schema)}}]
+   :ctx {:doing doing}
+   :check #(adjudication/answer "check-activity" % check-answer)})
 
 (def adjudicators
   {:items/activity-check

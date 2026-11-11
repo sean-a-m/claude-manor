@@ -189,6 +189,14 @@
                   :let [e (m/explain items/Aspects (:aspects loc))]
                   :when e]
               (str "location " (pr-str id) ": " (pr-str {:aspects (me/humanize e)})))
+            (for [{:keys [id aspects]} (:locations wf)
+                  :let [p (items/container-aspects-problem "a place" aspects)]
+                  :when p]
+              (str "location " (pr-str id) ": " p))
+            (for [{:keys [name aspects]} (:agents wf)
+                  :let [p (items/container-aspects-problem "a person" aspects)]
+                  :when p]
+              (str "agent " (pr-str name) ": " p))
             (mapcat #(route-problems known %) (:routes wf))
             (for [{:keys [name location]} (:agents wf)
                   :when (and location (not (known location)))]

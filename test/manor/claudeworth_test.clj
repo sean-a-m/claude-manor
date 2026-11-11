@@ -800,7 +800,7 @@
       (is (every? #(:detail (space/location world %)) ["drawing-room" "study" "general-store"])))
     (testing "the rules say the item actions are free, and what look shows"
       (is (str/includes? (rules/rules world) "`look` shows them in detail, with their descriptions, owners and aspects"))
-      (is (str/includes? (rules/rules world) "The room's own aspects (its floor, hearth and air) and the stores in scope are under `here` in your view."))
+      (is (str/includes? (rules/rules world) "The room's own aspects (its floor, hearth and air) are under `here` in your view."))
       (is (str/includes? (rules/rules world) "`look`, `open`, `take`, `put-in`, `put-down` and `give` don't end your turn"))
       (is (str/includes? (rules/rules world) "Talking never changes anything."))
       (is (str/includes? (rules/rules world) "never of views, tools or ids")))

@@ -124,7 +124,6 @@
                               (some #(= id (:id %)) (:made data))))]
         (cond-> acc
           (= :item/work-begun type) (assoc-in [:jobs (:id data)] (:items data))
-          (= :item/work-extended type) (assoc-in [:jobs (:job data)] (:items data))
           (#{:item/work-done :item/work-ended} type) (update :jobs dissoc (:job data))
           related? (update :history conj event))))
     {:jobs {} :history []} events)))
@@ -143,7 +142,8 @@
 (defn place [{:keys [world]} id]
   (when-let [loc (space/location world id)]
     {:location loc :people (sort (space/present world id))
-     :items (items/by-name (items/items-at world id)) :stores (items/stores-for world id)
+     :items (items/by-name (items/items-at world id))
+     :containers (filterv #(and (:container %) (:place %) (not= id (:place %))) (items/containers-for world id))
      :jobs (filterv #(= id (:place %)) (items/jobs world))
      :exits (space/exits world id)
      :gone (sort-by key (filter #(= id (:place (val %))) (:items-gone world)))}))
@@ -192,14 +192,16 @@
             (narrate/describe event (narrate/names world))])]
     [:p "None recorded."]))
 
-(defn- store-view [world it]
-  (when (items/store? it)
+(defn- container-view
+  "A container's stock and lacking (what it holds untracked, what it has
+  run out of) and any places it :serves."
+  [world it]
+  (when (:container it)
     [:div.store
-     (field "Keeps" (get-in it [:store :keeps]))
      (field "Stock" (get-in it [:aspects :stock]))
      (field "Lacking" (get-in it [:aspects :lacking]))
-     (when (seq (get-in it [:store :serves]))
-       [:div "Serves: " (for [id (get-in it [:store :serves])] (link world "place" id))])]))
+     (when (seq (:serves it))
+       [:div "Serves: " (for [id (:serves it)] (link world "place" id))])]))
 
 (defn- item-tree
   ([world it] (item-tree world it #{}))
@@ -207,7 +209,7 @@
    [:li (link world "item" (:id it))
     (when (:fixed? it) " · fixed")
     (when (:container it) (str " · " (label (:container it))))
-    (store-view world it)
+    (container-view world it)
     (when (and (:container it) (not (seen (:id it))))
       [:details {:open true} [:summary "Contents · operator"]
        (if-let [children (seq (items/contents world (:id it)))]
@@ -297,7 +299,7 @@
      [:p [:a {:href (str "/agent/" (encode-id id))} "their view"] " · "
       [:a {:href (str "/panel?as=" (encode-id id))} "feed as them"]]]))
 
-(defn- place-view [world {:keys [location people items stores jobs exits gone]}]
+(defn- place-view [world {:keys [location people items containers jobs exits gone]}]
   [:article [:h2 (or (:name location) (:id location))]
    (fields (select-keys location [:kind :floor :domain]))
    [:p (:desc location)] (when (:detail location) (folded "Detail" [:p (:detail location)]))
@@ -305,7 +307,7 @@
    (field "Opening hours" (:hours location)) (field "Services" (:services location))
    [:h3 "Who's here"] [:div (if (seq people) (for [id people] (link world "agent" id)) "Nobody.")]
    [:h3 "Items · operator (including closed containers)"] (trees world items)
-   (folded "Stores here or serving this place" (trees world stores))
+   (when (seq containers) (folded "Containers elsewhere serving this place" (trees world containers)))
    [:h3 "Jobs in progress"] (jobs-view world jobs)
    [:h3 "Open exits"] [:ul (for [{:keys [to travel]} exits]
                                  [:li (link world "place" to) " · " (duration world travel)])]
@@ -324,7 +326,7 @@
                                  (:place item) (link world "place" (:place item)) :else "not recorded")]
       (when-let [place (items/place-of world item)] [:div "Place: " (link world "place" place)])
       (when (:container item) (field "Container" (:container item)))
-      (store-view world item)
+      (container-view world item)
       [:h3 "Contents · operator"] (trees world (items/contents world id))
       (field "Last touched" (at world (:touched item)))
       [:h3 "Jobs on this item"] (jobs-view world jobs)]

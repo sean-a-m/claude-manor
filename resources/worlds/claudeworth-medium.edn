@@ -404,7 +404,7 @@
   {:id "pair-of-shotguns" :name "Pair of shotguns" :in "gun-cabinet" :owner "household" :aspects {:state "cleaned and oiled, unloaded"} :desc "A pair of twelve-bore hammer guns by a London maker, bought by the baron's uncle for the pheasants."}
   ;; morning room
   {:id "household-account-book" :name "Household account book" :place "morning-room" :owner "household" :aspects {:state "half full, in the baroness's hand"} :desc "A stout account book in which the baroness sets down what the house spends, week by week."}
-  {:id "escritoire" :name "Escritoire" :place "morning-room" :owner "household" :fixed? true :container :closed :desc "The baroness's walnut writing desk with a fall front and pigeonholes, where her letters, bills and the household books are kept."}
+  {:id "escritoire" :name "Escritoire" :place "morning-room" :owner "household" :fixed? true :container :closed :aspects {:stock "her letters, bills and the household books"} :desc "The baroness's walnut writing desk with a fall front and pigeonholes."}
   {:id "presentation-estimates" :name "Presentation estimates" :in "escritoire" :owner "household" :aspects {:state "folded twice, in the baron's hand"} :desc "Two sheets of figures for Miss Claudeworth's presentation next spring: gowns, a London house for the Season, carriages and a ball."}
   {:id "work-basket" :name "Work basket" :place "morning-room" :owner "household" :desc "A wicker basket on legs, lined with quilted silk, holding the baroness's needlework, silks and scissors."}
   {:id "embroidery-frame" :name "Embroidery frame" :place "morning-room" :owner "household" :aspects {:state "a cushion cover half worked"} :desc "A rosewood frame on a stand, set by the window for the light."}
@@ -412,7 +412,7 @@
   {:id "fern-stand" :name "Fern stand" :place "morning-room" :owner "household" :fixed? true :aspects {:state "the ferns a little dry"} :desc "A tall wire jardinière in the window, holding pots of maidenhair from the glasshouse."}
   {:id "sisters-photograph" :name "Photograph of three sisters" :place "morning-room" :owner "Lady Claudeworth" :desc "A photograph in a silver frame of three young women on a lawn in the north, the baroness the youngest of them."}
   ;; back passage
-  {:id "housemaids-cupboard" :name "Housemaid's cupboard" :place "back-passage" :owner "household" :fixed? true :container :closed :store {:keeps "brushes, dusters, polish, blacklead and soap" :serves ["drawing-room" "dining-room" "library" "morning-room" "gallery" "entrance-hall"]} :aspects {:stock "well stocked with cleaning things"}
+  {:id "housemaids-cupboard" :name "Housemaid's cupboard" :place "back-passage" :owner "household" :fixed? true :container :closed :aspects {:stock "well stocked with brushes, dusters, polish, blacklead and soap"}
    :desc "A narrow deal cupboard by the baize door, for the housemaids' brushes, brooms and polish."}
   {:id "housemaids-box" :name "Housemaid's box" :place "back-passage" :owner "household" :desc "A wooden carrying box with a handle, holding blacklead, brushes, emery paper and cloths, taken from grate to grate in the mornings."}
   {:id "carpet-sweeper" :name "Carpet sweeper" :place "back-passage" :owner "household" :aspects {:repair "one brush worn down"} :desc "A Bissell carpet sweeper with a long handle, lately bought, which saves taking up the drawing-room carpet."}
@@ -422,7 +422,7 @@
   {:id "fire-buckets" :name "Fire buckets" :place "back-passage" :owner "household" :fixed? true :aspects {:state "filled with water"} :desc "Four leather fire buckets painted with the Claudeworth crest, hanging in a row by the back door."}
   ;; kitchen
   {:id "kitchen-range" :name "Kitchen range" :place "kitchen" :owner "household" :fixed? true :aspects {:state "cold and unlit"} :desc "A black cast-iron range with two ovens and a boiler."}
-  {:id "kitchen-dresser" :name "Kitchen dresser" :place "kitchen" :owner "household" :fixed? true :container :open :store {:keeps "pans, tins, cloths, crockery and kitchen tools"} :aspects {:stock "well stocked with the usual kitchen ware" :cleanliness "scrubbed"} :desc "A tall deal dresser with copper pans above a broad worktop, and a long scrubbed table drawn up to it."}
+  {:id "kitchen-dresser" :name "Kitchen dresser" :place "kitchen" :owner "household" :fixed? true :container :open :aspects {:stock "pans, tins, cloths, crockery and kitchen tools, well stocked" :cleanliness "scrubbed"} :desc "A tall deal dresser with copper pans above a broad worktop, and a long scrubbed table drawn up to it."}
   {:id "kitchen-table" :name "Kitchen table" :place "kitchen" :owner "household" :fixed? true :aspects {:cleanliness "scrubbed white"} :desc "A long deal table with a bench along each side, where the cook works and the staff take their meals."}
   {:id "bell-board" :name "Bell board" :place "kitchen" :owner "household" :fixed? true :desc "A row of bells on curled springs over the kitchen door, each labelled with its room: drawing room, dining room, library, morning room, front door and the bedrooms."}
   {:id "bottle-jack" :name "Bottle jack and screen" :place "kitchen" :owner "household" :aspects {:repair "the clockwork needs oiling"} :desc "A brass clockwork jack that hangs before the range and turns a joint on its hook, with a tin roasting screen behind it to throw back the heat and a dripping pan beneath."}
@@ -439,20 +439,20 @@
   {:id "vegetable-bins" :name "Vegetable bins" :place "scullery" :owner "household" :fixed? true :aspects {:state "half full of potatoes and roots"} :desc "Deal bins under the window for potatoes, onions and roots brought in from the garden."}
   {:id "chopping-block" :name "Chopping block" :place "scullery" :owner "household" :fixed? true :desc "A round elm block on three legs, scored all over by cleavers, for jointing and for chopping suet and bones."}
   ;; pantry
-  {:id "pantry-shelves" :name "Pantry shelves" :place "pantry" :owner "household" :fixed? true :container :open :store {:keeps "dry goods, preserves, condiments, butter and cheese" :serves ["kitchen"]} :aspects {:stock "well stocked with the household's staples" :lacking "sugar"}
+  {:id "pantry-shelves" :name "Pantry shelves" :place "pantry" :owner "household" :fixed? true :container :open :aspects {:stock "well stocked with dry goods, preserves, condiments, butter and cheese" :lacking "sugar"}
    :desc "Slate shelves along the pantry wall, ready for jars, packets and crocks."}
-  {:id "meat-safe" :name "Meat safe" :place "pantry" :owner "household" :fixed? true :container :closed :aspects {:state "empty, the gauze clean"} :desc "A wooden cupboard with fine perforated zinc sides, standing in the coolest corner to keep flies off the meat."}
+  {:id "meat-safe" :name "Meat safe" :place "pantry" :owner "household" :fixed? true :container :closed :aspects {:cleanliness "clean"} :desc "A wooden cupboard with fine perforated zinc sides, standing in the coolest corner to keep flies off the meat."}
   {:id "flour-bin" :name "Flour bin" :place "pantry" :owner "household" :fixed? true :aspects {:amount "about half a sack"} :desc "A deal bin with a sloping lid and a scoop, holding flour by the sack."}
   {:id "bread-crock" :name "Bread crock" :place "pantry" :owner "household" :fixed? true :desc "A big glazed earthenware crock with a wooden lid, where the loaves are kept."}
   {:id "salting-trough" :name "Salting trough" :place "pantry" :owner "household" :fixed? true :aspects {:state "empty"} :desc "A lead-lined trough on a low stand for salting bacon and beef."}
   {:id "game-hooks" :name "Game hooks" :place "pantry" :owner "household" :fixed? true :desc "An iron rail under the ceiling with a row of hooks, for hanging game and poultry until they are fit to cook."}
   {:id "egg-crock" :name "Egg crock" :place "pantry" :owner "household" :aspects {:amount "four dozen eggs in waterglass"} :desc "A stoneware crock of eggs put down in waterglass in the summer, to see the house through the winter."}
   ;; butler's pantry
-  {:id "plate-safe" :name "Plate safe" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :store {:keeps "silver, plate, the tea service and the best cutlery" :serves ["dining-room"]} :aspects {:stock "the household's plate, counted and locked"}
+  {:id "plate-safe" :name "Plate safe" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :aspects {:stock "the household's silver, plate and tea service, counted and locked"}
    :desc "A strong oak cupboard with a lock, where Mr Merrick keeps the silver, the plate basket and the best cutlery."}
   {:id "silver-candlesticks" :name "Silver candlesticks" :in "plate-safe" :owner "household" :aspects {:cleanliness "tarnished"} :desc "A pair of Georgian silver candlesticks with fluted columns."}
   {:id "canteen-of-cutlery" :name "Canteen of cutlery" :in "plate-safe" :owner "household" :aspects {:amount "a complete set" :cleanliness "the forks tarnished"} :desc "An oak case of silver cutlery for twelve, each piece in its own green baize slot."}
-  {:id "wine-cupboard" :name "Wine cupboard" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :store {:keeps "the house's wine: claret, port, sherry, hock and a little champagne" :serves ["dining-room"]} :aspects {:stock "modest, the port low"}
+  {:id "wine-cupboard" :name "Wine cupboard" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :aspects {:stock "a modest stock of claret, sherry, hock and a little champagne; the port low"}
    :desc "A locked cupboard of racked bins along the inner wall, the house having no cellar worth the name; Mr Merrick keeps the key."}
   {:id "silver-table" :name "Silver table" :place "butlers-pantry" :owner "household" :fixed? true :desc "A table covered in green baize, where the silver is cleaned with plate powder and rouge and the lamps' glasses are polished."}
   {:id "butlers-sink" :name "Butler's sink" :place "butlers-pantry" :owner "household" :fixed? true :desc "A wooden sink lined with lead, soft enough not to chip the glass or scratch the silver washed in it."}
@@ -466,9 +466,9 @@
   {:id "butlers-chair" :name "Rush chair" :place "butlers-room" :owner "household" :fixed? true :desc "A plain rush-seated chair by the bed, where his coat is laid out at night."}
   {:id "butlers-alarum" :name "Alarum clock" :place "butlers-room" :owner "Mr Merrick" :aspects {:state "set for six"} :desc "A tin alarum clock with two bells on top, loud enough to be heard through the wall."}
   ;; boot-and-lamp room
-  {:id "boot-and-lamp-stores" :name "Boot-and-lamp stores" :place "boot-room" :owner "household" :fixed? true :container :closed :store {:keeps "blacking, boot brushes, lamp oil, wicks, chimneys, spills and kindling"} :aspects {:stock "enough for the boots and the lamps for a month"}
+  {:id "boot-and-lamp-stores" :name "Boot-and-lamp stores" :place "boot-room" :owner "household" :fixed? true :container :closed :aspects {:stock "a month's blacking, boot brushes, lamp oil, wicks, chimneys, spills and kindling"}
    :desc "Shelves and a bench along the boot-room wall, with the blacking tins, the lamp tray and the box of spills."}
-  {:id "coal-bunker" :name "Coal bunker" :place "boot-room" :owner "household" :fixed? true :store {:keeps "coal, coke and split logs for the fires and the range"} :aspects {:stock "well filled before Christmas"}
+  {:id "coal-bunker" :name "Coal bunker" :place "boot-room" :owner "household" :fixed? true :container :open :aspects {:stock "coal, coke and split logs, well filled before Christmas"}
    :desc "A brick bunker with a wooden front, filled from the yard through a hatch, with the log pile stacked beside it."}
   {:id "knife-machine" :name "Knife machine" :place "boot-room" :owner "household" :fixed? true :aspects {:repair "the leathers worn"} :desc "A Kent's rotary knife cleaner: a wooden drum on legs with slots for the knives and a handle to turn, charged with emery powder."}
   {:id "boot-rack" :name "Boot rack" :place "boot-room" :owner "household" :fixed? true :desc "A slatted rack along the wall, with the family's boots and shoes set on it to be cleaned, and a boot-tree for each pair of the baron's."}
@@ -502,7 +502,7 @@
   {:id "barons-commode" :name "Night commode" :place "barons-bedroom" :owner "household" :fixed? true :desc "A mahogany night cupboard by the bed, the chamber pot inside it."}
   {:id "reading-lamp" :name "Reading lamp" :place "barons-bedroom" :owner "household" :aspects {:state "trimmed and filled"} :desc "A brass oil lamp with a green glass shade, moved between the bedside and the fireside table."}
   ;; baron's dressing room
-  {:id "barons-clothes-press" :name "Clothes press" :place "barons-dressing-room" :owner "household" :fixed? true :container :closed :store {:keeps "the baron's suits, coats, evening dress, shirts, collars, ties and linen"} :aspects {:stock "full, the evening coat a little tight"}
+  {:id "barons-clothes-press" :name "Clothes press" :place "barons-dressing-room" :owner "household" :fixed? true :container :closed :aspects {:stock "full: the baron's suits, coats, evening dress (the coat a little tight), shirts, ties and linen"}
    :desc "A mahogany press with sliding trays above and drawers below, for the baron's clothes."}
   {:id "shaving-stand" :name "Shaving stand" :place "barons-dressing-room" :owner "household" :fixed? true :desc "A tall stand with an adjustable glass, a bowl and a drawer of razors, brushes and strop."}
   {:id "cheval-glass" :name "Cheval glass" :place "barons-dressing-room" :owner "household" :desc "A full-length looking-glass that swings in a mahogany frame."}
@@ -514,14 +514,14 @@
   {:id "dressing-table" :name "Dressing table" :place "baroness-bedroom" :owner "household" :fixed? true :desc "A kidney-shaped dressing table in muslin skirts with a triple glass, set in the window for the light, laid with silver-backed brushes."}
   {:id "jewel-case" :name "Jewel case" :place "baroness-bedroom" :owner "Lady Claudeworth" :container :closed :desc "A Morocco leather case with a brass lock and trays lined with velvet."}
   {:id "pearl-necklace" :name "Pearl necklace" :in "jewel-case" :owner "Lady Claudeworth" :desc "A single row of graduated pearls with a diamond clasp, the baron's wedding present."}
-  {:id "baroness-wardrobe" :name "Baroness's wardrobe" :place "baroness-bedroom" :owner "household" :fixed? true :container :closed :store {:keeps "the baroness's gowns, mantles, hats, gloves, shoes and linen"} :aspects {:stock "full, the evening gowns three seasons old"}
+  {:id "baroness-wardrobe" :name "Baroness's wardrobe" :place "baroness-bedroom" :owner "household" :fixed? true :container :closed :aspects {:stock "full: the baroness's gowns (the evening ones three seasons old), mantles, hats, gloves, shoes, linen"}
    :desc "A wide double wardrobe of satinwood, with hanging space on one side and trays on the other."}
   {:id "day-bed" :name "Day bed" :place "baroness-bedroom" :owner "household" :fixed? true :desc "A chaise longue covered in rose damask by the fire, with a rug folded over its foot."}
   {:id "baroness-washstand" :name "Washstand" :place "baroness-bedroom" :owner "household" :fixed? true :desc "A painted washstand with a flowered jug and basin and a towel rail at the side."}
   ;; daughter's room
   {:id "daughters-bed" :name "White bed" :place "daughters-room" :owner "household" :fixed? true :aspects {:state "made"} :desc "A white-painted iron bed with brass knobs and a muslin coverlet."}
   {:id "writing-table" :name "Writing table" :place "daughters-room" :owner "household" :fixed? true :container :closed :desc "A small walnut writing table with a drawer, set under the window."}
-  {:id "daughters-wardrobe" :name "Wardrobe" :place "daughters-room" :owner "household" :fixed? true :container :closed :store {:keeps "Miss Claudeworth's dresses, coats, hats, boots and linen"} :aspects {:stock "full, though nothing fit for a London Season"}
+  {:id "daughters-wardrobe" :name "Wardrobe" :place "daughters-room" :owner "household" :fixed? true :container :closed :aspects {:stock "Miss Claudeworth's dresses, coats, hats, boots and linen, but nothing fit for a London Season"}
    :desc "A white-painted wardrobe with a chest of drawers built into its lower half."}
   {:id "novel-shelf" :name "Bookshelf" :place "daughters-room" :owner "household" :fixed? true :desc "A hanging shelf of novels, schoolroom French, fashion papers and the Girl's Own Annual."}
   {:id "dolls-house" :name "Dolls' house" :place "daughters-room" :owner "Miss Claudeworth" :fixed? true :aspects {:cleanliness "dusty"} :desc "A tall painted dolls' house from her nursery days, its front opening on four rooms and a kitchen."}
@@ -538,11 +538,11 @@
   {:id "guest-bed" :name "Brass bed" :place "guest-bedroom" :owner "household" :fixed? true :aspects {:state "aired, the sheets off"} :desc "A brass bedstead with a good hair mattress and a patchwork quilt."}
   {:id "guest-washstand" :name "Washstand" :place "guest-bedroom" :owner "household" :fixed? true :desc "A mahogany washstand with a marble top and a green jug and basin."}
   {:id "abbey-print" :name "Print of the abbey" :place "guest-bedroom" :owner "household" :fixed? true :desc "A steel engraving of Hollin Abbey in its ruinous days, before the monks came back, over the fireplace."}
-  {:id "guest-wardrobe" :name "Guest wardrobe" :place "guest-bedroom" :owner "household" :fixed? true :container :closed :desc "A plain oak wardrobe kept empty for visitors' things, with lavender bags hung inside."}
+  {:id "guest-wardrobe" :name "Guest wardrobe" :place "guest-bedroom" :owner "household" :fixed? true :container :closed :desc "A plain oak wardrobe for visitors' things, with lavender bags hung inside."}
   {:id "luggage-stool" :name "Luggage stool" :place "guest-bedroom" :owner "household" :desc "A folding stool with webbing straps, for a trunk to stand on while it is unpacked."}
   {:id "guest-easy-chair" :name "Easy chair" :place "guest-bedroom" :owner "household" :fixed? true :desc "A low easy chair by the fire, re-covered in cretonne."}
   ;; linen room
-  {:id "linen-press" :name "Linen press" :place "linen-room" :owner "household" :fixed? true :container :closed :store {:keeps "sheets, pillowcases, towels, table linen and blankets"} :aspects {:stock "well stocked with clean, folded linen"}
+  {:id "linen-press" :name "Linen press" :place "linen-room" :owner "household" :fixed? true :container :closed :aspects {:stock "clean, folded sheets, pillowcases, towels, table linen and blankets, well stocked"}
    :desc "A tall oak press on the further wall, with shelves for the household linen and a drawer of lavender bags."}
   {:id "ironing-table" :name "Ironing table" :place "linen-room" :owner "household" :fixed? true :desc "A long deal table padded with an old blanket and a sheet, for ironing and folding."}
   {:id "airing-stove" :name "Linen-room stove" :place "linen-room" :owner "household" :fixed? true :aspects {:state "cold"} :desc "A small iron stove with a flat top, for keeping the room dry and heating the irons."}
@@ -587,10 +587,10 @@
   ;; box room
   {:id "hip-bath" :name "Hip bath" :place "box-room" :owner "household" :aspects {:cleanliness "dry, with a little dust in it"} :desc "A tin hip bath, painted brown outside and cream within, light enough for two maids to carry to whatever bedroom wants it."}
   {:id "travelling-trunks" :name "Travelling trunks" :place "box-room" :owner "household" :container :closed :aspects {:cleanliness "dusty"} :desc "A stack of the family's leather and canvas trunks and hat boxes, labelled from old journeys to London, Harrogate and Dieppe."}
-  {:id "spare-bedding" :name "Spare bedding" :place "box-room" :owner "household" :fixed? true :store {:keeps "spare mattresses, bolsters, pillows, old blankets and counterpanes"} :aspects {:stock "two mattresses and a heap of old blankets"}
+  {:id "spare-bedding" :name "Spare bedding" :place "box-room" :owner "household" :fixed? true :container :open :aspects {:stock "two mattresses, a heap of old blankets, and some bolsters, pillows and counterpanes"}
    :desc "Rolled mattresses and bundles of bedding stacked on boards against the damp."}
   {:id "spare-bedstead" :name "Spare bedstead" :place "box-room" :owner "household" :aspects {:state "taken apart, the pieces tied together"} :desc "A plain iron bedstead in pieces, head, foot and side irons, enough to make up a servant's bed when one is wanted."}
-  {:id "christmas-decorations" :name "Box of Christmas decorations" :place "box-room" :owner "household" :container :closed :desc "A tea chest of paper chains, glass baubles, candle clips for the tree, a tinsel star and the crib figures, put away each Twelfth Night."}
+  {:id "christmas-decorations" :name "Box of Christmas decorations" :place "box-room" :owner "household" :container :closed :aspects {:stock "paper chains, glass baubles, candle clips, a tinsel star and the crib figures"} :desc "A tea chest where the Christmas things are put away each Twelfth Night."}
   {:id "rocking-horse" :name "Rocking horse" :place "box-room" :owner "household" :aspects {:repair "the mane half gone"} :desc "A dapple-grey rocking horse on bow rockers, outgrown by both children."}
   ;; ------------------------------------------------ outside: the yard, stables and garden
   ;; stable yard
@@ -601,7 +601,7 @@
   {:id "yard-broom" :name "Yard broom" :place "stable-yard" :owner "household" :desc "A stiff besom of birch twigs for the cobbles."}
   {:id "stable-clock" :name "Stable clock" :place "stable-yard" :owner "household" :fixed? true :aspects {:repair "five minutes slow"} :desc "A clock in a little cupola over the coach-house arch, wound on Sundays, that the outdoor men keep their hours by."}
   ;; stables
-  {:id "corn-bin" :name "Corn bin" :place "stables" :owner "household" :fixed? true :container :closed :store {:keeps "oats, bran, chaff, linseed and horse salt"} :aspects {:stock "enough oats for a fortnight"}
+  {:id "corn-bin" :name "Corn bin" :place "stables" :owner "household" :fixed? true :container :closed :aspects {:stock "a fortnight's oats, with bran, chaff, linseed and horse salt"}
    :desc "A long wooden bin with three compartments and a lid, by the door, with a measure hung inside."}
   {:id "mangers" :name "Mangers and hay racks" :place "stables" :owner "household" :fixed? true :desc "An iron manger and a hay rack over it at the head of each stall and in the loose box."}
   {:id "grooming-box" :name "Grooming box" :place "stables" :owner "household" :desc "A wooden box of body brushes, dandy brushes, curry combs, hoof picks, wisps and sponges."}
@@ -612,7 +612,7 @@
   ;; coach house
   {:id "the-brougham" :name "The brougham" :place "coach-house" :owner "household" :fixed? true :aspects {:cleanliness "polished" :repair "a little out of trim"} :desc "A black brougham on its springs, with a folding step and the Claudeworth arms small on the door panels."}
   {:id "dog-cart" :name "Dog-cart" :place "coach-house" :owner "household" :fixed? true :aspects {:cleanliness "mud on the wheels"} :desc "A high two-wheeled dog-cart with seats back to back, for the pony or one of the horses, used for the station and for errands."}
-  {:id "harness-rack" :name "Harness rack" :place "coach-house" :owner "household" :fixed? true :store {:keeps "harness, collars, bridles, saddles, saddle soap, neatsfoot oil and polish"} :aspects {:stock "all the harness on its pegs"}
+  {:id "harness-rack" :name "Harness rack" :place "coach-house" :owner "household" :fixed? true :container :open :aspects {:stock "all the harness, collars, bridles and saddles on their pegs; saddle soap, neatsfoot oil, polish"}
    :desc "Pegs and saddle brackets along the inner wall, with a cupboard of soap and oils beneath."}
   {:id "carriage-lamps" :name "Carriage lamps" :place "coach-house" :owner "household" :desc "A pair of silver-plated carriage lamps with candle tubes, unshipped from the brougham when it is put away."}
   {:id "carriage-rugs" :name "Carriage rugs" :place "coach-house" :owner "household" :desc "Two fur-lined carriage rugs and a footwarmer, folded on a shelf away from the damp."}
@@ -626,7 +626,7 @@
   {:id "coachmans-kettle" :name "Kettle" :place "coachmans-lodgings" :owner "Mr Ridley" :desc "A black iron kettle, kept on the hob."}
   {:id "coachmans-livery" :name "Coachman's livery" :place "coachmans-lodgings" :owner "household" :aspects {:cleanliness "brushed"} :desc "A long dark-blue coat with brass buttons and a caped collar, a hat with a cockade and white breeches, hung on the back of the door."}
   ;; kitchen garden
-  {:id "tool-shed" :name "Tool shed" :place "kitchen-garden" :owner "household" :fixed? true :container :closed :store {:keeps "spades, forks, hoes, rakes, dibbers, trowels, shears, twine, bast, sacks and seed"} :aspects {:stock "the usual garden tools, the seed low"}
+  {:id "tool-shed" :name "Tool shed" :place "kitchen-garden" :owner "household" :fixed? true :container :closed :aspects {:stock "spades, forks, hoes, rakes, dibbers, trowels, shears, twine, bast and sacks; the seed low"}
    :desc "A brick lean-to against the north wall with racks for tools and drawers for seed."}
   {:id "wheelbarrow" :name "Wheelbarrow" :place "kitchen-garden" :owner "household" :aspects {:repair "the wheel squeaks"} :desc "A heavy wooden barrow with an iron-shod wheel."}
   {:id "lawn-mower" :name "Lawn mower" :place "kitchen-garden" :owner "household" :aspects {:state "put away for the winter, blades oiled"} :desc "A Ransomes push mower with a grass box, for the lawn in front of the drawing room."}
@@ -637,7 +637,7 @@
   ;; glasshouse
   {:id "glasshouse-vine" :name "Black Hamburg vine" :place "glasshouse" :owner "household" :fixed? true :aspects {:state "pruned back for the winter"} :desc "An old vine planted outside the wall and led in under it, trained along the roof."}
   {:id "peach-tree" :name "Peach tree" :place "glasshouse" :owner "household" :fixed? true :aspects {:state "bare, tied in to the wires"} :desc "A fan-trained peach against the back wall of the glasshouse."}
-  {:id "potting-bench" :name "Potting bench" :place "glasshouse" :owner "household" :fixed? true :store {:keeps "pots, seed pans, potting soil, sand, leaf mould, labels, raffia and canes"} :aspects {:stock "plenty of pots, the potting soil low"}
+  {:id "potting-bench" :name "Potting bench" :place "glasshouse" :owner "household" :fixed? true :container :open :aspects {:stock "plenty of pots and seed pans, sand, leaf mould, labels, raffia and canes; the potting soil low"}
    :desc "A wide bench at the end of the glasshouse with bins for soil and sand beneath it."}
   {:id "glasshouse-staging" :name "Staging" :place "glasshouse" :owner "household" :fixed? true :aspects {:state "cyclamen, ferns and pelargonium cuttings"} :desc "Slatted shelves in two tiers along the front, holding the pot plants for the house."}
   {:id "glasshouse-stove" :name "Glasshouse stove" :place "glasshouse" :owner "household" :fixed? true :aspects {:state "banked low"} :desc "A small coke stove in a pit at the end, heating the hot-water pipes that run under the staging; it must be seen to every night in a frost."}
@@ -656,18 +656,18 @@
   {:id "general-store-counter" :name "General store counter" :place "general-store" :owner "Briggs" :fixed? true :aspects {:repair "worn smooth by use"} :desc "The long wooden counter over which Mr Briggs sells groceries, candles and household necessities."}
   {:id "briggs-ledger" :name "Mr Briggs's ledger" :place "general-store" :owner "Briggs" :aspects {:state "in daily use"} :desc "A tall, cloth-bound ledger behind the counter, ruled for Mr Briggs's shop accounts."}
   {:id "forge-hearth" :name "Forge hearth" :place "forge" :owner "Carter" :fixed? true :aspects {:state "banked, ready to be blown up"} :desc "A brick smithing hearth with hand bellows, for heating iron to working heat."}
-  {:id "smiths-tool-rack" :name "Smith's tool rack" :place "forge" :owner "Carter" :fixed? true :store {:keeps "hammers, tongs, punches, files, iron stock and small iron fittings"} :aspects {:stock "the usual smithing tools and iron to hand"} :desc "A stout rack and shelves beside the anvil, holding the smith's everyday tools and material."}
-  {:id "sweeps-equipment" :name "Sweep's equipment cupboard" :place "sweeps-cottage" :owner "Rudge" :fixed? true :container :closed :store {:keeps "jointed sweeping rods, chimney brushes, scrapers, soot sacks and protective cloths"} :aspects {:stock "equipped for ordinary chimney sweeping"} :desc "A dark wooden cupboard in the workroom, set apart for the sweep's rods and sooty equipment."}
-  {:id "barbers-shelf" :name "Barber's shelf" :place "barbers-cottage" :owner "Webb" :fixed? true :store {:keeps "scissors, combs, razors, strop, shaving soap, towels and hair brushes"} :aspects {:stock "the usual barber's equipment to hand"} :desc "A narrow shelf beside the mirror, with a drawer beneath for the barber's working things."}
+  {:id "smiths-tool-rack" :name "Smith's tool rack" :place "forge" :owner "Carter" :fixed? true :container :open :aspects {:stock "the usual smith's tools, iron stock and small fittings to hand"} :desc "A stout rack and shelves beside the anvil, holding the smith's everyday tools and material."}
+  {:id "sweeps-equipment" :name "Sweep's equipment cupboard" :place "sweeps-cottage" :owner "Rudge" :fixed? true :container :closed :aspects {:stock "jointed rods, chimney brushes, scrapers, soot sacks and cloths for ordinary sweeping"} :desc "A dark wooden cupboard in the workroom, set apart for the sweep's rods and sooty equipment."}
+  {:id "barbers-shelf" :name "Barber's shelf" :place "barbers-cottage" :owner "Webb" :fixed? true :container :open :aspects {:stock "scissors, combs, razors, strop, shaving soap, towels and hair brushes to hand"} :desc "A narrow shelf beside the mirror, with a drawer beneath for the barber's working things."}
   {:id "laundry-copper" :name "Laundry copper" :place "laundress-cottage" :owner "Mrs Dobbins" :fixed? true :aspects {:state "cold, emptied after use"} :desc "A copper washing boiler set in brickwork over a small firebox in the rear washhouse."}
-  {:id "laundry-shelves" :name "Laundry shelves" :place "laundress-cottage" :owner "Mrs Dobbins" :fixed? true :store {:keeps "wash tubs, dolly, soap, washing soda, blue, starch, flat irons and ironing cloths"} :aspects {:stock "supplied for the usual washing and ironing"} :desc "Shelves and a low bench in the washhouse, keeping washing supplies apart from finished linen."}
+  {:id "laundry-shelves" :name "Laundry shelves" :place "laundress-cottage" :owner "Mrs Dobbins" :fixed? true :container :open :aspects {:stock "wash tubs, dolly, soap, soda, blue, starch, flat irons and ironing cloths, all to hand"} :desc "Shelves and a low bench in the washhouse, keeping washing supplies apart from finished linen."}
   {:id "bakers-counter" :name "Baker's counter" :place "bakers-shop" :owner "Pocock" :fixed? true :aspects {:cleanliness "floury"} :desc "A deal counter, scrubbed white, where Mr Pocock weighs and wraps the bread."}
   {:id "bread-oven" :name "Bread oven" :place "bakers-shop" :owner "Pocock" :fixed? true :aspects {:state "cooling after the morning's baking"} :desc "A brick beehive oven in the bakehouse, fired with faggots and swept out before the loaves go in on the long peel."}
   {:id "poulterers-slab" :name "Poulterer's slab" :place "poulterers-shop" :owner "Mrs Garland" :fixed? true :aspects {:cleanliness "wiped down"} :desc "A cold marble slab on the counter, where birds are trussed and weighed for customers."}
   {:id "game-licence" :name "Game licence" :place "poulterers-shop" :owner "Mrs Garland" :fixed? true :aspects {:state "current, renewed in July"} :desc "Mrs Garland's licence to deal in game, framed behind the counter; the board over the door says the same, as the law requires."}
   {:id "fish-trestle" :name "Fish trestle" :place "fish-stall" :owner "Jessop" :aspects {:cleanliness "wet and scaly"} :desc "A board on trestles under the awning, laid with wet straw for the fish; it folds onto the hand-cart when the stall is packed away."}
   {:id "fish-hand-cart" :name "Fish hand-cart" :place "fish-stall" :owner "Jessop" :aspects {:repair "one wheel loose on its axle"} :desc "A two-wheeled hand-cart with a slatted bed and a box for ice, pushed out from the station every morning."}
-  {:id "cobblers-bench" :name "Cobbler's bench" :place "cobblers-cottage" :owner "Kemp" :fixed? true :store {:keeps "lasts, awls, knives, hammers, hemp thread, wax, tacks, hobnails, heel-plates and offcuts of sole leather"} :aspects {:stock "the usual mending tools and leather to hand"} :desc "A low bench under the window with a leather seat worn to the shape of its user, its tray full of tacks and its drawers of leather and thread."}
+  {:id "cobblers-bench" :name "Cobbler's bench" :place "cobblers-cottage" :owner "Kemp" :fixed? true :container :open :aspects {:stock "lasts, awls, knives, hammers, thread, wax, tacks, hobnails, heel-plates and sole leather"} :desc "A low bench under the window with a leather seat worn to the shape of its user, its tray full of tacks and its drawers of leather and thread."}
   {:id "occurrence-book" :name "Occurrence book" :place "police-cottage" :owner "Hollis" :aspects {:state "written up to yesterday"} :desc "A foolscap book bound in black, in which the constable records every complaint, report and incident in the parish, to be seen by his sergeant on his visits."}
   ]
 

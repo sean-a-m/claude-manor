@@ -11,6 +11,7 @@
             [manor.mechanics.items.made-review :as made-review]
             [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.items.steward :as item-steward]
+            [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.work :as item-work]
             [manor.prompt :as prompt]))
 
@@ -194,3 +195,16 @@
                    (assoc (place-review/request world place reasons)
                           :label "place review" :ctx {:role :place-review :world world :place place})
                    #(place-review/review-check world place %)))
+
+(defn ask-tidy
+  "Ask the tidy judge about the `dirty` containers at `place` (see
+  manor.mechanics.items.tidy), on the snapshot `world`: {:verdict v} or
+  {:failure reason}, with the call's records deferred under :records, to
+  be run in place order before its event. Recorded in llm.edn as agent
+  \"tidy\"."
+  [run world place dirty]
+  (ask-structured! run "tidy"
+                   (assoc (tidy/request world (run/events run) place dirty)
+                          :label "tidy judge" :defer-records? true
+                          :ctx {:role :tidy :world world :place place :dirty dirty})
+                   #(tidy/tidy-check world place dirty %)))

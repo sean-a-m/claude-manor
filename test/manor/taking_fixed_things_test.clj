@@ -35,7 +35,7 @@
 
 (def shelves
   {:id "shelves" :name "Pantry shelves" :place "dining-room" :fixed? true
-   :desc "Deal shelves." :store {:keeps "dry goods"}})
+   :desc "Deal shelves." :container :open :aspects {:stock "dry goods"}})
 
 (def range-item
   {:id "range" :name "Kitchen range" :place "kitchen" :fixed? true
@@ -143,7 +143,10 @@
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["brass-candlestick"] :doing "grabbing it"})) "use `take`"))
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["range"] :doing "heaving"})) "range is not here"))
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["silver-candlesticks"] :doing "lifting"})) "use `take`"))
-      (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["shelves"] :doing "lifting"})) "store of supplies"))
+      (testing "a fixed container with stock is taken hold of like any fixed thing; its stock goes with it"
+        (is (nil? (:rejected (act! run "will" "take-hold" {:of ["shelves"] :doing "lifting"}))))
+        (is (= "will" (:custodian (items/item (e/world run) "shelves"))))
+        (is (= "dry goods" (get-in (items/item (e/world run) "shelves") [:aspects :stock]))))
       (testing "at most custody/max-taken people and fixed things at once"
         (let [world (reduce (fn [world i]
                               (w/apply-event world {:type :item/added :data {:item {:id (str "chair-" i) :name "Chair" :fixed? true
@@ -169,13 +172,14 @@
         (testing "a fixed thing the act names may go to the actor"
           (is (= [{:item "wardrobe" :to "will"}]
                  (get-in (answer world take-job {:moved [{:item "wardrobe" :to "will"}]}) [:verdict :moved]))))
-        (testing "not to anyone else, not when the act doesn't take hold of it (only uses it), and never a store"
+        (testing "not to anyone else, and not when the act doesn't take hold of it (only uses it)"
           (is (:error (answer world (assoc take-job :people ["slade"]) {:moved [{:item "wardrobe" :to "slade"}]})))
           (is (:error (answer world plain-job {:moved [{:item "sideboard" :to "will"}]})))
-          (is (:error (answer world (dissoc take-job :holding) {:moved [{:item "wardrobe" :to "will"}]})))
-          (is (str/includes? (:error (answer world (assoc take-job :holding ["shelves"] :items ["shelves"])
-                                             {:moved [{:item "shelves" :to "will"}]}))
-                             "store of supplies")))
+          (is (:error (answer world (dissoc take-job :holding) {:moved [{:item "wardrobe" :to "will"}]}))))
+        (testing "a fixed container with stock may go like any fixed thing the act takes hold of"
+          (is (= [{:item "shelves" :to "will"}]
+                 (get-in (answer world (assoc take-job :holding ["shelves"] :items ["shelves"])
+                                 {:moved [{:item "shelves" :to "will"}]}) [:verdict :moved]))))
         (testing "one a judged person has may be set down"
           (let [world (w/apply-event world {:type :person/acted-on :actor "will"
                                             :data {:on [] :changes [] :moved [{:item "wardrobe" :custodian "will"}]}})]

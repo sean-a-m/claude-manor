@@ -264,23 +264,27 @@
     (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
     (e/stop-run run)))
 
-(deftest using-up-a-container-never-orphans-unseen-contents
+(deftest using-up-a-container-never-orphans-its-contents
   (let [run (start)
         world (e/world run)
         hidden (w/apply-event world {:type :item/added :data {:item {:id "secret" :name "Secret" :desc "Hidden."
                                                                      :in "bag" :consumable? true}}})
-        ;; Use a closed consumable bag, then an open one whose contents exceed the scene cap.
+        ;; A closed consumable bag, then an open one holding more than the cap on loose things:
+        ;; the judge sees all a container here holds, so it is told what is left.
         hidden (assoc-in hidden [:items "bag" :container] :closed)
         activity (assoc job :items [] :doing "dining")
         attempt (fn [world] (item-judge/judgement (judge-says {:gone (used "bag") :summary "Eaten."}) world
-                                                  (item-work/judged-things world activity)))
-        generic "the Paper bag (bag) still holds things not shown here; leave it, or name it with `on` next time"]
-    (is (= generic (:error (attempt hidden))))
-    (is (not (str/includes? (:error (attempt hidden)) "secret")))
+                                                  (item-work/judged-things world activity)))]
+    (is (= "the Paper bag (bag) still holds bun, secret: say what became of those too, or leave it"
+           (:error (attempt hidden))))
     (let [extra (for [i (range 15)] {:id (str "crumb-" i) :name (str "Crumb " i) :desc "A crumb."
                                      :in "bag" :consumable? true})
           crowded (reduce w/apply-event world (items/init-events extra))]
-      (is (= generic (:error (attempt crowded)))))
+      (is (str/starts-with? (:error (attempt crowded)) "the Paper bag (bag) still holds bun, crumb-0, crumb-1"))
+      (is (str/includes? (:error (attempt crowded)) "crumb-14")))
+    (let [result (item-judge/judgement (judge-says {:gone (used "bag" "bun" "secret") :summary "Eaten."}) hidden
+                                       (item-work/judged-things hidden activity))]
+      (is (nil? (:error result)) "unnamed things in a closed container here may be used up"))
     (let [things (item-work/judged-things hidden (assoc activity :items ["bag"]))
           result (item-judge/judgement (judge-says {:gone (used "bag" "bun" "secret") :summary "Used it all."}) hidden things)
           done (item-work/work-done hidden activity {:minutes 30} (:verdict result))
@@ -289,20 +293,27 @@
       (is (every? #(nil? (items/item after %)) ["bag" "bun" "secret"])))
     (e/stop-run run)))
 
+(defn- stock-change
+  "A judge's change giving `thing`'s stock."
+  [thing value]
+  [{:thing thing :aspect "stock" :value value}])
+
 (deftest drawing-absorbing-and-fates
   (let [run (start)
         world (reduce w/apply-event (e/world run)
                       (items/init-events
+                       ;; the pantry in the shop serves the hall (:serves, unused by the bundled worlds)
                        [{:id "pantry" :name "Pantry shelves" :desc "Shelves of provisions." :place "shop" :fixed? true
-                         :store {:keeps "food and utensils" :serves ["hall"]}}
-                        {:id "remote" :name "Remote store" :desc "Distant supplies." :place "farm" :fixed? true :store {:keeps "food"}}
+                         :container :open :serves ["hall"] :aspects {:stock "food and utensils"}}
+                        {:id "remote" :name "Remote store" :desc "Distant supplies." :place "farm" :fixed? true
+                         :container :open :aspects {:stock "food"}}
                         {:id "tin" :name "Dripping tin" :desc "A tin." :place "hall" :drawn-from "pantry"}]))
         activity (assoc job :items [] :doing "putting things away")
         check (fn [activity args]
                 (item-judge/judgement (judge-says (assoc args :summary "Things were put away.")) world (item-work/judged-things world activity)))
         tin {:name "Dripping tin" :desc "A tin of dripping." :consumable false :from "pantry" :aspects {:state "full"}}]
     (try
-      (testing "draw from an in-scope serving store without using anything up"
+      (testing "draw from a container in scope (one serving this place) without using anything up"
         (let [{:keys [verdict error]} (check activity {:made [tin]})
               event (item-work/work-done world activity {:minutes 30} verdict)
               made (first (get-in event [:data :made]))]
@@ -322,19 +333,19 @@
                 made (first (get-in done [:data :made]))]
             (is (= expected (select-keys made [:in :place :custodian])))
             (is (= (not (:consumable entry)) (contains? made :drawn-from))))))
-      (testing "only in-scope stores authorize drawing; source-free products are allowed"
+      (testing "only containers in scope with stock authorize drawing; source-free products are allowed"
         (is (:error (check activity {:made [(assoc tin :from "remote")]})))
         (is (:error (check activity {:made [(assoc tin :from "saucepan")]})))
         (is (:verdict (check activity {:made [(dissoc tin :from)]})))
         (is (:error (check activity {:made [(dissoc tin :consumable)]}))))
-      (testing "absorb only eligible visible things into in-scope stores"
+      (testing "absorb only eligible things into containers in scope, always giving the container's stock"
         (doseq [thing ["woodpile" "pipe" "pantry" "clock" "remote" "unknown"]]
-          (is (:error (check activity {:absorbed [{:thing thing :into "pantry"}]})) thing))
-        (is (:error (check activity {:absorbed [{:thing "beef" :into "remote"}]})))
-        (is (:error (check activity {:absorbed [{:thing "beef" :into "saucepan"}]})))
-        (is (:error (check activity {:gone (used "beef") :absorbed [{:thing "beef" :into "pantry"}]})))
-        (is (:error (check activity {:absorbed [{:thing "beef" :into "pantry"} {:thing "beef" :into "pantry"}]})))
-        (is (:verdict (check activity {:absorbed [{:thing "beef" :into "pantry"}] :made [(dissoc tin :from)]})))
+          (is (:error (check activity {:absorbed [{:thing thing :into "pantry"}] :changes (stock-change "pantry" "food")})) thing))
+        (is (:error (check activity {:absorbed [{:thing "beef" :into "remote"}] :changes (stock-change "remote" "food")})))
+        (is (:error (check activity {:gone (used "beef") :absorbed [{:thing "beef" :into "pantry"}] :changes (stock-change "pantry" "food")})))
+        (is (:error (check activity {:absorbed [{:thing "beef" :into "pantry"} {:thing "beef" :into "pantry"}] :changes (stock-change "pantry" "food")})))
+        (is (:verdict (check activity {:absorbed [{:thing "beef" :into "pantry"}] :changes (stock-change "pantry" "food, a rib of beef")
+                                       :made [(dissoc tin :from)]})))
         (let [verdict (:verdict (check activity {:absorbed [{:thing "beef" :into "pantry"} {:thing "tin" :into "pantry"}]
                                                  :changes [{:thing "pantry" :aspect "stock" :value "well stocked"}
                                                            {:thing "beef" :aspect "state" :value "stored"}]}))
@@ -344,16 +355,20 @@
           (is (nil? (items/item after "tin")))
           (is (= "well stocked" (get-in (items/item after "pantry") [:aspects :stock])))
           (is (= 1 (count (:changes verdict))))))
-      (testing "containers require all world contents absorbed, including hidden contents"
-        (is (:error (check activity {:absorbed [{:thing "bag" :into "pantry"}]})))
-        (let [args {:absorbed [{:thing "bag" :into "pantry"} {:thing "bun" :into "pantry"}]}
+      (testing "containers require all their contents absorbed, closed ones too"
+        (is (:error (check activity {:absorbed [{:thing "bag" :into "pantry"}] :changes (stock-change "pantry" "food")})))
+        (let [args {:absorbed [{:thing "bag" :into "pantry"} {:thing "bun" :into "pantry"}] :changes (stock-change "pantry" "food, a bun")}
               event (item-work/work-done world activity {:minutes 30} (:verdict (check activity args)))
               after (w/apply-event world event)
               hidden (assoc-in world [:items "bag" :container] :closed)
-              refused (item-judge/judgement (judge-says (assoc args :summary "Put away.")) hidden (item-work/judged-things hidden activity))]
+              judged (item-work/judged-things hidden activity)
+              closed (item-judge/judgement (judge-says (assoc args :summary "Put away.")) hidden judged)
+              refused (item-judge/judgement (judge-says {:absorbed [{:thing "bag" :into "pantry"}] :changes (stock-change "pantry" "food")
+                                                         :summary "Put away."}) hidden judged)]
           (is (= ["hall" "hall"] (map #(get-in after [:items-gone % :place]) ["bag" "bun"])))
-          (is (:error refused))
-          (is (not (str/includes? (:error refused) "Bun")))))
+          (is (= [{:thing "bag" :into "pantry"} {:thing "bun" :into "pantry"}] (get-in closed [:verdict :absorbed]))
+              "a closed bag and the bun in it, though the job didn't name them")
+          (is (= "the Paper bag (bag) still holds bun; absorb those too, or leave it" (:error refused)))))
       (testing "fates, including a carried item's location, keep old lines named"
         (let [verdict (:verdict (check (assoc activity :items ["apple"]) {:gone [{:thing "beef" :fate "eaten at supper"}
                                                                                  {:thing "apple" :fate "eaten"}]}))
@@ -363,7 +378,8 @@
                  (get-in after [:items-gone "apple"])))
           (is (= "Ben picks up the rib of beef." (n/describe {:type :item/taken :actor "ben" :data {:item "beef"}} (n/names after))))))
       (testing "work narration distinguishes things put away and fetched"
-        (let [verdict (:verdict (check activity {:absorbed [{:thing "beef" :into "pantry"}] :made [tin]}))
+        (let [verdict (:verdict (check activity {:absorbed [{:thing "beef" :into "pantry"}] :changes (stock-change "pantry" "food and utensils")
+                                                 :made [tin]}))
               done (item-work/work-done world activity {:minutes 30} verdict)]
           (is (= "Ben finishes putting things away. Things were put away. Put away: Rib of beef (in the Pantry shelves). Fetched: Dripping tin."
                  (n/describe done (n/names (w/apply-event world done)))))))

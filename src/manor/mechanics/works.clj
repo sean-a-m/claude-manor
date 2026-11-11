@@ -265,6 +265,16 @@
   (and (items/identity-bound? it)
        (or (= "remove" kind) (some #(contains? it %) [:contact-id :waiting]))))
 
+(defn stock-reason
+  "Why the thing `it` can't be taken away yet, or nil: it still has a
+  `stock` aspect, untracked things that would vanish with it (S2 of
+  docs/containers-as-stores-design.md). Its tracked contents are left
+  behind and don't block."
+  [it]
+  (when-let [stock (get-in it [:aspects :stock])]
+    (str "the " (:name it) " (" (:id it) ") still holds " stock "; empty it first, for instance by spending time "
+         "taking out what it holds or putting it in another container here, so that its stock is cleared")))
+
 (defn target-reason
   "Why `target` can't be the target of a work of `kind` by `actor`, or nil.
   A targeted install's thing may lie anywhere in the home (it's brought to
@@ -280,8 +290,8 @@
           (and (not install?) (not= here (items/place-of world it)))
           (str "the " (:name it) ": not here; plan a work where the thing is")
           (:in it) (str "the " (:name it) ": inside something; plan the work on what holds it")
-          (items/store? it) (str "the " (:name it) ": a store of supplies, which can't be worked on")
-          (bound-against? kind it) (str "the " (:name it) " can't be worked on now"))))
+          (bound-against? kind it) (str "the " (:name it) " can't be worked on now")
+          (= "remove" kind) (stock-reason it))))
 
 (defn open-work-reason
   "Why no new work may be planned on the thing of open work `wo`: it names
@@ -833,11 +843,12 @@
   wherever it lies in the home as part of the job, so the worker needn't
   be with it, nor a way open to it (docs/works-away-design.md 4); a rule
   that they must belongs here, the one place it would be checked."
-  [world {:keys [id target]}]
+  [world {:keys [id target kind]}]
   (let [it (items/item world target)]
     (cond (nil? it) (str "the thing work " id " was for is no longer there")
           (:custodian (items/outermost world it))
-          (str "someone is carrying the " (:name it) ", which must be set down to be worked on"))))
+          (str "someone is carrying the " (:name it) ", which must be set down to be worked on")
+          (= :remove kind) (stock-reason it))))
 
 (declare away-next)
 
@@ -1042,6 +1053,9 @@
       (and (targeted-install? wo) (:custodian (items/outermost world it)))
       [(ev :works/failed {:target target :target-name (:name it) :reason :carried})]
 
+      (and (= :remove kind) (stock-reason it))
+      [(ev :works/failed {:target target :target-name (:name it) :reason :stocked})]
+
       (and (place-alter? wo) (= :failed outcome))
       [(ev :works/failed {:reason :judged :place-alter? true})]
 
@@ -1078,15 +1092,27 @@
   (update-in world [:state :work-orders id]
              #(cond-> (assoc % :status status :outcome outcome) reason (assoc :failure reason))))
 
+(defn- kept-aspects
+  "`aspects` (the thing as a work leaves it) with the `stock` and `lacking`
+  the thing has now kept as they are: a work on a thing doesn't change
+  what is kept in it. Should they leave more than items/max-aspects (stock
+  gained after planning), the work's own come in key order until full."
+  [now aspects]
+  (let [kept (select-keys now items/container-aspects)
+        own (apply dissoc aspects items/container-aspects)]
+    (into kept (take (- items/max-aspects (count kept)) (sort-by key own)))))
+
 (defn- altered
   "The world with item `id` as an alter leaves it: the same id, name,
   place, owner and the rest, with `item`'s desc (through
-  `items/redescribe`) and aspects (the thing as it now is; no aspects
-  leaves it none)."
+  `items/redescribe`) and aspects (the thing as it now is, with its stock
+  and lacking as they are when the work is done, see `kept-aspects`; no
+  aspects and no stock leaves it none)."
   [world id item]
   (-> world
       (items/redescribe {:item id :desc (:desc item)})
-      (update-in [:items id] #(cond-> (dissoc % :aspects) (seq (:aspects item)) (assoc :aspects (:aspects item))))))
+      (update-in [:items id] #(let [aspects (kept-aspects (:aspects %) (:aspects item))]
+                                (cond-> (dissoc % :aspects) (seq aspects) (assoc :aspects aspects))))))
 
 (defn with-worker?
   "Is item `id` in `worker`'s custody, directly or inside something they
@@ -1189,6 +1215,7 @@
     (str "Work " id " by " (n/who names worker) " comes to nothing: "
          (cond (= :gone reason) (str "what it was for, the " (get names [:item target] target) ", is no longer there")
                (= :carried reason) (str "someone is carrying the " target-name ", which can't be fitted")
+               (= :stocked reason) (str "the " target-name " still holds its stock, so it can't be taken away until it is emptied")
                item-name (str "no " item-name " " (if (= :fabricate kind) "made" "put in") ", in the " (n/place names place))
                (:place-alter? data) (str "nothing about the " (n/place names place) " is changed")
                (= :alter kind) (str "nothing about the " target-name " is changed")
@@ -1235,6 +1262,7 @@
   (let [thing #(str (:name (items/item world %) %) " (" % ")")]
     (cond (= :gone failure) "failed: the thing it was for was gone"
           (= :carried failure) "failed: the thing it was for was being carried"
+          (= :stocked failure) "failed: the thing it was for still held its stock"
           (= :failed status) "failed: nothing came of it"
           :else (str (if (= :flawed outcome) "done, but with faults" "done as planned")
                      (cond made (str ": " (thing made))

@@ -2,6 +2,11 @@
 
 **Status: implemented, independently reviewed and full-suite offline-tested.**
 
+**Changed 2026-11-11** (docs/containers-as-stores-design.md, section 8, "Revisions after the
+real checks"): a container's usual contents are its `stock` aspect, not a `contents` aspect,
+so that judges and the steward read them; the writer, its England guidance and the mock follow.
+The "contents aspect" below means that `stock`.
+
 ## 1. Brief and evidence
 
 The user wants the character generator to generate the probable things a new person would

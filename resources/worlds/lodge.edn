@@ -50,14 +50,13 @@
    :aspects {:state "cold and unlit" :cleanliness "needs blacking"}
    :desc "A small cast-iron range with an oven and a hotplate."}
   {:id "provisions-cupboard" :name "Provisions cupboard" :place "kitchen" :owner "household" :fixed? true :container :closed
-   :store {:keeps "flour, sugar, tea, preserves, butter, cheese and other everyday provisions"}
-   :aspects {:stock "enough of the usual staples" :lacking "tea"}
+   :aspects {:stock "enough flour, sugar, preserves, butter, cheese and other everyday provisions" :lacking "tea"}
    :desc "A cool cupboard with shelves for packets, jars and crocks."}
   {:id "kitchen-dresser" :name "Kitchen dresser" :place "kitchen" :owner "household" :fixed? true :container :open
-   :store {:keeps "pans, crockery, cloths and kitchen tools"}
+   :aspects {:stock "pans, crockery, cloths and kitchen tools"}
    :desc "A deal dresser with cups on hooks and pans on its lower shelves."}
   {:id "cleaning-cupboard" :name "Cleaning cupboard" :place "hall" :owner "household" :fixed? true :container :closed
-   :store {:keeps "brushes, dusters, soap, polish, blacklead and household linen" :serves ["parlour" "kitchen" "mistress-bedroom" "maids-room" "cooks-room"]}
+   :aspects {:stock "brushes, dusters, soap, polish, blacklead and folded household linen"}
    :desc "A narrow cupboard under the stairs, for cleaning things and folded linen."}
   {:id "candlesticks" :name "Brass candlesticks" :place "parlour" :owner "household"
    :aspects {:cleanliness "tarnished"}

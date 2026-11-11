@@ -102,8 +102,8 @@
   {:id "table-linen" :name "Table linen" :in "sideboard" :owner "household" :aspects {:state "starched and folded"} :desc "Damask tablecloths and napkins woven with the Claudeworth arms."}
   {:id "kitchen-range" :name "Kitchen range" :place "kitchen" :owner "household" :fixed? true :aspects {:state "cold and unlit"} :desc "A black cast-iron range with two ovens and a boiler."}
   {:id "kitchen-dresser" :name "Kitchen dresser" :place "kitchen" :owner "household" :fixed? true :container :open :aspects {:cleanliness "scrubbed"} :desc "A tall deal dresser with open shelves above a broad worktop."}
-  {:id "sugar-jar" :name "Sugar jar" :place "kitchen" :owner "household" :container :open :aspects {:state "empty"}
-   :desc "An empty white earthenware sugar jar on the kitchen worktop, its lid beside it. Not a grain of sugar remains inside."}
+  {:id "sugar-jar" :name "Sugar jar" :place "kitchen" :owner "household" :container :open
+   :desc "A white earthenware sugar jar on the kitchen worktop, its lid beside it."}
   {:id "kettle" :name "Kettle" :in "kitchen-dresser" :owner "household" :aspects {:state "cold" :cleanliness "the spout furred"} :desc "A big copper kettle with a swing handle."}
   {:id "saucepans" :name "Saucepans" :in "kitchen-dresser" :owner "household" :aspects {:cleanliness "clean" :repair "dented"} :desc "A nest of iron saucepans, the largest at the bottom."}
   {:id "blacking-brushes" :name "Blacking brushes" :in "kitchen-dresser" :owner "household" :aspects {:cleanliness "stiff with old blacklead"} :desc "A tin of blacklead and two brushes: one to put it on, one to polish."}

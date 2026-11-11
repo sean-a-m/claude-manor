@@ -221,12 +221,12 @@
   (let [run (start)
         _ (e/emit! run (items/init-events
                         [{:id "box" :name "Servant's box" :desc "A deal box." :custodian "ben" :container :closed
-                          :aspects {:contents "Aprons and stockings."}}
+                          :aspects {:stock "aprons and stockings"}}
                          {:id "letter" :name "Character" :desc "A signed character." :in "box"}]))
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall
         check (fn [world actor n args] (a/check (action run n) world actor args))]
     (testing "the carrier sees what's in a closed box they carry; others only that they carry it"
-      (is (= {:id "box" :name "Servant's box" :aspects {:contents "Aprons and stockings."}
+      (is (= {:id "box" :name "Servant's box" :aspects {:stock "aprons and stockings"}
               :contents [{:id "letter" :name "Character"}]}
              (first (filter #(= "box" (:id %)) (get-in (prompt/agent-view (:scenario run) world "ben") [:you :carrying])))))
       (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) world "ada")) "letter"))))
@@ -571,9 +571,10 @@
       (json/read-value json/keyword-keys-object-mapper)))
 
 (def pantry
+  "Shelves in the shop that serve the hall too (:serves, which no bundled
+  world uses; docs/containers-as-stores-design.md, C5)."
   {:id "pantry" :name "Pantry shelves" :desc "Stout shelves."
-   :place "shop" :fixed? true :container :open
-   :store {:keeps "dry goods and preserves" :serves ["hall"]}
+   :place "shop" :fixed? true :container :open :serves ["hall"]
    :aspects {:stock "well stocked"}})
 
 (deftest the-judge-request
@@ -590,11 +591,11 @@
         "the request includes the rendered scene instructions without pinning their prose")
     (is (str/includes? (:content system) "- cleanliness: how clean"))
     (is (str/ends-with? (:content system) "## The setting\nA small house."))
-    (testing "aspect values: the judge and steward are told 80 characters; 200 are accepted"
-      (is (str/includes? (:content system) "a short phrase of at most 80 characters"))
-      (is (= {:type "string" :maxLength 80}
+    (testing "aspect values: the judge and steward are told 100 characters; 200 are accepted"
+      (is (str/includes? (:content system) "a short phrase of at most 100 characters"))
+      (is (= {:type "string" :maxLength 100}
              (get-in (first (:tools request)) [:function :parameters :properties :changes :items :properties :value])))
-      (is (str/includes? (item-steward/steward-instructions {}) "values are 1–80 characters")))
+      (is (str/includes? (item-steward/steward-instructions {}) "values are 1–100 characters")))
     (is (str/includes? (:content user) (str "- Time: Saturday 15 October 1904, 22:30\n"
                                             "- Worker: Ben. A night owl who hates going to bed.\n"
                                             "- Place: Hall\n"
@@ -602,7 +603,10 @@
                                             "- Carrying: Pipe (pipe)\n"
                                             "- Time worked: 60 minutes; they stopped early\n"
                                             "- Luck: 7\n")))
-    (is (= #{:place :focus :also_here :stores :people :recent} (set (keys scene))))
+    (is (= #{:place :focus :also_here :containers :people :recent} (set (keys scene))))
+    (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"} :container true :fixed true :at "shop"}]
+           (:containers scene))
+        "no container lies in the hall; one in the shop serves it")
     (is (= {:id "hall" :name "Hall" :desc "A small hall."
             :aspects {:cleanliness "muddy boot prints by the door" :hearth "cold ash in the grate"}
             :detail "Coats on pegs, a worn rug, and a smell of pipe smoke."}
@@ -613,8 +617,6 @@
     (is (= ["umbrella"] (map :id (:also_here scene))))
     (is (= [{:name "Ada"} {:id "ben" :name "Ben" :person true}] (:people scene))
         "the worker is judged, as a person; others are context")
-    (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"}
-             :at "shop" :keeps "dry goods and preserves"}] (:stores scene)))
     (is (= ["Ada speaks."] (:recent scene)))
     (is (not (str/includes? (:content user) "basket")) "nothing from elsewhere")
     (testing "a place named as focus is marked as a room too"
@@ -893,40 +895,53 @@
       (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
     (e/stop-run run)))
 
-(deftest stores-in-scope
+(deftest containers-in-scope
   (let [run (start)
         world (w/apply-event (e/world run) {:type :item/added :data {:item pantry}})
         view #(get-in (prompt/agent-view (:scenario run) % "ben") [:location :here])]
-    (is (items/store? pantry))
-    (is (not (items/store? (items/item world "clock"))))
-    (is (= [(assoc pantry :touched 0)] (items/stores-for world "hall") (items/stores-for world "shop")))
-    (is (empty? (items/stores-for world "porch")))
-    (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"}
-             :keeps "dry goods and preserves" :at "shop"}]
-           (:stores (view world))))
-    (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"} :keeps "dry goods and preserves"}]
-           (:stores (view (at world "ben" "shop")))))
-    (is (= ["basket"] (map :id (:items (view (at world "ben" "shop"))))))
-    (is (= "dry goods and preserves" (:keeps (first (:stores (item-views/look world "ben"))))))
-    (is (= "dry goods and preserves"
-           (:keeps (first (filter #(= "pantry" (:id %)) (:items (item-views/look (at world "ben" "shop") "ben")))))))
-    (is (nil? (a/check (action run :work-on) world "ben" {:items ["pantry"] :doing "taking stock"})))
-    (is (= [(assoc pantry :touched 0)] (items/in-reach world {:items ["pantry"] :place "hall" :actor "ben"})))
-    (is (= {:name "Pantry shelves" :aspects {:stock "well stocked"} :keeps "dry goods and preserves"
-            :contents "Nothing else of note"}
+    (testing "a container is in scope where it lies, and where its :serves says (unused by the bundled worlds)"
+      (is (= ["pantry"] (map :id (items/containers-for world "hall")) (map :id (items/containers-for world "shop"))))
+      (is (empty? (items/containers-for world "porch")))
+      (is (items/in-scope? world "hall" "pantry"))
+      (is (not (items/in-scope? world "hall" "clock")))
+      (is (nil? (a/check (action run :work-on) world "ben" {:items ["pantry"] :doing "taking stock"})))
+      (is (= [(assoc pantry :touched 0)] (items/in-reach world {:items ["pantry"] :place "hall" :actor "ben"}))))
+    (testing "agents see a container among the items where it lies, with its stock; there is no stores list"
+      (is (not (contains? (view world) :stores)))
+      (is (not-any? #(= "pantry" (:id %)) (:items (view world))))
+      (is (= [{:id "basket" :name "Basket"}
+              {:id "pantry" :name "Pantry shelves" :fixed true :aspects {:stock "well stocked"} :contents "Nothing else of note"}]
+             (:items (view (at world "ben" "shop")))))
+      (is (not (contains? (item-views/look (at world "ben" "shop") "ben") :stores))))
+    (is (= {:name "Pantry shelves" :aspects {:stock "well stocked"} :contents "Nothing else of note"}
            (item-views/opened world pantry))
-        "an opened store shows what it keeps, and no empty list that reads as an empty store")
+        "an opened container with stock and nothing separate in it says so, not an empty list")
+    (is (= {:name "Pantry shelves" :contents []}
+           (item-views/opened world (dissoc pantry :aspects)))
+        "one with neither is empty")
     (e/stop-run run)))
 
-(deftest store-checks-and-export
+(deftest container-checks-and-export
   (let [good (update (wf/read-file hamlet-file) :items conj pantry)
         problems #(str/join "\n" (wf/problems (update good :items (fn [its] (conj (pop its) %)))))]
     (is (empty? (wf/problems good)))
-    (is (str/includes? (problems (dissoc pantry :fixed?)) "a store must be :fixed?"))
-    (is (str/includes? (problems (assoc pantry :consumable? true)) "a store cannot be :consumable?"))
-    (is (str/includes? (problems (assoc-in pantry [:store :serves] ["attic"])) "store serves unknown location \"attic\""))
-    (doseq [keeps ["" (apply str (repeat 201 "x"))]]
-      (is (str/includes? (problems (assoc-in pantry [:store :keeps] keeps)) ":keeps")))
+    (is (empty? (wf/problems (update good :items conj {:id "trunk" :name "Trunk" :desc "A tin trunk." :place "hall"
+                                                         :container :closed :consumable? true
+                                                         :aspects {:stock "his clothes and few possessions"}})))
+        "a portable, even consumable, container may have stock")
+    (is (str/includes? (problems (assoc pantry :serves ["attic"])) "serves unknown location \"attic\""))
+    (is (str/includes? (problems (dissoc pantry :container)) ":serves needs :container"))
+    (testing "stock and lacking only on containers"
+      (doseq [k [:stock :lacking]]
+        (is (str/includes? (problems (-> pantry (dissoc :container :serves) (assoc :aspects {k "some"})))
+                           (str "isn't a container, so it can't have " (name k))))))
+    (testing ":store is refused, naming the design"
+      (is (str/includes? (problems (assoc pantry :store {:keeps "food"})) "docs/containers-as-stores-design.md")))
+    (testing "on places and people too"
+      (is (some #(str/includes? % "a place isn't a container")
+                (wf/problems (update-in good [:locations 0] assoc :aspects {:stock "a heap of coal"}))))
+      (is (some #(str/includes? % "a person isn't a container")
+                (wf/problems (update-in good [:agents 0] assoc :aspects {:lacking "a hat"})))))
     (let [file (str (gensym "stores-") ".edn")
           path (str (io/file store/test-runs-root file))]
       (store/write-text! store/test-runs-root file (wf/->edn-string good))
@@ -987,15 +1002,20 @@
                                                                        {:thing "pantry" :aspect "stock" :value "running low"}
                                                                        {:thing "chest" :aspect "state" :value "dusty"}]}) world judged))]
     (is (= ["clock" "pantry"] (map :id (:focus scene))))
-    (is (= 12 (count (:also_here scene))))
-    (is (= "chest" (:id (first (:also_here scene)))))
-    (is (not-any? #(#{"secret" "clock" "pantry" "basket" "pipe"} (:id %)) (:also_here scene)))
-    (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"}
-             :at "shop" :keeps "dry goods and preserves"}] (:stores scene)))
+    (is (= 12 (count (:also_here scene))) "loose things are capped")
+    (is (not-any? #(#{"chest" "secret" "clock" "pantry" "basket" "pipe"} (:id %)) (:also_here scene)))
+    (is (= [{:id "chest" :name "Chest" :container true :closed true} {:id "secret" :name "Secret" :in "chest"}]
+           (:containers scene))
+        "every container here with what it holds, closed or not, outside the cap")
     (is (= 1 (count (filter #(= "pantry" (:id %)) judged))))
     (is (= ["hall" "pantry" "chest"] (map #(or (:place %) (:item %)) (:changes verdict))))
-    (is (:error (item-judge/judgement (judge-says {:summary "No." :changes [{:thing "secret" :aspect "state" :value "found"}]})
-                                      world judged)))
+    (is (= [{:item "secret" :aspect :state :from nil :to "found"}]
+           (:changes (:verdict (item-judge/judgement (judge-says {:summary "Yes." :changes [{:thing "secret" :aspect "state" :value "found"}]})
+                                                     world judged))))
+        "what is in a closed container here may be changed")
+    (is (:error (item-judge/judgement (judge-says {:summary "No." :changes [{:thing "basket" :aspect "state" :value "found"}]})
+                                      world judged))
+        "what is elsewhere may not")
     (e/stop-run run)))
 
 (deftest scene-recent-uses-the-workers-shared-events
@@ -1094,14 +1114,14 @@
                          (swap! overlapped conj (.await arrived 2 java.util.concurrent.TimeUnit/SECONDS))
                          (policy ctx)))
         (is (= [true true] @overlapped))))
-    (testing "shared serving stores and focus places conflict"
+    (testing "shared containers in scope and focus places conflict"
       (let [run (start)
             world (w/apply-event (e/world run)
                                  {:type :item/added :data {:item {:id "store" :place "hall" :fixed? true
-                                                                  :store {:keeps "supplies" :serves ["bedroom"]}}}})
+                                                                  :container :open :serves ["bedroom"]}}})
             a (item-work/job-scope world {:place "hall"})
             b (item-work/job-scope world {:place "bedroom" :items ["store"]})]
-        (is (contains? a [:store "store"]))
-        (is (contains? b [:store "store"]))
+        (is (contains? a [:container "store"]))
+        (is (contains? b [:container "store"]))
         (is (contains? b [:place "hall"]))
         (e/stop-run run)))))

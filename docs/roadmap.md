@@ -964,6 +964,33 @@ built as a single location whose description promised rooms the map didn't have.
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
+### B24. Containers as stores: phases 0 to 2, the steward's half of 3 and the revisions after the real checks done, the rest designed
+
+- **Design:** [containers-as-stores-design.md](containers-as-stores-design.md). Every container
+  is a store: no `:store`, `:keeps` or `:serves`; judges and `find` see what is in every
+  container at the place; agents are told how many things a closed one holds; a tidy judge
+  keeps `stock` and `lacking` true after things are put in or taken out. From the missing
+  sirloin of `runs/claudeworth-small-20261110-131008`. Agreed with the user (2026-11-10), on
+  branch `containers-as-stores-design`. Phase 0 (the small fix) is built and mock-tested:
+  judges and the finder see inside every container here, closed ones show `holds`, and no
+  container's aspect or description states its contents. Phase 1 (one kind) is built and
+  mock-tested: no `:store` or `:keeps`, `stock` and `lacking` for containers only, one
+  `here.items` list, `containers` for the judges, absorbing gives the container's `stock`, a
+  container with stock never vanishes unaccounted for, works may target containers, the 43
+  bundled stores migrated. Phase 2 is built and mock-tested: the reducers mark a container
+  dirty when a deterministic action changes its contents, and at the next round start a tidy
+  judge (one call per place, GM-only `:items/tidied`, nothing narrated) may fold minor things
+  into `stock` and correct `stock` and `lacking` on any container there; the quick put-away job
+  is gone. Phase 3's steward half is built and mock-tested: the nightly steward sees every
+  container at the place with all it holds, takes old things inside any of them as candidates,
+  may fold a candidate into any container there (giving its `stock`), and keeps `stock` and
+  `lacking` true on all of them. After the real checks (2026-11-11): the tidy judge and the
+  steward fold in two passes (what goes together first, then one generalising `stock`), arrival
+  belongings write `stock`, and the activity check sees the room and refuses work whose main
+  material isn't here, without saying where it is (design doc, section 8, "Revisions after the
+  real checks"). Next: phase 4's real run (needs the user's go-ahead), which
+  also shows whether widening what may be absorbed (phase 3's other half, not built) is wanted.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

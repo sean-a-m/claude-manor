@@ -57,6 +57,6 @@
         (is (empty? (filter #(= :action/forfeited (:type %)) (e/events run))))
         (is (not-any? #(re-find #"^(error:|rejected:)" (str (:content %))) replies))
         (is (= w (w/replay (store/read-events (:dir run)))))
-        (is (contains? (into #{} (map :id (items/items-where w items/store?))) "larder-shelves"))
+        (is (contains? (into #{} (map :id (items/items-where w :container))) "larder-shelves"))
         (is (= 30000 (quot (get-in w [:state :accounts "household"]) 240))))
       (finally (e/stop-run run)))))

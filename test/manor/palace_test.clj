@@ -70,7 +70,7 @@
             of-type (fn [t] (filter #(= t (:type %)) events))]
         (is (= 48 (:round world)))
         (doseq [type [:agent/called :conversation/started :shop/goods-quoted :shop/bought
-                      :deliveries/arrived :item/taken :item/given :item/put-in :item/work-done
+                      :deliveries/arrived :item/taken :item/given :item/put-in :item/work-done :items/tidied
                       :visits/entrusted :visits/invited :visits/arrived :items/steward-ran]]
           (is (seq (of-type type)) (name type)))
         (testing "one purchase from the household's account and one from Zhao's own purse"
@@ -80,7 +80,14 @@
           (is (= "4 taels 982 cash" (get-in (prompt/agent-view (:scenario run) world "zhao-deshou") [:you :purse]))))
         (testing "the hairpin was given, and the stores put away"
           (is (= "tan-qiaoyun" (:custodian (items/item world "jade-hairpin"))))
-          (is (= "supply-shelves" (:in (items/item world "bundle-of-candles"))))
+          (testing "the candles, consumable, were folded into the shelves' stock a round later; the charcoal stays a thing"
+            (let [[tidied] (filter #(some #{"bundle-of-candles"} (map :item (get-in % [:data :absorbed]))) (of-type :items/tidied))
+                  [put] (filter #(= "bundle-of-candles" (get-in % [:data :item])) (of-type :item/put-in))]
+              (is (nil? (items/item world "bundle-of-candles")))
+              (is (= "put away in the Supply shelves" (get-in world [:items-gone "bundle-of-candles" :fate])))
+              (is (= (inc (:round put)) (:round tidied)))
+              (is (= "charcoal, lamp oil, brooms and cloths, and a few candles"
+                     (get-in (items/item world "supply-shelves") [:aspects :stock])))))
           (is (= "supply-shelves" (:in (items/item world "basket-of-charcoal")))))
         (testing "the stall keeper came at the consort's message, and was asked again in person"
           (is (= [:messenger :in-person] (map :by (sort-by :id (vals (visits/visits world))))))

@@ -300,6 +300,19 @@ feature needs one.
     (3.4).
 15. The rename is coordinated with the containers session before it merges (section 7).
 
+### Agreed with the containers session (2026-11-10)
+
+- Whichever branch merges to master second redoes the `:holder` → `:custodian` rename on its
+  side. Neither merges without the user's say-so.
+- In `views/add-to-view` and `work/scene`, custody phase 1 changes only the renamed key; the
+  containers branch changes only the container entries.
+- A fixed thing in custody is still never absorbed (`items/absorbable?`).
+- The containers branch removes the rule that a store must be fixed; custody adds no code that
+  relies on it.
+- The containers branch's tidy judge asks where a carried container is; custody keeps
+  `items/outermost` and the custodian's location as the answer, and says so if that changes.
+- `:owner` is untouched by custody.
+
 ## 10. Still open
 
 Nothing blocks phase 1. Follow-ups: what becomes of a person taken off the map (decision 8);

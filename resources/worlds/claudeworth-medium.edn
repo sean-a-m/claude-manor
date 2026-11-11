@@ -349,7 +349,7 @@
   :cobbler {:workplace ["cobblers-cottage"]}
   :police-constable {:workplace ["police-cottage"]}}
 
- ;; things in the world; :holder and an agent :owner are agent names (see manor.mechanics.items).
+ ;; things in the world; :custodian and an agent :owner are agent names (see manor.mechanics.items).
  ;; A :container holds things :in it: :open shows them to the room, :closed only to `open`.
  :items
  [;; ------------------------------------------------ the house, room by room

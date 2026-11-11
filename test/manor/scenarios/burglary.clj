@@ -36,14 +36,14 @@
   "Fixed outcomes for the two scripted acts; other work uses the default mock.
   Match structured actor/target ids, never the activity's prose."
   [{:keys [job] :as ctx}]
-  (case [(:act? job) (:actor job) (:people job)]
-    [true "slade" ["crane"]]
+  (case [(:act? job) (:custody job) (:actor job) (:people job)]
+    [true nil "slade" ["crane"]]
     {:tool :judge
      :args {:summary "Slade bound Crane to the chair and gagged him."
             :physical [{:person "crane" :faculty :movement :level :disabled :cause "bound hand and foot to a chair"}
                        {:person "crane" :faculty :grasp :level :disabled :cause "wrists tied behind the chair"}
                        {:person "crane" :faculty :speech :level :impeded :cause "gagged with a table napkin"}]}}
-    [true "will" ["slade"]]
+    [true nil "will" ["slade"]]
     {:tool :judge
      :args {:summary "Will pinned Slade's arms and recovered the jewel case."
             :physical [{:person "slade" :faculty :movement :level :disabled :cause "held fast by Will"}

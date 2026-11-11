@@ -109,7 +109,7 @@
 
 (deftest carrying-closed-container-stores-jobs-gone-and-history
   (let [snap (snap-of [(location "hall") (location "kitchen") (agent "a")
-                      {:type :item/added :data {:item {:id "bag" :name "Bag" :holder "a" :container :closed}}}
+                      {:type :item/added :data {:item {:id "bag" :name "Bag" :custodian "a" :container :closed}}}
                       {:type :item/added :data {:item {:id "key" :name "Key" :in "bag" :owner "a"}}}
                       {:type :item/added :data {:item {:id "store" :name "Pantry" :place "hall" :fixed? true
                                                      :store {:keeps "food" :serves ["kitchen"]}

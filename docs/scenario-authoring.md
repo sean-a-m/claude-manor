@@ -234,9 +234,10 @@ Each action is a map. Each role's actions become that role's LLM tools.
  :roles   #{:explorer}               ; or :all (every non-GM role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
  :kind    :final                     ; :final (default) | :free | :query | :act (| :converse, built in)
- :kind-for (fn [args] kind)          ; optional: the kind of a call with these args, for an action free
-                                     ; with some and a query with others (visits' invite); give it
-                                     ; both kinds' keys (:effect, :query-fn ...) and a :hint
+ :kind-for (fn [world args] kind)    ; optional: the kind of a call with these args, for an action free
+                                     ; with some and a query (visits' invite) or final (put-down of a
+                                     ; person) with others; give it both kinds' keys (:effect,
+                                     ; :query-fn, :judge-job ...) and a :hint
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
  :valid?  (fn [world actor args] nil-or-reason-string)
  :admission :your/task ; optional final-action adjudicator, before any effects
@@ -922,28 +923,58 @@ the reply names the person, their place id and what they're doing ("walk to gall
 and no one meant, both reply "You look about for <who> but don't find them.", so a miss gives
 nothing away. The mock finds someone listed whose id, name or surname `who` contains.
 
-**Following** (`manor.mechanics.following`, used by Claudeworth): add `following/actions` to your
+**Custody and following** (`manor.mechanics.custody`, used by Claudeworth; docs/custody-design.md):
+anything, a thing or a person, may be in one person's custody, and goes where they go. Both items
+and agents record it as `:custodian`, an id: on an item it means carried (see Items); on an agent
+it means following. `(custody/custodian world id)` is whom a person follows, `(custody/party world
+id)` is `{:people [ids] :things [ids]}`, everyone in their custody and in those people's custody in
+turn, and the things any of them carry. Add `custody/actions` (`follow`, `follow-stop`) to your
 actions and, so people can follow from a conversation, to your `:speaking-actions`; wrap the
-events of each action that moves its actor with `(following/along world actor travel events)`
-(`travel` the journey's rounds, 0 for a walk); and call `(following/add-to-view view world id)`
-from `:observe`. `follow {who}` (free, once a turn) needs `who` active and in the same place, not
-already followed by the actor, not following the actor directly or through others, and the actor
-able to move; it records `:agent/following {:leader id}` (seen by everyone here; the reducer sets
-`:following` on the agent), after a `:agent/stopped-following` if they followed someone else.
-`follow-stop` (free, offered only while following) records `:agent/stopped-following {:leader
-:reason :chose}`. `along` puts `:agent/stopped-following` (`:own-way`) before the move when the
-mover was following someone, and after their `:agent/moved` or `:agent/departed` adds, for each
-follower and their followers in turn, the same event with the follower as actor and `:with` the
-person they went with (narrated "Hale goes with Lord Claudeworth from ..."), preceded by
-`:agent/freed` (`:by` the leader) for one who was busy: their job stops and is judged on the
-time done. A follower who isn't in the place the mover leaves gets `:stopped-following`
-(`:apart`, seen only by them); one asleep, hibernating, travelling or whose movement can't make
-the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen by everyone there),
-and so are their followers. The view gets `you.following {:id :name}` while they're together and
-`you.followed-by [{:id :name}]` for followers here. Following counts only while both are active:
-once either dies, retires or goes away, `following/leader` is nil (the record stays on the agent),
-so the dead are never taken along and nobody follows a corpse. Moves made by the engine (hibernation, GM or
-operator placing, arrivals) take nobody along.
+events of each action that moves its actor with `(custody/along world actor travel events)`
+(`travel` the journey's rounds, 0 for a walk); and call `(custody/add-to-view view world id)`
+from `:observe`. The engine's own `move` is already wrapped (`custody/with-move-along`), so the
+village's followers go along too. `follow {who}` (free, once a turn) needs `who` active and in the
+same place, not already followed by the actor, not following the actor directly or through others,
+and the actor able to move; it records `:agent/following {:custodian id}` (seen by everyone here;
+the reducer sets `:custodian` on the agent), after a `:agent/stopped-following` if they followed
+someone else. `follow-stop` (free, offered only while following) records
+`:agent/stopped-following {:custodian :reason :chose}`. `along` puts `:agent/stopped-following`
+(`:own-way`) before the move when the mover was following someone, and after their `:agent/moved`
+or `:agent/departed` adds, for each follower and their followers in turn, the same event with the
+follower as actor and `:with` the person they went with (narrated "Hale goes with Lord Claudeworth
+from ..."), preceded by `:agent/freed` (`:by` the custodian) for one who was busy: their job stops
+and is judged on the time done. A follower who isn't in the place the mover leaves gets
+`:stopped-following` (`:apart`, seen only by them); one asleep, hibernating, travelling or whose
+movement can't make the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen
+by everyone there), and so are their followers. The view gets `you.following {:id :name}` while
+they're together and `you.followed-by [{:id :name}]` for followers here. Following counts only
+while both are active: once either dies, retires or goes away, `custody/custodian` is nil (the
+record stays on the agent), so nobody follows a corpse. Moves made by the engine (hibernation,
+GM or operator placing, arrivals) take nobody along.
+
+*Taking people* (phase 2): a person `moved` into someone's custody by a judged act (`take-hold`,
+`act-on`, see Immediate acts) has `:taken? true` beside `:custodian`. `(custody/taken? world id)`
+holds while they're with their custodian (in one place or on one journey), the custodian active
+and the person active or dead (a body); `custody/link` is `:following`, `:taken`, `:carried`
+(unconscious) or `:body`. Someone taken goes along whatever their state: asleep (they wake),
+bound, unconscious or dead, with `:as` (the link) on their move event, narrated from
+`custody/moved-*.md` ("Will takes Slade from Dining room to Entrance hall", "Will carries
+Albert's body from ..."); the dead keep what they carry, and a dead traveller arrives
+(`space/arrivals`). Their `walk`, `travel`, `follow`, `follow-stop` and `take-leave` are refused
+(`custody/refusing-taken`, `custody/going-reason`) with `custody/refused-taken.md`, naming who has
+them and pointing to `act-on`; wrap your own moving actions with `custody/taking-along` or
+`refusing-taken`. A custodian who is helpless (`physical/helpless?`) doesn't bind them: they may
+walk away, which ends the custody (`:agent/stopped-following` with `:taken? true`, `:own-way`,
+narrated "Slade gets away from Will."). A sleeping custodian still has them. Someone moved
+apart some other way (the operator's `place`) leaves the custody when either next goes
+(`:apart`). `custody/leaving-along` wraps `take-leave`: the living taken go off the map with the
+leaver (their own `:people/departed`, reason from `custody/taken-away.md`), followers and bodies
+are left behind. The ruleset's hibernation keeps anyone taken, or with anyone in their custody,
+in play. Views: `you.taken` (a phrase, for someone taken and conscious) and
+`you.in-your-charge` (phrases), and on each of `people-here`, in `look` and in the judges'
+`people`, `with` and `charge` (`custody/shown-to-others`; add `custody/add-to-people-here` for
+a view built outside `prompt/agent-view`). The phrases are templates under `custody/`, which
+a setting pack may override.
 
 **Aspects of a place** (with items, see the next section): a location may have `:aspects`, the
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
@@ -975,7 +1006,7 @@ An item:
  :desc "A glass-fronted walnut cabinet of Meissen figures."   ; 1-400 characters (see Writing names and descriptions); changed only by a judge's redescription or a works alter
  :aspects {:cleanliness "dusty" :repair "the glass cracked"}  ; optional (see Aspects)
  :place "drawing-room"      ; exactly one of :place (a location id)
- ;; :holder "hale"          ;   or :holder (an agent id)
+ ;; :custodian "hale"       ;   or :custodian (an agent id: who carries it)
  ;; :in "sideboard"         ;   or :in (the id of a container item)
  :owner "household"         ; optional: an agent id or any label; shown, not enforced
  :fixed? true               ; optional: furniture, can't be taken
@@ -985,12 +1016,12 @@ An item:
 ```
 
 Ids are kebab-case and unique; at most 60 characters of name. No other keys are allowed (the
-engine adds `:touched` and may add `:drawn-from`, below). A carried item goes wherever its holder goes, and things in a container go wherever it goes, with
+engine adds `:touched` and may add `:drawn-from`, below). A carried item goes wherever its custodian (the person carrying it) goes, and things in a container go wherever it goes, with
 no events of their own. Work can remove an item by making it gone (used up, or left on another
 thing and kept only as one of its aspects) or absorbing it into stock; the nightly steward by
 using it up or absorbing it.
 The world retains `:items-gone {id {:name .. :place .. :round .. :fate ..}}`: where it was
-(the holder's place if carried), when it went and what happened to it. `items/names` still
+(the custodian's place if carried), when it went and what happened to it. `items/names` still
 names old lines, and `fresh-id` never gives an old id out again. Old runs are not migrated.
 
 - **Aspects** say what's notable about a thing's state: a map of at most 4 (`items/max-aspects`)
@@ -1033,7 +1064,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   something away from `:at`. Picked up, packed or put down by the keeper at the shop, it stays
   waiting. A world file gives `:for` and `:keeper` as names; the exported map leaves the marker
   out, as it does `:touched`.
-- **Starting items** come from `:init` (`:items`, a vector, holders and owners as ids), or from a
+- **Starting items** come from `:init` (`:items`, a vector, custodians and owners as ids), or from a
   world file's `:items` (see World files). The engine checks them and adds each with an
   `:item/added` event, visible to the GM, after the agents are spawned.
 - **Reading items:** never read `(:items world)` yourself; use the accessors, so the storage can
@@ -1158,7 +1189,7 @@ plainly false; names and ids never change (docs/descriptions-design.md).
   reducer applies them with `items/redescribe`.
 - **The place reviewer** (`manor.mechanics.items.place-review`) runs as each round starts,
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
-  and a move's `:to` or a removal's `:from`; not the place of an alter of the place itself,
+  and a targeted install's or a removal's `:from`; not the place of an alter of the place itself,
   `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
   {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
   aspects, the things lying there (at most 24, those the works named first) and what happened
@@ -1241,7 +1272,7 @@ container or one can be seen where they are. Others see only that they carry the
 - `:container :open`: what's inside can be seen from the room (shelves, glass). `:closed`: only
   `open` shows it (a cupboard). It's a fixed fact: there are no open or closed states, no locks,
   and no events for opening.
-- **Checks** (world files, `:init` and `items/added`): exactly one of `:place`, `:holder` and
+- **Checks** (world files, `:init` and `items/added`): exactly one of `:place`, `:custodian` and
   `:in`; `:in` names an existing item (in the same list or already in the world) that has
   `:container`; and no loops ("its containers go round in a loop"). Contents may be listed
   before their container. Nesting is allowed; there are no sizes or capacities.
@@ -1306,7 +1337,7 @@ for sale, never `find` them. With the option `:find-everywhere? false` it refuse
 `:services` (shops, the public house, the trades, the architect's office), keepers included.
 `:items {:fixed-hint ...}` ends `take`'s (and `put-in`'s) refusal of a fixed thing: a string,
 or `(fn [world item])` returning one; works set it to `works/fixed-hint`, which names the open
-work on the thing or gives the steps to move it.
+work on the thing or else says to take hold of it (`custody/fixed-hint.md`).
 
 Every find asks the oracle; there is no deterministic name match. (One existed until
 2026-10-30: in all real runs it answered 9 of 321 finds, models paraphrase what they look for,
@@ -1734,11 +1765,50 @@ deaths, but cannot make, use up or absorb things. Only an act accepts
 to a judged person's id or `"place"` (dropped here). Container contents stay inside it.
 Other people's or loose items cannot be transferred this way; known reachable items still
 use `take`. Duplicate transfers or destinations outside the judged people are rejected;
-no-op transfers are omitted.
+no-op transfers are omitted. An entry's `item` may also be a judged person (the actor or one
+named): `to` a living judged person puts them in that person's custody, taken (`:custodian`,
+`:taken? true`, see Custody and following); `to: "place"` ends whatever custody they were in. It
+is refused for someone moved to themselves or to the dead, for a loop of custody, and for more
+than `custody/max-taken` (4) people taken and fixed things together in one person's custody;
+freeing someone in nobody's custody, or moving someone to the person who already has them, is
+omitted as a no-op. An entry's `item` may also be a **fixed thing** (custody phase 3) when the act
+takes hold of it (the job's `:holding`, which only `take-hold` and `put-down` set; a fixed thing
+merely used in `with` isn't moved) or a judged person has it, never a store, and only `to` the
+actor or `"place"`: in the actor's custody it is still `:fixed?`, with `:custodian` and no
+`:place`; set down it stands at the place, still fixed.
+
+**`take-hold {of, with?, doing}`** (offered with `act-on`) is the same judged final act with
+`of` in place of `on`: 1–3 other people here, alive or dead, not already taken by the actor,
+or **fixed things** standing here (not inside anything, not a store; one held by a helpless person
+may be taken hold of too); ordinary things are refused, pointing to `take`. The job puts the people under
+`:people`, the fixed things under `:items` with `with` (a barrow) and under `:holding`, and the actor's view plus
+`custody/max-taken` caps them before judging. The judge is told (`judges/custody-take.md`,
+`judges/scene.md`) to weigh the person, the thing, what they already have and any aid, and to
+refuse something built into the house, pointing to a `remove` work; a failed attempt simply
+leaves `moved` out. Its job carries `:custody :take`, which adds a line to
+the judge's activity (`judges/custody-take.md`) saying to put each in the actor's charge with
+`moved` if it succeeds. **`put-down {item, doing?}`** naming a person the actor has taken lets
+go of them: its `:kind-for` makes that call final, and `resolve` judges it (`:judge-job`, job
+`:custody :let-go`, `judges/custody-let-go.md`, `doing` defaulting to `custody/letting-go.md`);
+a fixed thing in the actor's custody is set down the same way, judged (its job's `:items`,
+`doing` defaulting to `custody/setting-down.md`), and stays fixed where it is set down; an
+ordinary thing is put down free, as before. A follower can't be put down. `give` and `put-in`
+refuse a fixed thing someone has with `custody/fixed-carried.md` (set it down with `put-down`),
+and `take` refuses any fixed thing, even from a helpless person (whose fixed things may be taken
+hold of). In views a fixed thing in someone's custody is in their `you.carrying` with `heavy:
+true`; others see `moving: ["moving the wardrobe (wardrobe)"]` on the person (`custody/moving.md`;
+`custody/beside.md`, "with the wardrobe (wardrobe) beside them", while they're helpless; in
+`people-here`, `look` and the judges' scenes) instead of it in their `carrying`; the judge's
+activity line `Carrying` marks it "fixed: they are moving it", and an act's `carrying` marks it
+`fixed`. Someone with a fixed thing in their custody doesn't hibernate. Weight never slows anyone
+yet. Moving a fixed thing is this and nothing else: works have no `move` kind (custody phase 4),
+and an away alter's worker takes its thing with `take-hold` (Works, below). The mock judge succeeds at
+both (`:custody` on the job); scenario mock judges should look at `:custody` too.
 
 `:person/acted-on` records `{:act :place :on :with? :doing :luck :summary? :changes :moved?}`,
 with the actor as `:actor`. Its reducer applies aspects and transfers (`:moved` entries
-have `:item :from` and either `:holder` or `:place`); physical and private inner changes follow
+have `:item :from` and either `:custodian` or `:place`, or for a person `:person :from?
+:custodian?`); physical and private inner changes follow
 as their existing events. The act is seen by people here who can see, and always by the
 people acted on unless unconscious. It interrupts named busy people even if no status
 changed, except those made unconscious or dead. Its tool reply is the summary.
@@ -2118,7 +2188,7 @@ in `:init`:
            :model {:reasoning {:effort "low"}}     ; optional: their own model or call settings (below)
            :physical {:grasp {:level :impeded :cause "a sprained wrist"}}}  ; optional (see Physical status),
           {:name "Cal" :role :resident :status :dead :died {:cause "a fall"}}] ; as are :impediments, :status :dead
- :items [{:id "pipe" :name "Pipe" :holder "Ben" :owner "Ben"   ; optional, see Items
+ :items [{:id "pipe" :name "Pipe" :custodian "Ben" :owner "Ben"   ; optional, see Items
           :aspects {:state "still warm"} :desc "A briar pipe."}]
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
  :shop {...}}                                       ; your own sections, from :world-file
@@ -2151,10 +2221,10 @@ in `:init`:
   adjudicators keep the run's settings. Each call's settings are in `llm.edn` (`:settings`).
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
-- `:items` (optional) lists items as in Items, with `:holder`, an agent `:owner`
+- `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as
   `"household"`, are kept). Each item is checked: its fields and lengths, a unique id, exactly one
-  of `:place` (a location of the file) and `:holder` (an agent of the file). A scenario that leaves
+  of `:place` (a location of the file) and `:custodian` (an agent of the file). A scenario that leaves
   out one of the file's agents should leave out the items that agent holds (Claudeworth's
   `:leave-out` does). A location's `:aspects` are checked the same way
   ("location \"hall\": {:aspects {:hearth [\"should be at least 1 character\"]}}").
@@ -3165,9 +3235,10 @@ section in every ruleset world, covering all four steps, papers and belongings.
 
 [fixtures-design.md](fixtures-design.md), phases 1 and 2, and
 [works-away-design.md](works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
-fixed ones included (install, fabricate, alter, move, remove), planned by anyone, given to anyone and carried out
+fixed ones included (install, fabricate, alter, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
-passing changes; a work is how a piano gets to the dining room. Money (estimate, materials,
+passing changes. Moving a thing is no work: anyone takes hold of it with `take-hold`, walks and
+sets it down with `put-down` (custody, above; the `move` kind went in custody phase 4). Money (estimate, materials,
 price) is integers in the setting's smallest unit (England: old pence), paid in full on
 acceptance (phase 2a).
 
@@ -3175,16 +3246,14 @@ acceptance (phase 2a).
   (`:works/plan` in `:adjudicators`, with its mock), `:after-job` `works/after-job`,
   `:early-reminder` `works/early-reminder`, the return judge (`:works/return`, with its mock), the
   system `works/return-system` (`:works/returns`, after `:visits/tick`), under `:items` the `:work-brief` and `:fixed-hint`,
-  and with a `:calendar` the managed owner `:works`. With `:items` it also replaces `put-down`,
-  `give`, `put-in` and `take` with `works/item-actions` (holding a loaded thing, below), and it
-  wraps the scenario's `take-leave` and `send-away` for works done away, so install it after
-  visits and contacts (the ruleset installs it last); it stays idempotent. Its `:observe` should call
+  and with a `:calendar` the managed owner `:works`. It wraps the scenario's `take-leave` for
+  works done away, so install it after visits (the ruleset installs it last); it stays idempotent. Its `:observe` should call
   `(works/add-to-view view world id)`. Every ruleset scenario installs it, and the ruleset's rules
   have the `rules/sections/works.md` section after "Things".
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
   `[:state :work-order-count]`; `[:state :works]` is the architect's): `:planner`, `:kind`
-  (`:install`, `:fabricate`, `:alter`, `:move`, `:remove`), `:place` (where it was planned),
-  `:target`, `:target-name` (its name when planned), `:from` (a targeted install: where its thing lay when planned), `:to`, `:request` (the planner's words),
+  (`:install`, `:fabricate`, `:alter`, `:remove`), `:place` (where it was planned),
+  `:target`, `:target-name` (its name when planned), `:from` (a targeted install: where its thing lay when planned), `:request` (the planner's words),
   the judge's `:summary`, `:who` (a recommendation, never enforced), `:household` (true when
   the household's own people can do it), `:trade` (when it wants a tradesperson: "gas fitter";
   advice only), `:item` (an untargeted install or a fabricate: the new thing, name, desc and
@@ -3198,12 +3267,12 @@ acceptance (phase 2a).
   `"household"` or the orderer's id); a work done away (fabricate or alter) has `:away? true`,
   `:away-days` and `:back-at` (the meeting place when planned, where it comes back), and once away
   `:due` (the round of the return), `:due-label` and `:left` (the round it went). `:status` goes `:planned` →
-  `:offered` → `:accepted` (→ `:loaded` for an alter away → `:away`, both open) → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
+  `:offered` → `:accepted` (→ `:away` for a work done away, still open) → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
   and the new thing's `:made` for an untargeted install or a fabricate); `:cancelled` before acceptance; a decline returns it to `:planned`.
 - **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
-  the setting's period and money guidance, the planner, the place and its things, the target, the
-  destination and the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? place-desc? place-detail? fate?
+  the setting's period and money guidance, the planner, the place and its things, the target and
+  the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? place-desc? place-detail? fate?
   away? away-days? estimate materials phases`). Code checks only structure: `away` only for a fabricate
   or an alter of a thing (never an alter of the place), with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
@@ -3220,19 +3289,20 @@ acceptance (phase 2a).
   trade would normally take it away); the mock never plans one.
   A targeted install's `target` carries `from`, the name of where it lies when that's not here.
   The template draws the line between `alter` (what a thing is) and upkeep (how it is, refused
-  to `spend-time`), and steers a fabricate of something built in place towards one install; code
-  checks none of it. `judge/mock-judge` plans a move or removal as
+  to `spend-time`), steers a fabricate of something built in place towards one install, and
+  refuses a request that is only a move (take-hold and walk instead); code
+  checks none of it. `judge/mock-judge` plans a removal as
   household work, and an install, fabricate or alter as a gas fitter's, carpenter's or
   upholsterer's, at no cost but their materials, and refuses a request starting with "refuse".
 - **Actions** (tool docs in `docs/works/`):
-  - `plan-work {kind request target? to?}`, a query, anyone: at the place; a fabricate takes no
+  - `plan-work {kind request target?}`, a query, anyone: at the place; a fabricate takes no
     target, an install optionally a thing anywhere in the home (`space/home-location?` of its
-    place), an alter, move or removal a thing here (an alter with no target works on the place
+    place), an alter or removal a thing here (an alter with no target works on the place
     itself, its doors, walls, floors, windows: one open place alter per place,
     `works/open-place-alter`, apart from works on its things); a target never carried, inside something or
     a store, and never a written character or goods waiting at a shop; goods sent up
-    (`:order-id`) may be installed, altered or moved, since those keep the id, but not removed
-    (`works/bound-against?`); only a move takes `to`, another place in the home; at most 3 plans not yet
+    (`:order-id`) may be installed or altered, since those keep the id, but not removed
+    (`works/bound-against?`); at most 3 plans not yet
     given out; no other open work on the target (`works/open-work-on`: one open work per thing,
     the refusal naming it, its status and who has it, so the planner uses it instead).
     `:works/planned`, seen by the planner only (but see Views: open works are shown in the home). When the plan names a trade, its
@@ -3272,24 +3342,19 @@ acceptance (phase 2a).
     bringing it, and nothing checks the way; `works/work-target-reason` is where such a check would go):
     an `:item/work-begun` with `:work-order {:id :phase}`, `:doing` the phase's text, due after
     the phase's minutes not yet worked, and the occupation. The job's item is the target, or the
-    place for an install, a fabricate or an alter of the place. For an alter away the job is only loading the thing
-    (`works/loading?`; the scene judge's work section says so): `as-planned` or `flawed` gives
-    `:works/loaded` (the thing held by the worker, still fixed, status `:loaded`), `failed`
-    `:works/load-failed` (accepted again, the phase's progress back to 0). A fabricate away, or a
-    loaded work, has nothing to do here: `do-work` refuses it with the next step (`works/away-next`).
-- **Holding a loaded thing** (`works/item-actions`): it goes where the worker goes; `put-down`
-  sets it down fixed and adds `:works/unloaded` (accepted again, to load again); `give`,
-  `put-in` and anyone else's `take` are refused. `works/loaded?` is derived: a `:loaded` work
-  whose worker no longer holds its thing reads as accepted (`works/work-order`,
-  `works/work-orders`), whatever moved it.
+    place for an install, a fabricate or an alter of the place. A work done away has nothing to
+    do here: `do-work` refuses it with the next step (`works/away-next`).
+- **An alter done away** needs its thing in the worker's custody when they leave
+  (`works/has-target?`): they get it with `take-hold` (or `take`, if it isn't fixed), and it goes
+  where they go as anything in custody does. Nothing records that they have it: set down, given
+  away or taken from them, it's simply not theirs to take away.
 - **Leaving** (`take-leave`, wrapped): someone not dismissed with away works that would go
-  (`works/going-works`: an alter loaded and held, a fabricate accepted) must give a return time at
+  (`works/going-works`: an accepted alter whose thing they have, an accepted fabricate) must give a return time at
   least the longest `away-days` ahead (`works/leave-reason`); then `:works/away` for each (status
-  `:away`, `:due`, `:due-label`; the thing stays held by the now-away worker, on no place), seen
+  `:away`, `:due`, `:due-label`; the thing stays with the now-away worker, on no place), seen
   by those present, the planner and the orderer, and the calendar entry's cancellation, all
-  before the leaving's own events. Dismissed, or sent away (`send-away`, wrapped), a loaded thing
-  is put down fixed where they are first (`:item/put-down`, `:works/unloaded`); a fabricate stays
-  accepted, and so does an alter not yet loaded.
+  before the leaving's own events. Someone dismissed, or leaving with no return time, takes no
+  work away: it stays accepted (and what they carry goes with them, as always).
 - **The return** (`works/return-system`, `:works/returns`, after visits' tick so it sees this
   round's arrivals): an `:away` work settles as soon as its worker is active again
   (`works/returning-works`), whatever `:due` says: back early, it settles then. Its compose step
@@ -3306,8 +3371,8 @@ acceptance (phase 2a).
   planned, as judged (flawed) or unchanged (failed); a fabricate makes a new fixed thing there owned
   by the paying account (failed: nothing). A thing no longer in the worker's hands isn't moved.
   Seen by those at the meeting place, the worker, planner and orderer; narrated "Hale is back with
-  work work-1: the Kitchen chairs (kitchen-chairs), altered, left at the Carriage sweep."; its view's `next` (`works/returned-next`) says where the thing is and to plan an install
-  or a move. Replay applies the recorded events and calls nothing.
+  work work-1: the Kitchen chairs (kitchen-chairs), altered, left at the Carriage sweep."; its view's `next` (`works/returned-next`) says where the thing is and to take hold of it
+  and walk, or plan an install. Replay applies the recorded events and calls nothing.
   - `plan-work`, `order-work`, `revise-work`, `accept-work` and `decline-work` are also
     speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
     or oneself). `plan-work` there has `:per-turn` `works/max-open-plans`, so a line may plan a
@@ -3339,21 +3404,21 @@ acceptance (phase 2a).
   gained since kept, and its `:place-desc`/`:place-detail` (each the flawed judge's if given, else
   the planned) set through `items/redescribe` (the event carries `:place`, `:place-aspects`,
   `:removed`, `:changed`, the phrases narrated, and any `:place-desc`/`:place-detail`; with
-  `:place-alter? true` the place reviewer skips its place); a moved target; or a
-  removed one (`items-gone`, what was directly in it left at its place). No verdict counts as
+  `:place-alter? true` the place reviewer skips its place); or a
+  removed target (`items-gone`, what was directly in it left at its place). No verdict counts as
   as-planned; a work whose target has gone fails (`:failure :gone`), and a targeted install whose
   thing is being carried fails (`:failure :carried`). Works never rename a thing (renaming may come later); narration names items as they are when
   read.
 - **Staying on task.** `:early-reminder` (scenario key: `(fn [world agent-id] text-or-nil)`,
   added to the early turn reminder by `engine.seat`): one `agent/reminder-work.md` sentence per
   accepted work the agent isn't carrying out now. On acceptance the worker gets an all-day
-  calendar entry `works-<id>` for today. `works/open-work?` (accepted, loaded or finishing; never
+  calendar entry `works-<id>` for today. `works/open-work?` (accepted or finishing; never
   away) keeps the worker out of hibernation. For a work done away the reminder is
   `agent/reminder-work-away.md`, with the next step.
 - **`:items :fixed-hint`** ends `take`'s and `put-in`'s refusal of a fixed thing; works set it to
   `works/fixed-hint`, a function of the world and the thing: the open work on it if there is
-  one (as `plan-work`'s refusal says it), otherwise the steps (`plan-work {kind "move", target,
-  to, request}`, `order-work` to someone here or yourself, `do-work`).
+  one (as `plan-work`'s refusal says it), otherwise `custody/fixed-hint.md`: take hold of it with
+  `take-hold`, `walk`, `put-down` (custody phase 3), or plan a work to take it out.
 - **Open works are public in the home.** Someone at a home location sees every open work
   (planned, offered, accepted or finishing) whose place is in the home (`works/public?`): under
   `works`, with id, kind, summary, who, trade, status, where, `planned-by`, `worker` once given,
@@ -3368,14 +3433,15 @@ acceptance (phase 2a).
   whether to answer (accept-work or revise-work, or decline-work for the worker) or whom
   they're waiting for; while accepted or finishing `phase` and
   `progress`, and for the worker `next` (the do-work hint with the place; for a work done away
-  `works/away-next`: load, then take-leave with a return time on or after a date); while away
+  `works/away-next`: for an alter, take hold of its thing unless they have it, then take-leave
+  with a return time on or after a date); while away
   `next` for everyone who sees it ("Hale has the Kitchen chairs away, due back about …"); once
   settled `result`. The operator's entries add `away-days` and, while away, `due`; the household's
   order book shows an away work as agreed and paid, away, with its due time
   (`purchases/work-away`).
 - **Mock days** script works with plain tool entries: ids are deterministic (`"work-1"` for the
   run's first plan), so `[:order-work {:id "work-1" :worker "nellie"}]` follows a `plan-work`.
-  `works_test/a-scripted-day-moves-the-cabinet` is the example;
+  `works_test/a-scripted-day-removes-the-cabinet` is the example;
   `a-gas-fitter-is-sent-for-and-fits-the-gasolier` scripts a tradesperson from elsewhere (whose
   id isn't known in advance) with a policy that maps a placeholder to `contact-1`'s person.
 

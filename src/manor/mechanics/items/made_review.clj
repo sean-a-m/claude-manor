@@ -62,7 +62,7 @@
   "Is `it` at the job's place (in a container or not) or carried by the worker?"
   [world {:keys [place actor]} it]
   (let [o (items/outermost world it)]
-    (or (= actor (:holder o)) (and place (= place (:place o))))))
+    (or (= actor (:custodian o)) (and place (= place (:place o))))))
 
 (defn- review-problem
   "Why the review won't do, or nil."

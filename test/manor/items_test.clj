@@ -61,10 +61,10 @@
 (defn- are-problems [problems-of good]
   (doseq [[change expected]
           [[#(update % :items conj (assoc (first (:items %)) :place "porch")) "item \"clock\" is defined 2 times"]
-           [#(assoc-in % [:items 0 :holder] "Ada") "item \"clock\": give exactly one of :place, :holder and :in"]
-           [#(update-in % [:items 0] dissoc :place) "item \"clock\": give exactly one of :place, :holder and :in"]
+           [#(assoc-in % [:items 0 :custodian] "Ada") "item \"clock\": give exactly one of :place, :custodian and :in"]
+           [#(update-in % [:items 0] dissoc :place) "item \"clock\": give exactly one of :place, :custodian and :in"]
            [#(assoc-in % [:items 0 :place] "attic") "item \"clock\": unknown location \"attic\""]
-           [#(assoc-in % [:items 2 :holder] "Bob") "item \"pipe\": unknown holder \"Bob\""]
+           [#(assoc-in % [:items 2 :custodian] "Bob") "item \"pipe\": unknown custodian \"Bob\""]
            [#(assoc-in % [:items 0 :aspects :state] (apply str (repeat 201 "x"))) "item \"clock\": {:aspects {:state [\"should be at most 200 characters\"]}}"]
            [#(assoc-in % [:items 0 :desc] (apply str (repeat 401 "x"))) "item \"clock\": {:desc [\"should be at most 400 characters\"]}"]
            [#(assoc-in % [:items 0 :aspects :state] "") "item \"clock\": {:aspects {:state [\"should be at least 1 character\"]}}"]
@@ -83,7 +83,7 @@
         problems-of #(str/join "\n" (wf/problems %))]
     (testing "holders and agent owners resolve to ids; other owners are kept"
       (let [by-id (into {} (map (juxt :id identity)) (:items (wf/load-world hamlet-file)))]
-        (is (= "ben" (:holder (by-id "pipe"))))
+        (is (= "ben" (:custodian (by-id "pipe"))))
         (is (= "ben" (:owner (by-id "pipe"))))
         (is (= "ada" (:owner (by-id "clock"))))
         (is (= "the shop" (:owner (by-id "basket"))))))
@@ -126,7 +126,7 @@
   (let [run (start)
         world (e/world run)
         evs (items/added-events world (repeat 2 {:name "Umbrella" :desc "Another umbrella." :aspects {:state "new"}
-                                                 :holder "ada" :owner "household"})
+                                                 :custodian "ada" :owner "household"})
                                 #{"ada"})]
     (is (= ["umbrella-2" "umbrella-3"] (map #(get-in % [:data :item :id]) evs)))
     (is (= "Ada now has an umbrella." (n/describe (first evs) (n/names world))))
@@ -152,7 +152,7 @@
       (is (= "pipe is not here; items here: none" (check (at world "ada" "porch") "ada" :take {:item "pipe"}))))
     (testing "taking something you don't own is allowed, and everyone here sees it"
       (let [[taken [e]] (perform run world "ben" :take {:item "umbrella"})]
-        (is (= "ben" (:holder (items/item taken "umbrella"))))
+        (is (= "ben" (:custodian (items/item taken "umbrella"))))
         (is (nil? (:place (items/item taken "umbrella"))))
         (is (= 1 (:touched (items/item taken "umbrella"))) "the round it was last handled")
         (is (= {:item "umbrella" :from-place "hall"} (:data e)))
@@ -164,7 +164,7 @@
       (let [[down [e]] (perform run (at world "ben" "porch") "ben" :put-down {:item "pipe"})]
         (is (= "porch" (:place (items/item down "pipe"))))
         (is (= 1 (:touched (items/item down "pipe"))))
-        (is (nil? (:holder (items/item down "pipe"))))
+        (is (nil? (:custodian (items/item down "pipe"))))
         (is (= #{"ben"} (:visible-to e)))
         (is (= "Ben puts down the pipe." (n/describe e (n/names down))))))
     (testing "give: you carry it, and they're someone else here"
@@ -173,7 +173,7 @@
       (is (= "you already have it; give it to someone else here" (check world "ben" :give {:item "pipe" :to "ben"})))
       (is (str/starts-with? (check world "ada" :give {:item "pipe" :to "ben"}) "you are not carrying pipe"))
       (let [[given [e]] (perform run world "ben" :give {:item "pipe" :to "ada"})]
-        (is (= "ada" (:holder (items/item given "pipe"))))
+        (is (= "ada" (:custodian (items/item given "pipe"))))
         (is (= 1 (:touched (items/item given "pipe"))))
         (is (= "ben" (:owner (items/item given "pipe"))) "ownership is recorded, not changed")
         (is (= #{"ada" "ben"} (:visible-to e)))
@@ -220,7 +220,7 @@
 (deftest a-carried-box
   (let [run (start)
         _ (e/emit! run (items/init-events
-                        [{:id "box" :name "Servant's box" :desc "A deal box." :holder "ben" :container :closed
+                        [{:id "box" :name "Servant's box" :desc "A deal box." :custodian "ben" :container :closed
                           :aspects {:contents "Aprons and stockings."}}
                          {:id "letter" :name "Character" :desc "A signed character." :in "box"}]))
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall
@@ -234,7 +234,7 @@
       (is (str/starts-with? (check world "ada" :give {:item "letter" :to "ben"}) "you are not carrying letter"))
       (let [[given [e]] (perform run world "ben" :give {:item "letter" :to "ada"})]
         (is (= {:item "letter" :to "ada" :from-item "box"} (:data e)))
-        (is (= "ada" (:holder (items/item given "letter"))))
+        (is (= "ada" (:custodian (items/item given "letter"))))
         (is (nil? (:in (items/item given "letter"))))
         (is (= "Ben gives the character from the servant's box to Ada." (n/describe e (n/names given))))))
     (e/stop-run run)))
@@ -282,7 +282,7 @@
             (is (not (marked? (ev away :item/put-in "ada" {:item "goose" :into "crate"}) "goose")))))
         (testing "given to someone other than the keeper clears it; to the keeper keeps it"
           (is (not (marked? (ev held :item/given "ada" {:item "goose" :to "ben"}) "goose")))
-          (let [ben-has (assoc-in world [:items "goose"] (-> (items/item world "goose") (dissoc :place) (assoc :holder "ben")))]
+          (let [ben-has (assoc-in world [:items "goose"] (-> (items/item world "goose") (dissoc :place) (assoc :custodian "ben")))]
             (is (not (items/waiting? ben-has (items/item ben-has "goose"))) "the marker alone doesn't show it")
             (is (marked? (ev ben-has :item/given "ben" {:item "goose" :to "ada"}) "goose"))))
         (testing "taken by someone other than the keeper clears it, and from what's inside what they take"
@@ -418,7 +418,7 @@
       (let [m (wf/read-file (str (io/file (:dir run) "map.edn")))
             by-id (into {} (map (juxt :id identity)) (:items m))]
         (is (= "porch" (:place (by-id "umbrella"))))
-        (is (= "Ben" (:holder (by-id "pipe"))))
+        (is (= "Ben" (:custodian (by-id "pipe"))))
         (is (= "Ada" (:owner (by-id "clock"))))
         (is (= (map :id (:items (wf/read-file hamlet-file))) (map :id (:items m))))
         (let [r2 (start {:world-file (str (io/file (:dir run) "map.edn"))})]

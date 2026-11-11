@@ -33,9 +33,9 @@
 
 (def letters
   "Hale's letter in an envelope, which Mrs Bell holds."
-  [{:id "envelope" :name "Envelope" :desc "A plain envelope." :holder "mrs-bell" :container :closed}
+  [{:id "envelope" :name "Envelope" :desc "A plain envelope." :custodian "mrs-bell" :container :closed}
    {:id "letter" :name "Letter to his mother" :desc "Hale's fortnightly letter." :in "envelope"}
-   {:id "hat" :name "Hat" :desc "Hale's hat." :holder "hale"}])
+   {:id "hat" :name "Hat" :desc "Hale's hat." :custodian "hale"}])
 
 (defn- at-counter!
   "Mrs Bell and Hale at the post office, by the GM's route tool."
@@ -85,7 +85,7 @@
                        (select-keys r [:id :to :clerk :at :status])))
                 (is (= "Hale's fortnightly letter." (get-in r [:inside 0 :desc])))
                 (is (= "envelope" (get-in r [:item :id])))
-                (is (nil? (get-in r [:item :holder])))))
+                (is (nil? (get-in r [:item :custodian])))))
             (is (contains? (:items-gone after) "letter"))
             (is (empty? (items/held-by after "mrs-bell")))
             (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
@@ -112,7 +112,7 @@
           run (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy #(mock/scripted-policy day %)))]
                 (start))]
       (try
-        (e/emit! run (concat (items/init-events [{:id "hales-letter" :name "Letter to Dudley" :desc "Hale's letter." :holder "hale"}])
+        (e/emit! run (concat (items/init-events [{:id "hales-letter" :name "Letter to Dudley" :desc "Hale's letter." :custodian "hale"}])
                              (for [id ["mrs-bell" "hale"]]
                                {:type :agent/moved :actor id :data {:from (get-in (e/world run) [:agents id :location]) :to "post-office"}})))
         (e/auto! run 2)

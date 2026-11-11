@@ -89,7 +89,7 @@
         change (fn [id f] (update world-file :items (fn [its] (mapv #(if (= id (:id %)) (f %) %) its))))]
     (is (empty? (wf/problems world-file)))
     (doseq [[wf expected]
-            [[(change "cup" #(assoc % :place "hall")) "item \"cup\": give exactly one of :place, :holder and :in"]
+            [[(change "cup" #(assoc % :place "hall")) "item \"cup\": give exactly one of :place, :custodian and :in"]
              [(change "cup" #(assoc % :in "attic")) "item \"cup\": unknown container \"attic\""]
              [(change "cup" #(assoc % :in "umbrella")) "item \"cup\": \"umbrella\" is not a container"]
              [(change "cup" #(assoc % :container :ajar)) "item \"cup\": {:container"]
@@ -123,7 +123,7 @@
     (is (= ["cupboard" "clock" "shelf" "cup" "tray" "spoon" "umbrella"] (ids (items/visible-at world "hall"))))
     (testing "a carried container's contents go with its holder"
       (let [[moved] (perform run (at (assoc world :round 1) "ben" "hall") "ben" :take {:item "box"})]
-        (is (= "ben" (:holder (items/outermost moved (items/item moved "key")))))
+        (is (= "ben" (:custodian (items/outermost moved (items/item moved "key")))))
         (is (nil? (items/place-of moved (items/item moved "key"))))))
     (e/stop-run run)))
 
@@ -198,7 +198,7 @@
         (let [[taken [e]] (perform run world "ben" :take {:item id})]
           (is (= {:item id :from-place "hall" :from-item from} (:data e)))
           (is (= #{"ada" "ben"} (:visible-to e)))
-          (is (= {:holder "ben"} (select-keys (items/item taken id) [:holder :in :place]))))))
+          (is (= {:custodian "ben"} (select-keys (items/item taken id) [:custodian :in :place]))))))
     (testing "narration"
       (let [[taken [e]] (perform run world "ben" :take {:item "key"})]
         (is (= "Ben takes the key from the box." (n/describe e (n/names taken))))))
@@ -221,7 +221,7 @@
       (let [[stowed [e]] (perform run world "ben" :put-in {:item "pipe" :container "cupboard"})]
         (is (= {:item "pipe" :into "cupboard"} (:data e)))
         (is (= #{"ada" "ben"} (:visible-to e)))
-        (is (= {:in "cupboard"} (select-keys (items/item stowed "pipe") [:holder :in :place])))
+        (is (= {:in "cupboard"} (select-keys (items/item stowed "pipe") [:custodian :in :place])))
         (is (= "Ben puts the pipe in the cupboard." (n/describe e (n/names stowed))))
         (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) stowed "ada")) "pipe")) "out of sight")))
     (testing "straight from the room, from one container to another, and into a nested one"
@@ -241,7 +241,7 @@
     (testing "put-down still empties your hands onto the floor, not into containers"
       (let [[taken] (perform run world "ben" :take {:item "key"})
             [down] (perform run taken "ben" :put-down {:item "key"})]
-        (is (= {:place "hall"} (select-keys (items/item down "key") [:holder :in :place])))))
+        (is (= {:place "hall"} (select-keys (items/item down "key") [:custodian :in :place])))))
     (e/stop-run run)))
 
 ;; ---------------------------------------------------------------------------
@@ -324,7 +324,7 @@
       (let [path (str (io/file (:dir run) "map.edn"))
             m (wf/read-file path)
             by-id (into {} (map (juxt :id identity)) (:items m))]
-        (is (= {:in "box"} (select-keys (by-id "pipe") [:in :holder :place])))
+        (is (= {:in "box"} (select-keys (by-id "pipe") [:in :custodian :place])))
         (is (= :closed (:container (by-id "cupboard"))))
         (is (= {:id "shelf" :name "Shelf" :place "hall" :fixed? true :container :open}
                (select-keys (by-id "shelf") [:id :name :place :fixed? :container])))
@@ -336,7 +336,7 @@
 (def restocking
   [{:id "pantry" :name "Pantry shelves" :desc "Shelves of provisions." :place "hall"
     :fixed? true :container :closed :store {:keeps "food"} :aspects {:stock "well stocked" :lacking "sugar; salt"}}
-   {:id "sugar" :name "Loaf sugar" :desc "A sugar loaf." :holder "ben" :consumable? true}
+   {:id "sugar" :name "Loaf sugar" :desc "A sugar loaf." :custodian "ben" :consumable? true}
    {:id "salt" :name "Salt" :desc "A packet of salt." :place "hall" :consumable? true}])
 
 (deftest store-put-ins-merge-and-are-judged-next-round-without-occupation

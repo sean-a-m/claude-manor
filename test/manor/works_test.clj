@@ -4,7 +4,8 @@
   decline-work and cancel-work; carrying it out with do-work; the
   outcome from the scene judge's `work`; staying on task (the early
   reminder, the calendar entry, hibernation, a tradesperson staying) and
-  the rules; a scripted day moving the china cabinet; on the test household (test/fixtures/household.edn:
+  the rules; a scripted day removing the china cabinet; the works done
+  away (an alter's thing taken with take-hold, the leaving, the return); on the test household (test/fixtures/household.edn:
   start 1904-10-15 08:00, half-hour rounds; the piano and the china cabinet
   in the drawing room, Hale's notebook in his pocket)."
   (:require [clojure.string :as str]
@@ -13,6 +14,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.engine.resolve :as resolve]
             [manor.engine.turn :as turn]
             [manor.io.store :as store]
             [manor.mechanics.calendar :as calendar]
@@ -70,10 +72,9 @@
     (or (:error decoded) (a/check spec world actor (:args decoded)))))
 
 (def piano-day
-  "Hale goes to the drawing room and plans the piano moved to the dining room."
+  "Hale goes to the drawing room and plans the piano taken away."
   {"hale" {"08:00" [[:walk {:to "drawing-room"}]
-                    [:plan-work {:kind "move" :target "piano" :to "dining-room"
-                                 :request "the piano moved to the dining room"}]
+                    [:plan-work {:kind "remove" :target "piano" :request "the piano taken away"}]
                     [:pass {}]]}})
 
 (deftest a-plan-is-made-and-shown-in-the-home
@@ -84,14 +85,14 @@
             plan (works/work-order world "work-1")
             [ev] (of-type run :works/planned)
             input (judge-input (first (judge-calls run)))]
-        (testing "the judge saw the request, the place, the target and the destination"
-          (is (= {:kind "move" :request "the piano moved to the dining room" :to "Dining room"}
+        (testing "the judge saw the request, the place and the target"
+          (is (= {:kind "remove" :request "the piano taken away"}
                  (select-keys input [:kind :request :to])))
           (is (= "Piano" (get-in input [:target :name])))
           (is (= "Drawing room" (get-in input [:place :name])))
           (is (= "Hale" (get-in input [:planner :name]))))
         (testing "the record holds the plan, one phase of the judge's length (the mock's two hours)"
-          (is (= {:id "work-1" :planner "hale" :kind :move :place "drawing-room" :target "piano" :to "dining-room"
+          (is (= {:id "work-1" :planner "hale" :kind :remove :place "drawing-room" :target "piano"
                   :status :planned :known-to #{"hale"} :estimate 0 :materials 0}
                  (select-keys plan [:id :planner :kind :place :target :to :status :known-to :estimate :materials])))
           (is (= [{:minutes 120 :done 0}] (map #(select-keys % [:minutes :done]) (:phases plan)))))
@@ -99,11 +100,11 @@
           (is (= #{"hale"} (:visible-to ev)))
           (is (str/includes? (first (replies-to run "hale" "plan-work")) "order-work with id \"work-1\"")))
         (testing "it's under works in his view, and as an open work of the home in the earl's"
-          (is (= [{:id "work-1" :kind "move" :summary (:summary plan) :who (:who plan) :status "planned"
-                   :where "From the Drawing room (drawing-room) to the Dining room (dining-room)."}]
+          (is (= [{:id "work-1" :kind "remove" :summary (:summary plan) :who (:who plan) :status "planned"
+                   :where "From the Drawing room (drawing-room)."}]
                  (:works (prompt/agent-view (:scenario run) world "hale"))))
-          (is (= [{:id "work-1" :kind "move" :summary (:summary plan) :who (:who plan) :status "planned"
-                   :where "From the Drawing room (drawing-room) to the Dining room (dining-room)."
+          (is (= [{:id "work-1" :kind "remove" :summary (:summary plan) :who (:who plan) :status "planned"
+                   :where "From the Drawing room (drawing-room)."
                    :planned-by "Hale"
                    :next "anyone may give it to someone here, or to themselves, with order-work id \"work-1\""}]
                  (:works (prompt/agent-view (:scenario run) world "lord-claudeworth")))))
@@ -145,14 +146,17 @@
         world (-> (e/world run) (assoc-in [:agents "hale" :location] "drawing-room"))
         c #(check run world "hale" :plan-work %)]
     (try
-      (is (nil? (c {:kind "move" :target "piano" :to "dining-room" :request "x"})))
+      (is (nil? (c {:kind "remove" :target "piano" :request "x"})))
       (is (nil? (c {:kind "install" :request "a range"})))
       (is (nil? (c {:kind "alter" :target "piano" :request "x"})))
       (is (some? (c {:kind "renovate" :target "piano" :request "x"})))
       (is (str/starts-with? (c {:kind "remove" :request "x"}) "a remove needs target"))
-      (is (str/starts-with? (c {:kind "move" :target "piano" :request "x"}) "a move needs to"))
-      (is (str/includes? (c {:kind "move" :target "piano" :to "general-store" :request "x"}) "not a place in the home"))
-      (is (str/starts-with? (c {:kind "move" :target "piano" :to "drawing-room" :request "x"}) "it is here already"))
+      (testing "there is no move: moving a thing is take-hold and walk"
+        (is (some? (c {:kind "move" :target "piano" :request "x"})))
+        (is (= "kind must be install, fabricate, alter or remove" (works/plan-reason world "hale" {:kind "move" :target "piano" :request "x"})))
+        (is (not (contains? (set (map :name (:actions run))) :move)))
+        (is (nil? (:to (:args (a/decode-args (action run :plan-work) {:kind "remove" :target "piano" :to "dining-room" :request "x"}))))
+            "to is no argument any more: it's dropped"))
       (is (str/includes? (c {:kind "remove" :target "kitchen-range" :request "x"}) ": not here"))
       (is (str/includes? (c {:kind "remove" :target "pocket-notebook" :request "x"}) "someone is carrying"))
       (is (str/starts-with? (c {:kind "remove" :target "nothing" :request "x"}) "there is no thing"))
@@ -163,8 +167,8 @@
                                 {:kind "remove" :target "piano" :request "x"})
                          "a store of supplies"))
       (testing "one open work per thing: a second plan names the first"
-        (let [one (w/apply-event world (works/planned world "lord-claudeworth" {:kind "move" :target "piano" :to "dining-room" :request "x"}
-                                                      (:args (judge/mock-judge {:input {:kind "move" :request "x" :target {:name "Piano"} :to "dining-room"}}))))]
+        (let [one (w/apply-event world (works/planned world "lord-claudeworth" {:kind "remove" :target "piano" :request "x"}
+                                                      (:args (judge/mock-judge {:input {:kind "remove" :request "x" :target {:name "Piano"}}}))))]
           (is (= "work work-1 is already open for the Piano (planned, planned by Lord Claudeworth); see it under works in your view, and give it to someone, or yourself, with order-work id \"work-1\""
                  (check run one "hale" :plan-work {:kind "remove" :target "piano" :request "y"})))
           (is (nil? (check run (assoc-in one [:state :work-orders "work-1" :status] :done) "hale" :plan-work
@@ -208,8 +212,7 @@
   "Hale plans the piano moved and offers it to Lady Claudeworth, who has come to the
   drawing room before him; she accepts on her next turn."
   {"hale" {"08:00" [[:walk {:to "drawing-room"}]
-                    [:plan-work {:kind "move" :target "piano" :to "dining-room"
-                                 :request "the piano moved to the dining room"}]
+                    [:plan-work {:kind "remove" :target "piano" :request "the piano taken away"}]
                     [:order-work {:id "work-1" :worker "lady-claudeworth"}]
                     [:pass {}]]}
    "lady-claudeworth" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]
@@ -597,11 +600,10 @@
 ;; Step 1c: do-work
 
 (def carry-day
-  "Hale plans the piano moved, takes it on himself and carries it out: two
+  "Hale plans the piano taken away, takes it on himself and carries it out: two
   hours, rounds 1 to 5."
   {"hale" {"08:00" [[:walk {:to "drawing-room"}]
-                    [:plan-work {:kind "move" :target "piano" :to "dining-room"
-                                 :request "the piano moved to the dining room"}]
+                    [:plan-work {:kind "remove" :target "piano" :request "the piano taken away"}]
                     [:order-work {:id "work-1" :worker "hale"}]
                     [:do-work {:id "work-1"}]]}})
 
@@ -635,13 +637,12 @@
       (finally (e/stop-run run)))))
 
 (defn- accepted-world
-  "planned-world's work-1, a move of the piano to the dining room, taken on
-  by Hale himself."
+  "A removal of the piano, work-1, taken on by Hale himself."
   [run]
   (let [world (reduce #(assoc-in %1 [:agents %2 :location] "drawing-room") (e/world run)
                       ["hale" "lady-claudeworth"])
-        world (w/apply-event world (works/planned world "hale" {:kind "move" :target "piano" :to "dining-room" :request "the piano moved"}
-                                                  (:args (judge/mock-judge {:input {:kind "move" :request "the piano moved"}}))))]
+        world (w/apply-event world (works/planned world "hale" {:kind "remove" :target "piano" :request "the piano taken away"}
+                                                  (:args (judge/mock-judge {:input {:kind "remove" :request "the piano taken away"}}))))]
     (act run world "hale" :order-work {:id "work-1" :worker "hale"})))
 
 (deftest checks-on-do-work
@@ -663,6 +664,9 @@
         (is (str/includes? (c (assoc-in world [:agents "hale" :location] "dining-room") "hale" "work-1") "go there first"))
         (let [moved (-> world (assoc-in [:items "piano" :place] "dining-room") (assoc-in [:agents "hale" :location] "dining-room"))]
           (is (nil? (c moved "hale" "work-1")))))
+      (testing "the target carried"
+        (is (str/includes? (c (update-in world [:items "piano"] #(-> % (dissoc :place) (assoc :custodian "lady-claudeworth"))) "hale" "work-1")
+                           "someone is carrying the Piano")))
       (testing "the target gone"
         (is (str/includes? (c (update world :items dissoc "piano") "hale" "work-1") "no longer there")))
       (finally (e/stop-run run)))))
@@ -706,7 +710,7 @@
 
 (defn- scene-judge-calls [run] (filter #(= "judge" (:agent %)) (store/read-llm (:dir run))))
 
-(deftest the-piano-is-moved
+(deftest the-piano-is-taken-away
   (let [run (start-with (with-scene-judge household/scenario (constantly {:outcome "as-planned"})) carry-day)]
     (try
       (until! run 5)
@@ -716,15 +720,14 @@
         (testing "the scene judge saw the work and was asked for its outcome"
           (is (str/includes? (get-in call [:messages 1 :content]) "## The work"))
           (is (str/includes? (get-in call [:messages 1 :content]) "phase 1 of 1"))
-          (is (str/includes? (get-in call [:messages 1 :content]) "To: Dining room"))
+          (is (str/includes? (get-in call [:messages 1 :content]) "- Kind: remove"))
           (is (str/includes? (get-in call [:messages 0 :content]) "only through `work`")))
-        (is (= "dining-room" (:place (items/item world "piano"))))
-        (is (:fixed? (items/item world "piano")))
+        (is (nil? (items/item world "piano")))
         (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order world "work-1") [:status :outcome])))
         (is (contains? (:visible-to done) "hale"))
-        (is (= "Hale finishes work work-1: moving the Piano to the Dining room."
+        (is (= "Hale finishes work work-1: taking away the Piano (carted away)."
                (narrate/describe done (narrate/names world))))
-        (is (= "done as planned: now in the Dining room"
+        (is (= "done as planned"
                (:result (first (:works (prompt/agent-view (:scenario run) world "hale")))))))
       (replay! run)
       (finally (e/stop-run run)))))
@@ -792,7 +795,7 @@
       (until! run 5)
       (is (= 2 @calls))
       (is (str/includes? (str (:replies (first (scene-judge-calls run)))) "this job carries out a work"))
-      (is (= "dining-room" (:place (items/item (e/world run) "piano"))))
+      (is (nil? (items/item (e/world run) "piano")))
       (finally (e/stop-run run)))))
 
 (deftest the-work-entry-is-only-for-works
@@ -872,8 +875,8 @@
         (is (str/includes? (narrate/describe failed (narrate/names after)) "what it was for, the Piano, is no longer there")))
       (testing "a failed judge counts as done as planned"
         (let [[after _] (finished run (accepted-world run) "work-1" nil)]
-          (is (= "dining-room" (:place (items/item after "piano"))))))
-      (testing "a failed move leaves it where it was"
+          (is (nil? (items/item after "piano")))))
+      (testing "a failed removal leaves it where it was"
         (let [[after _] (finished run (accepted-world run) "work-1" {:outcome :failed})]
           (is (= "drawing-room" (:place (items/item after "piano"))))
           (is (= :failed (:status (works/work-order after "work-1"))))))
@@ -946,16 +949,16 @@
       (is (some? (hibernation/hibernate (given :offered) "pugh")))
       (finally (e/stop-run run)))))
 
-(deftest fixed-things-point-to-plan-work
+(deftest fixed-things-point-to-take-hold-and-plan-work
   (let [run (start-with household/scenario {})
         world (reduce #(assoc-in %1 [:agents %2 :location] "drawing-room") (e/world run) ["hale"])]
     (try
-      (is (= (str "the Piano is fixed in place; to move it, plan a work here with plan-work {kind \"move\", target \"piano\", to, request}, "
-                  "then give the plan with order-work to someone here or to yourself; whoever has it moves it with do-work")
+      (is (= (str "the Piano is fixed in place; to move it, take hold of it with `take-hold {of: [\"piano\"], doing}`, `walk` with it, "
+                  "and set it down with `put-down`; to take it out or fit something in its place, plan a work")
              (check run world "hale" :take {:item "piano"})))
       (testing "with a work open on it, take points to that work"
-        (let [planned (w/apply-event world (works/planned world "hale" {:kind "move" :target "piano" :to "dining-room" :request "x"}
-                                                          (:args (judge/mock-judge {:input {:kind "move" :request "x" :target {:name "Piano"} :to "dining-room"}}))))]
+        (let [planned (w/apply-event world (works/planned world "hale" {:kind "remove" :target "piano" :request "x"}
+                                                          (:args (judge/mock-judge {:input {:kind "remove" :request "x" :target {:name "Piano"}}}))))]
           (is (= (str "the Piano is fixed in place; work work-1 is already open for the Piano (planned, planned by Hale); "
                       "see it under works in your view, and give it to someone, or yourself, with order-work id \"work-1\"")
                  (check run planned "hale" :take {:item "piano"})))))
@@ -969,7 +972,8 @@
       (testing "the rules say so"
         (let [text (rules/rules world)]
           (is (str/includes? text "### Works"))
-          (is (str/includes? text "`plan-work {kind \"move\", target, to, request}`, then `order-work`"))))
+          (is (str/includes? text "moving a thing is not a work"))
+          (is (not (str/includes? text "kind \"move\"")))))
       (finally (e/stop-run run)))))
 
 (def tuner-day
@@ -1003,12 +1007,11 @@
 ;; Step 1f: a scripted day, end to end
 
 (def move-day
-  "Lady Claudeworth plans the china cabinet moved to the dining room and
+  "Lady Claudeworth plans the china cabinet taken away and
   orders it to Nellie, who accepts, looks about (so the early reminder comes),
   and carries it out: two hours from 09:30."
   {"lady-claudeworth" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]
-                       "08:30" [[:plan-work {:kind "move" :target "china-cabinet" :to "dining-room"
-                                             :request "the china cabinet moved to the dining room"}]
+                       "08:30" [[:plan-work {:kind "remove" :target "china-cabinet" :request "the china cabinet taken away"}]
                                 [:order-work {:id "work-1" :worker "nellie"}]
                                 [:pass {}]]}
    "nellie" {"08:00" [[:walk {:to "drawing-room"}] [:pass {}]]
@@ -1021,7 +1024,7 @@
 
 (defn- html [x] (str (hiccup/html x)))
 
-(deftest a-scripted-day-moves-the-cabinet
+(deftest a-scripted-day-removes-the-cabinet
   (let [run (start-with move-household move-day)]
     (try
       (until! run 5)
@@ -1061,9 +1064,8 @@
                  (map :type (filter #(= "works" (namespace (:type %))) (e/events run)))))
           (is (= {:status :done :outcome :as-planned :orderer "lady-claudeworth" :worker "nellie"}
                  (select-keys (works/work-order world "work-1") [:status :outcome :orderer :worker]))))
-        (testing "the cabinet is in the dining room, still fixed"
-          (is (= "dining-room" (:place (items/item world "china-cabinet"))))
-          (is (:fixed? (items/item world "china-cabinet"))))
+        (testing "the cabinet is gone"
+          (is (nil? (items/item world "china-cabinet"))))
         (testing "the early reminder came once, while the work was accepted and not begun"
           (is (= 1 (count reminders)))
           (is (str/includes? (first reminders) "in the Drawing room (drawing-room)")))
@@ -1079,19 +1081,18 @@
 
 (def shared-move-day
   "The chairs case of docs/sending-for-run-review-2026-11-09.md B3, with the
-  cabinet: Hale tries to take it and is told the way; he plans the move and
+  cabinet: Hale tries to take it and is told the way; he plans its removal and
   goes about his business. Nellie comes in, tries to take it and is pointed
   to Hale's open plan; her own plan of it is refused; she gives Hale's plan
   to herself and carries it out."
   {"hale" {"08:00" [[:walk {:to "drawing-room"}]
                     [:take {:item "china-cabinet"}]
-                    [:plan-work {:kind "move" :target "china-cabinet" :to "dining-room"
-                                 :request "the china cabinet carried through to the dining room"}]
+                    [:plan-work {:kind "remove" :target "china-cabinet" :request "the china cabinet taken away"}]
                     [:walk {:to "study"}]
                     [:pass {}]]}
    "nellie" {"08:30" [[:walk {:to "drawing-room"}]
                       [:take {:item "china-cabinet"}]
-                      [:plan-work {:kind "move" :target "china-cabinet" :to "dining-room" :request "the cabinet moved"}]
+                      [:plan-work {:kind "remove" :target "china-cabinet" :request "the cabinet gone"}]
                       [:order-work {:id "work-1" :worker "nellie"}]
                       [:do-work {:id "work-1"}]]}})
 
@@ -1103,17 +1104,16 @@
             [hale-take] (replies-to run "hale" "take")
             [nellie-take] (replies-to run "nellie" "take")
             nellie-plans (replies-to run "nellie" "plan-work")]
-        (testing "take tells Hale the whole way, and Nellie the open work"
-          (is (str/includes? hale-take "plan-work {kind \"move\", target \"china-cabinet\""))
-          (is (str/includes? hale-take "order-work to someone here or to yourself"))
+        (testing "take tells Hale to take hold of it, and Nellie the open work"
+          (is (str/includes? hale-take "take-hold {of: [\"china-cabinet\"]"))
           (is (str/includes? nellie-take "work work-1 is already open for the China cabinet (planned, planned by Hale)")))
         (testing "Nellie's second plan is refused, naming Hale's"
           (is (str/includes? (first nellie-plans) "work work-1 is already open"))
           (is (= ["work-1"] (keys (works/work-orders world)))))
-        (testing "Nellie gave herself Hale's plan and moved the cabinet"
+        (testing "Nellie gave herself Hale's plan and removed the cabinet"
           (is (= {:status :done :planner "hale" :orderer "nellie" :worker "nellie"}
                  (select-keys (works/work-order world "work-1") [:status :planner :orderer :worker])))
-          (is (= "dining-room" (:place (items/item world "china-cabinet")))))
+          (is (nil? (items/item world "china-cabinet"))))
         (testing "once done, it's shown only to those involved"
           (is (seq (:works (prompt/agent-view (:scenario run) world "hale"))))
           (is (seq (:works (prompt/agent-view (:scenario run) world "nellie"))))
@@ -1131,9 +1131,9 @@
         c #(judge/check-answer world "install" %)
         ok (:args (judge/mock-judge {:input {:kind "install" :request "a range"}}))]
     (try
-      (testing "the mock wants a gas fitter for an install, the household for a move"
+      (testing "the mock wants a gas fitter for an install, the household for a remove"
         (is (= {:household false :trade "gas fitter"} (select-keys wo [:household :trade])))
-        (is (true? (get-in (judge/mock-judge {:input {:kind "move" :request "x"}}) [:args :household]))))
+        (is (true? (get-in (judge/mock-judge {:input {:kind "remove" :request "x"}}) [:args :household]))))
       (testing "the plan says how to find one, and the view names the trade"
         (let [text (works/describe-plan wo (narrate/names world))]
           (is (str/includes? text "recommend with wanted \"gas fitter\""))
@@ -1541,14 +1541,14 @@
           (is (= "failed: the thing it was for was gone" (:result (view-work run after "hale"))))))
       (testing "picked up when the job ends: failed, left with whoever has it"
         (let [[ended job] (end world)
-              carried (-> ended (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+              carried (-> ended (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :custodian] "nellie"))
               [_ failed] (works/after-job carried job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
               after (w/apply-event carried failed)]
           (is (= :carried (get-in failed [:data :reason])))
-          (is (= "nellie" (:holder (items/item after "brass-chandelier"))))
+          (is (= "nellie" (:custodian (items/item after "brass-chandelier"))))
           (is (str/includes? (narrate/describe failed (narrate/names after)) "someone is carrying the Brass chandelier, which can't be fitted"))))
       (testing "do-work refuses while it's carried, and once it's gone"
-        (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :holder] "nellie"))
+        (is (str/includes? (check run (-> world (update-in [:items "brass-chandelier"] dissoc :place) (assoc-in [:items "brass-chandelier" :custodian] "nellie"))
                                   "hale" :do-work {:id "work-1"})
                            "someone is carrying the Brass chandelier"))
         (is (str/includes? (check run (update world :items dissoc "brass-chandelier") "hale" :do-work {:id "work-1"}) "no longer there"))
@@ -1573,7 +1573,7 @@
         (is (nil? (c world {:kind "alter" :request "x"})) "no target: the place itself")
         (is (nil? (c world {:kind "alter" :target "family-portrait" :request "cut down"})))
         (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) ": not here"))
-        (is (str/includes? (c world {:kind "fabricate" :to "kitchen" :request "x"}) "only a move takes to")))
+        )
       (testing "an install's target may be anywhere in the home, but not outside it, carried or inside something"
         (is (nil? (c world {:kind "install" :target "brass-chandelier" :request "hung"})))
         (is (nil? (c world {:kind "install" :target "kitchen-chairs" :request "set"})))
@@ -1581,9 +1581,8 @@
         (is (str/includes? (c world {:kind "install" :target "pocket-notebook" :request "x"}) "someone is carrying"))
         (is (str/includes? (c world {:kind "install" :target "vase" :request "x"}) "inside something"))
         (is (str/starts-with? (c world {:kind "install" :target "nothing" :request "x"}) "there is no thing nothing; give the id of a thing in the home")))
-      (testing "goods sent up may be installed, moved or altered, never removed; letters and waiting goods never"
+      (testing "goods sent up may be installed or altered, never removed; letters and waiting goods never"
         (let [here (assoc-in world [:agents "hale" :location] "carriage-sweep")]
-          (is (nil? (c here {:kind "move" :target "brass-chandelier" :to "dining-room" :request "x"})))
           (is (nil? (c here {:kind "alter" :target "brass-chandelier" :request "x"})))
           (is (str/includes? (c here {:kind "remove" :target "brass-chandelier" :request "x"}) "can't be worked on"))
           (is (str/includes? (c world {:kind "install" :target "letter" :request "x"}) "can't be worked on"))
@@ -1594,7 +1593,7 @@
                                                       (:plan (judge/check-answer world "install" true (:args (judge/mock-judge {:input {:kind "install" :request "x" :target {:name "Brass chandelier"}}}))))))]
           (is (str/starts-with? (c one {:kind "install" :target "brass-chandelier" :request "y"}) "work work-1 is already open for the Brass chandelier"))
           (is (str/starts-with? (check run (assoc-in one [:agents "hale" :location] "carriage-sweep") "hale" :plan-work
-                                       {:kind "move" :target "brass-chandelier" :to "kitchen" :request "y"})
+                                       {:kind "alter" :target "brass-chandelier" :request "y"})
                                 "work work-1 is already open"))))
       (testing "plans stay private: the planner only"
         (let [ev (works/planned world "hale" {:kind "alter" :target "family-portrait" :request "x"} (:plan (judge/check-answer world "alter" true restuffed)))]
@@ -1626,13 +1625,13 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; docs/works-away-design.md phase 3a: away plans, loading, holding, leaving
+;; docs/works-away-design.md phase 3a: away plans, the thing taken with
+;; take-hold (docs/custody-design.md phase 4), leaving
 
 (def restuffed-away
   "The works judge's plan for the chairs, re-stuffed at the upholsterer's
-  own shop in two days; the phase here is loading them."
-  (assoc restuffed :away true :away-days 2
-         :phases [{:doing "loading the kitchen chairs onto the cart" :minutes 30}]))
+  own shop in two days."
+  (assoc restuffed :away true :away-days 2))
 
 (def wardrobe-away
   "The works judge's plan for a wardrobe made at the carpenter's own shop in three days."
@@ -1652,10 +1651,12 @@
 
 (def alter-away-args {:kind "alter" :target "kitchen-chairs" :request "re-stuffed at your shop"})
 
-(defn- loaded-world
-  "`away-world` for the chairs, loaded by Hale (the judge saying as planned)."
+(defn- holding-world
+  "`away-world` for the chairs, in Hale's custody, as a take-hold that went
+  well leaves them."
   [run]
-  (first (finished run (away-world run alter-away-args restuffed-away) "work-1" {:outcome :as-planned})))
+  (update-in (away-world run alter-away-args restuffed-away) [:items "kitchen-chairs"]
+             #(-> % (dissoc :place) (assoc :custodian "hale"))))
 
 (deftest the-judge-checks-away
   (let [run (start-with household/scenario {})
@@ -1667,7 +1668,7 @@
       (is (not (contains? (:plan (v "alter" true restuffed)) :away?)) "not away: nothing recorded")
       (is (not (contains? (:plan (v "alter" true (assoc restuffed :away false))) :away?)))
       (testing "only a fabricate or an alter is away, for 1 to max-away-days days"
-        (is (str/includes? (:error (v "move" true (assoc (:args (judge/mock-judge {:input {:kind "move" :request "x" :target {:name "P"} :to "x"}}))
+        (is (str/includes? (:error (v "remove" true (assoc (:args (judge/mock-judge {:input {:kind "remove" :request "x" :target {:name "P"}}}))
                                                          :away true :away-days 1)))
                            "only a fabricate or an alter"))
         (is (some? (:error (v "alter" true (dissoc restuffed-away :away-days)))))
@@ -1691,7 +1692,7 @@
             wo (works/work-order world "work-1")]
         (is (= {:away? true :away-days 2 :back-at "carriage-sweep"} (select-keys wo [:away? :away-days :back-at])))
         (is (str/includes? (narrate/describe ev (narrate/names world))
-                           (str "Done away: the Kitchen chairs loaded in the Drawing room (drawing-room) and taken to the worker's own place "
+                           (str "Done away: the Kitchen chairs taken from the Drawing room (drawing-room) to the worker's own place "
                                 "for about 2 days, then brought back done to the Carriage sweep (carriage-sweep).")))
         (testing "only someone from elsewhere may be given it"
           (is (= "work work-1 is done away, at the worker's own place; give it to someone who comes from elsewhere"
@@ -1704,82 +1705,41 @@
             (is (nil? (check run here "hale" :order-work {:id "work-1" :worker "lady-claudeworth"}))))))
       (finally (e/stop-run run)))))
 
-(deftest the-chairs-are-loaded
+(deftest the-chairs-are-taken-hold-of
   (let [run (start-with household/scenario {})]
     (try
       (let [world (away-world run alter-away-args restuffed-away)]
-        (testing "before loading, the next line says load them, then leave late enough"
-          (is (= (str "load the Kitchen chairs with do-work id \"work-1\" in the Drawing room (drawing-room); then take-leave with a return time "
-                      "on or after Monday 17 October at 08:00, and bring the Kitchen chairs back done")
+        (testing "before he has them, the next line says take hold of them, then leave late enough"
+          (is (= (str "take hold of the Kitchen chairs with take-hold {of: [\"kitchen-chairs\"]} in the Drawing room (drawing-room); "
+                      "then take-leave with a return time on or after Monday 17 October at 08:00, and bring the Kitchen chairs back done")
                  (:next (view-work run world "hale"))))
-          (is (str/includes? (works/early-reminder world "hale") "done away at your own place: load the Kitchen chairs")))
-        (testing "the scene judge is told the job is only loading"
-          (let [begun (act run world "hale" :do-work {:id "work-1"})]
-            (is (str/includes? (works/work-section begun (works/job-for begun "work-1") (works/work-order begun "work-1"))
-                               "This job is only loading the Kitchen chairs to take away"))))
-        (testing "loaded: held by Hale, fixed, at no place"
-          (let [[after evs] (finished run world "work-1" {:outcome :as-planned})
-                it (items/item after "kitchen-chairs")
-                loaded (last evs)]
-            (is (= :works/loaded (:type loaded)))
-            (is (= {:holder "hale" :fixed? true} (select-keys it [:holder :fixed? :place :in])))
-            (is (= :loaded (:status (works/work-order after "work-1"))))
-            (is (= "Hale loads the Kitchen chairs (kitchen-chairs) for work work-1, to take away to be done."
-                   (narrate/describe loaded (narrate/names after))))
-            (is (= (get-in restuffed [:item :desc]) (get-in after [:state :work-orders "work-1" :item :desc])))
-            (is (= (:desc chairs) (:desc it)) "not yet altered")
-            (is (= "Kitchen chairs" (:name it)))
-            (is (str/starts-with? (:next (view-work run after "hale")) "you have the Kitchen chairs loaded; take-leave with a return time on or after"))
-            (is (works/open-work? after "hale"))
-            (is (str/includes? (check run after "hale" :do-work {:id "work-1"}) "is done away, not here"))))
-        (testing "a failed load leaves them where they were, the work accepted to load again"
-          (let [[after evs] (finished run world "work-1" {:outcome :failed})
-                wo (works/work-order after "work-1")]
-            (is (= :works/load-failed (:type (last evs))))
-            (is (= "drawing-room" (:place (items/item after "kitchen-chairs"))))
-            (is (= {:status :accepted :done 0} {:status (:status wo) :done (get-in wo [:phases 0 :done])}))
-            (is (str/includes? (narrate/describe (last evs) (narrate/names after)) "fails to load the Kitchen chairs"))
-            (is (nil? (check run after "hale" :do-work {:id "work-1"})))))
-        (testing "carried off by someone else, the work fails"
-          (let [begun (act run world "hale" :do-work {:id "work-1"})
-                job (works/job-for begun "work-1")
-                carried (-> begun (update :item-jobs dissoc (:id job))
-                            (update-in [:items "kitchen-chairs"] #(-> % (dissoc :place) (assoc :holder "lady-claudeworth"))))
-                evs (works/after-job carried job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})]
-            (is (= {:reason :carried} (select-keys (:data (last evs)) [:reason]))))))
-      (finally (e/stop-run run)))))
-
-(deftest a-loaded-thing-is-kept-or-put-down
-  (let [run (start-with household/scenario {})]
-    (try
-      (let [world (-> (loaded-world run) (assoc-in [:agents "lady-claudeworth" :location] "drawing-room"))]
-        (testing "give, put-in and someone else's take are refused"
-          (is (= "you have loaded the Kitchen chairs for work-1: keep hold of your load, or set it down with put-down"
-                 (check run world "hale" :give {:item "kitchen-chairs" :to "lady-claudeworth"})))
-          (is (str/starts-with? (check run (with-item world {:id "box" :name "Box" :desc "A box." :place "drawing-room" :container :open})
-                                       "hale" :put-in {:item "kitchen-chairs" :container "box"})
-                                "you have loaded the Kitchen chairs"))
-          (is (= "Hale has loaded the Kitchen chairs for work-1; leave the load with them"
-                 (check run world "lady-claudeworth" :take {:item "kitchen-chairs"}))))
-        (testing "they go where Hale goes, and put down in the dining room they're fixed there and the work is accepted again"
-          (let [moved (assoc-in world [:agents "hale" :location] "dining-room")
-                after (act run moved "hale" :put-down {:item "kitchen-chairs"})
-                wo (works/work-order after "work-1")]
-            (is (= {:place "dining-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :holder])))
-            (is (= :accepted (:status wo)))
-            (is (= 0 (get-in wo [:phases 0 :done])))
-            (is (str/includes? (:next (view-work run after "hale")) "load the Kitchen chairs with do-work id \"work-1\" in the Dining room"))))
-        (testing "out of his hands by any other path, the work reads as accepted"
-          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :holder) (assoc :place "kitchen")))]
-            (is (= :accepted (:status (works/work-order lost "work-1"))))
-            (is (nil? (works/loaded-work-of lost "kitchen-chairs")))
-            (is (nil? (check run lost "hale" :take-leave {}))))))
+          (is (str/includes? (works/early-reminder world "hale") "done away at your own place: take hold of the Kitchen chairs")))
+        (testing "nothing to do here: do-work says so"
+          (is (str/starts-with? (check run world "hale" :do-work {:id "work-1"}) "work work-1 is done away, not here: take hold of the Kitchen chairs")))
+        (testing "with the chairs in his custody, the next line says only to leave"
+          (let [holding (holding-world run)]
+            (is (works/has-target? holding (works/work-order holding "work-1")))
+            (is (= :accepted (:status (works/work-order holding "work-1"))))
+            (is (str/starts-with? (:next (view-work run holding "hale")) "you have the Kitchen chairs; take-leave with a return time on or after"))
+            (is (works/open-work? holding "hale"))
+            (testing "a thing not fixed, inside a box he carries, still counts as his"
+              (let [boxed (-> world
+                              (update-in [:items "kitchen-chairs"] #(-> % (dissoc :place :fixed?) (assoc :in "box")))
+                              (with-item {:id "box" :name "Box" :desc "A box." :custodian "hale" :container :open}))]
+                (is (works/has-target? boxed (works/work-order boxed "work-1")))))
+            (testing "a thing not fixed is taken with take"
+              (let [loose (update-in world [:items "kitchen-chairs"] dissoc :fixed?)]
+                (is (str/starts-with? (:next (view-work run loose "hale")) "take the Kitchen chairs with take {item: \"kitchen-chairs\"}"))))
+            (testing "set down again, they're no longer his to take away"
+              (let [down (update-in holding [:items "kitchen-chairs"] #(-> % (dissoc :custodian) (assoc :place "dining-room")))]
+                (is (not (works/has-target? down (works/work-order down "work-1"))))
+                (is (nil? (check run down "hale" :take-leave {}))))))))
       (finally (e/stop-run run)))))
 
 (deftest leaving-takes-the-chairs-away
   (let [run (start-with household/scenario {})]
     (try
-      (let [world (-> (loaded-world run) (assoc-in [:agents "lady-claudeworth" :location] "drawing-room"))]
+      (let [world (-> (holding-world run) (assoc-in [:agents "lady-claudeworth" :location] "drawing-room"))]
         (testing "take-leave needs a return time at least away-days ahead"
           (is (= "work-1 needs 2 days away: give a return-date and return-time on or after Monday 17 October at 08:00"
                  (check run world "hale" :take-leave {})))
@@ -1797,9 +1757,9 @@
             (is (= (visits/round-of (:clock after) (java.time.LocalDateTime/parse "1904-10-17T13:30")) (:due wo)))
             (is (= "Hale takes work work-1 away, with the Kitchen chairs, due back about Monday 17 October at 13:30."
                    (narrate/describe (first evs) (narrate/names after)))))
-          (testing "the chairs are held by the away Hale and at no place"
+          (testing "the chairs are with the away Hale and at no place"
             (is (= :away (:status (w/agent after "hale"))))
-            (is (= "hale" (:holder (items/item after "kitchen-chairs"))))
+            (is (= "hale" (:custodian (items/item after "kitchen-chairs"))))
             (is (nil? (items/place-of after (items/item after "kitchen-chairs"))))
             (is (not-any? #(= "kitchen-chairs" (:id %)) (items/items-at after "drawing-room"))))
           (testing "it stays open, one work on the chairs, and shows as away"
@@ -1814,23 +1774,18 @@
                    (select-keys (first (works/operator-entries after)) [:status :due :away-days]))))))
       (finally (e/stop-run run)))))
 
-(deftest leaving-with-no-return-puts-the-chairs-down
+(deftest leaving-with-no-return-takes-no-work-away
   (let [run (start-with household/scenario {})]
     (try
-      (let [world (loaded-world run)]
-        (testing "dismissed: he leaves, the chairs set down fixed where he is, the work accepted"
-          (let [dismissed (assoc-in world [:state :posts "hale"] {:position :none :employer "lord-claudeworth"})
-                _ (is (nil? (check run dismissed "hale" :take-leave {})))
-                evs (a/effect-events (action run :take-leave) dismissed "hale" {})
+      (let [world (holding-world run)
+            dismissed (assoc-in world [:state :posts "hale"] {:position :none :employer "lord-claudeworth"})]
+        (testing "dismissed: he may go with no return time, the work stays accepted, the chairs go with him as anything he carries"
+          (is (nil? (check run dismissed "hale" :take-leave {})))
+          (let [evs (a/effect-events (action run :take-leave) dismissed "hale" {})
                 after (reduce w/apply-event dismissed evs)]
-            (is (= [:item/put-down :works/unloaded] (take 2 (map :type evs))))
-            (is (= {:place "drawing-room" :fixed? true} (select-keys (items/item after "kitchen-chairs") [:place :fixed? :holder])))
+            (is (not-any? #(= "works" (namespace (:type %))) evs))
             (is (= :accepted (:status (works/work-order after "work-1"))))
-            (is (str/includes? (narrate/describe (second evs) (narrate/names after)) "sets the Kitchen chairs, loaded for work work-1, down in the Drawing room"))))
-        (testing "sent away: the same"
-          (let [evs (a/effect-events (action run :send-away) world "lord-claudeworth" {:who "hale"})]
-            (is (= [:item/put-down :works/unloaded] (take 2 (map :type evs))))
-            (is (= :accepted (:status (works/work-order (reduce w/apply-event world evs) "work-1")))))))
+            (is (= "hale" (:custodian (items/item after "kitchen-chairs")))))))
       (finally (e/stop-run run)))))
 
 (deftest a-fabricate-away-goes-at-leaving
@@ -1849,7 +1804,7 @@
           (is (str/includes? (:status (first (work-entries after))) "away with the worker, due back by"))))
       (finally (e/stop-run run)))))
 
-(deftest an-alter-away-not-loaded-stays-at-leaving
+(deftest an-alter-away-without-its-thing-stays-at-leaving
   (let [run (start-with household/scenario {})]
     (try
       (let [world (away-world run alter-away-args restuffed-away)
@@ -1868,6 +1823,20 @@
       (is (not (works/open-work? (given :away) "pugh")))
       (finally (e/stop-run run)))))
 
+(defn- away-run-setup!
+  "Into `run`: the chairs in the drawing room, Hale there as a guest from
+  elsewhere, and his plan work-1 from `answer` for them done away, taken on
+  himself (through `step!`)."
+  [run step! answer]
+  (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
+                {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
+                {:type :visits/scheduled :visible-to :gm
+                 :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
+                        :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
+  (let [world (e/world run)]
+    (e/emit! run [(works/planned world "hale" alter-away-args (:plan (judge/check-answer world "alter" true answer)))]))
+  (step! "hale" :order-work {:id "work-1" :worker "hale"}))
+
 (deftest an-away-work-replays
   (let [run (start-with household/scenario {})
         step! (fn [actor tool args]
@@ -1875,19 +1844,11 @@
                   (is (nil? (check run world actor tool args)) (str tool))
                   (e/emit! run (a/effect-events (action run tool) world actor (:args (a/decode-args (action run tool) args))))))]
     (try
-      (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
-                    {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
-                    {:type :visits/scheduled :visible-to :gm
-                     :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
-                            :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
-      (let [world (e/world run)]
-        (e/emit! run [(works/planned world "hale" alter-away-args (:plan (judge/check-answer world "alter" true restuffed-away)))]))
-      (step! "hale" :order-work {:id "work-1" :worker "hale"})
-      (step! "hale" :do-work {:id "work-1"})
-      (let [world (e/world run)
-            job (works/job-for world "work-1")]
-        (e/emit! run (works/after-job world job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})))
-      (is (= :loaded (:status (works/work-order (e/world run) "work-1"))))
+      (away-run-setup! run step! restuffed-away)
+      (testing "take-hold, judged at once by the mock scene judge, puts the chairs in Hale's custody"
+        (is (:ok (resolve/resolve! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
+        (is (= "hale" (:custodian (items/item (e/world run) "kitchen-chairs"))))
+        (is (= :accepted (:status (works/work-order (e/world run) "work-1")))))
       (step! "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"})
       (is (= :away (:status (works/work-order (e/world run) "work-1"))))
       (replay! run)
@@ -1897,9 +1858,9 @@
 ;; The return (phase 3b)
 
 (defn- gone-away
-  "`loaded-world`, then Hale taking leave with the chairs, back on Monday at 13:30."
+  "`holding-world`, then Hale taking leave with the chairs, back on Monday at 13:30."
   [run]
-  (act run (loaded-world run) "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"}))
+  (act run (holding-world run) "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"}))
 
 (defn- back
   "`world` with `who` active again at the carriage sweep, `rounds` later."
@@ -1930,7 +1891,7 @@
             (is (= :works/done (:type done)))
             (is (= {:name "Kitchen chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
                     :aspects {:repair "the leather fresh and tight"} :place "carriage-sweep" :fixed? true}
-                   (select-keys it [:name :desc :aspects :place :fixed? :holder :in])))
+                   (select-keys it [:name :desc :aspects :place :fixed? :custodian :in])))
             (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order after "work-1") [:status :outcome])))
             (is (= "Hale is back with work work-1: the Kitchen chairs (kitchen-chairs), altered, left at the Carriage sweep."
                    (narrate/describe done (narrate/names after))))
@@ -1938,18 +1899,16 @@
             (is (every? (:visible-to done) ["hale"]))
             (is (str/starts-with? (:status (first (work-entries after))) "done") "the order book settles")
             (is (= (str "the Kitchen chairs (kitchen-chairs): left at the Carriage sweep (carriage-sweep); "
-                        "plan an install or a move with plan-work to put it in place")
+                        "to put it in place, take hold of it with take-hold and walk with it, or plan an install with plan-work")
                    (:next (view-work run after "hale"))))
-            (testing "and a member of the household may plan them moved back"
+            (testing "and a member of the household may plan them installed"
               (let [there (assoc-in after [:agents "lady-claudeworth" :location] "carriage-sweep")]
-                (is (nil? (check run there "lady-claudeworth" :plan-work
-                                 {:kind "move" :target "kitchen-chairs" :to "drawing-room" :request "the chairs back in the drawing room"})))
                 (is (nil? (check run there "lady-claudeworth" :plan-work
                                  {:kind "install" :target "kitchen-chairs" :request "the chairs set in the drawing room"})))))))
         (testing "flawed, with the judge's item"
           (let [[after [done]] (returned world {"work-1" {:outcome :flawed :item lumpy}})]
             (is (= (assoc lumpy :name "Kitchen chairs" :place "carriage-sweep" :fixed? true)
-                   (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+                   (select-keys (items/item after "kitchen-chairs") [:name :desc :aspects :place :fixed? :custodian])))
             (is (str/includes? (narrate/describe done (narrate/names after)) "(kitchen-chairs), altered, though not as well as it should be"))))
         (testing "failed: unchanged, but set down at the meeting place"
           (let [[after [failed]] (returned world {"work-1" {:outcome :failed}})]
@@ -1969,7 +1928,7 @@
             (is (= :done (:status (works/work-order after "work-1"))))
             (is (= "carriage-sweep" (:place (items/item after "kitchen-chairs"))))))
         (testing "the chairs no longer in his hands are not moved"
-          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :holder) (assoc :place "kitchen")))
+          (let [lost (update-in world [:items "kitchen-chairs"] #(-> % (dissoc :custodian) (assoc :place "kitchen")))
                 [after _] (returned lost {"work-1" {:outcome :as-planned}})]
             (is (= {:desc (get-in restuffed [:item :desc]) :place "kitchen"} (select-keys (items/item after "kitchen-chairs") [:desc :place]))))))
       (finally (e/stop-run run)))))
@@ -1984,7 +1943,7 @@
           (let [[after [done]] (returned world {"work-1" {:outcome :as-planned}})
                 wo (works/work-order after "work-1")]
             (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"}
-                   (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :holder])))
+                   (select-keys (items/item after (:made wo)) [:id :name :place :fixed? :owner :custodian])))
             (is (= "Hale is back with work work-1: the Oak wardrobe (oak-wardrobe), left at the Carriage sweep."
                    (narrate/describe done (narrate/names after))))
             (is (str/starts-with? (:next (view-work run after "hale")) "the Oak wardrobe (oak-wardrobe): left at the Carriage sweep"))))
@@ -2033,19 +1992,8 @@
                   (is (nil? (check run world actor tool args)) (str tool))
                   (e/emit! run (a/effect-events (action run tool) world actor (:args (a/decode-args (action run tool) args))))))]
     (try
-      (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
-                    {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
-                    {:type :visits/scheduled :visible-to :gm
-                     :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
-                            :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
-      (let [world (e/world run)]
-        (e/emit! run [(works/planned world "hale" alter-away-args
-                                     (:plan (judge/check-answer world "alter" true (assoc restuffed-away :away-days 1))))]))
-      (step! "hale" :order-work {:id "work-1" :worker "hale"})
-      (step! "hale" :do-work {:id "work-1"})
-      (let [world (e/world run)
-            job (works/job-for world "work-1")]
-        (e/emit! run (works/after-job world job {:outcome :finished :minutes 30} {:verdict {:work {:outcome :as-planned}}})))
+      (away-run-setup! run step! (assoc restuffed-away :away-days 1))
+      (is (:ok (resolve/resolve! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
       (step! "hale" :take-leave {:return-date "1904-10-16" :return-time "08:00"})
       (let [due (:due (works/work-order (e/world run) "work-1"))]
         (is (= :away (:status (works/work-order (e/world run) "work-1"))))
@@ -2055,7 +2003,7 @@
         (is (= :active (:status (w/agent world "hale"))))
         (is (= :done (:status (works/work-order world "work-1"))))
         (is (= (assoc lumpy :name "Kitchen chairs" :place "carriage-sweep" :fixed? true)
-               (select-keys (items/item world "kitchen-chairs") [:name :desc :aspects :place :fixed? :holder])))
+               (select-keys (items/item world "kitchen-chairs") [:name :desc :aspects :place :fixed? :custodian])))
         (is (some? done))
         (testing "one call, retried once with the reason"
           (let [[call retry] (return-calls run)]

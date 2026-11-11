@@ -3,8 +3,7 @@
   `plan-work` request means as a work plan. One checked narrow call, built
   like the trade judge: it sees the setting's period and money guidance, the
   planner (name, position), the place (name, desc, aspects, the things there
-  by name), the target in full, the destination's name, the household's
-  positions, and the request as data. It answers {refused} or a plan. Code
+  by name), the target in full, the household's positions, and the request as data. It answers {refused} or a plan. Code
   checks only the answer's structure: amounts, lengths, an item for a
   fabricate, an alter of a thing and an install with no target
   (`needs-item?`; a name only for a new thing, since an alter never renames
@@ -122,7 +121,7 @@
   "The judge's user message for `actor`'s `args`, at their place. A
   targeted install's target says where it lies now (`from`), since it's
   brought from there."
-  [world actor {:keys [kind request target to]}]
+  [world actor {:keys [kind request target]}]
   (let [place (space/location-of world actor)
         it (some->> target (items/item world))
         from (when (and it (= "install" kind)) (items/place-of world it))]
@@ -131,8 +130,7 @@
              :place (place-view world place)
              :household-positions (household-positions world)}
       it (assoc :target (cond-> (select-keys it [:name :desc :aspects :fixed?])
-                          (and from (not= from place)) (assoc :from (:name (space/location world from) from))))
-      to (assoc :to (:name (space/location world to) to)))))
+                          (and from (not= from place)) (assoc :from (:name (space/location world from) from)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; The checked answer
@@ -273,7 +271,7 @@
   {"install" "gas fitter" "fabricate" "carpenter" "alter" "upholsterer"})
 
 (defn mock-judge
-  "A stand-in judge: it plans a move or a remove as household work, and an
+  "A stand-in judge: it plans a remove as household work, and an
   install, a fabricate or an alter as a tradesperson's (a gas fitter, a
   carpenter, an upholsterer), for the request's own words, costing nothing
   but a tradesperson's materials (480 in the smallest unit, £2 in
@@ -283,7 +281,7 @@
   targeted install gives no item. It never plans a work away. It refuses a request that starts with
   \"refuse\"."
   [{:keys [input]}]
-  (let [{:keys [kind request target to]} input
+  (let [{:keys [kind request target]} input
         what (or (:name target) request)
         trade (mock-trades kind)]
     {:tool :work_plan
@@ -293,7 +291,6 @@
                                  "install" (if target (str "Fit the " what " here.") (str "Install " request "."))
                                  "fabricate" (str "Make " request " here.")
                                  "alter" (if target (str "Alter the " what ": " request ".") (str "Alter the place itself: " request "."))
-                                 "move" (str "Move the " what " to the " to ".")
                                  (str "Remove the " what "."))
                       :who (if trade
                              (str "A " trade "; anyone else is likely to botch it.")

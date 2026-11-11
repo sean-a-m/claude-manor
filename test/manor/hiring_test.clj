@@ -330,7 +330,7 @@
                (:reference job)))
         (is (not (str/includes? (pr-str (:messages request)) (first (get-in c [:record :circumstances])))))
         (is (= "contact-1" (get-in done [:data :made 0 :contact-id])))
-        (is (= "hale" (get-in done [:data :made 0 :holder]))))
+        (is (= "hale" (get-in done [:data :made 0 :custodian]))))
       (finally (e/stop-run run)))))
 
 (deftest leaving-with-a-return-time-and-coming-back-for-the-place

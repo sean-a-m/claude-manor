@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.items.views :as item-views]
@@ -40,9 +41,9 @@
   of it (dead, unconscious or unable to grasp, see manor.mechanics.physical),
   or nil."
   [world actor it]
-  (let [holder (:holder (items/outermost world it))]
-    (when (and holder (not= actor holder) (space/together? world actor holder) (physical/helpless? world holder))
-      holder)))
+  (let [custodian (:custodian (items/outermost world it))]
+    (when (and custodian (not= actor custodian) (space/together? world actor custodian) (physical/helpless? world custodian))
+      custodian)))
 
 (defn- grasp-reason
   "Why `actor` can't take hold of things, or nil."
@@ -52,7 +53,8 @@
 (defn- take-reason
   "Why `actor` can't take the item `id`, or nil: it must lie here, directly or
   in a container (at any depth, open or closed), and not be fixed, or be
-  held (or be in something held) by someone here who can't keep hold of it.
+  held (or be in something held) by someone here who can't keep hold of it
+  (a fixed thing never: it is taken hold of with `take-hold`).
   Something inside what anyone else keeps hold of is just \"not here\", so
   nothing hidden leaks. With their grasp disabled, they can't take anything.
   `fixed-hint` (the scenario's :items :fixed-hint), if given, ends the
@@ -61,17 +63,27 @@
   ([world actor args] (take-reason nil world actor args))
   ([fixed-hint world actor {id :item}]
   (let [it (items/item world id)
-        holder (:holder it)]
+        custodian (:custodian it)
+        fixed (fn [] (str "the " (:name it) " is fixed in place"
+                          (when fixed-hint (str "; " (if (fn? fixed-hint) (fixed-hint world it) fixed-hint)))))]
     (cond
       (nil? (space/location-of world actor)) "you can't pick things up while travelling"
       (not (physical/can? world actor :grasp)) (grasp-reason world actor "pick things up")
-      (= actor holder) (str "you are already carrying the " (:name it))
-      (and it (held-by-helpless world actor it)) nil
-      (and holder (space/together? world actor holder))
-      (str (:name (w/agent world holder)) " is holding the " (:name it))
+      (= actor custodian) (str "you are already carrying the " (:name it))
+      (and it (held-by-helpless world actor it)) (when (:fixed? it) (fixed))
+      (and custodian (space/together? world actor custodian))
+      (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (not (and it (items/reachable? world actor it))) (str id " is not here; " (here-list world actor))
-      (:fixed? it) (str "the " (:name it) " is fixed in place"
-                        (when fixed-hint (str "; " (if (fn? fixed-hint) (fixed-hint world it) fixed-hint))))))))
+      (:fixed? it) (fixed)))))
+
+(defn- fixed-carried-reason
+  "Why `actor` can't hand over or put away the fixed thing `id` they have
+  (a wardrobe being moved), or nil: it is only set down
+  (custody/fixed-carried.md)."
+  [world actor id]
+  (let [it (items/item world id)]
+    (when (and (:fixed? it) (= actor (:custodian it)))
+      (prompts/render world "custody/fixed-carried.md" {:thing (items/lower-first (:name it)) :id id}))))
 
 (defn- container-reason
   "Why `actor` can't get at the container `id`, or nil."
@@ -88,7 +100,8 @@
   [fixed-hint world actor {id :item to :container}]
   (let [it (items/item world id)]
     (or (grasp-reason world actor "put things in anything")
-        (when-not (and it (= actor (:holder it))) (take-reason fixed-hint world actor {:item id}))
+        (fixed-carried-reason world actor id)
+        (when-not (and it (= actor (:custodian it))) (take-reason fixed-hint world actor {:item id}))
         (container-reason world actor to "put things in")
         (cond
           (or (= id to) (some #(= to (:id %)) (items/within world id)))
@@ -103,19 +116,20 @@
     "you can't open things while travelling"))
 
 (defn- carrying-reason [world actor id]
-  (when-not (= actor (:holder (items/item world id)))
+  (when-not (= actor (:custodian (items/item world id)))
     (str "you are not carrying " id "; " (carried-list world actor))))
 
 (defn- carried-or-packed?
   "Does `actor` carry the item `id`, or something it's inside?"
   [world actor id]
-  (some->> (items/item world id) (items/outermost world) :holder (= actor)))
+  (some->> (items/item world id) (items/outermost world) :custodian (= actor)))
 
 (defn- give-reason
   "Why `actor` can't give the item `id` to `to`, or nil: they carry it, or
   something it's in, and `to` is someone else here."
   [world actor {id :item to :to}]
   (or (grasp-reason world actor "hand things over")
+      (fixed-carried-reason world actor id)
       (when-not (carried-or-packed? world actor id) (carrying-reason world actor id))
       (cond (= to actor) "you already have it; give it to someone else here"
             (not (some #(= to (:id %)) (w/active-agents world))) (str "no one has the id " to)
@@ -145,11 +159,11 @@
   are allowed."
   [world actor id]
   (let [it (items/item world id)
-        holder (:holder it)
+        custodian (:custodian it)
         here (space/location-of world actor)]
     (cond
-      (= actor holder) nil
-      (and holder (space/together? world actor holder)) (str (:name (w/agent world holder)) " is holding the " (:name it))
+      (= actor custodian) nil
+      (and custodian (space/together? world actor custodian)) (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (and it (items/reachable? world actor it)) nil
       (= id here) nil
       (some #(= id (:id %)) (items/stores-for world here)) nil
@@ -285,12 +299,168 @@
    :on-result act-on-events
    :reply act-on-reply})
 
+(defn- thing-of?
+  "Does `id` in take-hold's `of` name a thing rather than a person?"
+  [world id]
+  (and (items/item world id) (not (w/agent world id))))
+
+(defn- fixed-of-reason
+  "Why `actor` can't take hold of the thing `id`, or nil: a fixed thing,
+  not a store, standing here, not inside anything, or one someone here has who can't
+  keep hold of it (see `held-by-helpless`). An ordinary thing is taken
+  with `take`."
+  [world actor id]
+  (let [it (items/item world id)
+        custodian (:custodian it)]
+    (cond (not (:fixed? it)) (str "the " (:name it) " isn't fixed: to carry it, use `take`")
+          (items/store? it) (str "the " (:name it) " is a store of supplies, which can't be moved")
+          (= actor custodian) (str "you already have the " (:name it))
+          (held-by-helpless world actor it) (grasp-reason world actor "take hold of things")
+          (and custodian (space/together? world actor custodian))
+          (str (:name (w/agent world custodian)) " is moving the " (:name it))
+          (not (and (:place it) (= (:place it) (space/location-of world actor))))
+          (str id " is not here; " (here-list world actor))
+          :else (grasp-reason world actor "take hold of things"))))
+
+(defn- of-reason
+  "Why `actor` can't take hold of `id`, or nil: a fixed thing here (see
+  `fixed-of-reason`), or someone else here, alive or dead, not already in
+  their charge."
+  [world actor id]
+  (cond (thing-of? world id) (fixed-of-reason world actor id)
+        (and (= actor (custody/custodian world id)) (custody/taken? world id))
+        (str "you already have " (:name (w/agent world id)))
+        :else (on-reason world actor id)))
+
+(defn- in-custody-count
+  "How many people taken and fixed things `actor` has, counted against
+  custody/max-taken."
+  [world actor]
+  (+ (count (custody/taken-by world actor)) (count (custody/fixed-held world actor))))
+
+(defn- cap-reason
+  "Why `actor` can't take hold of `of` as well as what they already have,
+  or nil: at most custody/max-taken people and fixed things."
+  [world actor of]
+  (when (> (+ (in-custody-count world actor) (count (distinct of))) custody/max-taken)
+    (str "you can't have more than " custody/max-taken " people and heavy things at once; "
+         "set something down with `put-down` first")))
+
+(defn- take-hold-reason [world actor {:keys [of with]}]
+  (or (when-not (w/active? world actor) "only living participants can take hold of anything")
+      (physical/disabled-reason world actor :consciousness "act")
+      (when (nil? (space/location-of world actor)) "you can't take hold of anything while travelling")
+      (some #(of-reason world actor %) (distinct of))
+      (some #(with-reason world actor %) (distinct with))
+      (cap-reason world actor of)))
+
+(defn- custody-job
+  "`job` (an act's) marked as taking hold of its people (:custody :take)
+  or letting go of them (:custody :let-go), for the judge (manor.mechanics.items.judge)."
+  [job custody]
+  (assoc job :custody custody))
+
+(defn- take-hold-job
+  "take-hold's act: the people named under :people (`on`), the fixed things
+  under :items with what's used (`with`) and also under :holding (the only
+  fixed things the judge's `moved` may take up, see
+  manor.mechanics.items.judge), marked :custody :take."
+  [world actor {:keys [of with doing]}]
+  (let [{things true people false} (group-by #(boolean (thing-of? world %)) (distinct of))]
+    (-> (item-work/act-job world actor {:on (vec people) :with (vec (distinct (concat things with))) :doing doing})
+        (assoc :holding (vec things))
+        (custody-job :take))))
+
+(def take-hold
+  "Taking hold of people or fixed things here, to have them in your custody,
+  so they go where you go (manor.mechanics.custody): judged at once by the
+  work judge on `act-on`'s machinery, whose `moved` puts each with the
+  actor, or not. Offered with `act-on`."
+  {:name :take-hold
+   :kind :final
+   :doc (prompts/doc "docs/items/take-hold.md" {:max-act-on max-act-on :max-act-with max-act-with :advised-doing items/advised-doing})
+   :args [:map
+          [:of [:vector {:min 1 :max max-act-on} :string]]
+          [:with {:optional true} [:vector {:max max-act-with} :string]]
+          [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
+   :valid? take-hold-reason
+   :judge-job (fn [world actor args]
+                (let [job (take-hold-job world actor args)]
+                  {:job job :work (item-work/act-work world job)}))
+   :on-result act-on-events
+   :reply act-on-reply})
+
+(defn- letting-go?
+  "Does a `put-down` call name a person (letting go of someone taken) or
+  a fixed thing (setting it down): a judged call?"
+  [world {id :item}]
+  (or (some? (w/agent world id)) (:fixed? (items/item world id))))
+
+(defn- let-go-reason
+  "Why `actor` can't let go of the person `id`, or nil: they must have
+  taken them, and be able to act."
+  [world actor id]
+  (let [a (w/agent world id)]
+    (cond (not (= actor (custody/custodian world id))) (str "you don't have " (:name a) "; " (carried-list world actor))
+          (not (custody/taken? world id))
+          (str (:name a) " is following you, not in your charge: they stop with `follow-stop`, or ask them to")
+          (not (w/active? world actor)) "only living participants can let go of people"
+          :else (physical/disabled-reason world actor :consciousness "act"))))
+
+(defn- put-down-reason [world actor {id :item}]
+  (or (when-not (space/location-of world actor) "you can't put things down while travelling")
+      (cond (w/agent world id) (let-go-reason world actor id)
+            (letting-go? world {:item id})
+            (or (carrying-reason world actor id)
+                (when-not (w/active? world actor) "only living participants can set things down")
+                (physical/disabled-reason world actor :consciousness "act"))
+            :else (carrying-reason world actor id))))
+
+(defn- put-down-job
+  "put-down's judged act: letting go of a person (under :people) or
+  setting down a fixed thing (under :items and :holding), marked :custody :let-go,
+  with a `doing` of its own when none is given."
+  [world actor {id :item :keys [doing]}]
+  (let [person (w/agent world id)
+        default (if person
+                  (prompts/render world "custody/letting-go.md" {:person (:name person)})
+                  (prompts/render world "custody/setting-down.md" {:thing (items/lower-first (:name (items/item world id)))}))]
+    (custody-job (if person
+                   (item-work/act-job world actor {:on [id] :doing (or doing default)})
+                   (assoc (item-work/act-job world actor {:with [id] :doing (or doing default)}) :holding [id]))
+                 :let-go)))
+
+(def put-down
+  "Putting down something carried, free; or, naming a person you have
+  taken or a fixed thing you have (manor.mechanics.custody), letting go of
+  them or setting it down, judged as an act (its :kind-for makes that call
+  final, and the work judge's `moved` frees them or sets it down, still
+  fixed, or not)."
+  {:name :put-down
+   :kind :free
+   :kind-for (fn [world args] (if (letting-go? world args) :final :free))
+   :hint (prompts/doc "docs/hints/put-down.md")
+   :doc (prompts/doc "docs/items/put-down.md" {:advised-doing items/advised-doing})
+   :args [:map [:item :string]
+          [:doing {:optional true} [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
+   :valid? put-down-reason
+   :effect (fn [world actor {id :item}]
+             [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
+               :visible-to (space/here world actor)}])
+   :judge-job (fn [world actor args]
+                (let [job (put-down-job world actor args)]
+                  {:job job :work (item-work/act-work world job)}))
+   :on-result act-on-events
+   :reply (fn
+            ([_ _ _] "ok")
+            ([world actor args result] (act-on-reply world actor args result)))})
+
 (declare find-events find-reply)
 
 (defn actions
   "The item actions, configured by a scenario's :items: `find-allowed?`
   (fn [world actor place]) => nil or why not, and `act-on?` to offer
-  `act-on`, and `fixed-hint`, the end of take's refusal of a fixed thing."
+  `act-on` and `take-hold`, and `fixed-hint`, the end of take's refusal of a fixed thing."
   ([] (actions {}))
   ([{:keys [find-allowed? act-on? fixed-hint]}]
    (cond->
@@ -341,16 +511,7 @@
       :valid? (partial put-in-reason fixed-hint)
       :effect put-in-events}
 
-     {:name :put-down
-      :kind :free
-      :doc (prompts/doc "docs/items/put-down.md")
-      :args [:map [:item :string]]
-      :valid? (fn [world actor {id :item}]
-                (or (carrying-reason world actor id)
-                    (when-not (space/location-of world actor) "you can't put things down while travelling")))
-      :effect (fn [world actor {id :item}]
-                [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
-                  :visible-to (space/here world actor)}])}
+     put-down
 
      {:name :give
       :kind :free
@@ -364,4 +525,4 @@
 
      (timed-activity :spend-time act-on?)
      (timed-activity :work-on act-on?)]
-    act-on? (conj act-on))))
+    act-on? (conj act-on take-hold))))

@@ -16,7 +16,7 @@
             [manor.mechanics.post :as post]))
 
 (def letter
-  {:id "letter-to-dudley" :name "Letter to Mother in Dudley" :holder "Hale" :owner "Hale"
+  {:id "letter-to-dudley" :name "Letter to Mother in Dudley" :custodian "Hale" :owner "Hale"
    :aspects {:state "sealed, addressed, unstamped"}
    :desc "A folded, sealed letter in Hale's tight hand, addressed to Mrs Hale, 14 Wolverhampton Street, Dudley; his fortnightly news of the estate."})
 

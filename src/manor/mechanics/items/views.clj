@@ -1,7 +1,8 @@
 (ns manor.mechanics.items.views
   "What can be seen of items: the replies of `look` and `open`, and the
   item parts of each agent's view and the GM's."
-  (:require [manor.mechanics.items :as items]
+  (:require [manor.mechanics.custody :as custody]
+            [manor.mechanics.items :as items]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.world :as w]))
@@ -47,11 +48,18 @@
     (items/store? box) (assoc :keeps (get-in box [:store :keeps]))
     true (assoc :contents (contents-seen world #(as-seen world (partial look-item world) %) box))))
 
+(defn- carried-by
+  "What others see `id` carrying: what they hold, except fixed things in
+  their custody, which show as `moving` (custody/shown-to-others)."
+  [world id]
+  (items/by-name (remove :fixed? (items/held-by world id))))
+
 (defn- look-person [world id]
   (let [a (w/agent world id)
-        carried (items/by-name (items/held-by world id))]
+        carried (carried-by world id)]
     (cond-> (physical/with-status (select-keys a [:name :appearance :aspects]) a)
       (:busy a) (assoc :doing (get-in a [:busy :activity]))
+      true (merge (custody/shown-to-others world nil id))
       (seq carried) (assoc :carrying (mapv #(select-keys % [:id :name :desc :aspects :contact-id]) carried)))))
 
 (defn look
@@ -70,7 +78,7 @@
       (seq stores) (assoc :stores (mapv #(items/store-view here %) stores))
       (seq people) (assoc :people (mapv #(look-person world %) people)))))
 
-(defn- carrying-names [world id] (mapv :name (items/by-name (items/held-by world id))))
+(defn- carrying-names [world id] (mapv :name (carried-by world id)))
 
 (defn- here-item
   "An item here as the view lists it: its id and name, marked fixed if it
@@ -83,10 +91,12 @@
 
 (defn- carried-seen
   "Something `it` an agent carries, as their own view shows it: its id, name
-  and aspects, and if it's a container, everything inside it, open or
-  closed, since they've had time to see what's in their own things."
+  and aspects, marked heavy if it's a fixed thing in their custody (a
+  wardrobe being moved), and if it's a container, everything inside it,
+  open or closed, since they've had time to see what's in their own things."
   [world it]
   (cond-> (select-keys it [:id :name :aspects])
+    (:fixed? it) (assoc :heavy true)
     (:container it) (assoc :contents (mapv #(carried-seen world %) (items/contents world (:id it))))))
 
 (defn add-to-view

@@ -75,7 +75,7 @@
       (is (:error (check-answer (assoc writer-args :belongings objects))) (pr-str objects))))
   (testing "unknown state keys are dropped and nested argument spellings normalised"
     (let [objects [{:name " Box " :desc " A box. " :container "closed" :owner "employer" :id "stolen-id"
-                    :contents [{:name "Paper" :desc " A letter. " :reference? true :holder "employer"}]}]
+                    :contents [{:name "Paper" :desc " A letter. " :reference? true :custodian "employer"}]}]
           answer (get-in (check-answer (assoc writer-args :belongings objects)) [:verdict :belongings])]
       (is (= [{:name "Box" :desc "A box." :container :closed
                :contents [{:name "Paper" :desc "A letter." :reference? true}]}] answer))))
@@ -159,7 +159,7 @@
           (is (every? #(= #{id} (:visible-to %)) additions))
           (is (not (contains? c :pending-belongings)))
           (is (= #{id} (set (map :owner (items/all world)))))
-          (is (= id (:holder box)))
+          (is (= id (:custodian box)))
           (is (= (:id box) (:in letter)))
           (is (= {:contents "Spare linen and mending things."} (:aspects box)))
           (is (some #(= (:id box) (:id %)) (get-in (prompt/agent-view (:scenario run) world id) [:you :carrying]))))
@@ -176,7 +176,7 @@
             id (hiring-test/maid world)
             calls (filter #(and (= id (:agent %)) (= 8 (:round %))) (store/read-llm (:dir run)))]
         (testing "she shows and gives her character with ordinary item actions"
-          (is (= earl (:holder (item-by-name world "Written character"))))
+          (is (= earl (:custodian (item-by-name world "Written character"))))
           (is (= "carriage-sweep" (:place (item-by-name world "Servant's box"))))
           (is (some #(str/includes? (:content %) letter-text) (mapcat :replies calls)))
           (is (not-any? #(str/starts-with? (:content %) "error:") (mapcat :replies calls)))))
@@ -186,9 +186,9 @@
           (is (= :active (:status (w/agent world id))))
           (is (= 3 (count (items/all world))))
           (is (= 3 (count (filter #(= :item/added (:type %)) (e/events run)))))
-          (is (= earl (:holder (item-by-name world "Written character"))))
+          (is (= earl (:custodian (item-by-name world "Written character"))))
           (is (= "carriage-sweep" (:place (item-by-name world "Servant's box"))))
-          (is (= id (:holder (item-by-name world "Keepsake")))))
+          (is (= id (:custodian (item-by-name world "Keepsake")))))
         (is (= 2 (count (filter #(str/starts-with? (:agent %) "adjudicator/people") (store/read-llm (:dir run))))))
         (is (not-any? #(#{:action/forfeited :adjudication/failed} (:type %)) (e/events run)))
         (hiring-test/replay! run)
@@ -278,6 +278,6 @@
     (is (= ["box-2" "box-3" "box-4"] (mapv #(get-in % [:data :item :id]) events)))
     (is (= "box-2" (:in (items/item after "box-3"))))
     (is (true? (:consumable? (items/item after "box-3"))))
-    (is (= #{"person"} (set (map :holder (items/held-by after "person")))))
+    (is (= #{"person"} (set (map :custodian (items/held-by after "person")))))
     (let [visible (w/apply-event after {:type :item/put-down :data {:item "box-2" :place "gate"}})]
       (is (= ["box-2" "box-3"] (mapv :id (items/visible-at visible "gate")))))))

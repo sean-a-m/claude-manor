@@ -60,7 +60,7 @@
             (e/auto! fixed 47)
             (is (= :idle (e/wait-idle fixed 120000)))
             (is (= 47 (:round (e/world fixed))))
-            (is (= "lady-claudeworth" (:holder (items/item (e/world fixed) "feather-duster"))))
+            (is (= "lady-claudeworth" (:custodian (items/item (e/world fixed) "feather-duster"))))
             (is (some #(= :building/commissioned (:type %)) (e/events fixed)))
             (is (not-any? #(#{:action/forfeited :item/given} (:type %)) (e/events fixed)))
             (is (not-any? #(re-find #"^(error:|rejected:)" (:content % ""))

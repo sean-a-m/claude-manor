@@ -138,7 +138,8 @@
                              (:owner it) (assoc :owner (:owner it)))))}}))
 
 (defmethod w/apply-event :deliveries/sent-up [world {:keys [data]}]
-  (-> world
+  ;; goods taken out of a container at the shop leave it dirty (items/dirty)
+  (-> (reduce items/mark-dirty world (keep #(:in (items/item world (:item-id %))) (:orders data)))
       (items/remove-items (map :item-id (:orders data)) "sent up by the shop's courier")
       (update-in [:state :orders] merge (into {} (map (juxt :id identity)) (:orders data)))
       (purchases/sent-up (:orders data))))

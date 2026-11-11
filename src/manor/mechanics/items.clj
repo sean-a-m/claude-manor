@@ -25,6 +25,8 @@
                               ;;   optional: goods kept for someone; see `waiting?`
                               :touched 12}}           ; set by the reducers: the round it was last
                                                       ;   taken, put down or in, given or changed
+    :items-dirty #{\"larder-shelves\"}  ; set by the reducers: containers whose contents
+                                      ;   changed with no judge, for the tidy judge
     :items-gone {\"beef-stock\" {:name \"Beef stock\" :place \"kitchen\"
                                 :round 12 :fate \"eaten at supper\"}}
 
@@ -61,10 +63,12 @@
   its tracked contents and the untracked things its `stock` aspect
   describes, and nothing else; its `lacking` aspect records what people
   would look for in it and not find.
-  Putting things in a container also starts a quick job, due next round
-  with no occupation or time worked, unless the judge could change nothing
-  (see `put-away-judged?`); put-ins by one worker into one container in a
-  round share that job.
+  A container whose contents change with no judge involved (something put
+  in, taken, given or put down out of it, or added straight into it during
+  play) is marked dirty under :items-dirty; at the start of the next round
+  the tidy judge (manor.mechanics.items.tidy) keeps its `stock` and
+  `lacking` true and clears the marks with :items/tidied. Changes a judge
+  made itself never mark. A container that is gone loses its mark.
   Locations have :aspects too (the room itself:
   floor, hearth, air), which only work changes. So do people, under
   [:agents id :aspects]: how they differ now from their fixed :appearance
@@ -80,7 +84,7 @@
   The module's other parts are in manor.mechanics.items.*: views (what
   `look`, `open` and an agent's view show), actions, work (jobs that end),
   judge (what the judge is asked and the checks on its answer), steward
-  (the nightly tidy) and find."
+  (the nightly tidy), tidy (the tidy judge) and find."
   (:require [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
@@ -257,6 +261,14 @@
   [world it]
   (:place (outermost world it)))
 
+(defn current-place
+  "The place where `it` is now: where it lies (directly or inside
+  containers), or where whoever carries it, or what it's in, is; nil while
+  they are at no place (travelling)."
+  [world it]
+  (let [o (outermost world it)]
+    (or (:place o) (some->> (:holder o) (space/location-of world)))))
+
 (defn waiting?
   "Is `it` shown as waiting for someone: has it a :waiting marker, and does
   it (or the container it's in) lie at the marker's :at, or is it held by
@@ -388,10 +400,11 @@
 ;; Events
 
 (defn init-events
-  "Events adding the starting items (from a scenario's :init), visible to the GM."
+  "Events adding the starting items (from a scenario's :init), visible to the
+  GM. Marked :start?, so a starting item in a container doesn't make it dirty."
   [items]
   (for [it items]
-    {:type :item/added :data {:item it} :visible-to :gm}))
+    {:type :item/added :data {:item it :start? true} :visible-to :gm}))
 
 (defn fresh-id
   "An item id from `item-name` that no item has or had: \"umbrella\", then
@@ -429,8 +442,33 @@
                   [world []]
                   fields-list)))
 
+(defn dirty
+  "The ids of the containers marked dirty: their contents changed with no
+  judge involved, so the tidy judge is due to keep their `stock` and
+  `lacking` true (manor.mechanics.items.tidy). In id order."
+  [world]
+  (sort (:items-dirty world)))
+
+(defn mark-dirty
+  "The world with the container `id` marked dirty (see `dirty`); anything
+  else, or nil, is left alone. For the reducers of moves no judge made:
+  here, and goods a shop sends up (manor.mechanics.deliveries)."
+  [world id]
+  (if (and id (:container (item world id)))
+    (update world :items-dirty (fnil conj #{}) id)
+    world))
+
+(defn- clear-dirty
+  "The world without dirty marks on `ids`, and without :items-dirty once
+  none are left."
+  [world ids]
+  (let [left (apply disj (set (:items-dirty world)) ids)]
+    (if (seq left) (assoc world :items-dirty left) (dissoc world :items-dirty))))
+
 (defmethod w/apply-event :item/added [world {:keys [data]}]
-  (assoc-in world [:items (get-in data [:item :id])] (assoc (:item data) :touched (:round world))))
+  ;; added straight into a container during play (belongings), not at the start
+  (cond-> (assoc-in world [:items (get-in data [:item :id])] (assoc (:item data) :touched (:round world)))
+    (not (:start? data)) (mark-dirty (get-in data [:item :in]))))
 
 (defn- touch
   "The item `id` marked as handled or changed this round."
@@ -451,24 +489,29 @@
 
 (defmethod w/apply-event :item/taken [world {:keys [actor data]}]
   (-> world
+      (mark-dirty (:in (item world (:item data))))
       (update-in [:items (:item data)] #(-> % (dissoc :place :in) (assoc :holder actor)))
       (settle-waiting (:item data))
       (touch (:item data))))
 
 (defmethod w/apply-event :item/put-down [world {:keys [data]}]
   (-> world
+      (mark-dirty (:in (item world (:item data))))
       (update-in [:items (:item data)] #(-> % (dissoc :holder :in) (assoc :place (:place data))))
       (settle-waiting (:item data))
       (touch (:item data))))
 
 (defmethod w/apply-event :item/put-in [world {:keys [data]}]
   (-> world
+      (mark-dirty (:in (item world (:item data))))
+      (mark-dirty (:into data))
       (update-in [:items (:item data)] #(-> % (dissoc :place :holder) (assoc :in (:into data))))
       (settle-waiting (:item data))
       (touch (:item data))))
 
 (defmethod w/apply-event :item/given [world {:keys [data]}]
   (-> world
+      (mark-dirty (:in (item world (:item data))))
       (update-in [:items (:item data)] #(-> % (dissoc :in) (assoc :holder (:to data))))
       (settle-waiting (:item data))
       (touch (:item data))))
@@ -482,6 +525,7 @@
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))
 
+;; the quick job's, until phase 2 removes it (see docs/archived/containers-phase-2-handoff.md)
 (defmethod w/apply-event :item/work-extended [world {:keys [data]}]
   (update-in world [:item-jobs (:job data)] merge (select-keys data [:items :doing])))
 
@@ -508,25 +552,28 @@
 (defn put-away-judged?
   "Can a judge change anything when `thing` is put in the container `box`:
   has the box a `stock` or `lacking` aspect, or is the thing, or anything
-  in it, absorbable? If not, putting it away needs no judge."
+  in it, absorbable? If not, putting it away needs no judge. (Goes with the
+  quick job in phase 2.)"
   [world box thing]
   (boolean (or (some #(get-in box [:aspects %]) container-aspects)
                (some absorbable? (cons thing (within world (:id thing)))))))
 
 (defn- remove-things
   "Remove a batch, recording fates from the pre-removal world so descendants
-  retain their place even when their container is removed first."
+  retain their place even when their container is removed first. A removed
+  container loses its dirty mark."
   [world used absorbed]
-  (reduce (fn [after {id :item :keys [name fate into]}]
-            (let [it (item world id)
-                  outer (outermost world it)]
-              (-> after
-                  (update :items dissoc id)
-                  (assoc-in [:items-gone id]
-                            {:name name :place (or (:place outer) (space/location-of world (:holder outer)))
-                             :round (:round world)
-                             :fate (if into (str "put away in the " (:name (item world into))) fate)}))))
-          world (concat used absorbed)))
+  (-> (reduce (fn [after {id :item :keys [name fate into]}]
+                (let [it (item world id)
+                      outer (outermost world it)]
+                  (-> after
+                      (update :items dissoc id)
+                      (assoc-in [:items-gone id]
+                                {:name name :place (or (:place outer) (space/location-of world (:holder outer)))
+                                 :round (:round world)
+                                 :fate (if into (str "put away in the " (:name (item world into))) fate)}))))
+              world (concat used absorbed))
+      (cond-> (:items-dirty world) (clear-dirty (map :item (concat used absorbed))))))
 
 (defn remove-items
   "The world without the items `ids`, each recorded under :items-gone with
@@ -654,6 +701,14 @@
   (as-> world world
     (reduce changed world (:changes data))
     (redescribe world (assoc (select-keys data [:desc :detail]) :place (:place data)))))
+
+;; The tidy judge's event (manor.mechanics.items.tidy): its checked changes
+;; and things absorbed, or none when it was skipped or failed, and the marks
+;; it clears
+(defmethod w/apply-event :items/tidied [world {:keys [data]}]
+  (-> (reduce changed world (:changes data))
+      (remove-things [] (:absorbed data))
+      (clear-dirty (:clears data))))
 
 (defmethod w/apply-event :items/place-review-ran [world {:keys [data]}]
   (assoc world :places-reviewed-through (:through data)))
@@ -784,6 +839,19 @@
   (str "Steward at " (n/place names (:place data)) ": " (:summary data)
        (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")."))
        (gone-text (:gone data))))
+
+(defmethod n/describe :items/tidied [{:keys [data]} names]
+  (let [{:keys [place summary changes absorbed failure skipped?]} data
+        boxes (str/join ", " (map #(get names [:item %] %) (:clears data)))]
+    (cond
+      skipped? (str "Tidy at " (n/place names place) ": nothing to judge (" boxes ").")
+      failure (str "The tidy judge's answer at " (n/place names place) " was not used: " failure
+                   " Nothing changed; the marks on " boxes " are cleared.")
+      :else (str "Tidy at " (n/place names place) ": " summary
+                 (when (seq changes) (str " (" (changes-text names changes) ")."))
+                 (when (seq absorbed)
+                   (str " Put away: " (str/join "; " (for [{:keys [name into]} absorbed]
+                                                       (str name " (in the " (get names [:item into] into) ")"))) "."))))))
 
 (defmethod n/describe :items/place-reviewed [{:keys [data]} names]
   (let [{:keys [place desc detail changes summary]} data

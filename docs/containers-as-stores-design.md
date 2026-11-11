@@ -443,7 +443,8 @@ What was built, and where it differs from or adds to the steps below:
    JSON schemas' `maxLength`, the prompts' `{{advised-aspect}}` and the tests that name 80
    follow. This applies to every aspect, on things, places and people.
 
-**Phase 2: dirty marks and the tidy judge. Status: done 2026-11-11, mock-tested; no real run yet.**
+**Phase 2: dirty marks and the tidy judge. Status: done 2026-11-11, mock-tested; two small real
+checks made (below), not yet a real run in which characters put things away.**
 What was built, and where it differs from or adds to section 5:
 - Marks (`:items-dirty`, `items/dirty`, `items/mark-dirty`): `:item/put-in` marks the container
   it goes into and the one it came out of; `:item/taken`, `:item/put-down` and `:item/given`
@@ -456,7 +457,8 @@ What was built, and where it differs from or adds to section 5:
   before the releases. Places are judged concurrently on one snapshot, and their records and
   events emitted in place-id order, as `finish-jobs!` does for jobs. A carried dirty container
   counts at its holder's place (`items/current-place`) and waits while they travel.
-- **Past the cost limit** (not in section 5; the user's decision, 2026-11-11): no call is made
+- **Past the cost limit** (not in section 5; decided by the session supervising the build on
+  2026-11-11, not yet confirmed by the user): no call is made
   and the marks are kept, since they are world state and the pass runs when the run goes on. A
   place needing no call (the skip) is still cleared. Only a failed answer, after the usual
   attempts, clears the marks with nothing changed (`:items/tidied` with `:failure`, GM-only), so
@@ -496,6 +498,24 @@ there, and may set that container's `stock` and `lacking`. This is what compress
 filled up slowly with things nobody has touched since. Widen what may be absorbed here, as
 section 6 plans, for the tidy judge and the steward, if the real run of phase 4 (or an earlier
 one after phase 2) shows the tidy judge keeping the right things.
+
+**Real checks after phase 2** (2026-11-11, `deepseek/deepseek-v4.1-flash-1017`; both kept under
+the main checkout's `old-test-runs/`):
+- `containers-phase2-claudeworth-small-7-rounds`: an ordinary run from 08:00, stopped by its
+  $0.20 cap in round 7 ($0.21, 331 calls). Nobody put anything into a container in that time,
+  so it shows only one tidy event, a skip (a servant's box on the village green), and no tidy
+  call. It says nothing about the tidy judge. It does show that 7 rounds of this world cost
+  about $0.03 a round, more than the $0.20 for 8 to 12 rounds that phase 4 assumes.
+- `containers-phase2-tidy-staged-larder`: no rounds played. Things were added straight into the
+  larder's containers (four lots of butcher's meat into the closed meat safe; flour, eggs, a
+  bottle of 1804 port and a letter onto the shelves; a bottle of 1851 port into a new wine bin
+  whose stock was "some three dozen bottles of the 1851 port") and `work/run-tidy!` was called
+  once. One call, $0.0037 (5,694 completion tokens, nearly all thinking). The answer: the
+  shelves' `lacking` went from "flour; meat; eggs; vegetables" to "vegetables"; the 1851 bottle
+  was folded into the bin, its stock phrase repeated unchanged (C9); the 1804 port, the letter,
+  the meat, the flour and the eggs stayed separate things. That is one answer from one model,
+  not a measure of how often it gets this right; the flour and eggs staying separate is the
+  cautious side of C12 and may want watching.
 
 **Phase 4: a real run. Status: not started; needs the user's go-ahead.**
 `claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought

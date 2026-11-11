@@ -79,6 +79,11 @@ for the things declared as stores. This design fixes it for everything that hold
   is that the judge has looked, not that the words change.
 - **C10. What may be absorbed stays as it is for now** (consumables and things drawn from
   stock), with a plan to widen it (section 6).
+- **C12. The judge weighs each consumable before absorbing it.** That code allows a thing to
+  be absorbed doesn't mean it should be. A bottle of hundred-year-old port is consumable, and
+  folding it into "wine" loses it; the same bottle put in a bin that already holds a great
+  many like it may well go into that bin's stock. This is the judge's call, asked for in its
+  instructions and not checked by code (section 5).
 - **C11. The tidy judge is skipped only when code knows it could change nothing** (section 5).
 
 ## 3. The model
@@ -209,11 +214,18 @@ conversation.
   steward. A `stock` entry that repeats the present value is not recorded as a change.
 - `summary`: for the GM only.
 
-Its instructions, in outline: keep what someone will fetch, serve, hand over or account for as
-a separate thing (tonight's joint, a parcel, anything costly, personal or one of a kind); fold
-plain supplies into `stock`, more readily the more separate things the container holds; when
-`stock` changes, keep what it already records that is still true; drop a `lacking` entry once
-the thing is kept anywhere at this place; an empty answer is normal.
+Its instructions, in outline: for each thing, ask whether anyone would later want that
+particular one (C12). Keep as a separate thing what someone will fetch, serve, hand over or
+account for: tonight's joint, a parcel, anything costly, rare, old, personal or one of a kind,
+judged from its name, description, aspects and owner. Fold in plain supplies, more readily the
+more separate things the container holds. A fine thing may be folded in only where the stock
+is already a collection of its like (one more bottle in a bin of the same vintage), and then
+the `stock` phrase must still say what the collection is, so that one can be drawn out again.
+When `stock` changes, keep what it already records that is still true; drop a `lacking` entry
+once the thing is kept anywhere at this place; an empty answer is normal.
+
+The scene judge's and the steward's instructions get the same test for their own `absorbed`
+(phases 1 and 3). It is a matter of instructions only: no word lists or patterns in code.
 
 **What it emits.** `:items/tidied`, visible to the GM only, with the absorbed things, the
 aspect changes and the container ids whose marks it clears. Nothing is narrated to the
@@ -361,6 +373,13 @@ Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
 - **S5. The scene isn't capped.** Every job's judge gets every container at the place with all
   its contents. Measure its size with the cache report in phase 4. The existing cap of 12 on
   loose things in `also_here` is the same kind of gap and is not addressed here.
+
+**Custody.** `docs/custody-design.md` (branch `custody-design`, another session, not settled)
+changes how holding and ownership work: who holds what, and what moves together. Things inside
+things stay with this design. The two meet in the agent view (`views/add-to-view`), in the
+scene's `carried`, and in the rule that a store must be fixed, which this design removes in
+phase 1; custody's later phases are meant to follow that. Keep changes to holding, carrying
+and `:owner` out of this work, and keep the edits to shared functions small.
 
 **For whoever builds this.** Work in this branch (`containers-as-stores-design`, worktree
 `~/development/git-worktrees/claude-manor/containers-as-stores-design`) or a new one off it.

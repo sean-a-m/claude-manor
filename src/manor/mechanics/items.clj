@@ -554,15 +554,21 @@
   (update world :item-jobs dissoc (:job data)))
 
 (defn- moved
-  "Move one thing as an act's `moved` says: into someone's hands (:custodian)
-  or down at a place (:place)."
-  [world {:keys [item custodian place]}]
+  "Move one thing or person as an act's `moved` says: a thing into
+  someone's hands (:custodian) or down at a place (:place); a person into
+  someone's charge (:custodian, taken, see manor.mechanics.custody) or out
+  of anyone's."
+  [world {:keys [item person custodian place]}]
+  (if person
+    (update-in world [:agents person] #(if custodian
+                                         (assoc % :custodian custodian :taken? true)
+                                         (dissoc % :custodian :taken?)))
   (-> world
       (update-in [:items item] #(if custodian
                                   (-> % (dissoc :place :in) (assoc :custodian custodian))
                                   (-> % (dissoc :custodian :in) (assoc :place place))))
       (settle-waiting item)
-      (touch item)))
+      (touch item))))
 
 ;; An immediate act on people (manor.mechanics.items.actions `act-on`): its
 ;; event is built in manor.mechanics.items.work, its statuses follow as their
@@ -701,9 +707,14 @@
                 ".")))))
 
 (defn- moved-text
-  "\"the jewel case to Will\", \"the poker put down\"."
-  [names {:keys [item custodian]}]
-  (str (the names item) (if custodian (str " to " (n/who names custodian)) " put down")))
+  "\"the jewel case to Will\", \"the poker put down\", and for a person
+  (custody/moved-to.md, custody/moved-free.md) \"Hale in Will's charge\",
+  \"Hale free of Will\"."
+  [names {:keys [item person custodian from]}]
+  (if person
+    (n/render names (if custodian "custody/moved-to.md" "custody/moved-free.md")
+              {:person (n/who names person) :custodian (n/who names (or custodian from))})
+    (str (the names item) (if custodian (str " to " (n/who names custodian)) " put down"))))
 
 (defmethod n/describe :person/acted-on [{:keys [actor data]} names]
   (let [{:keys [on doing summary changes moved]} data]

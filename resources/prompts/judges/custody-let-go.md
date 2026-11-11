@@ -1,0 +1,1 @@
+- Letting go: the actor lets go of the people named, who are in their charge. Move each of them to the place ({"item": "<their id>", "to": "place"} in `moved`) unless something stops it.

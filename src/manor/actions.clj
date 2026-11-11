@@ -11,10 +11,11 @@
      :needs   :shop-clerk                   ; optional: a capability the agent's
                                             ; position must give (manor.mechanics.positions)
      :kind    :final | :free | :query | :act
-     :kind-for (fn [args]) => kind          ; optional: the kind of a call with these
+     :kind-for (fn [world args]) => kind    ; optional: the kind of a call with these
                                             ; args, for an action that is free with
-                                            ; some and a query with others (invite);
-                                            ; give it both kinds' keys and a :hint
+                                            ; some and a query (invite) or final
+                                            ; (put-down) with others; give it both
+                                            ; kinds' keys and a :hint
      :available? (fn [world actor]) => bool ; optional: offer the tool only when true
      :valid?  (fn [world actor args]) => nil or a reason string
      :effect  (fn [world actor args]) => [events]
@@ -69,11 +70,15 @@
             [manor.prompts :as prompts]))
 
 (defn kind
-  "The action's kind, or with `args` the kind of that call (its :kind-for)."
+  "The action's kind, or with `world` and `args` the kind of that call (its
+  :kind-for)."
   ([action] (or (:kind action) :final))
-  ([action args] (if-let [f (:kind-for action)] (f args) (kind action))))
+  ([action world args] (if-let [f (:kind-for action)] (f world args) (kind action))))
 
-(defn ends-turn? [action] (#{:final :act} (kind action)))
+(defn ends-turn?
+  "Does `action` end the turn, or with `world` and `args`, that call of it?"
+  ([action] (#{:final :act} (kind action)))
+  ([action world args] (#{:final :act} (kind action world args))))
 
 (defn limit-key
   "The key an action's :per-turn uses are counted under. Actions with the

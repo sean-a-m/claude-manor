@@ -214,9 +214,10 @@
       :data {:from from :to to :travel (or travel 1) :one-way? (= one-way :one-way)}})))
 
 (defn arrivals
-  "Arrival events for travellers due by the current round."
+  "Arrival events for travellers due by the current round: the living, and
+  the dead carried on a journey (manor.mechanics.custody)."
   [world]
-  (for [a (w/active-agents world)
+  (for [a (filter #(#{:active :dead} (:status %)) (w/agents-in-order world))
         :let [{:keys [from to arrives]} (:travel a)]
         :when (and arrives (<= arrives (:round world)))]
     {:type :agent/arrived :actor (:id a) :data {:from from :to to}

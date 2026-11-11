@@ -1,7 +1,8 @@
 (ns manor.mechanics.items.views
   "What can be seen of items: the replies of `look` and `open`, and the
   item parts of each agent's view and the GM's."
-  (:require [manor.mechanics.items :as items]
+  (:require [manor.mechanics.custody :as custody]
+            [manor.mechanics.items :as items]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.world :as w]))
@@ -52,6 +53,7 @@
         carried (items/by-name (items/held-by world id))]
     (cond-> (physical/with-status (select-keys a [:name :appearance :aspects]) a)
       (:busy a) (assoc :doing (get-in a [:busy :activity]))
+      true (merge (custody/shown-to-others world nil id))
       (seq carried) (assoc :carrying (mapv #(select-keys % [:id :name :desc :aspects :contact-id]) carried)))))
 
 (defn look

@@ -221,7 +221,8 @@
   (and always by the people acted on, see manor.mechanics.items): its
   summary (none if the judge failed), the aspects it changed, and the
   things it moved, each to a judged person's hands (:custodian) or put down
-  here (:place)."
+  here (:place), and the people it moved ({:person :from? :custodian?}):
+  into a judged person's charge (:custodian), or out of anyone's."
   [world {:keys [id actor place items people doing]} {:keys [luck]} verdict]
   {:type :person/acted-on :actor actor :visible-to (into (space/here world actor) people)
    :data (cond-> {:act id :place place :on people :doing doing :luck luck
@@ -230,9 +231,13 @@
            (seq items) (assoc :with items)
            (seq (:moved verdict))
            (assoc :moved (mapv (fn [{:keys [item to]}]
-                                 (cond-> {:item item :from (:custodian (items/item world item))}
-                                   (= "place" to) (assoc :place place)
-                                   (not= "place" to) (assoc :custodian to)))
+                                 (if (w/agent world item)
+                                   (cond-> {:person item}
+                                     (get-in world [:agents item :custodian]) (assoc :from (get-in world [:agents item :custodian]))
+                                     (not= "place" to) (assoc :custodian to))
+                                   (cond-> {:item item :from (:custodian (items/item world item))}
+                                     (= "place" to) (assoc :place place)
+                                     (not= "place" to) (assoc :custodian to))))
                                (:moved verdict))))})
 
 (defn judge-failed

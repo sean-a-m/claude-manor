@@ -175,5 +175,7 @@
       visits/install
       contacts/install
       works/install
+      ;; a taken person goes away with whoever takes leave (manor.mechanics.custody)
+      (update :actions (partial mapv #(if (= :take-leave (:name %)) (custody/leaving-along %) %)))
       ;; after every install, so a line's tools are the turns' own
       (as-> s (assoc s :speaking-actions (speaking-actions-and-following (:actions s))))))

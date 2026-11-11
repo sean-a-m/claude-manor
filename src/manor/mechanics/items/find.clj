@@ -171,7 +171,7 @@
     :item/found [(get-in data [:item :id])]
     :item/work-done (concat (keep :item (:changes data)) (map :item (:gone data))
                             (map :item (:absorbed data)) (map :id (:made data)))
-    :person/acted-on (concat (:with data) (map :item (:moved data)) (keep :item (:changes data)))
+    :person/acted-on (concat (:with data) (keep :item (:moved data)) (keep :item (:changes data)))
     :items/stewarded (concat (keep :item (:changes data)) (map :item (:gone data)) (map :item (:absorbed data)))
     []))
 

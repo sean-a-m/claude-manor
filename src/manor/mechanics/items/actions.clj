@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.items.views :as item-views]
@@ -285,12 +286,101 @@
    :on-result act-on-events
    :reply act-on-reply})
 
+(defn- of-reason
+  "Why `actor` can't take hold of `id`, or nil: someone else here, alive or
+  dead, not already in their charge. Things aren't taken hold of."
+  [world actor id]
+  (cond (and (items/item world id) (not (w/agent world id)))
+        (str "only people can be taken hold of; to carry a thing, use `take`")
+        (and (= actor (custody/custodian world id)) (custody/taken? world id))
+        (str "you already have " (:name (w/agent world id)))
+        :else (on-reason world actor id)))
+
+(defn- take-hold-reason [world actor {:keys [of with]}]
+  (or (when-not (w/active? world actor) "only living participants can take hold of people")
+      (physical/disabled-reason world actor :consciousness "act")
+      (when (nil? (space/location-of world actor)) "you can't take hold of anyone while travelling")
+      (some #(of-reason world actor %) (distinct of))
+      (some #(with-reason world actor %) (distinct with))))
+
+(defn- held-job
+  "`job` (an act's) marked as taking hold of its people (:custody :take)
+  or letting go of them (:custody :let-go), for the judge (manor.mechanics.items.judge)."
+  [job custody]
+  (assoc job :custody custody))
+
+(def take-hold
+  "Taking hold of people here, to have them in your charge, so they go where
+  you go (manor.mechanics.custody): judged at once by the work judge on
+  `act-on`'s machinery, whose `moved` puts each in the actor's charge, or
+  not. Offered with `act-on`."
+  {:name :take-hold
+   :kind :final
+   :doc (prompts/doc "docs/items/take-hold.md" {:max-act-on max-act-on :max-act-with max-act-with :advised-doing items/advised-doing})
+   :args [:map
+          [:of [:vector {:min 1 :max max-act-on} :string]]
+          [:with {:optional true} [:vector {:max max-act-with} :string]]
+          [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
+   :valid? take-hold-reason
+   :judge-job (fn [world actor {:keys [of] :as args}]
+                (let [job (held-job (item-work/act-job world actor (assoc args :on of)) :take)]
+                  {:job job :work (item-work/act-work world job)}))
+   :on-result act-on-events
+   :reply act-on-reply})
+
+(defn- letting-go?
+  "Does a `put-down` call name a person: letting go of someone taken?"
+  [world {id :item}]
+  (some? (w/agent world id)))
+
+(defn- let-go-reason
+  "Why `actor` can't let go of the person `id`, or nil: they must have
+  taken them, and be able to act."
+  [world actor id]
+  (let [a (w/agent world id)]
+    (cond (not (= actor (custody/custodian world id))) (str "you don't have " (:name a) "; " (carried-list world actor))
+          (not (custody/taken? world id))
+          (str (:name a) " is following you, not in your charge: they stop with `follow-stop`, or ask them to")
+          (not (w/active? world actor)) "only living participants can let go of people"
+          :else (physical/disabled-reason world actor :consciousness "act"))))
+
+(defn- put-down-reason [world actor {id :item}]
+  (or (when-not (space/location-of world actor) "you can't put things down while travelling")
+      (if (letting-go? world {:item id})
+        (let-go-reason world actor id)
+        (carrying-reason world actor id))))
+
+(def put-down
+  "Putting down something carried, free; or, naming a person you have
+  taken (manor.mechanics.custody), letting go of them, judged as an act
+  (its :kind-for makes that call final, and the work judge's `moved`
+  frees them, or not)."
+  {:name :put-down
+   :kind :free
+   :kind-for (fn [world args] (if (letting-go? world args) :final :free))
+   :hint (prompts/doc "docs/hints/put-down.md")
+   :doc (prompts/doc "docs/items/put-down.md" {:advised-doing items/advised-doing})
+   :args [:map [:item :string]
+          [:doing {:optional true} [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
+   :valid? put-down-reason
+   :effect (fn [world actor {id :item}]
+             [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
+               :visible-to (space/here world actor)}])
+   :judge-job (fn [world actor {id :item :keys [doing]}]
+                (let [doing (or doing (prompts/render world "custody/letting-go.md" {:person (:name (w/agent world id))}))
+                      job (held-job (item-work/act-job world actor {:on [id] :doing doing}) :let-go)]
+                  {:job job :work (item-work/act-work world job)}))
+   :on-result act-on-events
+   :reply (fn
+            ([_ _ _] "ok")
+            ([world actor args result] (act-on-reply world actor args result)))})
+
 (declare find-events find-reply)
 
 (defn actions
   "The item actions, configured by a scenario's :items: `find-allowed?`
   (fn [world actor place]) => nil or why not, and `act-on?` to offer
-  `act-on`, and `fixed-hint`, the end of take's refusal of a fixed thing."
+  `act-on` and `take-hold`, and `fixed-hint`, the end of take's refusal of a fixed thing."
   ([] (actions {}))
   ([{:keys [find-allowed? act-on? fixed-hint]}]
    (cond->
@@ -341,16 +431,7 @@
       :valid? (partial put-in-reason fixed-hint)
       :effect put-in-events}
 
-     {:name :put-down
-      :kind :free
-      :doc (prompts/doc "docs/items/put-down.md")
-      :args [:map [:item :string]]
-      :valid? (fn [world actor {id :item}]
-                (or (carrying-reason world actor id)
-                    (when-not (space/location-of world actor) "you can't put things down while travelling")))
-      :effect (fn [world actor {id :item}]
-                [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
-                  :visible-to (space/here world actor)}])}
+     put-down
 
      {:name :give
       :kind :free
@@ -364,4 +445,4 @@
 
      (timed-activity :spend-time act-on?)
      (timed-activity :work-on act-on?)]
-    act-on? (conj act-on))))
+    act-on? (conj act-on take-hold))))

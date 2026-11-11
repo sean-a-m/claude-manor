@@ -18,6 +18,7 @@
             [manor.clock :as clock]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.conversation :as conversation]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.goals :as goals]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.views :as item-views]
@@ -153,7 +154,8 @@
   manor.mechanics.physical), (when the world has locations) where they are,
   and (when it has items) what they carry and the things around them.
   Someone who can't see doesn't see the people and things around them
-  (physical/view-by-sight). Their feelings toward the people around them
+  (physical/view-by-sight). The people here show who has whom in their
+  charge (manor.mechanics.custody). Their feelings toward the people around them
   that they can see (manor.mechanics.relations) are under :you."
   [scenario world agent-id]
   (let [a (w/agent world agent-id)
@@ -173,7 +175,8 @@
                                     (get-in a [:busy :until])
                                     (assoc :until (narrate/at (narrate/names world) (get-in a [:busy :until])))))
            (space/enabled? world) (assoc :location (space/view world agent-id))
-           (items/enabled? world) (item-views/add-to-view world agent-id))
+           (items/enabled? world) (item-views/add-to-view world agent-id)
+           (get-in a [:location]) (custody/add-to-people-here world agent-id))
          (physical/view-by-sight world agent-id)
          (with-feelings world agent-id))))
 

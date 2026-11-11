@@ -1,0 +1,1 @@
+- Taking hold: the actor tries to take the people named into their charge, so that they go wherever the actor goes. If it succeeds, move each of them to the actor ({"item": "<their id>", "to": "{{actor}}"} in `moved`); if not, leave them out of `moved`.

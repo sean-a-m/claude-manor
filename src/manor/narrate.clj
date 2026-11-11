@@ -4,6 +4,7 @@
   Scenarios add `(defmethod manor.narrate/describe :my/event ...)`."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.prompts :as prompts]
             [manor.settings :as settings]))
 
 (defmulti describe
@@ -28,6 +29,13 @@
   (if-let [c (get names [:clock])]
     (clock/short-label c round (get names [:today]))
     (str "round " round)))
+
+(defn render
+  "The prompt template at `path` (manor.prompts), filled from `params`, for
+  a narrated line: the run's setting pack's text if it replaces it (names
+  holds the pack's prompts under [:prompts]), else the shared one."
+  [names path params]
+  (prompts/fill path (or (get-in names [[:prompts] path]) (prompts/template path)) params))
 
 (defmethod describe :default [{:keys [type actor data]} names]
   (str (when actor (str (who names actor) ": ")) (name type)
@@ -69,13 +77,27 @@
   [names data]
   (if-let [custodian (:with data)] (str " with " (who names custodian)) ""))
 
+(defn- taken-move
+  "The line for someone taken along (:as :taken, :carried or :body, see
+  manor.mechanics.custody): \"Constable Rudge takes Hale to the yard.\",
+  from the template custody/moved-<as>.md or departed-<as>.md."
+  [names actor {:keys [as with from to arrives]} departed?]
+  (render names (str "custody/" (if departed? "departed-" "moved-") (name as) ".md")
+          {:person (who names actor) :custodian (who names with)
+           :from (place names from) :to (place names to)
+           :arrives (if departed? (at names arrives) "")}))
+
 (defmethod describe :agent/moved [{:keys [actor data]} names]
-  (str (who names actor) " goes" (with-whom names data) " from " (place names (:from data))
-       " to " (place names (:to data)) "."))
+  (if (:as data)
+    (taken-move names actor data false)
+    (str (who names actor) " goes" (with-whom names data) " from " (place names (:from data))
+         " to " (place names (:to data)) ".")))
 
 (defmethod describe :agent/departed [{:keys [actor data]} names]
-  (str (who names actor) " leaves " (place names (:from data)) (with-whom names data) " for " (place names (:to data))
-       " (arriving " (at names (:arrives data)) ")."))
+  (if (:as data)
+    (taken-move names actor data true)
+    (str (who names actor) " leaves " (place names (:from data)) (with-whom names data) " for " (place names (:to data))
+         " (arriving " (at names (:arrives data)) ").")))
 
 (defmethod describe :agent/occupied [{:keys [actor data]} names]
   (str (who names actor) " is " (:activity data)
@@ -168,5 +190,6 @@
                  (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
                  ;; resolved at call time: manor.mechanics.items requires this namespace for its describe methods
                  ((requiring-resolve 'manor.mechanics.items/names) world)
-                 {[:money] (:money (settings/pack world))})
+                 {[:money] (:money (settings/pack world))
+                  [:prompts] (:prompts (settings/pack world))})
     (:clock world) (assoc [:clock] (:clock world) [:today] (:round world))))

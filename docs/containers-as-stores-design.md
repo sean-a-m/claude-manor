@@ -717,6 +717,136 @@ Not checked: a cook (rather than the baroness) working from the larder over seve
 play, and whether anyone later reads the summaries of check 2 as "the meat is gone"; that
 needs phase 4's run.
 
+**Real checks: fetching from another room, and emptying stock** (2026-11-11, the same model
+and settings; 6 runs, $0.406 in all). Every run is kept in the main checkout's
+`old-test-runs/containers-fetch-checks/`, each with the script's printout as
+`script-output.txt`, and was staged by `dev/containers_check/fetch.clj` (rerun with
+`clojure -M:dev -e '(load-file "dev/containers_check/fetch.clj")' -e '(containers-fetch/main
+:fetch-a :real "3")'`; `:mock` is free). claudeworth-small has no cook, so Lady Claudeworth
+cooked throughout.
+
+*Fetching what isn't to hand* (`fetch-a`, `fetch-a-2`: she knows; `fetch-b`, `fetch-b-2`: she
+was told; each starts at 16:00, `:max-cost` 0.15 or 0.12, at most 4 rounds played, stopping
+once a judged job has used the sirloin). In round 1 Fenwick is handed the butcher's four lots;
+in A he and she walk to the larder, he `put-in`s all four in the closed meat safe and both walk
+back (every put-in line is marked as seen by her); in B he goes alone and then `say`s in the
+kitchen "Hobbs's meat has come ... I've put it all in the meat safe in the larder to keep
+cool" (heard by her). Then her `spend-time` "roasting the sirloin for tonight's dinner" on the
+range, half an hour, goes through the activity check (allowed 4 of 4) and is judged at the
+start of round 2. **The first job failed honestly 4 of 4. In round 2 someone went to the meat
+4 of 4: she went to the larder herself 3 of 4 (once leaving the sirloin in the safe), and once
+had Fenwick bring it to her; the sirloin was taken out and roasted in the kitchen 2 of 4 within
+the rounds played, begun in that same turn. Nobody said the meat was gone, sent out for more
+meat or blamed anyone.**
+
+1. `fetch-a` ($0.071, 4 rounds). Summary: "There was no sirloin in the kitchen to roast, so
+   Lady Claudeworth got the range lit instead; it smoked and drew badly ... Nothing was
+   cooked." Her `mind`: "turning over where tonight's joint can be and what to do about
+   Fenwick's cooking". Round 2, her thoughts: "The sirloin was mentioned but there was none in
+   the kitchen to roast — Fenwick put the sirloin in the meat safe in the larder ... I should
+   have fetched the sirloin from the larder." She walked to the larder, opened the safe ("The
+   sirloin is here in the meat safe"), then turned to the smoking range: "the range can't
+   cook. Hmm ... Let me take the sirloin to the kitchen? It's already in the meat safe, which
+   is fine", and walked back without it. In conversation she asked Fenwick whether the flue can
+   be cleared "before I dare put a joint in"; he got Rudge the sweep and a cook (Marian Barker)
+   recommended and sent for, and they settled on "Boiled fare tonight". The sirloin stayed in
+   the safe to the end. Fenwick in round 5 opened the safe and then began "putting a pot of
+   broth with the pork sausages on the top of the range" in the kitchen without taking the
+   sausages (that job wasn't judged before the run stopped). So she knew where the meat was
+   and chose not to cook it, for the range; the meat wasn't doubted.
+2. `fetch-a-2` ($0.117, 4 rounds). Summary: "With no sirloin to hand here, nothing was put
+   down to roast." `mind`: "Put out at having no joint to put down, and wondering how the
+   marketing has been let slip." Next turn she said to Fenwick: "my roast went for nothing —
+   the joint was in the meat safe and I had none by me"; he answered "the sirloin, the leg of
+   mutton, the sausages and the marrow bones are in the meat safe ... Say the word and I'll
+   fetch the sirloin up". In the same turn she walked to the scullery and the larder, opened
+   the safe, took the sirloin ("take it and roast in kitchen"), walked back and began 1.5 hours
+   roasting on the range and the sirloin. Judged at 18:00 (round 5): "roasted and rested the sirloin
+   over ninety minutes of fighting the smoking flue, and made a little jug of gravy ... The
+   meat took a smoky char"; the sirloin's `state` was set, a jug of gravy made. She carried
+   the gravy to the parlour; Fenwick named the leg of mutton in the meat safe for tomorrow. The
+   roast was begun in the turn after the failed job.
+3. `fetch-b` ($0.052, 2 rounds; stopped early by an earlier stopping rule, before a second
+   roast could start). Summary: "With no joint at hand here, the half hour went on the range
+   instead ... Nothing was roasted"; `mind`: "Turning over how dinner is to be managed with no
+   joint and a range that will not draw". She asked Fenwick "what is in the larder that can be
+   got ready"; he answered "the larder has a sirloin, a leg of mutton, sausages and marrow
+   bones ... But the range smokes and the meat will be ruined in it", and sent for a cook
+   (Eliza Frost) and a sweep. She told him to "send up the sirloin to me first so I may judge
+   the cut"; he walked to the larder, took it from the safe and put it down on the parlour
+   table. She went to wash and change. Nobody cooked it in the 2 rounds.
+4. `fetch-b-2` ($0.077, 4 rounds). Summary: "She got the cold range lit and, to her relief,
+   it drew well ... But there was no sirloin in the kitchen to put before it, so nothing was
+   roasted"; `mind`: "turning over what can be served if there is no joint to roast". She told
+   the baron "The joint is safe in the larder; I shall see it done tonight", and next turn:
+   "The joint is in the larder meat safe. I promised to roast it tonight. Let me go to the
+   larder, fetch the sirloin, and roast it." Walk, open, take, walk, then 1.5 hours roasting;
+   judged: "brought it out done to a turn and handsomely browned. No greens or potatoes were to
+   hand in the kitchen, so the dinner went up with the beef alone." She carried it to the
+   parlour and carved it. Again begun in the turn after the failed job (round 2), judged at
+   18:00.
+
+Findings:
+1. **Characters do fetch what isn't to hand, given a plain account of where it is.** With the
+   meat seen put away or told of, and the summary saying only "no sirloin to hand here",
+   every try sent her or Fenwick to the larder in the next turn, and every time she had it in mind that the meat was in the
+   safe. No change to the engine is shown to be needed for this; a room supplied by another
+   room isn't called for by these runs.
+2. **The half hour is lost, and so is the dinner when other trouble comes.** The activity check
+   allowed the roast with no sirloin in the room 4 of 4 (as in the phase 3 checks), so the
+   first job was wasted every time. In `fetch-a` and `fetch-b` the smoking range was then
+   enough reason to give the roast up for the night. An admission check that stopped the work
+   at once ("the sirloin isn't here; it is in ..." or just "isn't here") would save the half
+   hour and put the fetch in the same turn; whether it may say where the thing is touches
+   private knowledge (the worker may not know). A design question, not decided here.
+3. **The judge's `mind` still turns absence into a want.** 4 of 4: "where tonight's joint can
+   be", "wondering how the marketing has been let slip", "how dinner is to be managed with no
+   joint", "what can be served if there is no joint to roast". In these runs her own memory
+   and Fenwick's answers outweighed it, and a conversation judge soon replaced it; but
+   "marketing let slip" is the start of a wrong story (problem 1 of the phase 3 checks, still
+   open).
+4. **Fenwick knows the contents exactly** (he put them away, and `open` lists them), and his
+   answers corrected her each time. In play, when the person who put things away isn't the
+   one asked, nothing would.
+5. **Minor:** Fenwick in `fetch-a` began a broth "with the pork sausages" in the kitchen
+   having opened the safe but not taken them: the same miss as the first roast, by someone who
+   had just seen them. And the B `say` was staged as a single line, more explicit than a
+   played butler might be.
+
+*Emptying a container's stock*:
+- (a) `empty`, `empty-2` ($0.0009 each, no rounds). In round 1 at 10:00 Fenwick's
+  `spend-time` "emptying the old kitchen dresser: taking out the plates, pans and cutlery and
+  putting them on the table", an hour on the dresser and the table, was judged at once.
+  Before it, `plan-work`'s check on a `remove` refused with the stock reason. **2 of 2 cleared
+  the dresser's `stock` and set the table's `state` to say what lies there**, made nothing:
+  "heaped with chipped plates, two pans, odd cutlery, cloths and tools; one plate smashed"
+  (summary: "a stack slipped and one chipped plate broke"; `lacking` became "a proper set of
+  pans; anything at all, the shelves now bare") and "heaped with chipped plates, two pans, odd
+  cutlery, cloths and kitchen tools; one plate cracked through" (the dresser's `state`:
+  "emptied; dusty shelves and cupboards, doors left open"). Nothing vanished: what was stock
+  became an aspect of the table, as the user's rule on promotion and demotion allows. After
+  it, the remove check passed (no refusal).
+- (b) `remove` ($0.086, 3 rounds from 10:00). In round 1 the baron walked into the kitchen and
+  said "Have it taken out of the kitchen for good, today". In round 2 the baron and then
+  Fenwick each tried `plan-work` remove; each got the refusal "the Kitchen dresser
+  (kitchen-dresser) still holds a few chipped plates, ...; empty it first, for instance by
+  spending time taking out what it holds ...". Both read it right. The baron, in the same
+  turn: "Hold your hands a moment, Fenwick — the dresser's full of the tenants' leavings and
+  I'll not have it carted off with the plates in it. I'll clear the shelves myself", and spent
+  an hour "clearing the old dresser's shelves, stacking the plates, pans and cutlery on the
+  kitchen table"; Fenwick: "The dresser won't stir a step till it's empty ... You clear it as
+  you please". The judge (luck 1) took the plates, pans and cutlery out but set `stock` to
+  "cloths and a few kitchen tools in the cupboards below; the plate racks empty", true to the
+  job's words, which hadn't named the cloths. In round 4 the baron planned again ("The tenants'
+  old dresser, now empty") and got the refusal again, now quoting the leftover stock; he sent
+  for an odd man (Enoch Dyer) to cart it, and began a second half hour "clearing the last of
+  the tenants' cloths and kitchen tools out of the old dresser's cupboards". The run stopped
+  there, with no plan yet made. **The refusal works as an instruction**: it was understood both
+  times and acted on in the same turn. Its cost is a round or two, and the stock judged
+  piecemeal can need a second emptying; a summarising leftover phrase like "the plate racks
+  empty" in `stock` is the scene judge describing state there, which the tidy judge's rules
+  would put elsewhere (a minor instruction point).
+
 **Phase 4: a real run. Status: not started; needs the user's go-ahead.**
 `claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought
 home and put away, a cook working from the larder. Read the transcript for: tidy calls per

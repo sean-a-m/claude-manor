@@ -34,7 +34,9 @@ them left at the front of the house later, brought by the shop's courier.
    that shop.
 5. **Who hears an arrival:** everyone within walking distance of the delivery place, i.e. the
    whole house and its approach, as if hearing the bell.
-6. **The nightly steward leaves delivered goods alone**, for now.
+6. **The nightly steward leaves delivered goods alone**, for now. (Withdrawn 2026-11-11: delivered goods are
+   treated like any other; see "Goods sent up are not identity-bound" in
+   docs/containers-as-stores-design.md.)
 7. **The appraiser chooses the lead time**, within bounds; the engine does the clock
    arithmetic.
 8. **It must scale to 20+ shops.** No position or code per shop. A shop opts in with world-file

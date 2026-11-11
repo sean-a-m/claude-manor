@@ -282,11 +282,14 @@
 
 (defn identity-bound?
   "Does a mechanic depend on this particular item: a written character
-  (:contact-id, which holds the contact id of the person it's for), goods sent up by a shop (:order-id), or goods waiting for
-  someone (:waiting)? Such things are never turned into aspects. Don't add
-  to this list unless there's no other way (AGENTS.md)."
+  (:contact-id, which holds the contact id of the person it's for), or
+  goods waiting for someone at a shop (:waiting)? Such things are never
+  turned into aspects. Goods sent up by a shop (:order-id) are not: once
+  they have arrived nothing looks for them, and they are folded into stock
+  like anything else. Don't add to this list unless there's no other way
+  (AGENTS.md)."
   [it]
-  (boolean (some #(contains? it %) [:contact-id :order-id :waiting])))
+  (boolean (some #(contains? it %) [:contact-id :waiting])))
 
 (defn waiting-for
   "The items shown as waiting for `agent-id` (see `waiting?`), in id order."

@@ -256,8 +256,8 @@ pan taken from the dresser, which may go back). So today "consumable" stands in 
 enough to stop tracking", which it only roughly is: a bought saucepan is tracked for ever, and
 a case of the baron's best port could be folded into "wine".
 
-**For now (C10).** The rule stays: not fixed, not identity-bound (`:contact-id`, `:order-id`,
-`:waiting`), and `:consumable?` or `:drawn-from`; a container only with everything inside it,
+**For now (C10).** The rule stays: not fixed, not identity-bound (`:contact-id`, `:waiting`;
+`:order-id` was on this list until 2026-11-11, see below), and `:consumable?` or `:drawn-from`; a container only with everything inside it,
 and not while it has a `stock` aspect of its own (its stock would be lost). The same rule
 serves the scene judge, the tidy judge and the steward. The steward may still clear away goods
 left `:waiting` at a shop and plainly forgotten for days, with `gone`, as before phase 1: its
@@ -496,7 +496,7 @@ yet. Widening what may be absorbed is not done.**
 What was built, and where it differs from or adds to the plan below:
 - Candidates (`steward-candidates`): old things `items/clearable?` lying at the place, loose or
   inside any container there at any depth, open or closed; never carried; `:order-id` goods
-  still left out; the idle rule (`idle-hours`, from `:touched`) and the cap per place unchanged.
+  left out (no longer, since 2026-11-11: see "Goods sent up" below); the idle rule (`idle-hours`, from `:touched`) and the cap per place unchanged.
   A recent thing is never a candidate, so a container holding one is never absorbed whole.
 - The request (`steward-request`): after the place, `containers`, every container lying here
   followed by all it holds (`items/containers-at`), each with desc and owner as the tidy judge
@@ -947,6 +947,22 @@ Not fixed, by the user's decision: **after a failed job, the scene judge writes 
 want in the worker's private `mind`** (4 of 4 in the fetch checks, once "wondering how the
 marketing has been let slip"; problem 1 of the phase 3 checks). The activity check now stops
 most such jobs before they start, so it should arise less; to be revisited if it causes trouble.
+
+**Goods sent up are not identity-bound** (2026-11-11, the user's decision). In
+`runs/claudeworth-small-20261111-143230` three of the four larder tidies failed (rounds 13, 15,
+17), each after four attempts. Every candidate on the shelves (wheaten loaves, black tea, soap,
+candles, loaf sugar) had come up from the shop with an `:order-id`, and `identity-bound?`
+listed `:order-id`, so none could be folded in. The judge wasn't told in advance which; each
+refusal named one, it dropped that one and retried, and ran out of attempts. The cause:
+`:order-id` was put on `identity-bound?` in the "things kept as aspects" work (86ec76c),
+widening the deliveries design's "the nightly steward leaves delivered goods alone, for now"
+(decision 6 of docs/deliveries-design.md, whose own review expected work to absorb delivered
+meat). Nothing looks an item up by its `:order-id` once it has arrived (the order books keep
+their own records). Phase 1 of this design then excluded every identity-bound thing from
+absorbing without checking. Fixed: `:order-id` is off `identity-bound?`, the steward no longer
+skips delivered goods, and works may remove them. Telling the judge in advance which things it
+may not fold in was considered and rejected by the user: a wrong mark could keep a thing
+separate for ever.
 
 **Phase 4: a real run. Status: not started; needs the user's go-ahead.**
 `claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought

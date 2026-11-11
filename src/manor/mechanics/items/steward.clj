@@ -58,8 +58,7 @@
   (into (sorted-map)
         (keep (fn [place]
                 (let [candidates (->> (lying-at world place)
-                                      ;; delivered goods are left alone for now (deliveries design)
-                                      (filter #(and (items/clearable? %) (not (:order-id %))
+                                      (filter #(and (items/clearable? %)
                                                     (>= (item-work/minutes-of world (- (:round world) (max 1 (or (:touched %) 0))))
                                                         (* 60 idle-hours))))
                                       (sort-by (juxt #(or (:touched %) 0) :id))

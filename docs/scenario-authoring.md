@@ -426,8 +426,8 @@ themselves: free, offered only there and only while they carry something, and on
 in a conversation. The item and everything inside it leave the map in one `:post/dispatched`
 event (seen by those present), recorded under `:items-gone` with the fate "in the post to …".
 Nothing arrives anywhere and no reply comes; it exists so a posted letter doesn't stay in the
-postmistress's hands forever. Identity-bound items (a written character, goods sent up or
-waiting) and fixed things can't be sent. The rules get a "The post" section only when
+postmistress's hands forever. Identity-bound items (a written character, goods waiting at a shop) and fixed things can't be
+sent. The rules get a "The post" section only when
 the world has both a post office and a position that dispatches. All its words are templates
 (`docs/post/dispatch.md`, `fate.md`, `reply.md`, `rules/sections/post.md`), which a pack may
 override; a pack that sends letters some other way (a palace gate, a courier's office) gives
@@ -1048,7 +1048,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   That code allows it doesn't mean a judge should: the judges' instructions ask them to keep
   costly, rare, old, personal or one-of-a-kind things separate (decision C12).
 - **Identity.** An item's identity matters to code only where a mechanic needs it:
-  `:contact-id` (a written character, holding the contact id of the person it's for), `:order-id` (goods sent up) and `:waiting` (goods kept
+  `:contact-id` (a written character, holding the contact id of the person it's for) and `:waiting` (goods kept
   at a shop), checked by `items/identity-bound?`. These are shortcuts that remind agents of
   timelines and ownership. Such items are never turned into aspects or folded into stock (the
   nightly steward may still clear away goods left waiting and plainly forgotten, with `gone`:
@@ -1056,9 +1056,10 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   become an aspect of something and be made again from one, and two similar things getting
   mixed up is acceptable. Don't add mechanics that depend on a particular item's identity
   unless there's no other way (`AGENTS.md`).
-- **`:order-id`** marks goods delivered for an order (`manor.mechanics.deliveries`). The nightly
-  steward never draws them as candidates, wherever they've been taken; work can still use
-  them up. The exported map retains it.
+- **`:order-id`** marks goods delivered for an order (`manor.mechanics.deliveries`). Nothing
+  depends on it once they have arrived: they are not identity-bound, and are used up, folded
+  into stock, cleared away by the steward or worked on like anything else. The exported map
+  retains it.
 - **`:waiting {:for :keeper :at :since}`** marks goods kept for someone: whom they're for and
   who keeps them (agent ids), the location where they wait and the round they were left
   (Claudeworth's `buy` with hand-over "leave"). They're **shown as waiting** (`items/waiting?`)
@@ -2000,7 +2001,7 @@ world, even with no candidates; replay reproduces the once-per-day decision.
 
 Code selects things it may clear away (`items/clearable?`: unfixed, consumable or drawn from
 stock, not a container with stock of its own) lying at the place, loose or inside any container
-there at any depth, open or closed, never carried, without an `:order-id`, untouched for at least
+there at any depth, open or closed, never carried, untouched for at least
 `idle-hours` of game time. Starting items age from the clock start. Candidates are grouped by
 place (place-id order), oldest `:touched` first, id breaking ties, at most `max-per-call` per
 place; excess waits for another night. Goods with a `:waiting` marker stay candidates like any
@@ -3488,8 +3489,7 @@ acceptance (phase 2a).
     place), an alter or removal a thing here (an alter with no target works on the place
     itself, its doors, walls, floors, windows: one open place alter per place,
     `works/open-place-alter`, apart from works on its things); a target never carried or inside
-    something, and never a written character or goods waiting at a shop; goods sent up
-    (`:order-id`) may be installed or altered, since those keep the id, but not removed
+    something, and never a written character or goods waiting at a shop
     (`works/bound-against?`); at most 3 plans not yet
     given out; no other open work on the target (`works/open-work-on`: one open work per thing,
     the refusal naming it, its status and who has it, so the planner uses it instead). A

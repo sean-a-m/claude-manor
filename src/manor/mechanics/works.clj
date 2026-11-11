@@ -258,12 +258,9 @@
 
 (defn bound-against?
   "Does a mechanic's hold on `it` (items/identity-bound?) keep it from a
-  work of `kind`? A written character or goods waiting at a shop, always.
-  Goods sent up by a shop (:order-id) only from a removal: an install or
-  alter keeps the id, so the order book still finds them."
-  [kind it]
-  (and (items/identity-bound? it)
-       (or (= "remove" kind) (some #(contains? it %) [:contact-id :waiting]))))
+  work? A written character or goods waiting at a shop are never worked on."
+  [_kind it]
+  (items/identity-bound? it))
 
 (defn stock-reason
   "Why the thing `it` can't be taken away yet, or nil: it still has a

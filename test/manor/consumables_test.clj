@@ -422,7 +422,7 @@
     (testing "fixed things and things a mechanic tracks can't be left on anything"
       (is (= "the Woodpile (woodpile) is fixed in place; leave it as it is and change its aspects instead"
              (error {:gone [(hang "woodpile" "clock" "state" "x")]})))
-      (let [tracked (assoc-in world [:items "umbrella" :order-id] "order-umbrella")]
+      (let [tracked (assoc-in world [:items "umbrella" :contact-id] "someone")]
         (is (= "the Umbrella (umbrella) must stay a separate thing; leave it as it is"
                (:error (item-judge/judgement (judge-says {:gone [(hang "umbrella" "clock" "state" "x")] :summary "x"})
                                              tracked (item-work/judged-things tracked job) nil job))))))

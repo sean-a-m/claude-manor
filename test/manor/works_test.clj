@@ -160,7 +160,7 @@
       (is (str/includes? (c {:kind "remove" :target "kitchen-range" :request "x"}) ": not here"))
       (is (str/includes? (c {:kind "remove" :target "pocket-notebook" :request "x"}) "someone is carrying"))
       (is (str/starts-with? (c {:kind "remove" :target "nothing" :request "x"}) "there is no thing"))
-      (is (str/includes? (check run (assoc-in world [:items "piano" :order-id] "order-1") "hale" :plan-work
+      (is (str/includes? (check run (assoc-in world [:items "piano" :contact-id] "someone") "hale" :plan-work
                                 {:kind "remove" :target "piano" :request "x"})
                          "can't be worked on"))
       (is (nil? (check run (assoc-in world [:items "piano" :container] :open) "hale" :plan-work
@@ -1586,10 +1586,10 @@
         (is (str/includes? (c world {:kind "install" :target "pocket-notebook" :request "x"}) "someone is carrying"))
         (is (str/includes? (c world {:kind "install" :target "vase" :request "x"}) "inside something"))
         (is (str/starts-with? (c world {:kind "install" :target "nothing" :request "x"}) "there is no thing nothing; give the id of a thing in the home")))
-      (testing "goods sent up may be installed or altered, never removed; letters and waiting goods never"
+      (testing "goods sent up may be installed, altered or removed like anything else; letters and waiting goods never"
         (let [here (assoc-in world [:agents "hale" :location] "carriage-sweep")]
           (is (nil? (c here {:kind "alter" :target "brass-chandelier" :request "x"})))
-          (is (str/includes? (c here {:kind "remove" :target "brass-chandelier" :request "x"}) "can't be worked on"))
+          (is (nil? (c here {:kind "remove" :target "brass-chandelier" :request "x"})))
           (is (str/includes? (c world {:kind "install" :target "letter" :request "x"}) "can't be worked on"))
           (is (str/includes? (c here {:kind "alter" :target "letter" :request "x"}) "can't be worked on"))
           (is (str/includes? (c world {:kind "install" :target "lamp" :request "x"}) "can't be worked on"))))

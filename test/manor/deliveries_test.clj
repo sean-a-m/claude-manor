@@ -178,10 +178,11 @@
           (is (not (w/visible-to? arrived "clerk")))
           (is (= (str "Pat Ellis 0 (pat-ellis-0) brings a delivery from the Counter and leaves it at the Front door: side of mutton (1 side, " (:id parcel) ").")
                  (n/describe arrived (n/names world)))))
-        (testing "the nightly steward leaves delivered goods alone"
+        (testing "the nightly steward may clear delivered goods left lying, like anything else"
           (let [loose (items/added world {:name "loose mutton" :desc "Mutton." :place "front-door" :consumable? true} :gm)
                 later (assoc (w/apply-event world loose) :round 40)]
-            (is (= ["loose mutton"] (map :name (get (item-steward/steward-candidates later {:idle-hours 4 :max-per-call 8}) "front-door"))))))
+            (is (= #{"loose mutton" (:name parcel)}
+                   (set (map :name (get (item-steward/steward-candidates later {:idle-hours 4 :max-per-call 8}) "front-door")))))))
         (is (= world (w/replay (store/read-events (:dir run)))))
         (is (not-any? #(re-find #"^(error:|rejected:)" (:content % ""))
                       (mapcat :replies (store/read-llm (:dir run))))))

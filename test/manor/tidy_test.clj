@@ -290,9 +290,12 @@
     (testing "only absorbable things inside a container: not the letter, not one a mechanic tracks"
       (is (str/starts-with? (error {:absorbed [{:thing "letter" :into "safe"}] :changes [{:thing "safe" :aspect "stock" :value "x"}]})
                             "absorb only unfixed consumable"))
-      (is (str/includes? (:error (answer (assoc-in world [:items "joint" :order-id] "order-1") dirty
+      (is (str/includes? (:error (answer (assoc-in world [:items "joint" :waiting] {:for "ben" :keeper "ada" :at "hall" :since 0}) dirty
                                          {:absorbed [{:thing "joint" :into "safe"}] :changes [{:thing "safe" :aspect "stock" :value "x"}]}))
-                         "must stay a separate thing")))
+                         "must stay a separate thing"))
+      (is (nil? (:error (answer (assoc-in world [:items "joint" :order-id] "order-1") dirty
+                                {:absorbed [{:thing "joint" :into "safe"}] :changes [{:thing "safe" :aspect "stock" :value "stewing beef"}]})))
+          "goods a shop sent up are folded in like anything else"))
     (testing "a change to any container here, lacking on the shelves beside the safe"
       (is (= [{:item "shelves" :aspect :lacking :from "meat; salt" :to "salt"}]
              (get-in (answer world dirty {:changes [{:thing "shelves" :aspect "lacking" :value "salt"}]}) [:verdict :changes]))))))

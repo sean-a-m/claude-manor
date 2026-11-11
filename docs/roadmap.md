@@ -715,8 +715,9 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
 - **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
   `take-hold`, `moved` naming people, judged `put-down` of a person, carrying the unconscious
-  and the dead) built and mock-tested; a short real run of phase 2, then phases 3 (fixed
-  things) and 4 (works), are next.
+  and the dead) and phase 3 (taking fixed things: `take-hold` and judged `put-down` of a fixed
+  thing, `heavy` in `carrying`, "moving the wardrobe" to others) built and mock-tested; short real
+  runs of phases 2 and 3, then phase 4 (works), are next.
 
 ### B17. The rest of the prompts in templates
 

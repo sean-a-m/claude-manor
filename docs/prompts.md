@@ -62,7 +62,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | `spend-time` | ″ | `max-work-hours` |
 | `rules/sections/things.md` | Items and `find` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`) |
-| `rules/sections/works.md` | Things marked `fixed` change only through works: the steps to move one (`plan-work`, `order-work` to someone or yourself, `do-work`), open works of the home shown to all and given by anyone, one open work per thing; the other kinds in a sentence (install, fabricate, alter); `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
+| `rules/sections/works.md` | Things marked `fixed`: moving one yourself with `take-hold`, `walk` and `put-down` (`heavy` under `carrying`), or by a work given to someone else (`plan-work`, `order-work`, `do-work`); built-in things put in or taken away only by works; open works of the home shown to all and given by anyone, one open work per thing; the other kinds in a sentence (install, fabricate, alter); `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
 | `rules/sections/post.md` | The post: `give` to the counter, `dispatch` sends it off for good; posting brings nobody. Only with a post office and a position that dispatches | `post/rules` | none |
@@ -99,9 +99,9 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/conversation/reply.md`, `end-conversation.md`, `stay-silent.md`, `leave.md` | The speaking-turn tools | `conversation/speaking-actions` | `line-limit` (reply) |
 | `docs/items/spend-time.md` | `spend-time` and its old alias `work-on` | `items.actions/timed-activity` | `alias` (`work-on-alias.md` + `" "`, or `""`), `on`, `act-on` (`spend-time-act-on.md` + `" "`, or `""`), `advised-doing`, `max-work-hours`, `max-work-items` |
 | `docs/items/act-on.md` | Doing something to people at once (breaking free of someone, pulling someone away from another, pointing to `take-hold` to take someone along) | `items.actions/act-on` | `max-act-on`, `max-act-with`, `advised-doing` |
-| `docs/items/take-hold.md` | Taking people into your charge (custody), judged at once like `act-on` | `items.actions/take-hold` | `max-act-on`, `max-act-with`, `advised-doing` |
-| `docs/items/put-down.md` | Putting a thing down, or letting go of a person in your charge (judged) | `items.actions/put-down` | `advised-doing` |
-| `docs/hints/put-down.md` | `put-down`'s own hint (free for a thing, turn-ending for a person) | `items.actions/put-down` | |
+| `docs/items/take-hold.md` | Taking people into your charge (custody), or taking hold of a fixed thing to move it, judged at once like `act-on` | `items.actions/take-hold` | `max-act-on`, `max-act-with`, `advised-doing` |
+| `docs/items/put-down.md` | Putting a thing down, or letting go of a person in your charge or setting down something heavy (judged) | `items.actions/put-down` | `advised-doing` |
+| `docs/hints/put-down.md` | `put-down`'s own hint (free for a thing, turn-ending for a person or something heavy) | `items.actions/put-down` | |
 | `docs/items/find.md`, `look.md`, `take.md`, `open.md`, `put-in.md`, `give.md` | The item actions | `items.actions/actions` | |
 | `docs/find-person.md` | `find-person` | `find-person` | `max-who` |
 | `docs/hiring/engage.md`, `accept-place.md`, `decline-place.md`, `send-away.md`, `take-leave.md` | Contacts' place tools (and `take-leave`, visits', shared by guests, people sent for and the dismissed) | `contacts`, `visits` | `take-leave`: `max-return-days`, `example-date` |
@@ -132,7 +132,7 @@ must call.
 
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
-| `judges/activity-check.md` | Small pre-start activity admission check: refuses only a main activity that leaves the place (travel, errands, moving things elsewhere, following, tours) or that is only paying money (pointing to `pay`), without predicting work results | `items.activity-check/request` | |
+| `judges/activity-check.md` | Small pre-start activity admission check: refuses only a main activity that leaves the place (travel, errands, moving things elsewhere, following, tours) or that is only paying money (pointing to `pay`; moving a fixed thing points to `take-hold` and walking), without predicting work results | `items.activity-check/request` | |
 | `judges/tools/check-activity.md` | Admission verdict: allowed, or rejected with a correction | ″ | |
 | `judges/post-check.md` | The post check: admits `appoint` and `dismiss` unless absurd in the setting | `appointments.post-check/request` | setting (`era`) |
 | `judges/tools/check-post.md` | The post check's verdict: allowed, or refused with a reason for the appointer | ″ | |
@@ -169,12 +169,12 @@ must call.
 | `judges/tools/finder.md`, `seek.md`, `invitee.md`, `recommendation.md`, `appraise.md` | The finder's, find-person's, invitation judge's, recommendation judge's and shop's tools | their request functions | |
 | `judges/tools/polish.md`, `appearance.md` | The persona writers' tools | `people/polish-request`, `people/appearance-request` | `polish.md`: `belongings` (conditional output-field description; no kit recommendations) |
 
-| `judges/custody-take.md`, `custody-let-go.md` | A line of the scene judge's activity for `take-hold` and for `put-down` of a person: what to put in `moved` if it succeeds | `items.judge/judge-request` (the job's `:custody`) | `actor`, `people` |
+| `judges/custody-take.md`, `custody-let-go.md` | A line of the scene judge's activity for `take-hold` and for `put-down` of a person or a fixed thing: what to weigh, what to refuse (something built in), and what to put in `moved` if it succeeds | `items.judge/judge-request` (the job's `:custody`) | `actor`, `people` (the people and fixed things named, by name and id) |
 
 ## Custody phrases (`custody/`)
 
 Fixed phrases for custody (docs/custody-design.md section 6), chosen by code from structure
-(`custody/link`: following, taken, carried, body) and shown in views, `look`, the judges' scenes
+(`custody/link`: following, taken, carried, body; and fixed things in someone's custody) and shown in views, `look`, the judges' scenes
 and narration. Agents never read "custody" or "held". Each takes `person`, `custodian` (names),
 `person-id`, `custodian-id`, and `their`, `them`, `they-go` (pronouns of one of them, from their
 `:sex`); the move lines also take `from`, `to` and `arrives`.
@@ -191,6 +191,10 @@ and narration. Agents never read "custody" or "held". Each takes `person`, `cust
 | `custody/got-away.md`, `let-go.md` | A taken person leaving custody: walking away from a helpless custodian, or otherwise parted | `custody` (`:agent/stopped-following`) |
 | `custody/taken-away.md` | The reason on the `:people/departed` of someone taken off the map | `custody/leaving` |
 | `custody/letting-go.md` | `put-down`'s `doing` for a person when none is given | `items.actions/put-down` |
+| `custody/setting-down.md` | `put-down`'s `doing` for a fixed thing when none is given (`thing`) | `items.actions/put-down` |
+| `custody/moving.md` | `moving` on a person who has a fixed thing in their custody, as others see them (`thing`, `thing-id`) | `custody/moving` |
+| `custody/fixed-carried.md` | The refusal of `give` and `put-in` for a fixed thing the actor has: set it down (`thing`, `id`) | `items.actions` |
+| `custody/fixed-hint.md` | The end of `take`'s refusal of a fixed thing with no open work: take hold of it and walk (`id`) | `works/fixed-hint` |
 
 Narration reads the setting pack's override through `narrate/render` (the pack's prompts are in
 `names` under `[:prompts]`).

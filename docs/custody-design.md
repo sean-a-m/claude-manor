@@ -318,9 +318,34 @@ feature needs one.
    refused `take-leave`; one taken off the map gets a `:people/departed` of their own (no return
    time). Hibernation's moves, the operator's `place` and arrivals still don't go through
    `along` (as in phase 1); only the hibernation check changed.
-3. **Taking fixed things.** *Status: not started.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
+3. **Taking fixed things.** *Status: built (2026-11-11), mock-tested; the short real run with a
+   wardrobe and a barrow not yet done.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
    scene judge's view of the worker's party, the activity check's text. A short real run with a
    wardrobe and a barrow.
+   *Built:* `take-hold`'s `of` accepts fixed things standing here (and one a helpless person has);
+   they go under the act's `:items` with `with`, the people under `:people`. The judge's `moved`
+   may name a fixed thing the act names or a judged person has, to the actor or `"place"` only;
+   `judges/custody-take.md` and `scene.md` tell it to weigh the person, the thing, what they
+   already have and any aid, and to refuse something built in, pointing to a `remove` work.
+   `put-down` of a fixed thing in your custody is judged (`:kind-for`, job `:custody :let-go`,
+   `custody/setting-down.md`) and it stays `:fixed?` where it's set down. `give` and `put-in`
+   refuse it (`custody/fixed-carried.md`); `take` refuses any fixed thing, even from a helpless
+   person, and works' `fixed-hint` now names `take-hold` (`custody/fixed-hint.md`) unless a work
+   is open on it. Views: `you.carrying` marks it `heavy: true`; others see `moving: ["moving the
+   wardrobe"]` (`custody/moving`, `custody/moving.md`) on the person in `people-here`, `look` and
+   judges' scenes, and not in their `carrying`; the judge's `Carrying` line says "fixed: they are
+   moving it" and an act's `carrying` marks it `fixed`. `custody/max-taken` (4) now caps people
+   taken and fixed things together, checked before judging and on the verdict. Someone moving a
+   fixed thing doesn't hibernate. The activity check, rules (`works.md`) and tool docs (`take`,
+   `take-hold`, `put-down`, `give`, `put-in`, `spend-time`) say to take hold and walk. Tests:
+   `test/manor/taking_fixed_things_test.clj`.
+   *Choices the design left open:* a fixed thing can be taken hold of only when it stands at the
+   place itself (not inside anything). Setting down a thing loaded for a work (`:loaded`) stays
+   free, as before, until phase 4 removes `:loaded`; the works `move` kind is unchanged. The
+   world-file checks needed no change: a fixed thing may already give `:custodian` instead of
+   `:place`. The scene judge's work scene (`work/scene`) was not changed: the worker's fixed
+   things already appear in `carried` (as `carried-things`), now marked `fixed`. The act's
+   narration reads "Will acts: ..." when only things are named.
 4. **Works.** *Status: not started.* Remove `:loaded` and its wrappers and the `move` kind; update the works judge, the
    prompts and the three design documents.
 5. **Vehicles.** Not planned here.

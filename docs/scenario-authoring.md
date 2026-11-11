@@ -1337,7 +1337,7 @@ for sale, never `find` them. With the option `:find-everywhere? false` it refuse
 `:services` (shops, the public house, the trades, the architect's office), keepers included.
 `:items {:fixed-hint ...}` ends `take`'s (and `put-in`'s) refusal of a fixed thing: a string,
 or `(fn [world item])` returning one; works set it to `works/fixed-hint`, which names the open
-work on the thing or gives the steps to move it.
+work on the thing or else says to take hold of it (`custody/fixed-hint.md`).
 
 Every find asks the oracle; there is no deterministic name match. (One existed until
 2026-10-30: in all real runs it answered 9 of 321 finds, models paraphrase what they look for,
@@ -1769,17 +1769,38 @@ no-op transfers are omitted. An entry's `item` may also be a judged person (the 
 named): `to` a living judged person puts them in that person's custody, taken (`:custodian`,
 `:taken? true`, see Custody and following); `to: "place"` ends whatever custody they were in. It
 is refused for someone moved to themselves or to the dead, for a loop of custody, and for more
-than `custody/max-taken` (4) people taken by one person; freeing someone in nobody's custody, or
-moving someone to the person who already has them, is omitted as a no-op.
+than `custody/max-taken` (4) people taken and fixed things together in one person's custody;
+freeing someone in nobody's custody, or moving someone to the person who already has them, is
+omitted as a no-op. An entry's `item` may also be a **fixed thing** (custody phase 3) when the act
+names it (in the job's `:items`, as `take-hold` puts it) or a judged person has it, and only `to`
+the actor or `"place"`: in the actor's custody it is still `:fixed?`, with `:custodian` and no
+`:place`; set down it stands at the place, still fixed.
 
 **`take-hold {of, with?, doing}`** (offered with `act-on`) is the same judged final act with
-`of` in place of `on`: 1–3 other people here, alive or dead, not already taken by the actor;
-things are refused, pointing to `take`. Its job carries `:custody :take`, which adds a line to
+`of` in place of `on`: 1–3 other people here, alive or dead, not already taken by the actor,
+or **fixed things** standing here (not inside anything; one held by a helpless person may be taken
+hold of too); ordinary things are refused, pointing to `take`. The job puts the people under
+`:people` and the fixed things under `:items` with `with` (a barrow), and the actor's view plus
+`custody/max-taken` caps them before judging. The judge is told (`judges/custody-take.md`,
+`judges/scene.md`) to weigh the person, the thing, what they already have and any aid, and to
+refuse something built into the house, pointing to a `remove` work; a failed attempt simply
+leaves `moved` out. Its job carries `:custody :take`, which adds a line to
 the judge's activity (`judges/custody-take.md`) saying to put each in the actor's charge with
 `moved` if it succeeds. **`put-down {item, doing?}`** naming a person the actor has taken lets
 go of them: its `:kind-for` makes that call final, and `resolve` judges it (`:judge-job`, job
 `:custody :let-go`, `judges/custody-let-go.md`, `doing` defaulting to `custody/letting-go.md`);
-a thing is put down free, as before. A follower can't be put down. The mock judge succeeds at
+a fixed thing in the actor's custody is set down the same way, judged (its job's `:items`,
+`doing` defaulting to `custody/setting-down.md`), and stays fixed where it is set down; an
+ordinary thing is put down free, as before. A follower can't be put down. `give` and `put-in`
+refuse a fixed thing someone has with `custody/fixed-carried.md` (set it down with `put-down`),
+and `take` refuses any fixed thing, even from a helpless person (whose fixed things may be taken
+hold of). In views a fixed thing in someone's custody is in their `you.carrying` with `heavy:
+true`; others see `moving: ["moving the wardrobe"]` on the person (`custody/moving.md`, in
+`people-here`, `look` and the judges' scenes) instead of it in their `carrying`; the judge's
+activity line `Carrying` marks it "fixed: they are moving it", and an act's `carrying` marks it
+`fixed`. Someone with a fixed thing in their custody doesn't hibernate. Weight never slows anyone
+yet; works' `move` kind and `:loaded` still work beside it (phase 4 removes them; setting down a
+loaded thing stays free). The mock judge succeeds at
 both (`:custody` on the job); scenario mock judges should look at `:custody` too.
 
 `:person/acted-on` records `{:act :place :on :with? :doing :luck :summary? :changes :moved?}`,
@@ -3399,8 +3420,8 @@ acceptance (phase 2a).
   `agent/reminder-work-away.md`, with the next step.
 - **`:items :fixed-hint`** ends `take`'s and `put-in`'s refusal of a fixed thing; works set it to
   `works/fixed-hint`, a function of the world and the thing: the open work on it if there is
-  one (as `plan-work`'s refusal says it), otherwise the steps (`plan-work {kind "move", target,
-  to, request}`, `order-work` to someone here or yourself, `do-work`).
+  one (as `plan-work`'s refusal says it), otherwise `custody/fixed-hint.md`: take hold of it with
+  `take-hold`, `walk`, `put-down` (custody phase 3), or plan a work to take it out.
 - **Open works are public in the home.** Someone at a home location sees every open work
   (planned, offered, accepted or finishing) whose place is in the home (`works/public?`): under
   `works`, with id, kind, summary, who, trade, status, where, `planned-by`, `worker` once given,

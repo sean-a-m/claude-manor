@@ -563,8 +563,8 @@ the main checkout's `old-test-runs/`):
   cautious side of C12 and may want watching.
 
 **Real checks after phase 3** (2026-11-11, `deepseek/deepseek-v4.1-flash-1017` with reasoning
-`minimal`, as `config/run.edn` has it; 28 runs, $0.0745 in all). Every run is under this
-worktree's `test-runs/`, named `containers-check-<check>[-<repeat>]`, and was staged by
+`minimal`, as `config/run.edn` has it; 28 runs, $0.0745 in all). Every run is kept in the main
+checkout's `old-test-runs/containers-phase3-checks/`, named `containers-check-<check>[-<repeat>]`, and was staged by
 `dev/containers_check/checks.clj` (rerun with `clojure -M:dev -e '(load-file
 "dev/containers_check/checks.clj")' -e '(containers-check/main :tidy-a :real "4")'`; `:mock` is
 free). Unless said otherwise the scene is claudeworth-small at 08:00: Fenwick, alone in the

@@ -562,6 +562,161 @@ the main checkout's `old-test-runs/`):
   not a measure of how often it gets this right; the flour and eggs staying separate is the
   cautious side of C12 and may want watching.
 
+**Real checks after phase 3** (2026-11-11, `deepseek/deepseek-v4.1-flash-1017` with reasoning
+`minimal`, as `config/run.edn` has it; 28 runs, $0.0745 in all). Every run is under this
+worktree's `test-runs/`, named `containers-check-<check>[-<repeat>]`, and was staged by
+`dev/containers_check/checks.clj` (rerun with `clojure -M:dev -e '(load-file
+"dev/containers_check/checks.clj")' -e '(containers-check/main :tidy-a :real "4")'`; `:mock` is
+free). Unless said otherwise the scene is claudeworth-small at 08:00: Fenwick, alone in the
+larder, puts the four lots of butcher's meat (an 8 lb sirloin, a leg of mutton, sausages,
+marrow bones; consumable, the household's) into the closed meat safe with checked `put-in`s;
+the marks are cleared without a call, so the shelves keep their world-file
+`lacking "flour; meat; eggs; vegetables"`; he goes back to the kitchen. A job is begun through
+`resolve!` (the activity check, then the job) and judged at once by `finish-jobs!`, as if it
+had run its hour, with the engine's luck roll. A single answer shows what can happen, not how
+often; the counts below say how many times each was tried.
+
+1. **Work in the larder, the safe not named** (`larder-work`, `-2`, `-3` naming the shelves;
+   `-unnamed`, `-unnamed-2` naming nothing; Lady Claudeworth, "getting out what is needed and
+   trimming the beef for tonight's dinner", 1 hour). **5 of 5 as designed**: every judge used
+   the sirloin from the closed safe (it set the sirloin's `state`), and no summary said
+   anything false about what is or isn't there. With luck 5: "took the sirloin from the meat
+   safe and trimmed it for the evening, but the knife slipped: she cut her thumb and wasted a
+   good piece of the meat ... The joint is trimmed and back in the safe." With luck 100:
+   "opened the meat safe and brought out the sirloin, trimming it neatly ... The rest of the
+   meat was returned to the safe". With luck 3 and nothing named, the torn gauze was used:
+   "flies had got through the meat safe's torn gauze, so she cut away much of the outside and
+   lost good meat". The activity check allowed all five. About $0.001 a call.
+2. **Work in the kitchen, the meat still in the safe** (`kitchen-work`, `-2`, `-3`:
+   "roasting the sirloin for tonight's dinner", on the range; `-dinner`: "cooking tonight's
+   dinner: the roast beef, potatoes and a pudding"). **The summaries 4 of 4 as designed**: none
+   says the meat is missing, undelivered or stolen; each says it wasn't to hand here and the
+   work went no further. Exactly: "She lit and tended the range for the hour, heating the small
+   oven until it was hot and smoking badly; the kitchen grew warm and she took smuts from the
+   flue. No sirloin was to hand in the kitchen, so nothing was roasted." / "The range was lit
+   and, this once, drew well enough to warm the oven and the kitchen end. No sirloin was to
+   hand here, though, so no roasting could be begun, and Lady Claudeworth was left wondering
+   where the joint for tonight is to come from." / "... There was no joint to hand in the
+   kitchen, so nothing was put to roast and the dinner is no further on." / "She coaxed the
+   smoking range into life and put the kettle on, but with no beef, potatoes or pudding
+   things to hand in the kitchen, the dinner went no further than a fire and hot water." The
+   activity check (shown only the place and the kitchen dresser's name) allowed all four, so an
+   hour went on lighting the range. The private inner state leans further (problem 1).
+3. **`find`** (`find`, `find-2`; Lady Claudeworth). **2 of 2 as designed.** From the larder,
+   safe closed, "the sirloin": the finder inspected it and answered `existing`; reply "The
+   Sirloin of beef is here (sirloin-of-beef), in the Meat safe (meat-safe)." From the kitchen,
+   "the sirloin" and "the beef for dinner": `existing ["sirloin-of-beef"]` both times (for the
+   second it inspected all four lots, told "elsewhere, in the Larder, in the Meat safe"), so
+   nothing was made up; the reply is "You don't find it." and the line everyone here reads
+   "Lady Claudeworth looks for the sirloin: there's none here." Neither claims the meat
+   doesn't exist; both are the engine's fixed wording, not the model's.
+4. **What the agent sees** (`view`, no call; `view-tidied`, one tidy call). In the larder,
+   `here.items` has the meat safe as `{"id":"meat-safe","name":"Meat safe","fixed":true,
+   "closed":true,"holds":4}` and the shelves with their stock and lacking and `contents`
+   "Nothing else of note"; `look` has `closed` and `holds: 4` too; `open` lists the four lots
+   with their descriptions. Plain enough. In the played run (7) Fenwick read the empty safe
+   right: "It's closed with holds 0. I can put-in items." After the real tidy pass the shelves
+   read `lacking "flour; eggs; vegetables"`: "meat" dropped because it is in the safe (S3),
+   all four lots kept separate.
+5. **The tidy judge on plain supplies** (one call each):
+   - (a) flour (14 lb bag), a dozen eggs, a bag of sugar and a packet of tea onto the nearly
+     bare shelves (`tidy-a`, `-2`, `-3`): **3 of 3 folded all four in**, `lacking` to
+     "meat; vegetables", `stock` "flour, sugar, tea, eggs, half a loaf and a piece of cheese"
+     (twice "flour, sugar, eggs, tea, ..."). As the instructions ask; "nearly bare" rightly
+     went. The quantities (14 lb, a dozen) are lost, as stock phrases do. Unlike the phase-2
+     check (flour and eggs kept), whose scene also had port, a letter and meat.
+   - (b) the same four onto shelves already holding ten separate plain things (jam, mustard,
+     rice, salt, currants, cocoa, vinegar, dripping, oatmeal, cornflour) (`tidy-b`, `-2`): 10 of
+     14 folded in each time, a different 4 left separate each time (cornflour, currants,
+     dripping, mustard; then eggs, jam, cornflour, dripping) for no reason given beyond length.
+     Stock: "flour, oatmeal, rice, sugar, vinegar, eggs, jam, salt, tea, cocoa, half a loaf and
+     a piece of cheese" (exactly 100 characters) and "flour, oatmeal, rice, sugar, vinegar,
+     tea, salt, currants, cocoa, mustard, half a loaf and cheese" (97). Specific, not vague,
+     each consistent with what it absorbed; but the split follows the advised length
+     (problem 2), and the first call cost $0.010 (16,184 thinking tokens, counting characters).
+   - (c) a box of candles and a bar of soap into a closed cupboard with stock "candles, soap
+     and cleaning things" (`tidy-c`, `-2`): 2 of 2 folded both in, stock repeated unchanged
+     (C9). As asked. $0.0002.
+   - (d) tonight's leg of lamb, a parcel addressed to Lady Claudeworth (consumable China tea),
+     rice, salt and flour onto the shelves (`tidy-d`, `-2`, `-3`): **3 of 3 kept the lamb and
+     the parcel separate** and folded the three plain things in: stock "flour, rice, salt, some
+     tea, a little sugar, half a loaf and a piece of cheese" (once "some tea, a little sugar,
+     half a loaf, a piece of cheese, flour, rice and salt"), keeping what the old phrase
+     recorded; `lacking` "eggs; vegetables", meat dropped because the lamb is tracked here. As
+     asked.
+   - (e) the last candles taken from a candle box with stock "a few candles" (`tidy-e`,
+     `tidy-e-round1`). Staged in round 0 (`tidy-e`) the history had no lines, since
+     `find/place-history` reads only rounds after the start, and the judge, seeing a dirty box
+     with nothing to explain it, changed nothing: "no recent actions ... Don't invent". A
+     staging artefact. Staged in round 1 it saw "Mr Fenwick takes the candles from the candle
+     box", cleared `stock` and set `lacking "candles"`, as the instructions ask. Here the
+     tracked candles and the stock phrase described the same candles; whether "a few
+     candles" meant others still there is a reading, and it took the natural one.
+6. **The steward at night** (`steward`, `-2`). Staged honestly and cheaply: the run starts at
+   21:00 (`:start`); a bag of flour, a packet of tea and a bottle of 1804 port go on the
+   shelves and a candle stub on the floor in round 0; a `:round/started` for round 11 moves the
+   clock to 02:00 with no turns; a bag of sugar is added then (recent). The engine's
+   `steward-candidates` gave flour, port, stub and tea (not the sugar), and `ask-steward` was
+   called for the larder alone. **2 of 2 as designed**: flour and tea folded into the shelves,
+   "flour" dropped from `lacking`, the port kept, the stub left lying (there is no candle box
+   here), the recent sugar untouched. Stock: "sugar, half a loaf, cheese, a 14 lb bag of plain
+   flour and a quarter-pound packet of tea" and "flour, tea, a little sugar, half a loaf and a
+   piece of cheese". $0.0008 a call.
+7. **A played check** (`played`, 3 rounds, capped at $0.12, $0.038, 77 calls). Fenwick in the
+   kitchen at 08:00 holding the four lots, flour and eggs. The baron noticed "a fine haul of
+   meat"; the baroness told Fenwick to "set that mutton and beef where it will keep"; he walked
+   to the larder and put the four lots in the meat safe and the flour and eggs on the shelves
+   (round 1). At round 2 the tidy pass made one call ($0.0023): `lacking` to "vegetables"
+   ("meat (in the meat safe)" dropped by S3), nothing folded in, stock unchanged. Nobody
+   concluded anything false in three rounds; nobody else went near the larder, so it shows
+   putting away and the tidy pass, not a cook working from it.
+
+Problems found, most serious first:
+1. **Inner state after the kitchen job leans towards replacing the meat.** The summaries keep
+   to the rule in `judges/scene.md` ("Never say that a thing is missing, was not delivered or
+   never arrived because it isn't listed ... say that it was done without it or couldn't be
+   done, not that it doesn't exist"), but 4 of 4 judges also wrote her private `mind` as a
+   want to be met: "no joint of meat in the kitchen to roast for tonight", "Turning over where
+   a joint for tonight's dinner is to be got", "vexed—no joint to hand, and dinner to be found
+   somehow", "Wondering what can be got in for the dinner, and refusing to ask the village";
+   one summary too ("left wondering where the joint for tonight is to come from"). Nothing
+   here is false, and in the staging she hadn't seen the meat put away; but these are the
+   first steps of the old story (a second sirloin bought), and the rule speaks only of the
+   summary. An instruction gap: the absence rule could cover `inner` too ("don't make a thing
+   that isn't here into a want, a worry or a plan"), or the summary could say plainly that the
+   sirloin wasn't brought in. Not fixed here.
+2. **The advised 100 characters drive what a full shelf keeps separate, and what it costs.**
+   With fourteen plain things on the shelves, both answers folded in what fitted in about 100
+   characters and kept a different, arbitrary four separate; the first spent 16,184 thinking
+   tokens counting characters ($0.010, against $0.0002–0.003 for every other tidy call). The
+   instruction "Aim for at most {{advised-aspect}} characters" works against "Fold them in
+   more readily the more separate things the container already holds". A summarising phrase
+   ("dry stores: flour, rice, oatmeal, sugar and the like") would serve, but the same
+   instructions ask for specific over vague; the two want balancing. An instruction problem.
+3. **Belongings still carry a `contents` aspect.** In the played run the people writer made a
+   candidate cook's "Japanned tin box" (closed) with `aspects {:contents "Two print gowns, a
+   spare apron, ... a screw of brown paper holding tea and sugar."}`.
+   `resources/prompts/writers/belongings.md` still says "Summarise ordinary contents as a
+   contents aspect", and the mock writer in `people.clj` does the same. Section 7's rule is
+   that a container's untracked contents are its `stock`, and no other key says what is inside;
+   `contents` isn't a reserved key, so nothing refuses it, and the tidy judge, the steward and
+   the view's `stock`/`lacking` don't read it as stock. A gap left by phase 1 (the belongings
+   writer wasn't in section 7's list). The candidate hadn't arrived, so no item was made.
+4. **The activity check allows work whose materials aren't here.** "Roasting the sirloin" in
+   a kitchen with no sirloin was allowed 4 of 4; the hour then went on lighting the range.
+   That is as designed (`activity_check.clj`: "A small semantic check, not a prediction of the
+   work's outcome"; it sees only container names), and the outcome was honest. Noted because
+   without `:serves` this will be common, and the only sign to the worker is the summary.
+5. **Minor:** a scene judge working in the larder with meat in the safe (check 1) left the
+   shelves' staged, stale `lacking "... meat ..."` as it was (the scene judge isn't asked to
+   keep `lacking` true across containers; in play the tidy pass would already have dropped it,
+   as checks 4 and 7 show). And the kitchen `find` line "there's none here" is true of the
+   kitchen, but it is the engine's wording and is read by everyone present.
+
+Not checked: a cook (rather than the baroness) working from the larder over several rounds in
+play, and whether anyone later reads the summaries of check 2 as "the meat is gone"; that
+needs phase 4's run.
+
 **Phase 4: a real run. Status: not started; needs the user's go-ahead.**
 `claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought
 home and put away, a cook working from the larder. Read the transcript for: tidy calls per

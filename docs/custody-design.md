@@ -440,9 +440,10 @@ Left open by phase 2:
 
 Left open by phase 3:
 - **Furniture taken off the map:** someone who `take-leave`s with a fixed thing in their custody
-  takes it with them (things go with their custodian, 3.2); only works' `:loaded` things are set
-  down on leaving. Whether a fixed thing is set down, or the leaving refused, is for phase 4 or
-  later.
+  takes it with them (things go with their custodian, 3.2). Since phase 4 nothing is set down on
+  leaving: that includes an away alter's thing taken by a worker who is dismissed or leaves with
+  no return time (the work stays accepted). Whether a fixed thing is set down, or the leaving
+  refused, is still open.
 - **Stores** can't be taken hold of (code refuses them, as works do), since a moved store would
   keep its `:serves`.
 - **A short real run** with a wardrobe and a barrow is still to do.

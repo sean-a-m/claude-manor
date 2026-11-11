@@ -651,7 +651,7 @@
   [world ev]
   (let [wo (work-order world (get-in ev [:data :id]))]
     (update ev :data assoc :summary (:summary wo)
-            :plan (select-keys (as-now world wo) [:summary :who :phases :item :place-aspects :fate :estimate :materials :kind :place :to :target :target-name :from]))))
+            :plan (select-keys (as-now world wo) [:summary :who :phases :item :place-aspects :fate :estimate :materials :kind :place :target :target-name :from]))))
 
 (declare place-name)
 
@@ -1088,12 +1088,19 @@
       (items/redescribe {:item id :desc (:desc item)})
       (update-in [:items id] #(cond-> (dissoc % :aspects) (seq (:aspects item)) (assoc :aspects (:aspects item))))))
 
+(defn with-worker?
+  "Is item `id` in `worker`'s custody, directly or inside something they
+  carry (`items/outermost`)?"
+  [world id worker]
+  (boolean (when-let [it (some->> id (items/item world))]
+             (= worker (:custodian (items/outermost world it))))))
+
 (defn- brought-back
-  "Item `id`, if `worker` still holds it, out of their hands and set down
-  fixed at `place`: a thing back from a work done away. A thing no longer
-  in their hands (by some other path) isn't moved."
+  "Item `id`, if `worker` still has it (`with-worker?`), out of their hands
+  and set down fixed at `place`: a thing back from a work done away. A
+  thing no longer with them (by some other path) isn't moved."
   [world id worker place]
-  (if (and id (= worker (:custodian (items/item world id))))
+  (if (with-worker? world id worker)
     (update-in world [:items id] #(-> % (dissoc :custodian :in) (assoc :place place :fixed? true :touched (:round world))))
     world))
 
@@ -1258,7 +1265,7 @@
   "Does the worker of work `wo` have its target in their custody (got with
   `take-hold`, or `take` for a thing not fixed), to take away with them?"
   [world {:keys [worker target]}]
-  (boolean (and target (= worker (:custodian (items/item world target))))))
+  (with-worker? world target worker))
 
 (defn- getting-text
   "How the worker gets work `wo`'s thing into their custody: `take-hold`
@@ -1545,7 +1552,7 @@
   an alter's thing no longer in its worker's hands stays where it lies."
   [world {:keys [kind target worker back-at]}]
   (let [it (some->> target (items/item world))]
-    (if (and (= :alter kind) it (not= worker (:custodian it)))
+    (if (and (= :alter kind) it (not (with-worker? world target worker)))
       (or (items/place-of world it) back-at)
       back-at)))
 

@@ -178,7 +178,8 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
   target, no `item` (it fits the target). The steering lines in section 4.
 - **The scene judge** judges every phase done here as now (fabricate here makes its item at the
   place like an install; alter here applies its `item`; loading for alter away judges only the
-  loading: `work.outcome` `as-planned` means loaded).
+  loading: `work.outcome` `as-planned` means loaded). *Superseded 2026-11-11 (docs/custody-design.md
+  phase 4): there is no loading; the worker takes the thing with `take-hold`.*
 - **The return**: one checked narrow call for an away work's outcome, since there's no scene.
   It sees the plan, the worker (trade, persona), `away-days` and a luck roll keyed on the work,
   and answers `{outcome, item?}` as the scene judge's `work` entry does. A failed call counts as

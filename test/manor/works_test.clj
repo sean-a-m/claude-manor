@@ -1722,6 +1722,11 @@
             (is (= :accepted (:status (works/work-order holding "work-1"))))
             (is (str/starts-with? (:next (view-work run holding "hale")) "you have the Kitchen chairs; take-leave with a return time on or after"))
             (is (works/open-work? holding "hale"))
+            (testing "a thing not fixed, inside a box he carries, still counts as his"
+              (let [boxed (-> world
+                              (update-in [:items "kitchen-chairs"] #(-> % (dissoc :place :fixed?) (assoc :in "box")))
+                              (with-item {:id "box" :name "Box" :desc "A box." :custodian "hale" :container :open}))]
+                (is (works/has-target? boxed (works/work-order boxed "work-1")))))
             (testing "a thing not fixed is taken with take"
               (let [loose (update-in world [:items "kitchen-chairs"] dissoc :fixed?)]
                 (is (str/starts-with? (:next (view-work run loose "hale")) "take the Kitchen chairs with take {item: \"kitchen-chairs\"}"))))

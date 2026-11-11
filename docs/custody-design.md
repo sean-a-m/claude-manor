@@ -284,7 +284,7 @@ feature needs one.
    following and take followers along, a change the design doesn't describe for this phase (and
    a follower present is company, so it rarely arises); section 3.2's "a custodian of other
    people doesn't hibernate" belongs with phase 2.
-2. **Taking people.** *Status: built (2026-11-11), mock-tested; the short real run not yet done.*
+2. **Taking people.** *Status: built (2026-11-11), mock-tested; a short real run done (section 10).*
    `:taken?`, `take-hold` for people, `moved` widened, judged `put-down`, the
    refusals, moving the unconscious and the dead, the helpless custodian, leaving the map. Test
    bed: the burglary scenario. A short real run.
@@ -318,8 +318,8 @@ feature needs one.
    refused `take-leave`; one taken off the map gets a `:people/departed` of their own (no return
    time). Hibernation's moves, the operator's `place` and arrivals still don't go through
    `along` (as in phase 1); only the hibernation check changed.
-3. **Taking fixed things.** *Status: built (2026-11-11), mock-tested; the short real run with a
-   wardrobe and a barrow not yet done.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
+3. **Taking fixed things.** *Status: built (2026-11-11), mock-tested; two short real runs done
+   (section 10).* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
    scene judge's view of the worker's party, the activity check's text. A short real run with a
    wardrobe and a barrow.
    *Built:* `take-hold`'s `of` accepts fixed things standing here, not stores (and one a helpless
@@ -436,7 +436,14 @@ Left open by phase 2:
   taken person still talks, and is taken out of a conversation only as anyone who leaves.
 - **Hiding and finding a body** (the rest of "bodies as items") aren't built: `find-person`
   finds the living only.
-- **A short real run** of phase 2 (burglary or a constable scenario) is still to do.
+- **Real run of phase 2, done** (2026-11-11, burglary, 6 rounds, $0.10,
+  `old-test-runs/custody-phase2-burglary-take-hold`): Will took hold of Slade, bound him with
+  `act-on`, walked him from the dining room to the potting shed ("Will takes Slade from Dining
+  room to Potting shed") and handed him over with a judged `put-down`; Slade's two attempts to
+  break free were `act-on`, and the judge kept him "in his charge". No rejected `take-hold` or
+  `put-down`. Seen: the judge once gave `moved` a place id for `to` and was corrected by the
+  check; an agent with a bound person in their charge has no way to hand them to another person
+  except `put-down` and the other's `take-hold`.
 
 Left open by phase 3:
 - **Furniture taken off the map:** someone who `take-leave`s with a fixed thing in their custody
@@ -446,4 +453,15 @@ Left open by phase 3:
   refused, is still open.
 - **Stores** can't be taken hold of (code refuses them, as works do), since a moved store would
   keep its `:serves`.
-- **A short real run** with a wardrobe and a barrow is still to do.
+- **Real runs of phase 3, done** (2026-11-11, Ashby Lodge with a wardrobe in the hall and a
+  barrow at the gate, 5 rounds each). In the first ($0.04,
+  `old-test-runs/custody-phase3-lodge-wardrobe-1-judge-refused-fixed`) the judge read the mark
+  `fixed` as "fastened to the house" and refused the wardrobe twice, a barrow and a second pair
+  of hands notwithstanding; the household sent for a labourer, and the works judge rightly
+  refused an `install` that was only a move. `judges/custody-take.md` now says what `fixed`
+  means (too big to pick up, usually free-standing). In the second ($0.04,
+  `old-test-runs/custody-phase3-lodge-wardrobe-2-moved`) the mistress took hold of it with the
+  cook helping, walked it to the maid's room and set it down with a judged `put-down`. Seen: a
+  helper's own `take-hold` of the same thing is refused ("Mrs Ashby is moving the Oak
+  wardrobe"), so help is only what the first person's `doing` says; nobody used the barrow in
+  `with`.

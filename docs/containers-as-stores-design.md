@@ -1,6 +1,6 @@
 # Containers as stores: design
 
-**Status:** design agreed with the user on 2026-11-10; nothing built. Each phase below has its
+**Status:** design agreed with the user on 2026-11-10; phase 0 built (2026-11-11), the rest not. Each phase below has its
 own status line; update it as work lands. Section 9 says where to start.
 
 Read `AGENTS.md` first, then "Items", "Stores" and "Work and the judge" in
@@ -309,7 +309,43 @@ work. `post.clj` refuses to send one; it keeps refusing fixed things only.
 Each phase is mock-tested and leaves `clojure -M:test` passing. Replay must reproduce the
 world: the dirty marks are reducer state, and the tidy judge's answer is recorded as an event.
 
-**Phase 0: the small fix. Status: not started.**
+**Phase 0: the small fix. Status: done 2026-11-11, mock-tested; no real run yet.**
+What was built, and where it differs from the steps below:
+- `items/containers-at`: every container lying at a place, followed by all it holds at any
+  depth, open or closed. The scene judge gets it as `containers` (each container not in focus
+  and not a store, with its contents; a store's contents too, the store itself staying under
+  `stores`), without descriptions, closed ones marked `closed: true`. `also_here` now lists
+  only loose things (not containers or what is in them), still at most 12. The finder's `here`
+  is likewise loose things and what people here carry, with `containers` beside it. `stores`
+  is unchanged in both, as step 3 says.
+- Everything under `containers` is among the judged things: it may be changed, used up or
+  absorbed without the worker naming it. `contents-problem` and `absorption-problem` name what
+  is left in a container when the judge was shown all of it (always, for the scene judge);
+  the steward still gets the generic refusal, since it isn't shown what it didn't ask about.
+- Agents: a closed container shows `holds` (things directly inside, 0 when empty) in the
+  per-turn view, `look` and `open` (for inner closed containers). Any container shows its
+  `stock` and `lacking` under `aspects` in the per-turn view, stores apart (`here.stores` is
+  unchanged until phase 1). `rules/sections/things.md` and `docs/items/open.md` mention `holds`.
+- The two scene instructions are in `judges/scene.md`; `judges/finder.md` gets the same
+  points (a listed thing in a container is here and answered `existing`; not being listed
+  isn't proof of absence).
+- World files: `state "empty"` is gone from both meat safes (the medium one keeps
+  `cleanliness "clean"` from its old "the gauze clean") and the test sugar jar (whose desc said
+  "Not a grain of sugar remains inside"). Beyond step 1, six closed non-store containers stated
+  untracked contents in their desc; the phrase moved into a `stock` aspect and the desc was
+  trimmed to the object: claudeworth-small `plate-box`, `butlers-trunk`, `bedroom-chest`;
+  claudeworth-medium `christmas-decorations`, `escritoire` ("her letters, bills and the
+  household books"). `guest-wardrobe` lost "kept empty" and got no stock. Purpose phrases
+  ("for the consort's ornaments", "racks for guns") were left alone. The other worlds and the
+  fixtures had nothing to change.
+- The authoring rule is in `docs/scenario-authoring.md` under "Writing names and
+  descriptions", with `holds` and `containers` described where the view, the scene and the
+  finder are.
+- Tests: `containers_test` (`the-judge-sees-inside-closed-containers`,
+  `the-judge-absorbs-from-closed-containers`, `holds` and the two aspects in the view and
+  `look`), `find_test`, `items_test` (`scene-scope-and-cap`) and `consumables_test`
+  (`using-up-a-container-never-orphans-its-contents`), the old hidden-contents assertions
+  rewritten to the new behaviour.
 Independent of the rest, and enough to have prevented the sirloin story.
 1. Remove `state "empty"` from the meat safes (`claudeworth-small.edn`,
    `claudeworth-medium.edn`) and the test sugar jar; add the authoring rule.

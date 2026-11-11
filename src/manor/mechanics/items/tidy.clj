@@ -78,20 +78,27 @@
   [world]
   (prompts/render world "judges/tidy.md" {:advised-aspect items/advised-aspect :max-summary items/max-summary}))
 
+(defn described-json
+  "The containers at `place` and all they hold as the judges see them
+  (item-judge/containers-json), each thing with its description and owner:
+  what the tidy judge and the steward weigh before folding a thing in."
+  [place containers]
+  (mapv (fn [it json]
+          (cond-> json
+            (:desc it) (assoc :desc (:desc it))
+            (:owner it) (assoc :owner (:owner it))))
+        containers (item-judge/containers-json place containers)))
+
 (defn- containers-json
-  "The containers here and all they hold as the judges see them
-  (item-judge/containers-json), each thing with its description and owner
-  (what the judge weighs before folding a thing in), the dirty containers
-  marked `dirty` and carried ones `carried`."
-  [world place containers dirty]
+  "The containers here and all they hold (`described-json`), the dirty
+  containers marked `dirty` and carried ones `carried`."
+  [place containers dirty]
   (let [dirty? (set dirty)]
     (mapv (fn [it json]
             (cond-> json
-              (:desc it) (assoc :desc (:desc it))
-              (:owner it) (assoc :owner (:owner it))
               (dirty? (:id it)) (assoc :dirty true)
               (and (:container it) (:holder it)) (assoc :carried true)))
-          containers (item-judge/containers-json place containers))))
+          containers (described-json place containers))))
 
 (defn request
   "The tidy judge's request for `place` with its `dirty` containers: the
@@ -104,7 +111,7 @@
                :content (str "## The containers\n```json\n"
                              (json/write-value-as-string
                               {:place (select-keys (space/location world place) [:id :name :desc :aspects])
-                               :containers (containers-json world place (containers-here world place dirty) dirty)
+                               :containers (containers-json place (containers-here world place dirty) dirty)
                                :recent (find/place-history world events place history-lines)}
                               item-judge/pretty)
                              "\n```\n\nCall `tidy` now.")}]})
@@ -112,14 +119,38 @@
 ;; ---------------------------------------------------------------------------
 ;; The answer
 
-(defn- scope-problem
-  "Why the answer reaches beyond the containers here, or nil: it changes
-  only containers, and absorbs only things inside one."
-  [things {:keys [changes absorbed]}]
+(defn change-scope-problem
+  "Why `changes` ([{thing aspect value}], as the judge gave them) reach
+  beyond the `stock` and `lacking` of the containers among `things`, or
+  nil. Any aspect of a thing whose id is in `free` may change (the
+  steward's candidates and sleepers; none for the tidy judge, whose schema
+  allows only those two keys)."
+  [things free changes]
   (let [by-id (into {} (map (juxt :id identity)) things)
         containers (filter :container things)]
-    (or (first (for [{:keys [thing]} changes :when (not (:container (by-id thing)))]
-                 (str "changes may name only these containers: " (str/join ", " (map :id containers)) "; not " thing)))
+    (first (for [{:keys [thing aspect]} changes
+                 :let [it (by-id thing)]
+                 :when (not (free thing))
+                 :let [problem (cond
+                                 (and (not (:container it)) (empty? free))
+                                 (str "changes may name only these containers: " (str/join ", " (map :id containers)) "; not " thing)
+                                 (not (:container it))
+                                 (str "you may change only these things: " (str/join ", " (sort free))
+                                      (when (seq containers)
+                                        (str "; and the stock or lacking of these containers: " (str/join ", " (map :id containers))))
+                                      "; not " thing)
+                                 (not (items/container-aspects (a/kebab-key aspect)))
+                                 (str "of the " (:name it) " (" thing ") you may change only its stock and lacking; not " aspect))]
+                 :when problem]
+             problem))))
+
+(defn- scope-problem
+  "Why the answer reaches beyond the containers here, or nil: it changes
+  only containers (`change-scope-problem`), and absorbs only things inside
+  one."
+  [things {:keys [changes absorbed]}]
+  (let [by-id (into {} (map (juxt :id identity)) things)]
+    (or (change-scope-problem things #{} changes)
         (first (for [{:keys [thing]} absorbed
                      :let [it (by-id thing)]
                      :when (and it (not (:in it)))]
@@ -168,7 +199,7 @@
 ;; ---------------------------------------------------------------------------
 ;; The mock
 
-(defn- kept-in
+(defn kept-in
   "The nearest container above `it` that isn't among the `absorbed` ids."
   [world absorbed it]
   (loop [box (items/item world (:in it))]
@@ -180,6 +211,18 @@
   "Is `phrase` a whole word or phrase of `text`, ignoring case?"
   [phrase text]
   (boolean (re-find (re-pattern (str "(?i)\\b" (java.util.regex.Pattern/quote phrase) "\\b")) text)))
+
+(defn mock-stock
+  "For the mocks: the `stock` change each container absorbed into by
+  `entries` ([{thing into}]) needs (C9): its own phrase, or with none the
+  absorbed names."
+  [world entries]
+  (vec (for [[into its] (group-by :into entries)
+             :let [box (items/item world into)
+                   names (str/join "; " (map #(str/lower-case (:name (items/item world (:thing %)))) its))]]
+         {:thing into :aspect "stock"
+          :value (or (get-in box [:aspects :stock])
+                     (if (<= (count names) items/max-aspect) names "assorted things put away"))})))
 
 (defn mock-tidy
   "For mock runs, the mock policy's stand-in for a model: absorb the
@@ -195,12 +238,7 @@
         absorbed (filter #(every? (comp ids :id) (items/within world (:id %))) candidates)
         absorbed-ids (set (map :id absorbed))
         entries (mapv #(hash-map :thing (:id %) :into (:id (kept-in world absorbed-ids %))) absorbed)
-        stock (for [[into its] (group-by :into entries)
-                    :let [box (items/item world into)
-                          names (str/join "; " (map #(str/lower-case (:name (items/item world (:thing %)))) its))]]
-                {:thing into :aspect "stock"
-                 :value (or (get-in box [:aspects :stock])
-                            (if (<= (count names) items/max-aspect) names "assorted things put away"))})
+        stock (mock-stock world entries)
         lacking (for [box (filter :container (containers-here world place dirty))
                       :let [now (get-in box [:aspects :lacking])]
                       :when now

@@ -513,12 +513,12 @@
   "Check decoded effects against this narrow scene. Things left on others
   (`gone` with `on`) and things made from an aspect (`taken`) become changes
   to those aspects, checked with the rest. `containers` are those things
-  may be absorbed into: for the scene judge every container among the
-  judged `things`. The steward (no `job`) may use up any absorbable
-  candidate, but may change only candidates and the `stock` of the
-  `containers` it absorbs into (which aren't among its `things`), never the
-  room, and may only remove sleepers' aspects. A `stock` repeated unchanged
-  isn't recorded as a change."
+  may be absorbed into, among the judged `things`: for the scene judge
+  every container among them. The steward (`steward?`, no `job`) may use
+  up any clearable thing (items/clearable?) and may only remove sleepers'
+  aspects; which of its `things` it may touch at all is checked before
+  (manor.mechanics.items.steward). A `stock` repeated unchanged isn't
+  recorded as a change."
   ([world args things containers steward?] (checked-verdict world args things containers steward? nil))
   ([world args things containers steward? job]
    (let [entries (vec (:gone args))
@@ -528,25 +528,16 @@
                                           (for [{:keys [on aspect value]} entries :when (and on aspect)]
                                             {:thing on :aspect aspect :value value})))
          absorbed (:absorbed args)
-         into-ids (set (map :into absorbed))
-         ;; the steward may give the stock of a container it absorbs into, and nothing else of it
-         stock-hosts (when steward? (filter #(into-ids (:id %)) containers))
-         host? (set (map :id stock-hosts))
-         things-changed (into (vec things) stock-hosts)
-         by-id (into {} (map (juxt :id identity)) things-changed)
+         by-id (into {} (map (juxt :id identity)) things)
          gone (mapv :thing entries)
          removed (into (set gone) (map :thing absorbed))
          usable (if steward? (map #(assoc % :consumable? (items/clearable? %)) things) things)
-         set-on-sleeper (when steward? (first (filter #(and (:to %) (:person? (by-id (:thing %)))) changes)))
-         host-change (first (filter #(and (host? (:thing %)) (not= :stock (:aspect %))) changes))]
+         set-on-sleeper (when steward? (first (filter #(and (:to %) (:person? (by-id (:thing %)))) changes)))]
      (if-let [problem (or (gone-problem world things usable steward? job entries)
-                          (change-problem things-changed changes)
+                          (change-problem things changes)
                           (when set-on-sleeper
                             (str "a sleeper's aspects can only be removed, with the value \"\"; not "
                                  (:thing set-on-sleeper) " " (name (:aspect set-on-sleeper)) " " (pr-str (:to set-on-sleeper))))
-                          (when host-change
-                            (str "of the " (:name (by-id (:thing host-change))) " (" (:thing host-change) ") you may give only its stock; not "
-                                 (name (:aspect host-change))))
                           (absorption-problem world things containers gone absorbed changes)
                           (stock-left-problem things removed changes)
                           (taken-problem things removed made)

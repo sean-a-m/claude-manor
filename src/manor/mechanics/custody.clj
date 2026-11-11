@@ -195,10 +195,14 @@
                (if (= viewer id) of id))))))
 
 (defn moving
-  "What others see of the fixed thing `it` in someone's custody: \"moving
-  the wardrobe\" (custody/moving.md)."
-  [world it]
-  (prompts/render world "custody/moving.md" {:thing (items/lower-first (:name it)) :thing-id (:id it)}))
+  "What others see of the fixed thing `it` in `id`'s custody, with its id
+  so they can name it: \"moving the wardrobe (wardrobe)\"
+  (custody/moving.md), or while `id` is helpless (dead, unconscious or
+  unable to grasp: anyone may take hold of it), \"with the wardrobe
+  (wardrobe)\" (custody/beside.md)."
+  [world id it]
+  (prompts/render world (if (physical/helpless? world id) "custody/beside.md" "custody/moving.md")
+                  {:thing (items/lower-first (:name it)) :thing-id (:id it)}))
 
 (defn shown-to-others
   "What others see of `id`'s custody links, for a person entry in a view or
@@ -208,7 +212,7 @@
   [world viewer id]
   (let [with (shown world viewer id)
         charge (seq (keep #(shown world viewer id %) (taken-by world id)))
-        fixed (seq (map #(moving world %) (fixed-held world id)))]
+        fixed (seq (map #(moving world id %) (fixed-held world id)))]
     (cond-> {}
       with (assoc :with with)
       charge (assoc :charge (vec charge))

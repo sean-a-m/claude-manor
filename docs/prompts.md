@@ -192,7 +192,7 @@ and narration. Agents never read "custody" or "held". Each takes `person`, `cust
 | `custody/taken-away.md` | The reason on the `:people/departed` of someone taken off the map | `custody/leaving` |
 | `custody/letting-go.md` | `put-down`'s `doing` for a person when none is given | `items.actions/put-down` |
 | `custody/setting-down.md` | `put-down`'s `doing` for a fixed thing when none is given (`thing`) | `items.actions/put-down` |
-| `custody/moving.md` | `moving` on a person who has a fixed thing in their custody, as others see them (`thing`, `thing-id`) | `custody/moving` |
+| `custody/moving.md`, `beside.md` | `moving` on a person who has a fixed thing in their custody, as others see them, with its id; `beside.md` while they're helpless (`thing`, `thing-id`) | `custody/moving` |
 | `custody/fixed-carried.md` | The refusal of `give` and `put-in` for a fixed thing the actor has: set it down (`thing`, `id`) | `items.actions` |
 | `custody/fixed-hint.md` | The end of `take`'s refusal of a fixed thing with no open work: take hold of it and walk (`id`) | `works/fixed-hint` |
 

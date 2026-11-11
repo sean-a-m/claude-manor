@@ -322,9 +322,11 @@ feature needs one.
    wardrobe and a barrow not yet done.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
    scene judge's view of the worker's party, the activity check's text. A short real run with a
    wardrobe and a barrow.
-   *Built:* `take-hold`'s `of` accepts fixed things standing here (and one a helpless person has);
-   they go under the act's `:items` with `with`, the people under `:people`. The judge's `moved`
-   may name a fixed thing the act names or a judged person has, to the actor or `"place"` only;
+   *Built:* `take-hold`'s `of` accepts fixed things standing here, not stores (and one a helpless
+   person has); they go under the act's `:items` with `with` and under `:holding`, the people
+   under `:people`. The judge's `moved` may name a fixed thing in the job's `:holding` (set only by
+   `take-hold` and `put-down`, so a fixed thing used in `with` isn't moved) or one a judged person
+   has, never a store, to the actor or `"place"` only;
    `judges/custody-take.md` and `scene.md` tell it to weigh the person, the thing, what they
    already have and any aid, and to refuse something built in, pointing to a `remove` work.
    `put-down` of a fixed thing in your custody is judged (`:kind-for`, job `:custody :let-go`,
@@ -332,7 +334,9 @@ feature needs one.
    refuse it (`custody/fixed-carried.md`); `take` refuses any fixed thing, even from a helpless
    person, and works' `fixed-hint` now names `take-hold` (`custody/fixed-hint.md`) unless a work
    is open on it. Views: `you.carrying` marks it `heavy: true`; others see `moving: ["moving the
-   wardrobe"]` (`custody/moving`, `custody/moving.md`) on the person in `people-here`, `look` and
+   wardrobe (wardrobe)"]` (`custody/moving`, `custody/moving.md`; while the person is helpless,
+   when anyone may take hold of it, "with the wardrobe (wardrobe) beside them",
+   `custody/beside.md`) on the person in `people-here`, `look` and
    judges' scenes, and not in their `carrying`; the judge's `Carrying` line says "fixed: they are
    moving it" and an act's `carrying` marks it `fixed`. `custody/max-taken` (4) now caps people
    taken and fixed things together, checked before judging and on the verdict. Someone moving a
@@ -405,3 +409,12 @@ Left open by phase 2:
 - **Hiding and finding a body** (the rest of "bodies as items") aren't built: `find-person`
   finds the living only.
 - **A short real run** of phase 2 (burglary or a constable scenario) is still to do.
+
+Left open by phase 3:
+- **Furniture taken off the map:** someone who `take-leave`s with a fixed thing in their custody
+  takes it with them (things go with their custodian, 3.2); only works' `:loaded` things are set
+  down on leaving. Whether a fixed thing is set down, or the leaving refused, is for phase 4 or
+  later.
+- **Stores** can't be taken hold of (code refuses them, as works do), since a moved store would
+  keep its `:serves`.
+- **A short real run** with a wardrobe and a barrow is still to do.

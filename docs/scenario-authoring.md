@@ -1772,15 +1772,16 @@ is refused for someone moved to themselves or to the dead, for a loop of custody
 than `custody/max-taken` (4) people taken and fixed things together in one person's custody;
 freeing someone in nobody's custody, or moving someone to the person who already has them, is
 omitted as a no-op. An entry's `item` may also be a **fixed thing** (custody phase 3) when the act
-names it (in the job's `:items`, as `take-hold` puts it) or a judged person has it, and only `to`
-the actor or `"place"`: in the actor's custody it is still `:fixed?`, with `:custodian` and no
+takes hold of it (the job's `:holding`, which only `take-hold` and `put-down` set; a fixed thing
+merely used in `with` isn't moved) or a judged person has it, never a store, and only `to` the
+actor or `"place"`: in the actor's custody it is still `:fixed?`, with `:custodian` and no
 `:place`; set down it stands at the place, still fixed.
 
 **`take-hold {of, with?, doing}`** (offered with `act-on`) is the same judged final act with
 `of` in place of `on`: 1–3 other people here, alive or dead, not already taken by the actor,
-or **fixed things** standing here (not inside anything; one held by a helpless person may be taken
-hold of too); ordinary things are refused, pointing to `take`. The job puts the people under
-`:people` and the fixed things under `:items` with `with` (a barrow), and the actor's view plus
+or **fixed things** standing here (not inside anything, not a store; one held by a helpless person
+may be taken hold of too); ordinary things are refused, pointing to `take`. The job puts the people under
+`:people`, the fixed things under `:items` with `with` (a barrow) and under `:holding`, and the actor's view plus
 `custody/max-taken` caps them before judging. The judge is told (`judges/custody-take.md`,
 `judges/scene.md`) to weigh the person, the thing, what they already have and any aid, and to
 refuse something built into the house, pointing to a `remove` work; a failed attempt simply
@@ -1795,7 +1796,8 @@ ordinary thing is put down free, as before. A follower can't be put down. `give`
 refuse a fixed thing someone has with `custody/fixed-carried.md` (set it down with `put-down`),
 and `take` refuses any fixed thing, even from a helpless person (whose fixed things may be taken
 hold of). In views a fixed thing in someone's custody is in their `you.carrying` with `heavy:
-true`; others see `moving: ["moving the wardrobe"]` on the person (`custody/moving.md`, in
+true`; others see `moving: ["moving the wardrobe (wardrobe)"]` on the person (`custody/moving.md`;
+`custody/beside.md`, "with the wardrobe (wardrobe) beside them", while they're helpless; in
 `people-here`, `look` and the judges' scenes) instead of it in their `carrying`; the judge's
 activity line `Carrying` marks it "fixed: they are moving it", and an act's `carrying` marks it
 `fixed`. Someone with a fixed thing in their custody doesn't hibernate. Weight never slows anyone

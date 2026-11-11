@@ -33,6 +33,10 @@
 (def barrow
   {:id "barrow" :name "Wheelbarrow" :place "dining-room" :desc "A wooden wheelbarrow."})
 
+(def shelves
+  {:id "shelves" :name "Pantry shelves" :place "dining-room" :fixed? true
+   :desc "Deal shelves." :store {:keeps "dry goods"}})
+
 (def range-item
   {:id "range" :name "Kitchen range" :place "kitchen" :fixed? true
    :desc "A black iron range set into the chimney breast."})
@@ -50,7 +54,7 @@
 (defn- start [& [opts]]
   (let [run (e/start-run :burglary (merge {:llm :mock :offline? true :test? true
                                            :run-id (str (gensym "taking-fixed-"))} opts))]
-    (e/emit! run (vec (for [it [wardrobe barrow range-item]] {:type :item/added :visible-to :gm :data {:item it}})))
+    (e/emit! run (vec (for [it [wardrobe barrow shelves range-item]] {:type :item/added :visible-to :gm :data {:item it}})))
     run))
 
 (defn- stop! [run]
@@ -89,10 +93,10 @@
         (is (= {:id "wardrobe" :name "Wardrobe" :heavy true}
                (first (filter #(= "wardrobe" (:id %)) (get-in (view run "will") [:you :carrying])))))
         (let [will (first (filter #(= "will" (:id %)) (get-in (view run "slade") [:location :people-here])))]
-          (is (= ["moving the wardrobe"] (:moving will)))
+          (is (= ["moving the wardrobe (wardrobe)"] (:moving will)))
           (is (not-any? #{"Wardrobe"} (:carrying will))))
         (let [will (first (filter #(= "Will" (:name %)) (:people (item-views/look (e/world run) "slade"))))]
-          (is (= ["moving the wardrobe"] (:moving will)))
+          (is (= ["moving the wardrobe (wardrobe)"] (:moving will)))
           (is (not-any? #(= "wardrobe" (:id %)) (:carrying will)))))
       (testing "give and put-in refuse it, saying to set it down; nobody else can take it"
         (is (str/includes? (:rejected (act! run "will" "give" {:item "wardrobe" :to "slade"})) "put-down {item: \"wardrobe\"}"))
@@ -139,6 +143,7 @@
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["brass-candlestick"] :doing "grabbing it"})) "use `take`"))
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["range"] :doing "heaving"})) "range is not here"))
       (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["silver-candlesticks"] :doing "lifting"})) "use `take`"))
+      (is (str/includes? (:rejected (act! run "will" "take-hold" {:of ["shelves"] :doing "lifting"})) "store of supplies"))
       (testing "at most custody/max-taken people and fixed things at once"
         (let [world (reduce (fn [world i]
                               (w/apply-event world {:type :item/added :data {:item {:id (str "chair-" i) :name "Chair" :fixed? true
@@ -159,14 +164,18 @@
     (try
       @(e/place! run "will" "dining-room")
       (let [world (e/world run)
-            take-job (work/act-job world "will" {:on [] :with ["wardrobe"] :doing "lifting it"})
+            take-job (assoc (work/act-job world "will" {:on [] :with ["wardrobe"] :doing "lifting it"}) :holding ["wardrobe"])
             plain-job (work/act-job world "will" {:on ["slade"] :doing "shoving him"})]
         (testing "a fixed thing the act names may go to the actor"
           (is (= [{:item "wardrobe" :to "will"}]
                  (get-in (answer world take-job {:moved [{:item "wardrobe" :to "will"}]}) [:verdict :moved]))))
-        (testing "not to anyone else, and not when the act doesn't name it"
+        (testing "not to anyone else, not when the act doesn't take hold of it (only uses it), and never a store"
           (is (:error (answer world (assoc take-job :people ["slade"]) {:moved [{:item "wardrobe" :to "slade"}]})))
-          (is (:error (answer world plain-job {:moved [{:item "sideboard" :to "will"}]}))))
+          (is (:error (answer world plain-job {:moved [{:item "sideboard" :to "will"}]})))
+          (is (:error (answer world (dissoc take-job :holding) {:moved [{:item "wardrobe" :to "will"}]})))
+          (is (str/includes? (:error (answer world (assoc take-job :holding ["shelves"] :items ["shelves"])
+                                             {:moved [{:item "shelves" :to "will"}]}))
+                             "store of supplies")))
         (testing "one a judged person has may be set down"
           (let [world (w/apply-event world {:type :person/acted-on :actor "will"
                                             :data {:on [] :changes [] :moved [{:item "wardrobe" :custodian "will"}]}})]
@@ -176,7 +185,7 @@
               (let [request (judge/judge-request (:scenario run) world (assoc plain-job :custody :let-go) {:luck 50 :minutes 0})
                     user (:content (last (:messages request)))]
                 (is (str/includes? user "Wardrobe (wardrobe, fixed: they are moving it)"))
-                (is (str/includes? user "moving the wardrobe"))
+                (is (str/includes? user "moving the wardrobe (wardrobe)"))
                 (is (str/includes? user "Letting go"))))))
         (testing "the cap counts fixed things with people"
           (let [world (reduce (fn [world i]
@@ -192,6 +201,9 @@
       @(e/place! run "will" "dining-room")
       (act! run "will" "take-hold" {:of ["wardrobe"] :doing "lifting it"})
       @(e/afflict! run "will" {:faculty :consciousness :level :disabled :minutes 60})
+      (testing "others see it beside him, with its id"
+        (let [will (first (filter #(= "will" (:id %)) (get-in (view run "slade") [:location :people-here])))]
+          (is (= ["with the wardrobe (wardrobe) beside them"] (:moving will)))))
       (testing "from someone who can't keep hold of it, it isn't taken but may be taken hold of"
         (is (str/includes? (:rejected (act! run "slade" "take" {:item "wardrobe"})) "take-hold"))
         (is (:ok (act! run "slade" "take-hold" {:of ["wardrobe"] :doing "dragging it off him"})))

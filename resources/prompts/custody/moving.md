@@ -1,1 +1,1 @@
-moving the {{thing}}
+moving the {{thing}} ({{thing-id}})

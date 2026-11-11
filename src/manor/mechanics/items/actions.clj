@@ -305,14 +305,15 @@
   (and (items/item world id) (not (w/agent world id))))
 
 (defn- fixed-of-reason
-  "Why `actor` can't take hold of the thing `id`, or nil: a fixed thing
-  standing here, not inside anything, or one someone here has who can't
+  "Why `actor` can't take hold of the thing `id`, or nil: a fixed thing,
+  not a store, standing here, not inside anything, or one someone here has who can't
   keep hold of it (see `held-by-helpless`). An ordinary thing is taken
   with `take`."
   [world actor id]
   (let [it (items/item world id)
         custodian (:custodian it)]
     (cond (not (:fixed? it)) (str "the " (:name it) " isn't fixed: to carry it, use `take`")
+          (items/store? it) (str "the " (:name it) " is a store of supplies, which can't be moved")
           (= actor custodian) (str "you already have the " (:name it))
           (held-by-helpless world actor it) (grasp-reason world actor "take hold of things")
           (and custodian (space/together? world actor custodian))
@@ -361,11 +362,14 @@
 
 (defn- take-hold-job
   "take-hold's act: the people named under :people (`on`), the fixed things
-  under :items with what's used (`with`), marked :custody :take."
+  under :items with what's used (`with`) and also under :holding (the only
+  fixed things the judge's `moved` may take up, see
+  manor.mechanics.items.judge), marked :custody :take."
   [world actor {:keys [of with doing]}]
   (let [{things true people false} (group-by #(boolean (thing-of? world %)) (distinct of))]
-    (custody-job (item-work/act-job world actor {:on (vec people) :with (vec (distinct (concat things with))) :doing doing})
-                 :take)))
+    (-> (item-work/act-job world actor {:on (vec people) :with (vec (distinct (concat things with))) :doing doing})
+        (assoc :holding (vec things))
+        (custody-job :take))))
 
 (def take-hold
   "Taking hold of people or fixed things here, to have them in your custody,
@@ -414,16 +418,16 @@
 
 (defn- put-down-job
   "put-down's judged act: letting go of a person (under :people) or
-  setting down a fixed thing (under :items), marked :custody :let-go,
+  setting down a fixed thing (under :items and :holding), marked :custody :let-go,
   with a `doing` of its own when none is given."
   [world actor {id :item :keys [doing]}]
   (let [person (w/agent world id)
         default (if person
                   (prompts/render world "custody/letting-go.md" {:person (:name person)})
                   (prompts/render world "custody/setting-down.md" {:thing (items/lower-first (:name (items/item world id)))}))]
-    (custody-job (item-work/act-job world actor (if person
-                                                  {:on [id] :doing (or doing default)}
-                                                  {:with [id] :doing (or doing default)}))
+    (custody-job (if person
+                   (item-work/act-job world actor {:on [id] :doing (or doing default)})
+                   (assoc (item-work/act-job world actor {:with [id] :doing (or doing default)}) :holding [id]))
                  :let-go)))
 
 (def put-down

@@ -214,9 +214,9 @@
 (defn- custody-named
   "The people and fixed things a custody act (take-hold, a judged
   put-down) is about, by name and id: \"Slade (slade), Wardrobe (wardrobe)\"."
-  [world {:keys [people items]}]
+  [world {:keys [people holding]}]
   (str/join ", " (concat (map #(str (:name (w/agent world %)) " (" % ")") people)
-                         (for [id items :let [it (items/item world id)] :when (:fixed? it)]
+                         (for [id holding :let [it (items/item world id)]]
                            (str (:name it) " (" id ")")))))
 
 (defn judge-request
@@ -617,11 +617,13 @@
 
 (defn- fixed-move-problem
   "Why an act's `moved` entry for the fixed thing `item` won't do, or nil:
-  only a fixed thing the act names (`named`) or one a judged person has
-  goes, and only to the actor or \"place\"."
+  only a fixed thing the act takes hold of (`named`, the job's :holding)
+  or one a judged person has goes, never a store, and only to the actor
+  or \"place\"."
   [world job named judged {:keys [item to]}]
   (let [it (items/item world item)]
-    (cond (not (or (named item) (judged (:custodian it))))
+    (cond (items/store? it) (str "the " (:name it) " (" item ") is a store of supplies and can't be moved")
+          (not (or (named item) (judged (:custodian it))))
           (str "the " (:name it) " (" item ") is fixed: move it only if the act names it or a judged person has it")
           (not (#{(:actor job) "place"} to))
           (str "the " (:name it) " (" item ") is fixed: move it only to the actor (" (:actor job) ") or \"place\"; not " to))))
@@ -633,7 +635,7 @@
   (one the act names, such as take-hold's)."
   [world job things moved]
   (let [judged (set (map :id (filter :person? things)))
-        named (set (keep #(when (:fixed? (items/item world %)) %) (:items job)))
+        named (set (:holding job))
         fixed? #(:fixed? (items/item world %))
         carried (filter #(judged (:custodian %)) (items/all world))
         bad-item (first (remove #(or (judged %) (judged (:custodian (items/item world %))) (named %)) (map :item moved)))
@@ -821,7 +823,7 @@
   {:tool :judge
    :args (cond-> (assoc (cond
                   (:custody job) {:moved (vec (for [id (concat (:people job)
-                                                               (filter #(:fixed? (items/item world %)) (:items job)))]
+                                                               (:holding job))]
                                                 {:item id :to (if (= :take (:custody job)) (:actor job) "place")}))}
                   (:act? job) {}
                   (:quick? job) (mock-put-away world job)

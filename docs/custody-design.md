@@ -1,0 +1,306 @@
+# Custody: one rule for what moves together
+
+**Status:** agreed design, from the user's brief and answers of 2026-11-10 (section 9). Each
+phase in section 8 has its own status; update it as work lands.
+
+Read `AGENTS.md` first, then `src/manor/mechanics/following.clj`, "The held fixed thing" (5.3) of
+`docs/works-away-design.md`, decision 13 of `docs/fixtures-design.md`, and sections 4.6 and 13 of
+`docs/physical-status-design.md`. `docs/containers-as-stores-design.md` (another branch) touches
+the same views and judge scenes; section 7 says where the two meet.
+
+## 1. Why
+
+Four mechanics answer the question "what goes with this person when they move", each its own way:
+
+| Case | Today |
+|---|---|
+| a carried thing | `:holder` on the item; its place is its holder's, with no events |
+| a follower | `:following` on the agent; `following/along` adds a move event per follower to `walk` and `travel` |
+| a fixed thing being taken away | a work's `:loaded` status puts `:holder` on a fixed item, and wrappers in `works.clj` refuse `give`, `put-in` and `take` for it |
+| furniture moved to another room | a work of kind `move`: `plan-work`, `order-work`, `accept-work`, `do-work` |
+
+And four cases have no answer at all, each deferred as a mechanic of its own: carrying or dragging
+a person, a dead body that can be moved (planned as "bodies as items"), arrests, and vehicles.
+Built separately they would multiply: a follower who is carrying a body, a constable with a
+prisoner riding in a cart, a vehicle as a container that holds agents.
+
+## 2. The idea
+
+**Anything, a thing or a person, may be in one person's custody, and whatever is in a person's
+custody goes where they go.** Call that person the *custodian*, and a custodian with everything
+in their custody, and in the custody of those people in turn, a *party*.
+
+| Case | As custody |
+|---|---|
+| carrying a watch | the watch is in your custody (as now) |
+| following Lady C | you put yourself in her custody, and may leave it |
+| hauling a wardrobe | the wardrobe is in your custody; getting it there was a judged act |
+| a wheelbarrow and a wardrobe | both in your custody; the judge of the act sees the barrow and weighs it |
+| arresting Hale | Hale is in your custody and may not leave it |
+| carrying a body, or someone unconscious | the same, and they needn't be able to walk |
+| a motor car with three passengers (later) | the car is in the driver's custody; how the passengers are attached is left open (2.1) |
+
+**Nothing here is modelled as a thing inside a thing.** Containers (`:in`) stay as they are and
+are the containers branch's subject; a cart may be a container for goods and also be in its
+driver's custody.
+
+The word "custody" is for code and these documents. Agents never read it (section 6).
+
+### 2.1 Left open for vehicles
+
+Vehicles don't exist yet. Two things are kept open for them (the user, 2026-11-10):
+
+- **A custodian may one day be a thing.** Agents will try to "get in" a motor car, and letting a
+  person follow, or be taken by, a vehicle is a reasonable answer. So the custodian is stored as
+  an id, and the code that walks a party doesn't assume every custodian is a person; for now the
+  checks allow only people.
+- **If that isn't allowed, the attempt is redirected,** with a reason that says what to do
+  instead (follow the driver), never just refused.
+
+## 3. The model
+
+### 3.1 Data: one key
+
+Items have `:holder` today and people have `:following`. Both mean "this goes where that person
+goes", so they become **one key, `:custodian`, on items and on people alike**, holding an id:
+
+```clojure
+;; items: exactly one of :place, :custodian or :in
+{:id "pocket-watch" :custodian "hale"}
+{:id "wardrobe" :fixed? true :custodian "james"}
+
+;; people: :location as now, and optionally
+{:id "nellie" :location "hall" :custodian "lady-c"}              ; following
+{:id "hale"   :location "yard" :custodian "rudge" :taken? true}  ; taken: can't leave by himself
+```
+
+- `:holder` is renamed everywhere: the code, the tests and every world file (about 45 files,
+  mechanical). `:keeper` isn't used because a `:waiting` marker already has a `:keeper` (the
+  shopkeeper minding the goods), which is a different thing.
+- **`:taken?`** is the one flag: on a person only, it says they didn't choose this and can't end
+  it by walking off. Things have no say, so they have no flag. "Held" isn't used for people
+  anywhere, in code or in what agents read: it reads as being carried in someone's hands.
+- One custodian at most. Nobody may be in the custody of someone who is, directly or through
+  others, in theirs (as `follow` checks now).
+- **People keep their own `:location`.** An item's place is derived from its custodian, and that
+  stays. A person in custody still has `:location`, and still gets their own move event when the
+  party moves, as followers do today. Deriving it would mean changing `space/present`, the
+  remembered sightings (`parted`), per-event visibility and perception, and the many direct
+  reads of `:location`, to save a few events. The events are also what the people left behind
+  see.
+
+A new namespace, `manor.mechanics.custody`, replaces `following.clj`: `custodian`, `party`
+(everyone and everything going with a person), `taken?`, and `along` (3.2).
+
+### 3.2 Moving
+
+`custody/along` is today's `following/along`, used by **every** mover: `walk`, `travel`, the
+village's `move`, hibernation's moves, and arrivals. For each person in the mover's custody:
+
+| The person is | They |
+|---|---|
+| following, and able to go | go, stopping any work, as now |
+| following, and can't (asleep, unable to move, not here) | are left behind and stop following, as now |
+| taken | go, whatever their state: asleep (they wake), bound, unconscious or dead |
+
+A person in custody who is moved some other way (the operator's `place`, a visit's arrival) just
+leaves the custody. Someone who is custodian of other people, or taken, doesn't hibernate.
+
+Journeys work as now: the whole party is in transit and arrives together. **Leaving the map**
+(`take-leave`): things go with their custodian, as now; followers are left behind; a taken
+person goes away with them (the user, 2026-11-10: allow it, and think about what follows from
+it later).
+
+### 3.3 Things that are fixed
+
+`:fixed?` keeps its meaning for judges and `find` (not used up, not turned into an aspect, not
+absorbed, never found). What changes is that a fixed thing may be in custody. Taking it up and
+setting it down are both **judged** (section 4). In between it goes where its custodian walks,
+at no cost for now. It is never `give`n or `put-in`.
+
+This is section 5.3 of works-away made general, so the `:loaded` special case goes (section 5).
+
+### 3.4 People who are taken
+
+Taken is not bound. A taken person speaks, acts, uses their hands and gets their turns, as far
+as their physical status allows. Two things differ:
+
+- **They can't go anywhere themselves.** `walk`, `travel` and `follow` are refused with a reason
+  that says who has them and what they can do ("Constable Rudge has you in his charge: you go
+  where he goes. To get away, use `act-on`").
+- **They leave only by being let go or by a judged act**, theirs or someone else's.
+
+A custodian who falls asleep still has them (the user, 2026-11-10). One who is helpless in the
+sense items already use (`physical/helpless?`: dead, unconscious or unable to grasp) no longer
+binds them: as anyone may `take` what a helpless person carries, a taken person may walk away
+from a helpless custodian, and that ends the custody. It's a check where they walk, with no
+hook on the status change.
+
+Someone dead or unconscious can be taken like anyone else, which is how a body is carried. That
+replaces "bodies as items" (physical-status section 13): the dead stay agents with
+`:status :dead`, and now have a way to be moved. The dead keep what they carried, as now.
+
+## 4. Actions
+
+The aim is the fewest new things (the user, 2026-11-10): **one new action, no new judge effect,
+no new status.**
+
+| Action | Today | After |
+|---|---|---|
+| `follow`, `follow-stop` | free | unchanged |
+| `take`, `give`, `put-in` | free, ordinary things | unchanged; refuse fixed things and people, pointing to `take-hold` |
+| `take-hold` | — | **new**: judged; a fixed thing or a person comes into your custody |
+| `put-down` | free, ordinary things | also sets down a fixed thing or lets go of a person you've taken: **judged** for those, free otherwise |
+| `act-on` | judged; `moved` passes carried things between the people named | `moved` may also name a person or a fixed thing |
+
+### 4.1 One effect: `moved`
+
+The work judge's verdict for an immediate act already has `moved: [{item, to}]`, which puts a
+carried thing in a named person's hands or down at the place. That is a change of custody.
+It is widened to name a fixed thing or a person as well, and every judged act uses it:
+
+- `take-hold` of the wardrobe that goes well: `moved [{wardrobe → james}]`
+- setting it down: `moved [{wardrobe → place}]`
+- Hale breaking free with `act-on`: `moved [{hale → place}]`
+- Tom pulling Hale away from the constable: `moved [{hale → tom}]`
+
+So there is no `held`, no `released`, and no escape or rescue action. A person who is `moved`
+to someone is `:taken?`; one `moved` to the place is in nobody's custody.
+
+### 4.2 `take-hold`
+
+```
+take-hold {of: ["hale"], doing: "seizing him by the collar and marching him to the door"}
+take-hold {of: ["wardrobe"], with: ["wheelbarrow"], doing: "tipping it onto the barrow"}
+```
+
+Judged at once by the work judge, ending the turn, on `act-on`'s machinery (`:judge-job`, a
+luck roll, one model call). The judge sees the actor, what and whom they already have, the
+things and people named and everyone's physical status, and may answer everything `act-on`
+may, so a struggle can leave a bruise, a dropped lamp or a scratched wardrobe.
+
+What the judge weighs is prose, not code: a footman and a wardrobe, a maid and a piano, a
+constable and a man who doesn't want to come, a body and a flight of stairs, a barrow already
+in hand. A thing built into the house (the range) is refused by the judge with a reason that
+points to a `remove` work.
+
+It stays a separate action for now rather than a wider `act-on` (the user: try it, though the
+direction is fewer special actions). Since it differs from `act-on` only in what `of` may name,
+folding the two together later is a small change.
+
+### 4.3 `put-down`
+
+`put-down {item, doing?}` works on anything in your custody. For an ordinary thing it's free, as
+now. For a fixed thing or a taken person it's the same judged act as 4.2 (the action's
+`:kind-for` picks by what's named), so a piano can be set down badly. A follower isn't put
+down: they stop with `follow-stop`, or are told to.
+
+## 5. What it replaces
+
+| Today | After |
+|---|---|
+| `following.clj` | folded into `custody.clj`; behaviour the same |
+| a work's `:loaded` status, `:works/loaded`, `:works/unloaded`, `refusing-loaded`, `put-down-unloading` and the leaving and dismissal hooks (a section of `works.clj`, and section 5.3 of works-away) | an away `alter` asks only "does the worker have the target when they leave"; they got it with `take-hold` |
+| the `move` kind of works | `take-hold`, `walk`, `put-down`; the kind goes |
+| an `install` that fetches its target from another room without anyone moving | unchanged for now; could later require the worker to have brought it |
+| "bodies as items", "dragging or carrying people", "arrests" (deferred in physical-status) | instances of taking a person |
+| the activity check's "to move a fixed thing, plan a work" | "take hold of it and walk" |
+
+Agreed by the user (2026-11-10). This reverses the last line of fixtures decision 13 ("a
+separate judged move action ... set aside for now"). The chairs of the 2026-11-09 run review
+(B3) were the cost of that: four tool calls and two people to move a chair. The works kinds that
+change what a thing *is* (`install`, `alter`, `fabricate`, `remove`) are untouched.
+
+## 6. Presentation
+
+Agents and judges are shown custody in ordinary words, chosen by code from the structure
+(agreed: fixed phrases). One function, `custody/shown`, gives the phrase for a link from a point
+of view; the views, the move narration and the judges' scenes call it. The phrases are prompt
+templates, so a setting pack can replace them.
+
+| Link | To the person | To others |
+|---|---|---|
+| following | `you.following` (as now) | "with Lady Claudeworth" |
+| taken, conscious | "Constable Rudge has you in his charge: you go where he goes" | "in Constable Rudge's charge" |
+| taken, unconscious or dead | (nothing) | "carried by Hale" |
+| custodian of a taken person | "you have Hale in your charge: he goes where you go" | "has Hale in his charge" |
+| an ordinary thing | `you.carrying` (as now) | `carrying` (as now) |
+| a fixed thing | listed in `you.carrying`, marked `heavy` | "moving the wardrobe" |
+| a vehicle (later) | "you are driving the motor car" | "driving the motor car" |
+
+Move lines use the same link: "Hale follows Lady Claudeworth to the hall", "Constable Rudge takes
+Hale to the yard", "Tom carries Mr Finch's body to the cellar".
+
+That is about ten fixed phrases chosen by structure (the kind of member, taken or not, conscious
+or not, fixed or not), with no checks on what any model wrote. It is a function and a few
+templates, not a general layer that rewrites views; a wider layer can wait until a second
+feature needs one.
+
+## 7. Edge cases, and where this meets other work
+
+- **Taken people and turns.** A model whose character is taken may keep trying to walk. The
+  refusal says what to do, and `you` shows it every turn.
+- **Limits.** No coded limit on what one person can have beyond a structural cap (say four
+  fixed things or people). The judge sees what the actor already has and refuses a second
+  piano.
+- **Conversations.** Someone taken away mid-conversation leaves it, as when anyone leaves.
+- **Perception.** A taken person who can't see is still told they were moved (`w/done-to`).
+- **Weight never slows anyone** for now. `physical/movement-reason` and `walks-per-turn` are
+  the one place a later rule goes ("with the wardrobe you can go next door, twice a turn").
+- **Vehicles, later.** A vehicle is a fixed item, with a flag, in its driver's custody; how
+  passengers attach is open (2.1). Travel time can then come from the flag (code, no model call
+  per journey). The car in the house (agreed in outline): members of a party who can't enter a
+  place are **left behind**, with an event, as a follower who can't come is now. How such
+  restrictions work, if at all, is decided when vehicles are.
+- **Containers as stores.** The line between the two designs: things in things are containers,
+  things and people with a person are custody. Both change `items/views.clj` (`carrying`,
+  `people-here`) and the scene judge's scene (`carried`), and both touch the rule "a store must
+  be fixed". The rename of `:holder` (phase 1) touches most files that branch will edit. It is
+  mechanical, so whichever side lands second repeats it with a search and replace; it should
+  still be agreed with that session before it's merged.
+- **Item identity.** Nothing new depends on a particular item beyond what `:holder` already
+  does today.
+
+## 8. Phases
+
+1. **The key and the namespace, no change in behaviour.** *Status: not started.* `:holder` and `:following` renamed to
+   `:custodian` everywhere (code, tests, world files, docs); `custody.clj` in place of
+   `following.clj`, with `party`, `custodian` and `along` used by every mover (which also gives
+   the village's `move` its followers, a known gap); the phrases for following. The suite passes.
+2. **Taking people.** *Status: not started.* `:taken?`, `take-hold` for people, `moved` widened, judged `put-down`, the
+   refusals, moving the unconscious and the dead, the helpless custodian, leaving the map. Test
+   bed: the burglary scenario. A short real run.
+3. **Taking fixed things.** *Status: not started.* `take-hold` and judged `put-down` for fixed items, `take`'s hint, the
+   scene judge's view of the worker's party, the activity check's text. A short real run with a
+   wardrobe and a barrow.
+4. **Works.** *Status: not started.* Remove `:loaded` and its wrappers and the `move` kind; update the works judge, the
+   prompts and the three design documents.
+5. **Vehicles.** Not planned here.
+
+## 9. Decisions (the user's, 2026-11-10)
+
+1. Nothing is modelled as a thing inside a thing beyond today's containers. Whether a person may
+   be in a vehicle's custody is left open; an attempt that isn't allowed is redirected (2.1).
+2. One shared key for items and people, not two with the same meaning (3.1).
+3. "Held" isn't used for people (3.1).
+4. Fewer special actions and effects: no `let-go`, no `released` (section 4).
+5. `take-hold` is tried as a separate action for now (4.2).
+6. Setting a fixed thing down is judged (4.3).
+7. A sleeping custodian still has the people they've taken (3.4).
+8. A taken person may be taken off the map; the consequences are a follow-up (3.2).
+9. The works `move` kind and `:loaded` go (section 5).
+10. Fixed phrases for presentation (section 6).
+11. No vehicle in a house: agreed in outline, settled when vehicles are (section 7).
+
+12. The key is `:custodian` (3.1). A new flag (`:taken?`) is fine: what's to be kept few is
+    actions and fields.
+13. Letting go of a taken person is judged, like setting down a fixed thing (4.3). A short cut
+    can come later if it proves tedious or costly; rules stay general where they can.
+14. A helpless custodian no longer binds a taken person, as with `take` from a helpless person
+    (3.4).
+15. The rename is coordinated with the containers session before it merges (section 7).
+
+## 10. Still open
+
+Nothing blocks phase 1. Follow-ups: what becomes of a person taken off the map (decision 8);
+whether `take-hold` folds into `act-on` (decision 5); vehicles (2.1).

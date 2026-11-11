@@ -267,7 +267,6 @@
                      "- Carrying: " (let [held (items/by-name (items/held-by world (:actor job)))]
                                       (if (seq held) (str/join ", " (map #(str (:name %) " (" (:id %) ")") held)) "nothing"))
                      "\n"
-                     (when (:quick? job) "- Quick job: putting things away; no occupation or time needed\n")
                      (when-not act? (str "- Time worked: " minutes " minutes" (if stopped-early? "; they stopped early" ", as planned") "\n"))
                      "- Luck: " luck "\n\n"
                      (when-not (str/blank? (:section work-brief)) (str (:section work-brief) "\n\n"))
@@ -772,44 +771,15 @@
   ([response world things inner-config job relations-config]
    (adjudication/answer "judge" response #(verdict world % things inner-config job relations-config))))
 
-(defn- mock-put-away
-  "Absorb deposited consumables whose contents can go too, giving the
-  container's stock (C9: its own phrase, or with none their names); clear
-  matching semicolon-separated shortages, using whole words (tea isn't in
-  meat)."
-  [world job]
-  (let [store (items/item world (:container job))
-        deposited (filter #(= (:id store) (:in %)) (keep #(items/item world %) (:items job)))
-        candidates (filter #(and (:consumable? %) (items/absorbable? %))
-                           (distinct (mapcat #(cons % (items/within world (:id %))) deposited)))
-        ids (set (map :id candidates))
-        absorbed (filter #(every? (comp ids :id) (items/within world (:id %))) candidates)
-        lacking (get-in store [:aspects :lacking])
-        matches? (fn [phrase]
-                   (let [pattern (re-pattern (str "(?i)\\b" (java.util.regex.Pattern/quote phrase) "\\b"))]
-                     (some #(re-find pattern (:name %)) absorbed)))
-        left (str/join "; " (remove matches? (str/split (or lacking "") #"; ")))]
-    {:absorbed (mapv #(hash-map :thing (:id %) :into (:id store)) absorbed)
-     :changes (cond-> []
-                (seq absorbed)
-                (conj {:thing (:id store) :aspect "stock"
-                       :value (or (get-in store [:aspects :stock])
-                                  (let [v (str/join "; " (map (comp str/lower-case :name) absorbed))]
-                                    (if (<= (count v) items/max-aspect) v "assorted things put away")))})
-                (and lacking (not= lacking left))
-                (conj {:thing (:id store) :aspect "lacking" :value left}))}))
-
 (defn mock-judge
   "Focused things get cleanliness just seen to, and the people named who are
   still here a state just seen to; the worker is left alone unless named,
-  and unfocused pastimes are quiet. Quick put-away jobs absorb consumables
-  and clear matching shortages. An immediate act changes nothing. A work's
+  and unfocused pastimes are quiet. An immediate act changes nothing. A work's
   job comes out as planned."
   [{:keys [world job stopped-early?]}]
   {:tool :judge
    :args (cond-> (assoc (cond
                   (:act? job) {}
-                  (:quick? job) (mock-put-away world job)
                   :else
                   {:changes (into (mapv (fn [t] {:thing (:id t) :aspect "cleanliness" :value "just seen to"})
                                         (item-work/focus-things world job))

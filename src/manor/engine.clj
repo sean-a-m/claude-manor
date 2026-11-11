@@ -55,6 +55,7 @@
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.made-review :as made-review]
             [manor.mechanics.items.steward :as item-steward]
+            [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
@@ -160,7 +161,8 @@
   manor.mechanics.conversation.judge/mock-judge); internal adjudication
   queries use their registered :mock, never a live provider; speaking turns
   in a conversation use :mock-conversation, falling back to
-  manor.mechanics.conversation/mock-default. Character policies need not
+  manor.mechanics.conversation/mock-default; the tidy judge uses :mock-tidy
+  (or manor.mechanics.items.tidy/mock-tidy). Character policies need not
   know about these calls."
   [scenario]
   (let [policy (conversation-mock scenario (or (:mock-policy scenario) (constantly nil)))
@@ -170,6 +172,7 @@
                   :judge (judge ctx)
                   :made-review (made-review/mock-review ctx)
                   :steward ((or (:mock-steward scenario) item-steward/mock-steward) ctx)
+                  :tidy ((or (:mock-tidy scenario) tidy/mock-tidy) ctx)
                   :place-review ((or (:mock-place-review scenario) place-review/mock-review) ctx)
                   :conversation-judge ((or (:mock-conversation-judge scenario) conversation-judge/mock-judge) ctx)
                   :adjudicator (if-let [mock (get-in scenario [:adjudicators (:task ctx) :mock])]

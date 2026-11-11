@@ -1,5 +1,6 @@
 (ns manor.engine.round
-  "One round, in order: arrivals, releases, coming to and hibernation; work that ends;
+  "One round, in order: arrivals, releases, coming to and hibernation; the tidy
+  judge; work that ends;
   the steward; approved act-bridges; world systems; each schedule group's
   turns; the GM if anything triggers it. Calendar review runs before turns.
   See manor.engine for the outline."
@@ -168,20 +169,23 @@
   [run]
   (let [round (inc (:round @(:world run)))]
     (run/emit! run [{:type :round/started :data {:round round} :visible-to :all}])
-    (work/finish-jobs! run (locking (:world run)
+    (let [ending (locking (:world run)
                    ;; decided before releases, so a worker whose job is due still holds it
-                             (let [ending (item-work/ending-jobs @(:world run))]
-                               (run/emit! run (space/arrivals @(:world run)))
-                               (let [released (b/releases @(:world run))
-                                     ;; an occupation started alone ends in the routine, not another turn
-                                     alone (set (filter #(:started-alone? (w/busy @(:world run) %)) (map :actor released)))
-                                     came-to (physical-changes/comings-to @(:world run))]
-                                 (run/emit! run released)
-                                 (run/emit! run came-to)
-                                 (when-let [hibernate (:hibernate (:scenario run))]
-                                   (run/emit! run (b/hibernations hibernate @(:world run)
-                                                                  (set (remove alone (map :actor (concat released came-to))))))))
-                               ending)))
+                   (let [ending (item-work/ending-jobs @(:world run))]
+                     (run/emit! run (space/arrivals @(:world run)))
+                     (let [released (b/releases @(:world run))
+                           ;; an occupation started alone ends in the routine, not another turn
+                           alone (set (filter #(:started-alone? (w/busy @(:world run) %)) (map :actor released)))
+                           came-to (physical-changes/comings-to @(:world run))]
+                       (run/emit! run released)
+                       (run/emit! run came-to)
+                       (when-let [hibernate (:hibernate (:scenario run))]
+                         (run/emit! run (b/hibernations hibernate @(:world run)
+                                                        (set (remove alone (map :actor (concat released came-to))))))))
+                     ending))]
+      ;; containers changed last round are tidied before the work ending now is judged
+      (work/run-tidy! run)
+      (work/finish-jobs! run ending))
     (work/run-steward! run)
     (run-approved-bridges! run)
     (run-systems! run)

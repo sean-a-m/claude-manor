@@ -1,12 +1,14 @@
 (ns manor.engine.work
-  "The items side of a round: judging the work that ends as it starts, the
-  nightly steward, and reviewing the places works changed."
+  "The items side of a round: the tidy judge for containers whose contents
+  changed, judging the work that ends as it starts, the nightly steward,
+  and reviewing the places works changed."
   (:require [clojure.set :as set]
             [manor.engine.judges :as judges]
             [manor.engine.run :as run]
             [manor.mechanics.inner :as inner]
             [manor.mechanics.items.place-review :as place-review]
             [manor.mechanics.items.steward :as item-steward]
+            [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.work :as item-work]))
 
 (defn- job-result
@@ -15,7 +17,7 @@
   [run world {:keys [job outcome minutes] :as work}]
   (cond
     (= :dropped outcome) {:ended :retired}
-    (and (zero? minutes) (not (:quick? job))) {:ended :no-time}
+    (zero? minutes) {:ended :no-time}
     :else (judges/ask-judge run world job work (item-work/judged-things world job))))
 
 (defn- finish-job!
@@ -56,6 +58,39 @@
         (doseq [[work result] (map vector batch results)]
           (finish-job! run work @result))
         (recur (seq (drop (count batch) works)))))))
+
+(defn- tidy-result
+  "Prepare one place's tidy on the snapshot `world`: a skip with no call
+  when the judge could change nothing (tidy/skip?), else its deferred
+  answer."
+  [run world place dirty]
+  (if (tidy/skip? world place dirty)
+    {:skipped? true}
+    (judges/ask-tidy run world place dirty)))
+
+(defn- finish-tidy!
+  "Record and emit one place's tidy on the live world."
+  [run place dirty {:keys [skipped? verdict failure records]}]
+  (doseq [record! records] (record!))
+  (let [world @(:world run)]
+    (run/emit! run [(cond skipped? (tidy/skipped place dirty)
+                          failure (tidy/failed place dirty failure)
+                          :else (tidy/tidied world place dirty verdict))])))
+
+(defn run-tidy!
+  "The tidy judge for every place with dirty containers (tidy/due-places):
+  the places judged concurrently on one snapshot (a container is at one
+  place, so they don't overlap), then their records and events emitted in
+  place order. Past the run's cost limit no call is made and the marks are
+  kept, for when the run goes on; a place needing no call is still cleared."
+  [run]
+  (let [world @(:world run)
+        due (tidy/due-places world)
+        capped? (run/cost-reached? run)
+        due (if capped? (into (sorted-map) (filter (fn [[place dirty]] (tidy/skip? world place dirty))) due) due)
+        results (mapv (fn [[place dirty]] [place dirty (future (tidy-result run world place dirty))]) due)]
+    (doseq [[place dirty result] results]
+      (finish-tidy! run place dirty @result))))
 
 (defn run-steward!
   "After jobs finish, tidy only idle leftovers and take off what sleepers

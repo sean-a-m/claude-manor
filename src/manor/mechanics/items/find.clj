@@ -69,17 +69,18 @@
      (mapv #(select-keys % [:id :name]) (distinct (concat here recent))))))
 
 (def ^:private history-types
-  #{:item/added :item/taken :item/put-down :item/put-in :item/work-done :person/acted-on
+  #{:item/added :item/taken :item/put-down :item/put-in :item/given :item/work-done :person/acted-on
     :items/stewarded :item/found :item/not-found})
 
 (defn- event-place
-  "Where an item event happened: the place in its data, or for things put in
-  or added to a container, where that container is now."
+  "Where an item event happened: the place in its data, or for things put in,
+  added to or given out of a container, where that container is now."
   [world {:keys [type data]}]
   (let [container-place #(some->> % (items/item world) (items/outermost world) :place)]
     (case type
       :item/taken (:from-place data)
       :item/put-in (container-place (:into data))
+      :item/given (container-place (:from-item data))
       :item/added (or (get-in data [:item :place]) (container-place (get-in data [:item :in])))
       (:place data))))
 

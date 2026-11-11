@@ -124,7 +124,6 @@
                               (some #(= id (:id %)) (:made data))))]
         (cond-> acc
           (= :item/work-begun type) (assoc-in [:jobs (:id data)] (:items data))
-          (= :item/work-extended type) (assoc-in [:jobs (:job data)] (:items data))
           (#{:item/work-done :item/work-ended} type) (update :jobs dissoc (:job data))
           related? (update :history conj event))))
     {:jobs {} :history []} events)))

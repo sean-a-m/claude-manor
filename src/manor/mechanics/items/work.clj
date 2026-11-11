@@ -22,11 +22,10 @@
 
 (defn- job-outcome
   "How `job` stands as the round starts, or nil while it's still going on."
-  [world {:keys [id actor started due quick?]}]
+  [world {:keys [id actor started due]}]
   (let [round (:round world)]
     (cond
       (and (not (w/active? world actor)) (not (w/dead? world actor))) {:outcome :dropped :minutes 0}
-      quick? (when (<= due round) {:outcome :finished :minutes 0 :stopped-early? false})
       (not= id (:job (w/busy world actor)))
       {:outcome :stopped :minutes (minutes-of world (- round 1 started)) :stopped-early? true}
       (<= due round) {:outcome :finished :minutes (minutes-of world (- due started)) :stopped-early? false})))

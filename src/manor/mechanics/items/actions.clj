@@ -181,26 +181,10 @@
      (assoc-in (b/occupy world actor doing due) [:data :job] id)]))
 
 (defn- put-in-events
-  "Move at once; a container also gets one unoccupied quick job per worker
-  and round, so a judge can keep its stock and lacking true, unless it
-  could change nothing (items/put-away-judged?). Further put-ins extend its
-  focus, rather than adding judge calls."
+  "Move at once. The reducer marks the containers dirty, and the tidy judge
+  keeps their stock and lacking true next round (manor.mechanics.items.tidy)."
   [world actor {id :item to :container}]
-  (let [store (items/item world to)
-        pending (first (filter #(and (:quick? %) (= actor (:actor %))
-                                     (= to (:container %)) (= (:round world) (:started %))) (items/jobs world)))
-        focus (vec (distinct (concat (:items pending) [id to])))
-        doing (str "putting " (str/join " and " (map #(str "the " (items/lower-first (:name (items/item world %)))) (remove #{to} focus)))
-                   " away in the " (items/lower-first (:name store)))]
-    (cond-> [{:type :item/put-in :data {:item id :into to} :visible-to (space/here world actor)}]
-      (or pending (items/put-away-judged? world store (items/item world id)))
-      (conj (if pending
-              {:type :item/work-extended :visible-to :gm
-               :data {:job (:id pending) :items focus :doing doing}}
-              {:type :item/work-begun :visible-to :gm
-               :data {:id (str "job-" (+ 2 (:seq world))) :actor actor :items focus :doing doing
-                      :place (space/location-of world actor) :started (:round world) :due (inc (:round world))
-                      :quick? true :container to}})))))
+  [{:type :item/put-in :data {:item id :into to} :visible-to (space/here world actor)}])
 
 (defn- timed-activity
   "One activity, with work-on's old argument spelling retained as an alias.

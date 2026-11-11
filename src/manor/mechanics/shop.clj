@@ -107,17 +107,25 @@
   ([n delivered response]
    (adjudication/answer "appraise" response (partial checked-lines n delivered))))
 
+(def ^:private mock-consumables
+  "The goods the mock appraisal calls consumable: the appraiser's own named
+  examples of things used up in use (judges/shop-appraiser.md)."
+  #{"candle" "candles" "soap" "polish" "matches"})
+
 (defn mock-appraisal
   "A deterministic free responder, not a production inventory. Tests needing
   particular outcomes override this adapter or provide a scripted LLM. The
   scripted clerk's amounts are plain numbers (\"2\"), taken as the qty;
-  any other amount is one unit."
+  any other amount is one unit. A line is consumable when its name has a
+  word among `mock-consumables`, standing in for the appraiser's rule."
   [{:keys [request]}]
   {:tool :appraise
    :args {:lines (for [{:keys [item amount deliver]} request]
                    (cond-> {:available true :item item :qty (or (parse-long amount) 1) :unit "one"
                             :desc (str "An ordinary " item ".")
-                            :condition "new" :consumable false :unit-price 18}
+                            :condition "new"
+                            :consumable (boolean (some mock-consumables (str/split (str/lower-case item) #"\W+")))
+                            :unit-price 18}
                      deliver (assoc :lead-hours 2)))}})
 
 (declare send-up-request)

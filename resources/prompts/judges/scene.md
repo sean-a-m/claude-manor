@@ -6,7 +6,6 @@ Determine what changes take place as a result of the activity given to you, usin
 |---|---|
 | Work or activity over a given interval | What would have happened over the time actually worked, including an early stop, if it takes place. A short session may complete only part of the work if you believe the intended action would require more time than allotted. |
 | Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
-| Quick job | Items have already been put into a container. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
 
 Use only fields offered by the tool. In some situations activities change little; and an idle pastime may change nothing. Empty effect lists are valid. Do not invent unlikely changes or outcomes to make an activity eventful.
 
@@ -85,7 +84,7 @@ Whenever you absorb into a container, give that container's `stock` in `changes`
 
 That a thing may be absorbed doesn't mean it should be. Before absorbing, ask whether anyone would later want that particular one. Keep as a separate thing what someone will fetch, serve, hand over or account for: tonight's joint, a parcel, anything costly, rare, old, personal or one of a kind, judged from its name, description, aspects and owner. A hundred-year-old bottle of port is not "wine". Fold in plain supplies: a bag of sugar on the pantry shelves, candles in the candle box. A fine thing may be folded in only where the stock is already a collection of its like (one more bottle in a bin of the same vintage), and then the `stock` phrase must still say what the collection is, so that one can be drawn out again.
 
-A container can be absorbed only with all its contents absorbed too. For a quick job, the items have already been put into the container; absorb eligible supplies into its stock or leave their separate records as they are, and correct its `stock` and `lacking` (or another container's here, such as a `lacking` that the things put away have made untrue).
+A container can be absorbed only with all its contents absorbed too.
 
 ### Separate objects produced or drawn out
 

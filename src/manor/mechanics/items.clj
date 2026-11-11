@@ -525,10 +525,6 @@
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))
 
-;; the quick job's, until phase 2 removes it (see docs/archived/containers-phase-2-handoff.md)
-(defmethod w/apply-event :item/work-extended [world {:keys [data]}]
-  (update-in world [:item-jobs (:job data)] merge (select-keys data [:items :doing])))
-
 (defn absorbable?
   "May this thing be folded into a container's stock? Only a consumable or
   a thing drawn from stock, never a fixed thing, one a mechanic tracks
@@ -548,15 +544,6 @@
   [it]
   (boolean (and it (not (:fixed? it)) (not (get-in it [:aspects :stock]))
                 (or (:consumable? it) (:drawn-from it)))))
-
-(defn put-away-judged?
-  "Can a judge change anything when `thing` is put in the container `box`:
-  has the box a `stock` or `lacking` aspect, or is the thing, or anything
-  in it, absorbable? If not, putting it away needs no judge. (Goes with the
-  quick job in phase 2.)"
-  [world box thing]
-  (boolean (or (some #(get-in box [:aspects %]) container-aspects)
-               (some absorbable? (cons thing (within world (:id thing)))))))
 
 (defn- remove-things
   "Remove a batch, recording fates from the pre-removal world so descendants
@@ -763,9 +750,6 @@
   (str (n/who names actor) " starts " (:doing data) " (" (:id data)
        (when-let [on (seq (concat (:items data) (:people data)))] (str ", on " (str/join ", " on)))
        ", until " (n/at names (:due data)) ")."))
-
-(defmethod n/describe :item/work-extended [{:keys [actor data]} names]
-  (str (n/who names actor) " adds to " (:doing data) " (" (:job data) ")."))
 
 (defn- aspect-name [k] (str/replace (name k) "-" " "))
 

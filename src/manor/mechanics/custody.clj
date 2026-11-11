@@ -293,14 +293,16 @@
   "`events`, an action of `actor`'s that takes them `travel` rounds away (0
   for a walk), with what custody does to it, all computed on `world` before
   the move: if `actor` was in someone's custody, they leave it first (they
-  went their own way); then, after their :agent/moved or :agent/departed,
+  went their own way, or were already apart from them); then, after their :agent/moved or :agent/departed,
   the people in their party go too, with :with naming whom they went with.
   Things in custody need no events: their place is their custodian's."
   [world actor travel events]
   (if-let [move (first (filter #(#{:agent/moved :agent/departed} (:type %)) events))]
     (let [move (assoc move :actor actor)
           [going _] (going-with world actor move travel #{actor})]
-      (-> (if (recorded-custodian world actor) [(stopped world actor :own-way)] [])
+      (-> (if-let [c (recorded-custodian world actor)]
+            [(stopped world actor (if (with? world actor c) :own-way :apart))]
+            [])
           (into events)
           (into going)))
     events))

@@ -5,7 +5,7 @@ Determine what changes take place as a result of the activity given to you, usin
 | Activity | What to judge |
 |---|---|
 | Work or activity over a given interval | What would have happened over the time actually worked, including an early stop, if it takes place. A short session may complete only part of the work if you believe the intended action would require more time than allotted. |
-| Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
+| Immediate act | An action on the named people, judged at once. It may change people and aspects, or move carried items and people with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
 | Quick job | Items have already been put into a store. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
 
 Use only fields offered by the tool. In some situations activities change little; and an idle pastime may change nothing. Empty effect lists are valid. Do not invent unlikely changes or outcomes to make an activity eventful.
@@ -48,7 +48,7 @@ Dialogue alone does not establish that a particular object was bought, delivered
 | Work produced an object worth tracking separately | `made` |
 | Supplies were drawn from a store as a separate item | `made` with `from` |
 | Something recorded in an aspect became a separate item | `made` with `taken` |
-| An immediate act transferred a carried item locally | `moved` |
+| An immediate act transferred a carried item locally, or took someone into a person's charge or out of it | `moved` |
 | The place's or a worked thing's fixed description became plainly false | `redescribed` |
 
 Leave unchanged things out. Do not both consume an item and absorb it. Do not describe an item as put away or attached in an aspect while also leaving its separate record unchanged.
@@ -128,7 +128,7 @@ Most activities change none of these. A plausible mishap may cause an impediment
 - `impediments: [{person, key, value}]`: set a short injury or hindrance phrase, or `""` to clear it. Use aspect-key rules. A person may have at most {{max-impediments}} impediments.
 - `died: [{person, cause?}]`: records death. Death is final. Someone already dead may have aspects or impediments changed, but cannot be revived or given physical faculty changes.
 
-An immediate act can cause or clear physical statuses, cause or ease impediments, or kill when warranted. It cannot make, consume or absorb items. Its `moved: [{item, to}]` may transfer items in judged people's `carrying` to a judged person's hands (`to`: their id) or drop them here (`to: "place"`). This does not move people between locations.
+An immediate act can cause or clear physical statuses, cause or ease impediments, or kill when warranted. It cannot make, consume or absorb items. Its `moved: [{item, to}]` may transfer items in judged people's `carrying` to a judged person's hands (`to`: their id) or drop them here (`to: "place"`). A person in `moved` (`item`: a judged person's id) goes into a judged person's charge (`to`: their id), so that they go wherever that person goes and can't leave by themselves; with `to: "place"` they are in nobody's charge. Use it for seizing, arresting, carrying someone unconscious or a body, breaking free, or pulling someone away from another; `with` and `charge` on people say who is already in whose charge. Nobody may be put in the charge of someone they have in theirs. Weigh what the actor is attempting, their strength, what they already have, and the other's state and resistance. This does not move anyone between locations.
 
 Private inner-state and relation changes, when available, have their own instructions and fields. Do not substitute visible aspects for them.
 

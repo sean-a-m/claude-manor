@@ -162,7 +162,7 @@ use the existing checked-answer retry for malformed structure, never phrase/rege
    candidate has no agent id and has not entered the simulated area. A reused pooled
    candidate keeps the same pending descriptions; recommendations do not roll a new kit.
 4. On successful first arrival, spawn the agent, then materialise the pending descriptions
-   with engine-allocated ids. Roots get `:holder` and `:owner` set to the new agent id;
+   with engine-allocated ids. Roots get `:custodian` and `:owner` set to the new agent id;
    contents get `:in` set to their newly allocated parent's id. Candidate references get the
    candidate pool id through the existing hiring-reference convention.
 5. Use `items/added` and sequentially applied temporary worlds to allocate each fresh id

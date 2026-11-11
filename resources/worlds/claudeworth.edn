@@ -207,7 +207,7 @@
   :laundress {:workplace ["laundress-cottage"]}
   :gm {:about "A quiet period household: the family, their secretary and servants, and the village tradespeople going about their days."}}
 
- ;; things in the world; :holder and an agent :owner are agent names (see manor.mechanics.items).
+ ;; things in the world; :custodian and an agent :owner are agent names (see manor.mechanics.items).
  ;; A :container holds things :in it: :open shows them to the room, :closed only to `open`.
  :items
  [{:id "stags-head" :name "Stag's head" :place "entrance-hall" :owner "household" :fixed? true :aspects {:cleanliness "dusty" :repair "one glass eye loose"} :desc "A mounted twelve-pointer above the fireplace, shot by the sixth earl."}
@@ -242,8 +242,8 @@
   {:id "barbers-shelf" :name "Barber's shelf" :place "barbers-cottage" :owner "Webb" :fixed? true :container :open :aspects {:stock "scissors, combs, razors, strop, shaving soap, towels and hair brushes to hand"} :desc "A narrow shelf beside the mirror, with a drawer beneath for the barber's working things."}
   {:id "laundry-copper" :name "Laundry copper" :place "laundress-cottage" :owner "Mrs Dobbins" :fixed? true :aspects {:state "cold, emptied after use"} :desc "A copper washing boiler set in brickwork over a small firebox in the rear washhouse."}
   {:id "laundry-shelves" :name "Laundry shelves" :place "laundress-cottage" :owner "Mrs Dobbins" :fixed? true :container :open :aspects {:stock "wash tubs, dolly, soap, soda, blue, starch, flat irons and ironing cloths, all to hand"} :desc "Shelves and a low bench in the washhouse, keeping washing supplies apart from finished linen."}
-  {:id "pocket-watch" :name "Pocket watch" :holder "Lord Claudeworth" :owner "Lord Claudeworth" :aspects {:state "keeping good time"} :desc "A gold half-hunter on a chain, engraved with the Claudeworth arms."}
-  {:id "pocket-notebook" :name "Pocket notebook" :holder "Hale" :owner "Hale" :aspects {:amount "half full"} :desc "A small black notebook with a pencil in its spine, for his lordship's instructions."}]
+  {:id "pocket-watch" :name "Pocket watch" :custodian "Lord Claudeworth" :owner "Lord Claudeworth" :aspects {:state "keeping good time"} :desc "A gold half-hunter on a chain, engraved with the Claudeworth arms."}
+  {:id "pocket-notebook" :name "Pocket notebook" :custodian "Hale" :owner "Hale" :aspects {:amount "half full"} :desc "A small black notebook with a pencil in its spine, for his lordship's instructions."}]
 
  :agents
  [{:name "Lord Claudeworth" :sex :male :role :earl :location "earls-bedroom" :bedroom "earls-bedroom"

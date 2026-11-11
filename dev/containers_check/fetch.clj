@@ -56,7 +56,7 @@
 ;; Reading a played run
 
 (defn- where [r id]
-  (select-keys (items/item (e/world r) id) [:in :holder :place :aspects]))
+  (select-keys (items/item (e/world r) id) [:in :custodian :place :aspects]))
 
 (defn- meat-where [r ids]
   (show "where the meat is" (vec (for [id ids] [id (where r id)]))))
@@ -92,7 +92,7 @@
   "The butcher's four lots, carried by Fenwick (only the GM sees them
   handed over). Returns their ids, the sirloin first."
   [r]
-  (mapv #(cc/add! r (assoc % :holder "mr-fenwick")) cc/butchers-meat))
+  (mapv #(cc/add! r (assoc % :custodian "mr-fenwick")) cc/butchers-meat))
 
 (defn- put-in-safe! [r ids]
   (doseq [id ids] (cc/act! r "mr-fenwick" :put-in {:item id :container "meat-safe"})))
@@ -185,7 +185,7 @@
                        {:doing "emptying the old kitchen dresser: taking out the plates, pans and cutlery and putting them on the table"
                         :on ["kitchen-dresser" "kitchen-table"] :hours 1.0})
   (show "dresser after" (where r "kitchen-dresser"))
-  (show "things in the kitchen now" (mapv #(select-keys % [:id :name :place :in :holder :aspects])
+  (show "things in the kitchen now" (mapv #(select-keys % [:id :name :place :in :custodian :aspects])
                                           (filter #(= "kitchen" (items/current-place (e/world r) %)) (items/all (e/world r)))))
   (show "remove refused after?" (remove-reason r "mr-fenwick" "kitchen-dresser"))
   (cc/print-calls r ["judge" "adjudicator/items/activity-check"] true))

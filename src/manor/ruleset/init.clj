@@ -103,7 +103,7 @@
                                          (update :known-to (fn [ids] (filterv (complement left-out) ids)))))
                                      (remove (comp left-out :who) %))))
              :agents (vec agents)
-             :items (filterv #(or (nil? (:holder %)) (ids (:holder %))) (:items loaded))
+             :items (filterv #(or (nil? (:custodian %)) (ids (:custodian %))) (:items loaded))
              :state (cond-> (merge (building/initial-state wf agents table opts)
                                    {:positions table
                                     :setting-pack pack

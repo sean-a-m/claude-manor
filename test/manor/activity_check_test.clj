@@ -62,7 +62,7 @@
       (is (= ["Pipe"] (map :name (:carrying (request-data world "ben" "smoking")))) "what the actor carries")
       (is (= [{:name "Ada"}] (:people (request-data world "ben" "smoking")))))
     (testing "a closed container's aspects and contents are shown, as the judges see them"
-      (is (= [{:id "chest" :name "Oak chest" :aspects {:stock "spare blankets" :lacking "candles"} :container true :closed true}
+      (is (= [{:id "chest" :name "Oak chest" :aspects {:stock "spare blankets" :lacking "candles"} :container true :closed true :fixed true}
               {:id "darning" :name "Darning wool" :in "chest"}]
              (:containers data))))
     (testing "nothing from other rooms"

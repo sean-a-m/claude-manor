@@ -92,5 +92,8 @@
         (let [panel (:body (#'web/handler {:uri "/panel" :request-method :get}))
               script (:body (#'web/handler {:uri "/static/panel.js" :request-method :get}))]
           (is (str/includes? panel "src=\"/static/panel.js\""))
-          (is (str/includes? script "document.getElementById('feed').insertAdjacentHTML('afterbegin', message.data);\n  refresh();"))
-          (is (not (str/includes? script "children.length"))))))))
+          ;; The live feed is the latest page only (manor.tools.feed), bounded in the browser.
+          (is (str/includes? panel "data-live=\"true\""))
+          (is (str/includes? script "feed.dataset.live === 'true'"))
+          (is (str/includes? script "feed.insertAdjacentHTML('afterbegin', message.data);"))
+          (is (str/includes? script "feed.children.length > FEED_MAX")))))))

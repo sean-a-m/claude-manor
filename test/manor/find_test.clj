@@ -86,7 +86,7 @@
       (let [world (e/world run)
             [event] (filter #(= :item/found (:type %)) (e/events run))]
         (testing "the goose is an item again, and the hooks no longer hold it"
-          (is (= "ada" (:holder (items/item world "goose"))))
+          (is (= "ada" (:custodian (items/item world "goose"))))
           (is (= {:cleanliness "wiped"} (:aspects (items/item world "hooks")))))
         (is (= "Ada looks for the goose and finds it. (Game hooks: no longer state)." (n/describe event (n/names world))))
         (is (= world (w/replay (store/read-events (:dir run))))))
@@ -102,10 +102,10 @@
             data (json/read-value text json/keyword-keys-object-mapper)]
         (is (= what (:what data)))
         (is (= #{:searcher :place :history :here :containers :what :candidates} (set (keys data))))
-        (is (= [{:id "cupboard" :name "Cupboard" :container true :closed true}
+        (is (= [{:id "cupboard" :name "Cupboard" :container true :closed true :fixed true}
                 {:id "hidden-tin" :name "Dripping tin" :in "cupboard"}
                 {:id "shelves" :name "Pantry shelves" :aspects {:stock "well stocked with food and utensils"}
-                 :container true :at "bedroom"}]
+                 :container true :fixed true :at "bedroom"}]
                (:containers data))
             "a closed container here and what it holds, without descriptions, and one serving here from elsewhere")
         (is (every? #(= #{:id :name} (set (keys %))) (:candidates data)))
@@ -148,7 +148,7 @@
                                "dish" {:id "dish" :name "Dish" :in "tray"}
                                "inner-box" {:id "inner-box" :name "Inner box" :in "tray" :container :closed}
                                "inner-secret" {:id "inner-secret" :name "Secret" :in "inner-box"}
-                               "pencil" {:id "pencil" :name "Pencil" :holder "ada" :owner "ben"
+                               "pencil" {:id "pencil" :name "Pencil" :custodian "ada" :owner "ben"
                                          :aspects {:state "worn"} :desc "Private pencil details"}}))
             request-data (fn [actor]
                            (json/read-value (get-in (item-find/finder-request world actor {:what "a day-book"})
@@ -240,11 +240,11 @@
               (is (= "ada" (:actor event)))
               (is (= #{"ada" "ben"} (:visible-to event)))
               (if success?
-                (do (is (= "ada" (:holder (items/item after "mustard"))))
+                (do (is (= "ada" (:custodian (items/item after "mustard"))))
                     (is (= "shelves" (:drawn-from (items/item after "mustard")))))
                 (is (= "mustard" (get-in (items/item after "shelves") [:aspects :lacking])))))))
         (doseq [[found expected] [[{:name "Table" :desc "A table." :consumable false :portable false} {:place "hall"}]
-                                  [{:name "Tin" :desc "A tin." :consumable false :from "shelves"} {:holder "ada" :drawn-from "shelves"}]]]
+                                  [{:name "Tin" :desc "A tin." :consumable false :from "shelves"} {:custodian "ada" :drawn-from "shelves"}]]]
           (let [[event] (item-find/find-events world "ada" {:what "thing"} {:likelihood "certain" :found found :lacking "thing"})]
             (is (= expected (select-keys (get-in event [:data :item]) (keys expected)))))))
       (finally (e/stop-run run)))))
@@ -423,7 +423,7 @@
         (is (= 2 (count (filter #(str/starts-with? % "You find plain spoon") replies))))
         (is (not-any? #(str/starts-with? % "error:") replies))
         (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
-        (is (every? #(= "ada" (:holder %)) (filter #(str/starts-with? (:id %) "plain-spoon") (items/all (e/world run)))))
+        (is (every? #(= "ada" (:custodian %)) (filter #(str/starts-with? (:id %) "plain-spoon") (items/all (e/world run)))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 

@@ -111,6 +111,12 @@ boolean for those kinds and the days are in bounds.
 
 ### 5.2 One record, open throughout
 
+*Superseded in part 2026-11-11 (docs/custody-design.md section 5, phase 4):* there is no
+`:loaded` status and no loading phase. An away alter stays `:accepted` until its worker leaves;
+the worker gets the target into their custody with `take-hold` (or `take`, if it isn't fixed),
+and at their `take-leave` with a late enough return time the work becomes `:away` if they have
+it. Put down or given away, it simply isn't theirs to take. Returning is unchanged.
+
 The work stays one record from acceptance until it's settled. Statuses after `:accepted`:
 
 | Status | Means | Got there by |
@@ -137,8 +143,12 @@ agent, so nobody on the map sees or touches it.
 
 ### 5.3 The held fixed thing
 
+*Superseded 2026-11-11 by docs/custody-design.md:* a fixed thing in someone's custody is now
+general (custody section 3.3): taken hold of with `take-hold` and set down with a judged
+`put-down`, never `give`n or `put-in`. Nothing here is special to works any more.
+
 The one time a fixed thing is held is between loading and leaving. It follows the existing
-`:holder` rules: it goes where the worker walks or travels, and `put-down` sets it down,
+`:custodian` rules: it goes where the worker walks or travels, and `put-down` sets it down,
 still fixed, anywhere. `give` is refused for a fixed thing (keep one hand on it). Walking with
 it costs nothing for now; a later rule may slow travel with something big.
 
@@ -168,13 +178,19 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
   target, no `item` (it fits the target). The steering lines in section 4.
 - **The scene judge** judges every phase done here as now (fabricate here makes its item at the
   place like an install; alter here applies its `item`; loading for alter away judges only the
-  loading: `work.outcome` `as-planned` means loaded).
+  loading: `work.outcome` `as-planned` means loaded). *Superseded 2026-11-11 (docs/custody-design.md
+  phase 4): there is no loading; the worker takes the thing with `take-hold`.*
 - **The return**: one checked narrow call for an away work's outcome, since there's no scene.
   It sees the plan, the worker (trade, persona), `away-days` and a luck roll keyed on the work,
   and answers `{outcome, item?}` as the scene judge's `work` entry does. A failed call counts as
   as-planned, as for works now.
 
 ### 6.3 Events and reducers
+
+*Superseded in part 2026-11-11 (docs/custody-design.md phase 4):* `:works/loaded`,
+`:works/load-failed` and `:works/unloaded` are gone, with the wrappers around `give`, `put-in`,
+`take` and `put-down` and the leaving and dismissal hooks that set a loaded thing down.
+`:works/away`, `:works/done` and `:works/failed` stand.
 
 - `:works/loaded`: the target held by the worker; status `:loaded`.
 - `:works/unloaded`: put down or given away while loaded; status back to `:accepted`. Emitted
@@ -188,6 +204,12 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
 - Reducers stay pure: the luck roll and the return call happen before the event, in the tick.
 
 ### 6.4 Views and next steps
+
+*Superseded in part 2026-11-11 (docs/custody-design.md phase 4):* an accepted alter away reads
+"take hold of the Kitchen chairs with take-hold {of: ["kitchen-chairs"]} in the Parlour
+(parlour); then take-leave with a return time on or after Thursday, and bring the Kitchen chairs
+back done", and once the worker has them "you have the Kitchen chairs; take-leave ...". A thing
+left at the meeting place says to take hold of it and walk, or plan an install; `move` is gone.
 
 Each open work's `next` line in the `works` view says the next step, for every status, so an
 agent never needs the whole flow:
@@ -277,6 +299,10 @@ belongings. A judge instruction, not a word check.
    and its mock, `next` lines, the order book. A scripted day: Quince loads the chairs, leaves
    with a return time, comes back, the chairs are at the front yard re-stuffed, and Fenwick
    moves them back. Replay and privacy tests.
+   *Loading and holding superseded 2026-11-11 (docs/custody-design.md phase 4):* `:loaded`,
+   `works/loaded?`, `loading?`, `loading-events`, `item-actions` and the put-down-on-leaving
+   hooks are gone; an away alter's worker takes hold of the thing (`works/has-target?`), and
+   `works/going-works` asks only that. The notes below on them are history.
    *3a done* (away plans, loading, holding, leaving; the return is 3b): the judge's `away` and
    `away-days` (`judge/away-problem`, `judge/max-away-days` = `hiring/max-return-days`), the record's
    `:away?`, `:away-days`, `:back-at`; statuses `:loaded` and `:away` in `works/open-statuses`;
@@ -311,7 +337,7 @@ belongings. A judge instruction, not a word check.
      place with works of theirs at `:away` (`(filter #(and (= :away (:status %)) (= guest (:worker %))) ...)`),
      judge each once (the return call) and apply it through `works/outcome-events` with a job-like
      map `{:place (:back-at wo)}`; `apply-done`'s alter/fabricate branches then need the thing
-     taken from the worker's hands (`dissoc :holder`, `:place` `:back-at`, `:fixed? true`). The
+     taken from the worker's hands (`dissoc :custodian`, `:place` `:back-at`, `:fixed? true`). The
      order book's `purchases/work-settled` already settles an `:away` record.
    *3b done* (the return): `manor.mechanics.works.return` (the return judge: `judges/works-return.md`,
    `judges/tools/work-return.md`, `return/check-answer`, `return/mock-judge`), the system

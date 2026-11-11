@@ -97,7 +97,7 @@
     (mapv (fn [it json]
             (cond-> json
               (dirty? (:id it)) (assoc :dirty true)
-              (and (:container it) (:holder it)) (assoc :carried true)))
+              (and (:container it) (:custodian it)) (assoc :carried true)))
           containers (described-json place containers))))
 
 (defn request

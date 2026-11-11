@@ -98,10 +98,11 @@
   `keep-occupation?` (a speaking turn in a conversation) an interrupted
   occupation goes on: the agent still decides on their own turn. An action
   with :judge-job is judged first (see `resolve-judged!`), and its result
-  has the :reply."
+  has the :reply; a call of it that doesn't end the turn (an ordinary
+  thing put down) isn't judged."
   ([run actor action args] (apply-action! run actor action args false))
   ([run actor action args keep-occupation?]
-   (if (:judge-job action)
+   (if (and (:judge-job action) (a/ends-turn? action @(:world run) args))
      (resolve-judged! run actor action args keep-occupation?)
      (locking (:world run)
        (let [world @(:world run)]

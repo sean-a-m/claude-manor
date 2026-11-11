@@ -49,7 +49,7 @@
             stolen (first (filter #(= "silver-salver" (get-in % [:data :item])) (events-of run :item/taken)))]
         (testing "silver can be taken after the immediate act, and the knocked-out cook comes to"
           (is (= "sack" (:in (items/item world "silver-salver"))))
-          (is (= "slade" (:holder (items/item world "sack"))))
+          (is (= "slade" (:custodian (items/item world "sack"))))
           (is (= 2 (:round stolen)))
           (is (not (contains? (:visible-to stolen) "ivy")))
           (is (= [[2 "mrs-bell"]] (map (juxt :round :actor) (events-of run :person/came-to))))
@@ -72,8 +72,8 @@
             (is (< (:id eased) (:id seized))))
           (testing "the footman seizes the burglar and takes the jewels in the same immediate act"
             (is (= [3 "will" ["slade"]] [(:round seized) (:actor seized) (get-in seized [:data :on])]))
-            (is (= "will" (:holder (items/item world "jewel-case"))))
-            (is (= [{:item "jewel-case" :from "slade" :holder "will"}] (get-in seized [:data :moved])))
+            (is (= "will" (:custodian (items/item world "jewel-case"))))
+            (is (= [{:item "jewel-case" :from "slade" :custodian "will"}] (get-in seized [:data :moved])))
             (is (= :disabled (physical/level world "slade" :movement)))
             (is (= :disabled (physical/level world "slade" :grasp)))
             (is (not (contains? (:visible-to seized) "ivy"))))

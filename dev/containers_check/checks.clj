@@ -91,7 +91,7 @@
   separate). Returns the meat's ids."
   [r]
   (place! r "mr-fenwick" "larder")
-  (let [ids (mapv #(add! r (assoc % :holder "mr-fenwick")) butchers-meat)]
+  (let [ids (mapv #(add! r (assoc % :custodian "mr-fenwick")) butchers-meat)]
     (doseq [id ids] (act! r "mr-fenwick" :put-in {:item id :container "meat-safe"}))
     (clear-marks! r "larder")
     (place! r "mr-fenwick" "kitchen")
@@ -230,7 +230,7 @@
   "Fenwick, at `place`, is handed `things` and puts each in `container`."
   [r place things container]
   (place! r "mr-fenwick" place)
-  (doseq [id (mapv #(add! r (assoc % :holder "mr-fenwick")) things)]
+  (doseq [id (mapv #(add! r (assoc % :custodian "mr-fenwick")) things)]
     (act! r "mr-fenwick" :put-in {:item id :container container})))
 
 (defn check-tidy-a
@@ -298,7 +298,7 @@
   tidy pass (one call), then what someone in the larder sees."
   [r]
   (place! r "mr-fenwick" "larder")
-  (doseq [id (mapv #(add! r (assoc % :holder "mr-fenwick")) butchers-meat)]
+  (doseq [id (mapv #(add! r (assoc % :custodian "mr-fenwick")) butchers-meat)]
     (act! r "mr-fenwick" :put-in {:item id :container "meat-safe"}))
   (tidy! r ["larder-shelves" "meat-safe"])
   (place! r "lady-claudeworth" "larder")
@@ -346,7 +346,7 @@
   and eggs; at most 3 rounds."
   [r]
   (doseq [f (concat butchers-meat (take 2 plain-supplies))]
-    (add! r (assoc f :holder "mr-fenwick")))
+    (add! r (assoc f :custodian "mr-fenwick")))
   (clear-marks! r "kitchen")
   (e/auto! r 3)
   (e/wait-idle r 1800000)
@@ -354,7 +354,7 @@
   (show "work done" (mapv #(select-keys (:data %) [:actor :doing :summary]) (of-type r :item/work-done)))
   (shelves-and-safe r)
   (show "where the meat is" (vec (for [it (items/all (e/world r)) :when (:consumable? it)]
-                                   [(:name it) (select-keys it [:in :holder :place])]))))
+                                   [(:name it) (select-keys it [:in :custodian :place])]))))
 
 ;; ---------------------------------------------------------------------------
 

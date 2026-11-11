@@ -32,7 +32,7 @@
             [manor.mechanics.contacts :as contacts]
             [manor.mechanics.deliveries :as deliveries]
             [manor.mechanics.find-person :as find-person]
-            [manor.mechanics.following :as following]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.payments :as payments]
             [manor.mechanics.people :as people]
@@ -98,7 +98,7 @@
   them along; and `pay`, so money can change hands on a line."
   [actions]
   (fn [world speaker conv]
-    (-> following/actions (conj payments/action) (into (speaking-actions actions world speaker conv)))))
+    (-> custody/actions (conj payments/action) (into (speaking-actions actions world speaker conv)))))
 
 (def items
   "The items mechanic's settings: the nightly steward, `find`'s limits, the
@@ -153,7 +153,7 @@
        :roles rules/roles
        :agent-brief rules/agent-brief
        :on-spawn positions/starting-events
-       :actions (vec (concat actions/actions [find-person/action payments/action post/action] following/actions building/actions
+       :actions (vec (concat actions/actions [find-person/action payments/action post/action] custody/actions building/actions
                              shop/actions appointments/actions))
        :adjudicators (merge shop/adjudicators hiring/adjudicators find-person/adjudicators appointments/adjudicators
                            plan-check/adjudicators)
@@ -176,5 +176,7 @@
       visits/install
       contacts/install
       works/install
+      ;; a taken person goes away with whoever takes leave (manor.mechanics.custody)
+      (update :actions (partial mapv #(if (= :take-leave (:name %)) (custody/leaving-along %) %)))
       ;; after every install, so a line's tools are the turns' own
       (as-> s (assoc s :speaking-actions (speaking-actions-and-following (:actions s))))))

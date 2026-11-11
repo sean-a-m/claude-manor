@@ -51,11 +51,11 @@
   "Identify only things here, including things carried by people here."
   [world actor it]
   (let [outer (when it (items/outermost world it))
-        holder (:holder outer)
+        custodian (:custodian outer)
         place (space/location-of world actor)]
     (when (and it (or (= place (:place outer))
-                      (and holder (space/together? world actor holder))))
-      (cond-> (select-keys it [:id :name :in]) holder (assoc :holder holder)))))
+                      (and custodian (space/together? world actor custodian))))
+      (cond-> (select-keys it [:id :name :in]) custodian (assoc :custodian custodian)))))
 
 (defn finder-candidates
   "Things the request might mean, id and name only: everything here
@@ -181,7 +181,7 @@
     :item/found [(get-in data [:item :id])]
     :item/work-done (concat (keep :item (:changes data)) (map :item (:gone data))
                             (map :item (:absorbed data)) (map :id (:made data)))
-    :person/acted-on (concat (:with data) (map :item (:moved data)) (keep :item (:changes data)))
+    :person/acted-on (concat (:with data) (keep :item (:moved data)) (keep :item (:changes data)))
     :items/stewarded (concat (keep :item (:changes data)) (map :item (:gone data)) (map :item (:absorbed data)))
     []))
 
@@ -204,10 +204,10 @@
         loc-name #(:name (space/location world %) %)
         within (when (not= (:id o) (:id it)) (str ", in the " (:name (items/item world (:in it)))))]
     (cond
-      (= actor (:holder o)) (str "carried by you" within)
-      (:holder o) (str "carried by " (:name (w/agent world (:holder o)) (:holder o))
-                       (if (space/together? world actor (:holder o)) ", here"
-                           (if-let [p (space/location-of world (:holder o))] (str ", elsewhere, in the " (loc-name p)) ", elsewhere"))
+      (= actor (:custodian o)) (str "carried by you" within)
+      (:custodian o) (str "carried by " (:name (w/agent world (:custodian o)) (:custodian o))
+                       (if (space/together? world actor (:custodian o)) ", here"
+                           (if-let [p (space/location-of world (:custodian o))] (str ", elsewhere, in the " (loc-name p)) ", elsewhere"))
                        within)
       (= place (:place o)) (str "here" within)
       :else (str "elsewhere, in the " (loc-name (:place o)) within))))
@@ -348,7 +348,7 @@
                                :item (items/new-item world
                                              (cond-> (assoc (select-keys found [:name :desc :aspects]) :consumable? (:consumable found))
                                                source (assoc :drawn-from source)
-                                               (not= false (:portable found)) (assoc :holder actor)
+                                               (not= false (:portable found)) (assoc :custodian actor)
                                                (= false (:portable found)) (assoc :place place))))
                   taken (assoc :changes [(taken-change world place taken)]))}
          (let [set? (and lacking store (room-for-lacking? (:aspects store)))]
@@ -357,8 +357,8 @@
                     set? (assoc :path [:items source] :aspects (assoc (:aspects store) :lacking lacking)))}))])))
 
 (defn- hit-reply [world hit]
-  (str (if (:holder hit)
-         (str (:name (w/agent world (:holder hit))) " has the " (:name hit))
+  (str (if (:custodian hit)
+         (str (:name (w/agent world (:custodian hit))) " has the " (:name hit))
          (str "The " (:name hit) " is here"))
        " (" (:id hit) ")"
        (when (:in hit) (str ", in the " (:name (items/item world (:in hit))) " (" (:in hit) ")")) "."))
@@ -371,5 +371,5 @@
                 it (get-in event [:data :item])]
             (if it
               (str "You find " (:name it) " (" (:id it) ")"
-                   (if (:holder it) "; you now carry it." "; it lies here."))
+                   (if (:custodian it) "; you now carry it." "; it lies here."))
               "You don't find it."))))

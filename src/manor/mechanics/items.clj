@@ -10,7 +10,7 @@
                               :aspects {:cleanliness \"dusty\"            ; optional: at most 4, keys
                                         :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 100)
                               :place \"drawing-room\"   ; exactly one of :place (a location id)
-                              ;; :holder \"hale\"       ;   or :holder (an agent id)
+                              ;; :custodian \"hale\"       ;   or :custodian (an agent id)
                               ;; :in \"sideboard\"      ;   or :in (the id of a container item)
                               :owner \"household\"      ; optional: an agent id or any label; not enforced
                               :fixed? true            ; optional: furniture, can't be taken
@@ -30,7 +30,8 @@
     :items-gone {\"beef-stock\" {:name \"Beef stock\" :place \"kitchen\"
                                 :round 12 :fate \"eaten at supper\"}}
 
-  A carried item goes wherever its holder goes, and things in a container go
+  A carried item goes wherever its custodian goes (the person carrying it;
+  manor.mechanics.custody), and things in a container go
   wherever it goes, with no events. The world has :items once the first item
   is added, so worlds without items are unchanged. Gone items keep their
   names under :items-gone, so older lines still read, and their ids are never
@@ -157,7 +158,7 @@
     (pr-str {:impediments (me/humanize e)})))
 
 (def Item
-  "An item as written in a world file or returned by :init (holder and owner
+  "An item as written in a world file or returned by :init (custodian and owner
   are agent names in a world file, agent ids elsewhere)."
   [:map {:closed true}
    [:id [:re #"^[a-z0-9]+(-[a-z0-9]+)*$"]]
@@ -165,7 +166,7 @@
    [:desc [:string {:min 1 :max max-desc}]]
    [:aspects {:optional true} Aspects]
    [:place {:optional true} :string]
-   [:holder {:optional true} :string]
+   [:custodian {:optional true} :string]
    [:in {:optional true} :string]
    [:owner {:optional true} :string]
    [:fixed? {:optional true} :boolean]
@@ -217,7 +218,7 @@
   [world place]
   (if place (items-where world #(= place (:place %))) []))
 
-(defn held-by [world agent-id] (items-where world #(= agent-id (:holder %))))
+(defn held-by [world agent-id] (items-where world #(= agent-id (:custodian %))))
 
 (defn jobs
   "Work in progress, in order of :due, then id."
@@ -267,7 +268,7 @@
   they are at no place (travelling)."
   [world it]
   (let [o (outermost world it)]
-    (or (:place o) (some->> (:holder o) (space/location-of world)))))
+    (or (:place o) (some->> (:custodian o) (space/location-of world)))))
 
 (defn waiting?
   "Is `it` shown as waiting for someone: has it a :waiting marker, and does
@@ -277,7 +278,7 @@
   (boolean (when-let [{:keys [at keeper]} (:waiting it)]
              (let [o (outermost world it)]
                (or (= at (:place o))
-                   (and (= keeper (:holder o)) (= at (space/location-of world keeper))))))))
+                   (and (= keeper (:custodian o)) (= at (space/location-of world keeper))))))))
 
 (defn identity-bound?
   "Does a mechanic depend on this particular item: a written character
@@ -298,7 +299,7 @@
   [world actor it]
   (let [o (outermost world it)
         here (space/location-of world actor)]
-    (boolean (or (= actor (:holder o)) (and here (= here (:place o)))))))
+    (boolean (or (= actor (:custodian o)) (and here (= here (:place o)))))))
 
 (defn visible-at
   "The items someone at `place` can see: those lying there, each followed by
@@ -349,7 +350,8 @@
 
 (defn problems
   "Everything wrong with a list of items, as readable strings naming the item.
-  `places` and `holders` are the known location ids and holders (agent names
+  `places` and `holders` are the known location ids and agents who may be
+  custodians or a waiting marker's people (agent names
   in a world file, agent ids otherwise); `existing` is the items already in
   the world, by id, which an :in may also name."
   [items {:keys [places holders existing]}]
@@ -370,8 +372,8 @@
                  [(str where (pr-str (me/humanize (m/explain Item it))))]
                  :else
                  (concat
-                  (when-not (= 1 (count (filter #(contains? it %) [:place :holder :in])))
-                    [(str where "give exactly one of :place, :holder and :in")])
+                  (when-not (= 1 (count (filter #(contains? it %) [:place :custodian :in])))
+                    [(str where "give exactly one of :place, :custodian and :in")])
                   (when (and (:place it) (not (contains? places (:place it))))
                     [(str where "unknown location " (pr-str (:place it)))])
                   (when-not (:container it)
@@ -380,8 +382,8 @@
                     [(str where ":serves needs :container")])
                   (for [place (:serves it) :when (not (contains? places place))]
                     (str where "serves unknown location " (pr-str place)))
-                  (when (and (:holder it) (not (contains? holders (:holder it))))
-                    [(str where "unknown holder " (pr-str (:holder it)))])
+                  (when (and (:custodian it) (not (contains? holders (:custodian it))))
+                    [(str where "unknown custodian " (pr-str (:custodian it)))])
                   (when-let [{:keys [at] :as waiting} (:waiting it)]
                     (concat
                      (for [k [:for :keeper] :when (not (contains? holders (k waiting)))]
@@ -490,14 +492,14 @@
 (defmethod w/apply-event :item/taken [world {:keys [actor data]}]
   (-> world
       (mark-dirty (:in (item world (:item data))))
-      (update-in [:items (:item data)] #(-> % (dissoc :place :in) (assoc :holder actor)))
+      (update-in [:items (:item data)] #(-> % (dissoc :place :in) (assoc :custodian actor)))
       (settle-waiting (:item data))
       (touch (:item data))))
 
 (defmethod w/apply-event :item/put-down [world {:keys [data]}]
   (-> world
       (mark-dirty (:in (item world (:item data))))
-      (update-in [:items (:item data)] #(-> % (dissoc :holder :in) (assoc :place (:place data))))
+      (update-in [:items (:item data)] #(-> % (dissoc :custodian :in) (assoc :place (:place data))))
       (settle-waiting (:item data))
       (touch (:item data))))
 
@@ -505,14 +507,14 @@
   (-> world
       (mark-dirty (:in (item world (:item data))))
       (mark-dirty (:into data))
-      (update-in [:items (:item data)] #(-> % (dissoc :place :holder) (assoc :in (:into data))))
+      (update-in [:items (:item data)] #(-> % (dissoc :place :custodian) (assoc :in (:into data))))
       (settle-waiting (:item data))
       (touch (:item data))))
 
 (defmethod w/apply-event :item/given [world {:keys [data]}]
   (-> world
       (mark-dirty (:in (item world (:item data))))
-      (update-in [:items (:item data)] #(-> % (dissoc :in) (assoc :holder (:to data))))
+      (update-in [:items (:item data)] #(-> % (dissoc :in) (assoc :custodian (:to data))))
       (settle-waiting (:item data))
       (touch (:item data))))
 
@@ -556,7 +558,7 @@
                   (-> after
                       (update :items dissoc id)
                       (assoc-in [:items-gone id]
-                                {:name name :place (or (:place outer) (space/location-of world (:holder outer)))
+                                {:name name :place (or (:place outer) (space/location-of world (:custodian outer)))
                                  :round (:round world)
                                  :fate (if into (str "put away in the " (:name (item world into))) fate)}))))
               world (concat used absorbed))
@@ -621,7 +623,7 @@
   (->> items
        (keep #(let [it (item world %)
                     o (some->> it (outermost world))]
-                (when (and it (or (= actor (:holder o))
+                (when (and it (or (= actor (:custodian o))
                                   (and place (= place (:place o)))
                                   (in-scope? world place (:id it))))
                   it)))
@@ -644,15 +646,21 @@
   (update world :item-jobs dissoc (:job data)))
 
 (defn- moved
-  "Move one thing as an act's `moved` says: into someone's hands (:holder)
-  or down at a place (:place)."
-  [world {:keys [item holder place]}]
+  "Move one thing or person as an act's `moved` says: a thing into
+  someone's hands (:custodian) or down at a place (:place); a person into
+  someone's charge (:custodian, taken, see manor.mechanics.custody) or out
+  of anyone's."
+  [world {:keys [item person custodian place]}]
+  (if person
+    (update-in world [:agents person] #(if custodian
+                                         (assoc % :custodian custodian :taken? true)
+                                         (dissoc % :custodian :taken?)))
   (-> world
-      (update-in [:items item] #(if holder
-                                  (-> % (dissoc :place :in) (assoc :holder holder))
-                                  (-> % (dissoc :holder :in) (assoc :place place))))
+      (update-in [:items item] #(if custodian
+                                  (-> % (dissoc :place :in) (assoc :custodian custodian))
+                                  (-> % (dissoc :custodian :in) (assoc :place place))))
       (settle-waiting item)
-      (touch item)))
+      (touch item))))
 
 ;; An immediate act on people (manor.mechanics.items.actions `act-on`): its
 ;; event is built in manor.mechanics.items.work, its statuses follow as their
@@ -712,11 +720,11 @@
   (str (if (re-find #"(?i)^[aeiou]" s) "an " "a ") (lower-first s)))
 
 (defmethod n/describe :item/added [{:keys [data]} names]
-  (let [{:keys [holder place in] item-name :name} (:item data)
+  (let [{:keys [custodian place in] item-name :name} (:item data)
         {:keys [amount]} data
         named (str item-name (when amount (str " (" amount ")")))]
     (cond
-      holder (str (n/who names holder) " now has "
+      custodian (str (n/who names custodian) " now has "
                   (if amount (lower-first named) (a-or-an item-name)) ".")
       in (str "Item added to " (the names in) ": " named ".")
       :else (str "Item added in " (n/place names place) ": " named "."))))
@@ -796,13 +804,18 @@
                 ".")))))
 
 (defn- moved-text
-  "\"the jewel case to Will\", \"the poker put down\"."
-  [names {:keys [item holder]}]
-  (str (the names item) (if holder (str " to " (n/who names holder)) " put down")))
+  "\"the jewel case to Will\", \"the poker put down\", and for a person
+  (custody/moved-to.md, custody/moved-free.md) \"Hale in Will's charge\",
+  \"Hale free of Will\"."
+  [names {:keys [item person custodian from]}]
+  (if person
+    (n/render names (if custodian "custody/moved-to.md" "custody/moved-free.md")
+              {:person (n/who names person) :custodian (n/who names (or custodian from))})
+    (str (the names item) (if custodian (str " to " (n/who names custodian)) " put down"))))
 
 (defmethod n/describe :person/acted-on [{:keys [actor data]} names]
   (let [{:keys [on doing summary changes moved]} data]
-    (str (n/who names actor) " acts on " (str/join ", " (map #(n/who names %) on)) ": " doing "."
+    (str (n/who names actor) (if (seq on) (str " acts on " (str/join ", " (map #(n/who names %) on))) " acts") ": " doing "."
          (when summary (str " " summary))
          (when (seq changes) (str " (" (changes-text names changes) ")."))
          (when (seq moved) (str " Moved: " (str/join "; " (map #(moved-text names %) moved)) ".")))))

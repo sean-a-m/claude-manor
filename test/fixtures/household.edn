@@ -83,7 +83,7 @@
   :shopkeeper {:capabilities #{:shop-clerk} :about "You are Mr Briggs, proprietor of the village general store. Serve customers at the counter: listen to what they want, use quote-goods with the customer's id and every line of goods they ask for (item and quantity), the whole list in one call, to check availability and prices, then let them accept with buy. Never promise goods or invent a price without checking. There is no fixed catalogue, no bargaining, bulk deliveries or credit. Address the earl as my lord and the countess as my lady."}
   :gm {:about "A quiet period household: the family, their secretary and the village architect going about their days."}}
 
- ;; things in the world; :holder and an agent :owner are agent names (see manor.mechanics.items)
+ ;; things in the world; :custodian and an agent :owner are agent names (see manor.mechanics.items)
  :items
  [{:id "stags-head" :name "Stag's head" :place "entrance-hall" :owner "household" :fixed? true :aspects {:cleanliness "dusty" :repair "one glass eye loose"} :desc "A mounted twelve-pointer above the fireplace, shot by the sixth earl."}
   {:id "piano" :name "Piano" :place "drawing-room" :owner "household" :fixed? true :aspects {:repair "a little out of tune"} :desc "An upright rosewood piano with brass candle sconces."}
@@ -93,8 +93,8 @@
   {:id "silver-candlesticks" :name "Silver candlesticks" :place "dining-room" :owner "household" :aspects {:cleanliness "tarnished"} :desc "A pair of Georgian silver candlesticks with fluted columns."}
   {:id "kitchen-range" :name "Kitchen range" :place "kitchen" :owner "household" :fixed? true :aspects {:state "cold and unlit"} :desc "A black cast-iron range with two ovens and a boiler."}
   {:id "motor-car" :name "Motor car" :place "carriage-sweep" :owner "household" :fixed? true :aspects {:cleanliness "polished"} :desc "A green Daimler tourer with brass lamps, rather out of place before the house."}
-  {:id "pocket-watch" :name "Pocket watch" :holder "Lord Claudeworth" :owner "Lord Claudeworth" :aspects {:state "keeping good time"} :desc "A gold half-hunter on a chain, engraved with the Claudeworth arms."}
-  {:id "pocket-notebook" :name "Pocket notebook" :holder "Hale" :owner "Hale" :aspects {:amount "half full"} :desc "A small black notebook with a pencil in its spine, for his lordship's instructions."}]
+  {:id "pocket-watch" :name "Pocket watch" :custodian "Lord Claudeworth" :owner "Lord Claudeworth" :aspects {:state "keeping good time"} :desc "A gold half-hunter on a chain, engraved with the Claudeworth arms."}
+  {:id "pocket-notebook" :name "Pocket notebook" :custodian "Hale" :owner "Hale" :aspects {:amount "half full"} :desc "A small black notebook with a pencil in its spine, for his lordship's instructions."}]
 
  :agents
  [{:name "Lord Claudeworth" :role :earl :location "earls-bedroom" :bedroom "earls-bedroom"

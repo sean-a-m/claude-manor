@@ -167,10 +167,20 @@
                #(-> % (assoc :status :away) (dissoc :location :travel :busy)))
     world))
 
+(defn- without-custody
+  "The world with person `id` out of anyone's custody and nobody in theirs
+  (manor.mechanics.custody): an arrival from elsewhere leaves custody."
+  [world id]
+  (reduce (fn [world [pid a]]
+            (cond-> world
+              (or (= pid id) (= id (:custodian a))) (update-in [:agents pid] dissoc :custodian :taken?)))
+          world (:agents world)))
+
 (defmethod apply-event :people/returned [world {:keys [data]}]
   ;; Retired is permanent; only away people can return.
   (if (= :away (:status (agent world (:id data))))
-    (update-in world [:agents (:id data)] assoc :status :active :location (:at data))
+    (-> (without-custody world (:id data))
+        (update-in [:agents (:id data)] assoc :status :active :location (:at data)))
     world))
 
 (defmethod apply-event :agent/updated [world {:keys [data]}]

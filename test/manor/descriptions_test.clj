@@ -101,10 +101,10 @@
                              :run-id (str (gensym "place-review-"))})))
 
 (def carry-day
-  "Hale plans the piano moved, takes it on himself and carries it out."
-  {"hale" {"08:00" [[:walk {:to "drawing-room"}]
-                    [:plan-work {:kind "move" :target "piano" :to "dining-room"
-                                 :request "the piano moved to the dining room"}]
+  "Hale plans the piano brought from the drawing room and set in the dining
+  room (a targeted install), takes it on himself and carries it out."
+  {"hale" {"08:00" [[:walk {:to "dining-room"}]
+                    [:plan-work {:kind "install" :target "piano" :request "the piano set against the dining-room wall"}]
                     [:order-work {:id "work-1" :worker "hale"}]
                     [:do-work {:id "work-1"}]]}})
 
@@ -215,10 +215,10 @@
         world (assoc (e/world run) :round 5)
         done (fn [id data] {:id id :round 5 :type :works/done :data data})]
     (try
-      (testing "a removal's place and where it came from; a move's destination; places that don't exist"
+      (testing "a work's place and where its thing came from; places that don't exist"
         (is (= {"drawing-room" 1 "kitchen" 2}
                (update-vals (place-review/due world [(done 1 {:place "drawing-room" :from "drawing-room"})
-                                                     (done 2 {:place "kitchen" :to "attic"})
+                                                     (done 2 {:place "kitchen" :from "attic"})
                                                      (done 3 {:place "kitchen"})
                                                      (done 4 {:place "pantry" :place-alter? true})])
                             count))

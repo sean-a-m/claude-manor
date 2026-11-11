@@ -71,9 +71,11 @@
     (physical/with-status (assoc (select-keys a [:id :name :appearance :aspects]) :person? true) a)))
 
 (defn- carrying
-  "What `id` holds, by id and name: for an act, whose `moved` may take it."
+  "What `id` holds, by id and name, a fixed thing in their custody marked
+  :fixed: for an act, whose `moved` may take it."
   [world id]
-  (mapv #(select-keys % [:id :name]) (items/by-name (items/held-by world id))))
+  (mapv #(cond-> (select-keys % [:id :name]) (:fixed? %) (assoc :fixed true))
+        (items/by-name (items/held-by world id))))
 
 (defn carried-things
   "What the worker holds that the job didn't name, with what's inside it:
@@ -137,7 +139,7 @@
                 (map #(vector :person %) (cons actor people))
                 (for [it (items/in-reach world job)]
                   [:place (or (items/place-of world it)
-                              (space/location-of world (:holder (items/outermost world it)))
+                              (space/location-of world (:custodian (items/outermost world it)))
                               (space/location-of world actor))]))))
 
 (defn- audience
@@ -173,7 +175,7 @@
                                           (:reference job) (assoc :contact-id (get-in job [:reference :contact-id]))
                                           (and from (not consumable)) (assoc :drawn-from from)
                                           in (assoc :in in)
-                                          (and (not in) held?) (assoc :holder actor)
+                                          (and (not in) held?) (assoc :custodian actor)
                                           (and (not in) (not held?)) (assoc :place place)))]
                  [(assoc-in world [:items (:id it)] it) (conj its it)]))
              [world []] made))))
@@ -226,8 +228,9 @@
   "Event: the checked result of the act `job`, seen by everyone at the place
   (and always by the people acted on, see manor.mechanics.items): its
   summary (none if the judge failed), the aspects it changed, and the
-  things it moved, each to a judged person's hands (:holder) or put down
-  here (:place)."
+  things it moved, each to a judged person's hands (:custodian) or put down
+  here (:place), and the people it moved ({:person :from? :custodian?}):
+  into a judged person's charge (:custodian), or out of anyone's."
   [world {:keys [id actor place items people doing]} {:keys [luck]} verdict]
   {:type :person/acted-on :actor actor :visible-to (into (space/here world actor) people)
    :data (cond-> {:act id :place place :on people :doing doing :luck luck
@@ -236,9 +239,13 @@
            (seq items) (assoc :with items)
            (seq (:moved verdict))
            (assoc :moved (mapv (fn [{:keys [item to]}]
-                                 (cond-> {:item item :from (:holder (items/item world item))}
-                                   (= "place" to) (assoc :place place)
-                                   (not= "place" to) (assoc :holder to)))
+                                 (if (w/agent world item)
+                                   (cond-> {:person item}
+                                     (get-in world [:agents item :custodian]) (assoc :from (get-in world [:agents item :custodian]))
+                                     (not= "place" to) (assoc :custodian to))
+                                   (cond-> {:item item :from (:custodian (items/item world item))}
+                                     (= "place" to) (assoc :place place)
+                                     (not= "place" to) (assoc :custodian to))))
                                (:moved verdict))))})
 
 (defn judge-failed

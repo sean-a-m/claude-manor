@@ -33,8 +33,8 @@
    {:id "safe" :name "Meat safe" :place "hall" :fixed? true :container :closed :desc "A gauze-fronted safe."}
    {:id "cupboard" :name "Cupboard" :place "hall" :fixed? true :container :closed :desc "A painted cupboard."}
    {:id "candle" :name "Candle" :in "cupboard" :consumable? true :desc "A tallow candle."}
-   {:id "joint" :name "Stewing meat" :holder "Ben" :consumable? true :desc "A pound of stewing beef."}
-   {:id "letter" :name "Letter" :holder "Ben" :desc "A letter to the vicar."}
+   {:id "joint" :name "Stewing meat" :custodian "Ben" :consumable? true :desc "A pound of stewing beef."}
+   {:id "letter" :name "Letter" :custodian "Ben" :desc "A letter to the vicar."}
    {:id "salt" :name "Salt" :place "hall" :consumable? true :desc "A packet of salt."}])
 
 (def world-file
@@ -209,7 +209,7 @@
 
 (deftest one-call-per-place-and-carried-containers
   (let [world (-> (e/world (doto (start) e/stop-run))
-                  (assoc-in [:items "trunk"] {:id "trunk" :name "Trunk" :holder "ben" :container :closed :desc "A tin trunk."})
+                  (assoc-in [:items "trunk"] {:id "trunk" :name "Trunk" :custodian "ben" :container :closed :desc "A tin trunk."})
                   (assoc-in [:items "porch-box"] {:id "porch-box" :name "Box" :place "porch" :container :open :desc "A box."})
                   (assoc :items-dirty #{"safe" "shelves" "trunk" "porch-box"}))]
     (testing "dirty containers are grouped by place, a carried one where its holder is"

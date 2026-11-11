@@ -191,7 +191,7 @@
                (set (:carrying (first (filter #(= "slade" (:id %)) (:people (work/scene (:world ctx) (:job ctx)))))))))
         (is (= #{"slade" "ivy" "will"} (:visible-to acted)))
         (is (= "dining-room" (:place (items/item world "jewel-case"))))
-        (is (nil? (:holder (items/item world "jewel-case"))))
+        (is (nil? (:custodian (items/item world "jewel-case"))))
         (is (= 1 (:touched (items/item world "jewel-case"))))
         (is (physical/unconscious? world "ivy"))
         (is (not-any? #(= "ivy" (:agent %)) calls) "the next actor is unconscious before their turn")
@@ -220,12 +220,12 @@
       (let [world (e/world run)
             [acted] (events-of run :person/acted-on)]
         (is (= #{"ivy" "slade" "albert"} (:visible-to acted)))
-        (is (= "ivy" (:holder (items/item world "jewel-case"))))
-        (is (= "slade" (:holder (items/item world "pantry-keys"))))
+        (is (= "ivy" (:custodian (items/item world "jewel-case"))))
+        (is (= "slade" (:custodian (items/item world "pantry-keys"))))
         (is (= "dining-room" (:place (items/item world "sack"))))
         (is (= "sack" (:in (items/item world "silver-salver"))))
-        (is (= [{:item "jewel-case" :from "slade" :holder "ivy"}
-                {:item "pantry-keys" :from "albert" :holder "slade"}
+        (is (= [{:item "jewel-case" :from "slade" :custodian "ivy"}
+                {:item "pantry-keys" :from "albert" :custodian "slade"}
                 {:item "sack" :from "slade" :place "dining-room"}]
                (get-in acted [:data :moved]))))
       (is (replays? run))

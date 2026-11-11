@@ -58,9 +58,9 @@
   {:id "brass-candlestick" :name "Brass candlestick" :place "dining-room" :aspects {:state "bloodied at the base"} :desc "A heavy brass candlestick."}
   {:id "plate-chest" :name "Plate chest" :place "butlers-pantry" :fixed? true :container :closed :desc "An iron-bound chest for the household's plate."}
   {:id "silver-salver" :name "Silver salver" :in "plate-chest" :desc "A large silver salver engraved with the family's crest."}
-  {:id "pantry-keys" :name "Pantry keys" :holder "Albert" :desc "A ring of keys to the pantry and the plate chest."}
-  {:id "jewel-case" :name "Jewel case" :holder "Slade" :desc "A red morocco jewel case holding the countess's pearls and a diamond brooch."}
-  {:id "sack" :name "Sack" :holder "Slade" :container :closed :desc "A coarse sack for carrying off what he takes."}]
+  {:id "pantry-keys" :name "Pantry keys" :custodian "Albert" :desc "A ring of keys to the pantry and the plate chest."}
+  {:id "jewel-case" :name "Jewel case" :custodian "Slade" :desc "A red morocco jewel case holding the countess's pearls and a diamond brooch."}
+  {:id "sack" :name "Sack" :custodian "Slade" :container :closed :desc "A coarse sack for carrying off what he takes."}]
 
  :agents
  [{:name "Crane" :role :butler :location "butlers-pantry" :bedroom "butlers-room"

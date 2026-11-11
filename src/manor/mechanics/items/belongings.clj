@@ -87,7 +87,7 @@
   (letfn [(add-object [[world events] object parent]
             (let [fields (cond-> (assoc (select-keys object [:name :desc :aspects :container]) :owner id)
                            parent (assoc :in parent)
-                           (nil? parent) (assoc :holder id)
+                           (nil? parent) (assoc :custodian id)
                            (contains? object :consumable) (assoc :consumable? (:consumable object))
                            (and contact-id (:reference? object)) (assoc :contact-id contact-id))
                   event (items/added world fields #{id})

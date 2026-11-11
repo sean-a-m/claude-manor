@@ -79,7 +79,7 @@
           (is (= (- 5000 18) (get-in world [:state :accounts "zhao-deshou"])))
           (is (= "4 taels 982 cash" (get-in (prompt/agent-view (:scenario run) world "zhao-deshou") [:you :purse]))))
         (testing "the hairpin was given, and the stores put away"
-          (is (= "tan-qiaoyun" (:holder (items/item world "jade-hairpin"))))
+          (is (= "tan-qiaoyun" (:custodian (items/item world "jade-hairpin"))))
           (testing "the candles, consumable, were folded into the shelves' stock a round later; the charcoal stays a thing"
             (let [[tidied] (filter #(some #{"bundle-of-candles"} (map :item (get-in % [:data :absorbed]))) (of-type :items/tidied))
                   [put] (filter #(= "bundle-of-candles" (get-in % [:data :item])) (of-type :item/put-in))]

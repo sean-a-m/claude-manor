@@ -46,7 +46,7 @@
           error (reply st (str "error: " error))
           spent (reply st (str "rejected: " spent))
           :else
-          (case (a/kind action args)
+          (case (a/kind action @(:world run) args)
             :free
             (let [{:keys [rejected world]} (resolve/resolve! run agent-id action args keep-occupation?)]
               (-> st

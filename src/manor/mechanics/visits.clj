@@ -863,7 +863,7 @@
   the people writer)."
   [scenario]
   {:name :invite :kind :free :roles :all :per-turn 1
-   :kind-for (fn [args] (if (:person args) :query :free))
+   :kind-for (fn [_ args] (if (:person args) :query :free))
    :hint (prompts/doc "docs/hints/invite.md")
    :doc (fn [world]
            (prompts/render world "docs/visits/invite.md"

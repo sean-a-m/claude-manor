@@ -20,7 +20,7 @@
  :items
  [{:id "clock" :name "Grandfather clock" :place "hall" :owner "Ada" :fixed? true :aspects {:state "ticking loudly"} :desc "A tall oak clock that strikes the hours."}
   {:id "umbrella" :name "Umbrella" :place "hall" :owner "Ada" :aspects {:state "dry"} :desc "A black umbrella with a horn handle."}
-  {:id "pipe" :name "Pipe" :holder "Ben" :owner "Ben" :aspects {:state "still warm"} :desc "A briar pipe, much chewed."}
+  {:id "pipe" :name "Pipe" :custodian "Ben" :owner "Ben" :aspects {:state "still warm"} :desc "A briar pipe, much chewed."}
   {:id "basket" :name "Basket" :place "shop" :owner "the shop" :aspects {:state "empty"} :desc "A wicker shopping basket."}]
 
  :notices ["A section the engine doesn't know about, kept as is."]}

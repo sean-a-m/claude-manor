@@ -17,6 +17,8 @@
             [manor.narrate :as narrate]
             [manor.prompt :as prompt]
             [manor.tools.human-input :as human-input]
+            [manor.tools.feed :as feed]
+            [manor.tools.jobs :as jobs]
             [manor.tools.scene :as scene]
             [manor.tools.scene-inspect :as inspect]
             [manor.world :as w]
@@ -66,7 +68,7 @@ button.alt{background:#444} input,select,textarea{background:#111;color:#ddd;bor
 #feed li{padding:2px 4px;border-bottom:1px solid #262a33} .vis{color:#888;font-size:11px}
 .private{background:#2a2536} .gm{background:#23302a} .system{color:#777}
 pre{white-space:pre-wrap;font-size:12px;background:#111;padding:8px;border-radius:4px;max-height:60vh;overflow:auto}
-form.inline{display:inline}
+form.inline{display:inline} .feed-nav{margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .human-tool,.human-fields{border:0;padding:0;margin:8px 0;min-width:0}
 .human-tool[hidden]{display:none}
 .human-field{margin:10px 0}.human-field label,#human-action>label{display:block;margin-bottom:3px}
@@ -94,11 +96,34 @@ button:disabled{opacity:.5;cursor:default}")]]
   (let [as (:as (query-params req))]
     (if (str/blank? as) :operator as)))
 
-(defn- feed-events [run viewer n]
-  (->> (e/events run)
-       (filter #(w/visible-to? % viewer))
-       (take-last n)
-       reverse))
+(defn- feed-viewer [v] (if (= v "gm") :gm v))
+
+(defn- feed-href
+  "The panel's url for feed `day` and `page`, keeping the `as` viewer."
+  [v day page]
+  (let [q (remove nil? [(when (string? v) (str "as=" (inspect/encode-id v)))
+                        (when day (str "day=" (inspect/encode-id day)))
+                        (when (and page (> page 1)) (str "page=" page))])]
+    (str "/panel" (when (seq q) (str "?" (str/join "&" q))))))
+
+(defn- feed-nav
+  "Day and page navigation for the feed `sel` (manor.tools.feed/select)."
+  [v {:keys [days day prev-day next-day page pages live?]}]
+  [:div.feed-nav
+   (if prev-day [:a {:href (feed-href v prev-day nil)} "← earlier day"] [:span.vis "← earlier day"])
+   [:form.inline {:method "get" :action "/panel"}
+    (when (string? v) [:input {:type "hidden" :name "as" :value v}])
+    [:select {:name "day" :onchange "this.form.submit()"}
+     (for [d (reverse days)]
+       [:option {:value (:key d) :selected (= day (:key d))} (str (:label d) " (" (:count d) ")")])]]
+   (if next-day [:a {:href (feed-href v next-day nil)} "later day →"] [:span.vis "later day →"])
+   (when (> pages 1)
+     [:span " · page " page "/" pages " "
+      (when (> page 1) [:a {:href (feed-href v day (dec page))} "newer"]) " "
+      (when (< page pages) [:a {:href (feed-href v day (inc page))} "older"])])
+   (if live?
+     [:span.vis " · live"]
+     [:span " · " [:a {:href (feed-href v nil nil)} "latest (live)"]])])
 
 ;; ---------------------------------------------------------------------------
 ;; Map
@@ -388,11 +413,15 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
 (defn- panel-page [run req]
   (let [world (e/world run)
         v (viewer req)
-        names (narrate/names world)]
+        names (narrate/names world)
+        fv (feed-viewer v)
+        sel (feed/select world (filterv #(w/visible-to? % fv) (e/events run))
+                         (select-keys (query-params req) [:day :page]))]
     (page (str "manor - " (:id run))
           [:header [:b "manor"] [:span (name (:name (:scenario run)))]
            [:a {:href "/"} "scene"]
            [:a {:href "/world"} "world state"]
+           [:a {:href "/jobs"} "jobs"]
            (when (:relations (:scenario run)) [:a {:href "/relations"} "relations"])
            [:form.inline {:method "get"}
             "feed as: "
@@ -405,7 +434,9 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
            [:div [:div#panel-client-error {:role "alert"}]
             [:div#status (h/raw (status-fragment run))]]
            [:section [:h2 "Events" (when (string? v) (str " visible to " v))]
-            [:ul#feed (for [ev (feed-events run (if (= v "gm") :gm v) 300)] (event-li ev names))]]]
+            (feed-nav v sel)
+            [:ul#feed {:data-live (str (:live? sel))} (for [ev (:events sel)] (event-li ev names))]
+            (when (> (:pages sel) 1) (feed-nav v sel))]]
           [:script {:src "/static/panel.js" :defer true}])))
 
 (defn- scene-fragments
@@ -430,7 +461,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
     (page (str "manor scene - " (:id run))
           [:link {:rel "stylesheet" :href "/static/scene.css"}]
           [:header [:b "manor"] [:span (name (:name (:scenario run)))]
-           [:a {:href "/panel"} "panel"] [:a {:href "/world"} "world state"]
+           [:a {:href "/panel"} "panel"] [:a {:href "/world"} "world state"] [:a {:href "/jobs"} "jobs"]
            (when (:relations (:scenario run)) [:a {:href "/relations"} "relations"])]
           [:main#scene-page {:data-inspect-base "/partial/inspect/"}
            [:div#scene-toolbar (h/raw (:toolbar fragments))]
@@ -504,6 +535,13 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
                   [:pre (json/write-value-as-string (:response call))]]
                  [:div "none yet"])]]]))))
 
+(defn- jobs-page [run]
+  (page "manor - jobs"
+        [:header [:a {:href "/panel"} "back"] [:b "jobs and work in progress"]
+         [:span.vis "operator view; reload to refresh"]]
+        [:main {:style "grid-template-columns:1fr"}
+         [:div (jobs/body (e/world run))]]))
+
 (defn- world-page [run]
   (page "manor - world"
         [:header [:a {:href "/panel"} "back"] [:b "world state"]]
@@ -550,8 +588,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
   (str "event: " kind "\ndata: " (str/replace data "\n" "\ndata: ") "\n\n"))
 
 (defn- stream [run req]
-  (let [v (viewer req)
-        v (if (= v "gm") :gm v)
+  (let [v (feed-viewer (viewer req))
         k (gensym "sse")]
     (hk/as-channel req
                    {:on-open (fn [ch]
@@ -604,6 +641,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
       (= uri "/stream") (stream run req)
       (= uri "/world") (world-page run)
       (= uri "/relations") (relations-page run)
+      (= uri "/jobs") (jobs-page run)
       (str/starts-with? uri "/agent/") (if-let [id (decode-path-id (subs uri 7))]
                                          (agent-page run id)
                                          {:status 404 :body "no such agent"})

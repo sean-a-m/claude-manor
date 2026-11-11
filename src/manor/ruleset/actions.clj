@@ -9,7 +9,7 @@
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.building :as building]
-            [manor.mechanics.following :as following]
+            [manor.mechanics.custody :as custody]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
@@ -31,7 +31,9 @@
   [world id]
   (let [here (space/location-of world id)
         hours (:hours (space/location world here))
-        loc (:location (physical/view-by-sight world id (item-views/add-to-view {:location (space/view world id)} world id)))]
+        loc (:location (physical/view-by-sight world id (-> {:location (space/view world id)}
+                                                            (item-views/add-to-view world id)
+                                                            (custody/add-to-people-here world id))))]
     (cond-> (select-keys loc [:here :people-here :cant-see])
       hours (update :here merge {:open (str/join "-" hours) :open-now? (building/open-now? world hours)}))))
 
@@ -77,6 +79,7 @@
     :doc (prompts/doc "docs/pass.md")
     :effect (fn [world actor _] [{:type :agent/passed :visible-to (space/here world actor)}])}
 
+   (custody/refusing-taken
    {:name :walk
     :kind :free
     :doc (prompts/doc "docs/walk.md")
@@ -93,10 +96,10 @@
                       (str (places/loc-name world to) " is not within walking distance of here; use travel")
                       :else (physical/movement-reason world actor 0))))
     :effect (fn [world actor {:keys [to]}]
-              (following/along world actor 0
-                               [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
-                                 :visible-to (into (space/here world actor) (space/present world to))}]))
-    :reply (fn [world actor _] (arrival world actor))}
+              (custody/along world actor 0
+                             [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
+                               :visible-to (into (space/here world actor) (space/present world to))}]))
+    :reply (fn [world actor _] (arrival world actor))})
 
    {:name :call
     :kind :free :per-turn max-calls
@@ -110,6 +113,7 @@
                         (and to (not (some #(= to (:id %)) (w/active-agents world)))) (str "no one has the id " to))))
     :effect call-events}
 
+   (custody/refusing-taken
    {:name :travel
     :kind :final
     :doc (prompts/doc "docs/travel.md")
@@ -133,12 +137,12 @@
               (let [here (space/location-of world actor)
                     dest (destination world actor to)
                     d (space/distance world here dest)]
-                (following/along world actor d
-                                 (if (<= d 1)
-                                   [{:type :agent/moved :data {:from here :to dest}
-                                     :visible-to (into (space/here world actor) (space/present world dest))}]
-                                   [{:type :agent/departed :data {:from here :to dest :arrives (+ (:round world) d)}
-                                     :visible-to (space/here world actor)}]))))}
+                (custody/along world actor d
+                               (if (<= d 1)
+                                 [{:type :agent/moved :data {:from here :to dest}
+                                   :visible-to (into (space/here world actor) (space/present world dest))}]
+                                 [{:type :agent/departed :data {:from here :to dest :arrives (+ (:round world) d)}
+                                   :visible-to (space/here world actor)}]))))})
 
    {:name :sleep
     :doc (prompts/doc "docs/sleep.md" {:max-sleep-hours max-sleep-hours})

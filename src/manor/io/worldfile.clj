@@ -18,17 +18,17 @@
                                         :because \"Albert read your letters\"}]}  ;   see manor.mechanics.relations
                :physical {:grasp {:level :impeded}}}       ; optional, see manor.mechanics.physical,
               {:name \"Albert\" :role :footman :status :dead}] ;   as are :impediments and :died {:cause}
-     :items [{:id \"pocket-watch\" :name \"Pocket watch\" :holder \"Hale\"   ; optional, see manor.mechanics.items
+     :items [{:id \"pocket-watch\" :name \"Pocket watch\" :custodian \"Hale\"   ; optional, see manor.mechanics.items
               :owner \"Hale\" :aspects {:state \"keeping good time\"} :desc \"...\"}]
      ...}                                                   ; anything else is the scenario's
 
   `:connects-to` is undirected: listing a neighbour on either side is enough.
   Calendar audiences stay explicit character IDs and are checked after cast
-  creation by the engine; unlike item holders they are not name-converted.
+  creation by the engine; unlike item custodians they are not name-converted.
   Authored visits (:visits, see manor.mechanics.visits/authored-events) name
   their guest and :known-to by character ID too, and are made and checked
   by the engine at a fresh run's start.
-  Items name their :holder (and an :owner who is an agent) by agent name;
+  Items name their :custodian (and an :owner who is an agent) by agent name;
   loading turns those into agent ids, and exporting turns them back.
   `load-world` reads and checks a file and returns the parts a scenario's
   :init needs. The file is a template: no run writes to it (`set-agent-keys`
@@ -240,14 +240,14 @@
                    routes)})
 
 (defn ->items
-  "The file's items for a scenario's :init: a :holder, an :owner that
+  "The file's items for a scenario's :init: a :custodian, an :owner that
   names an agent of the file, and a :waiting marker's :for and :keeper
   become agent ids. Other owners (\"household\") are kept as they are."
   [{:keys [agents] :as wf}]
   (let [ids (into {} (map (juxt :name (comp b/slug :name))) agents)]
     (mapv (fn [it]
             (cond-> it
-              (:holder it) (update :holder ids)
+              (:custodian it) (update :custodian ids)
               (contains? ids (:owner it)) (update :owner ids)
               (:waiting it) (update :waiting #(-> % (update :for ids) (update :keeper ids)))))
           (:items wf))))
@@ -291,7 +291,7 @@
     (mapv second (sort-by first current))))
 
 (defn- export-items
-  "The live items, in `start`'s order with new ones after, holders and agent
+  "The live items, in `start`'s order with new ones after, custodians and agent
   owners as names again, and without :touched or :waiting (their rounds are
   the run's, not the map's)."
   [world start]
@@ -302,7 +302,7 @@
     (vec (for [id order
                :let [it (live id)]]
            (cond-> (dissoc it :touched :waiting)
-             (:holder it) (update :holder #(or (agent-name %) %))
+             (:custodian it) (update :custodian #(or (agent-name %) %))
              (agent-name (:owner it)) (update :owner agent-name))))))
 
 (defn- export-agents

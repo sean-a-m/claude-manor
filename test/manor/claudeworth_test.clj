@@ -608,7 +608,7 @@
         (is (= {:item "feather duster" :qty 1 :price 18 :location "general-store"}
                (select-keys (:data bought) [:item :qty :price :location])))
         (is (= "16:30" (clock/short-label (:clock world) (:round bought) (:round bought))))
-        (is (= "lady-claudeworth" (:holder (items/item world "feather-duster"))))
+        (is (= "lady-claudeworth" (:custodian (items/item world "feather-duster"))))
         (is (empty? (of-type run :item/given)))
         (is (every? #(empty? (get-in % [:data :items])) (of-type run :item/work-begun)))))
     (testing "the countess's look reply shows the drawing room and the dusty cabinet"
@@ -771,9 +771,9 @@
         world (assoc (e/world run) :round 9)              ; 12:00, the store is open
         shop (at world "hale" "general-store")]
     (testing "the starting items, with holders and agent owners as ids"
-      (is (= {:holder "lord-claudeworth" :owner "lord-claudeworth"}
-             (select-keys (items/item world "pocket-watch") [:holder :owner])))
-      (is (= {:holder "hale" :owner "hale"} (select-keys (items/item world "pocket-notebook") [:holder :owner])))
+      (is (= {:custodian "lord-claudeworth" :owner "lord-claudeworth"}
+             (select-keys (items/item world "pocket-watch") [:custodian :owner])))
+      (is (= {:custodian "hale" :owner "hale"} (select-keys (items/item world "pocket-notebook") [:custodian :owner])))
       (is (= #{"piano" "china-cabinet"} (set (map :id (items/items-at world "drawing-room")))))
       (is (every? #(= "household" (:owner %)) (items/items-where world :place))))
     (testing "one home per fact: what became an item is gone from the rooms' descriptions"
@@ -812,13 +812,13 @@
     (e/stop-run run))
   (testing "leaving Mr Pugh out leaves out what he holds"
     (let [with-pugh (update (wf/read-file fixture/world-file) :items conj
-                            {:id "set-square" :name "Set square" :holder "Pugh" :aspects {:state "true"} :desc "A brass set square."})
+                            {:id "set-square" :name "Set square" :custodian "Pugh" :aspects {:state "true"} :desc "A brass set square."})
           file-name (str (gensym "pugh-items-") ".edn")
           _ (store/write-text! store/test-runs-root file-name (wf/->edn-string with-pugh))
           source (str (io/file store/test-runs-root file-name))
           r1 (start {:world-file source})
           r2 (start {:world-file source :leave-out ["pugh"]})]
-      (is (= "pugh" (:holder (items/item (e/world r1) "set-square"))))
+      (is (= "pugh" (:custodian (items/item (e/world r1) "set-square"))))
       (is (nil? (items/item (e/world r2) "set-square")))
       (is (some? (items/item (e/world r2) "pocket-watch")))
       (e/stop-run r1)
@@ -867,7 +867,7 @@
       (let [[given] (of-type run :item/given)]
         (is (= "lady-claudeworth" (:actor given)))
         (is (= {:item "feather-duster" :to "nellie"} (:data given)))
-        (is (= "nellie" (:holder (items/item world "feather-duster"))))))
+        (is (= "nellie" (:custodian (items/item world "feather-duster"))))))
     (testing "the rules explain when to look"
       (is (str/includes? (rules/rules world) "`spend-time` spends time on work or pastimes"))
       (is (str/includes? (rules/rules world) "not routinely on arrival")))

@@ -112,7 +112,7 @@
           (is (= {:round 0 :cause "struck on the head with a candlestick"} (:died (w/agent world "albert"))))
           (is (not-any? #(= "albert" (:id %)) (w/active-agents world)))
           (is (= #{"albert"} (physical/dead-at world "dining-room")))
-          (is (= "albert" (:holder (items/item world "pantry-keys")))))
+          (is (= "albert" (:custodian (items/item world "pantry-keys")))))
         (is (replays? run)))
       (finally (e/stop-run run)))))
 
@@ -231,7 +231,7 @@
       (is (str/includes? (check run world "slade" :give {:item "jewel-case" :to "ivy"}) "so you can't hand things over"))
       (is (str/includes? (check run world "slade" :put-in {:item "jewel-case" :container "sideboard"}) "so you can't put things in"))
       (is (nil? (check run world "slade" :put-down {:item "jewel-case"})) "letting something fall is allowed")
-      (is (= "slade" (:holder (items/item world "jewel-case"))) "nothing is dropped")
+      (is (= "slade" (:custodian (items/item world "jewel-case"))) "nothing is dropped")
       (finally (e/stop-run run)))))
 
 (deftest taking-from-the-helpless
@@ -244,7 +244,7 @@
           (let [taken (last (of-type run :item/taken))]
             (is (= {:item "pantry-keys" :from-place nil :from-person "albert"} (:data taken)))
             (is (= #{"slade"} (:visible-to taken)) "the blindfolded maid doesn't see it")
-            (is (= "slade" (:holder (items/item (e/world run) "pantry-keys"))))))
+            (is (= "slade" (:custodian (items/item (e/world run) "pantry-keys"))))))
         (testing "from someone who can't keep hold, even out of what they carry"
           (let [will-has (w/apply-event world {:type :item/given :actor "slade" :data {:item "sack" :to "ivy"}})
                 bound (set-faculty will-has "ivy" :grasp :disabled)
@@ -331,7 +331,7 @@
         (is (= #{"slade"} (:visible-to died)) "Ivy can't see it, and the others are elsewhere")
         (is (= {:round 2 :cause "shot by the second footman"} (:died (w/agent world "slade"))))
         (is (nil? (w/busy world "slade")))
-        (is (= "slade" (:holder (items/item world "jewel-case"))) "what they held stays held")
+        (is (= "slade" (:custodian (items/item world "jewel-case"))) "what they held stays held")
         (is (= #{"albert" "slade"} (physical/dead-at world "dining-room")))
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no living participant"
                               (e/afflict! run "slade" {:died true}))))

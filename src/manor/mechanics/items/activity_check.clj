@@ -26,7 +26,7 @@
       :else args)))
 
 (defn request
-  "Only the proposal, current place and in-scope store names. No history,
+  "Only the proposal, current place and the names of the containers here. No history,
   inventory, other rooms, private state or prediction of possible results."
   [world actor {:keys [doing]} _events]
   (let [place (space/location-of world actor)]
@@ -34,7 +34,7 @@
                 {:role "user" :content (prompt/->json
                                         {:doing doing
                                          :place (select-keys (space/location world place) [:id :name])
-                                         :stores (mapv #(select-keys % [:id :name]) (items/stores-for world place))})}]
+                                         :containers (mapv #(select-keys % [:id :name]) (filter :container (items/items-at world place)))})}]
      :tools [{:type "function"
               :function {:name "check-activity"
                          :description (prompts/render world "judges/tools/check-activity.md" {})

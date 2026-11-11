@@ -90,9 +90,8 @@
   "The activity's local scene: place, named focus (including container contents),
   for work the worker's other carried things (see `carried-things`), at most
   twelve other loose things lying here (not containers or in them), every
-  container here with all it holds at any depth, open or closed (see
-  items/containers-at; a store itself is under stores, its contents here),
-  stores in scope, and people: those present and
+  container in scope with all it holds at any depth, open or closed (see
+  items/containers-for), and people: those present and
   the dead lying here, with the judged people (see `judged-people`) as
   person things, and the others by id and name; all with their physical
   statuses. For an act (:act?), the judged people's :carrying instead."
@@ -101,14 +100,14 @@
         carried (if act? [] (carried-things world job))
         named (set (map :id focus))
         judged (set (judged-people world job))
-        boxed (set (map :id (items/containers-at world place)))
-        containers (vec (remove #(or (named (:id %)) (items/store? %)) (items/containers-at world place)))]
+        in-scope (items/containers-for world place)
+        boxed (set (map :id in-scope))
+        containers (vec (remove #(named (:id %)) in-scope))]
     {:place (assoc (select-keys (space/location world place) [:id :name :desc :aspects]) :room? true)
      :focus focus
      :carried carried
-     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %)) (items/store? %)) (items/visible-at world place))))
+     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %))) (items/visible-at world place))))
      :containers containers
-     :stores (vec (items/stores-for world place))
      :people (mapv (fn [id]
                      (cond-> (if (judged id)
                                (person-thing world id)
@@ -120,21 +119,22 @@
 (defn judged-things
   "Everything the scene judge may change, once each: place, focus, the
   worker's other carried things, other loose things (at most twelve), the
-  containers here and all they hold, stores in scope and the judged people.
-  A person whose id is also a thing's isn't judged."
+  containers in scope and all they hold, and the judged people. A person
+  whose id is also a thing's isn't judged."
   [world job]
-  (let [{:keys [place focus carried also-here containers stores people]} (scene world job)]
-    (->> (concat [place] focus carried also-here containers stores (filter :person? people))
+  (let [{:keys [place focus carried also-here containers people]} (scene world job)]
+    (->> (concat [place] focus carried also-here containers (filter :person? people))
          (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
          vec)))
 
 (defn job-scope
-  "Places, stores and people a job can affect, including the places of
-  named focus items (a store may serve several places), the worker and the
-  people named. Tagged keys avoid id collisions."
+  "Places, containers and people a job can affect, including the places of
+  named focus items, the containers in scope (one with :serves may be in
+  scope of several places), the worker and the people named. Tagged keys
+  avoid id collisions."
   [world {:keys [place actor people] :as job}]
   (into #{[:place place]}
-        (concat (map #(vector :store (:id %)) (items/stores-for world place))
+        (concat (map #(vector :container (:id %)) (filter :container (items/containers-for world place)))
                 (map #(vector :person %) (cons actor people))
                 (for [it (items/in-reach world job)]
                   [:place (or (items/place-of world it)
@@ -181,7 +181,7 @@
 
 (defn removal-data
   "Checked removals as named event data: what's gone with its fate, and
-  what's absorbed with its store."
+  what's absorbed with the container it went into."
   [world {:keys [gone absorbed]}]
   (cond-> {}
     (seq gone) (assoc :gone (mapv (fn [{:keys [thing fate]}] {:item thing :name (:name (items/item world thing)) :fate fate}) gone))

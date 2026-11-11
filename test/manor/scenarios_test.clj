@@ -129,7 +129,7 @@
                                       :run-id (str (gensym "claudeworth-activities-"))})]
     (try
       (let [world (e/world run)
-            stores (items/items-where world items/store?)
+            stores (items/items-where world #(and (:container %) (get-in % [:aspects :stock])))
             sleep (first (filter #(= :sleep (:name %)) (:actions run)))]
         (testing "every resident has a reachable sleeping place, including makeshift bedrooms"
           (doseq [agent (w/active-agents world) :when (not= :gm (:role agent))
@@ -142,9 +142,8 @@
         (is (seq stores))
         (is (= {:at "02:00" :idle-hours 4 :max-per-call 8}
                (get-in run [:scenario :items :steward])))
-        (is (every? (fn [store]
-                      (some #(= (:id store) (:id %))
-                            (items/stores-for world (:place store)))) stores)))
+        (is (every? #(items/in-scope? world (:place %) (:id %)) stores))
+        (is (not-any? :serves (items/all world)) "no bundled world uses :serves"))
       (e/auto! run 48)
       (is (= :idle (e/wait-idle run 120000)))
       (let [world (e/world run)

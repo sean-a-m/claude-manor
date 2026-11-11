@@ -75,7 +75,7 @@
            [:spend-time {:on ["silver-candlesticks"] :doing "polishing the silver candlesticks" :hours 1.5}]]
   "11:30" [[:take {:item "silver-candlesticks"}] [:walk {:to "dining-room"}]
            [:put-in {:item "silver-candlesticks" :container "sideboard"}] [:walk {:to "kitchen"}]
-           [:spend-time {:on ["kitchen-range" "housemaids-cupboard"] :doing "blacking the kitchen range" :hours 2}]]
+           [:spend-time {:on ["kitchen-range"] :doing "blacking the kitchen range" :hours 2}]]
   "13:30" [[:walk {:to "entrance-hall"}]
            [:spend-time {:on ["entrance-hall" "stags-head"] :doing "dusting the hall and the stag's head" :hours 1}]]
   "14:30" [[:walk {:to "carriage-sweep"}] [:take {:item "sack-of-flour"}] [:walk {:to "kitchen"}]

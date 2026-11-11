@@ -159,9 +159,14 @@
       (is (str/includes? (check run (assoc-in world [:items "piano" :order-id] "order-1") "hale" :plan-work
                                 {:kind "remove" :target "piano" :request "x"})
                          "can't be worked on"))
-      (is (str/includes? (check run (assoc-in world [:items "piano" :store] {:keeps "music"}) "hale" :plan-work
-                                {:kind "remove" :target "piano" :request "x"})
-                         "a store of supplies"))
+      (is (nil? (check run (assoc-in world [:items "piano" :container] :open) "hale" :plan-work
+                       {:kind "alter" :target "piano" :request "x"}))
+          "a container can be worked on")
+      (is (= (str "the Piano (piano) still holds music for six songs; empty it first, for instance by spending time "
+                  "taking out what it holds or putting it in another container here, so that its stock is cleared")
+             (check run (-> world (assoc-in [:items "piano" :container] :open) (assoc-in [:items "piano" :aspects :stock] "music for six songs"))
+                    "hale" :plan-work {:kind "remove" :target "piano" :request "x"}))
+          "a container with stock can't be removed until it is emptied (S2)")
       (testing "one open work per thing: a second plan names the first"
         (let [one (w/apply-event world (works/planned world "lord-claudeworth" {:kind "move" :target "piano" :to "dining-room" :request "x"}
                                                       (:args (judge/mock-judge {:input {:kind "move" :request "x" :target {:name "Piano"} :to "dining-room"}}))))]
@@ -2299,4 +2304,65 @@
           (is (= {:outcome :flawed :item {:desc "Lumpy."}}
                  (:work (:verdict (judged {:outcome "flawed" :item {:desc "Lumpy."}}))))
               "a work item needs no name")))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Works on containers (docs/containers-as-stores-design.md, phase 1)
+
+(def ^:private dresser-altered
+  "The works judge's plan for the dresser, re-painted."
+  {:summary "Re-paint the dresser." :who "A painter." :household true :estimate 40 :materials 20
+   :item {:desc "An oak dresser, painted cream." :aspects {:cleanliness "fresh paint"}}
+   :phases [{:doing "painting the dresser" :minutes 120}]})
+
+(deftest an-alter-keeps-what-a-container-holds
+  (let [run (start-with household/scenario {})]
+    (try
+      (let [world (-> (with-dresser (e/world run))
+                      (assoc-in [:items "dresser" :aspects] {:stock "plates and cups" :repair "chipped paint"})
+                      (assoc-in [:agents "hale" :location] "drawing-room"))
+            kept (judge/kept-count world "dresser")]
+        (testing "the plan may not give stock or lacking, nor more aspects than the kept ones leave room for"
+          (is (= 1 kept))
+          (is (str/starts-with? (:error (judge/check-answer world "alter" true (assoc-in dresser-altered [:item :aspects :stock] "none") kept))
+                                "leave stock and lacking out of item's aspects"))
+          (is (= "the thing keeps its 1 aspect of what it holds (stock, lacking), so item may have at most 3 aspects; not 4"
+                 (:error (judge/check-answer world "alter" true
+                                             (assoc-in dresser-altered [:item :aspects] {:a "x" :b "x" :c "x" :d "x"}) kept))))
+          (is (:plan (judge/check-answer world "alter" true dresser-altered kept))))
+        (testing "the stock as it is when the work is done is kept, not as it was planned"
+          (let [world (w/apply-event world (works/planned world "hale" {:kind "alter" :target "dresser" :request "paint it"}
+                                                          (:plan (judge/check-answer world "alter" true dresser-altered kept))))
+                world (act run world "hale" :order-work {:id "work-1" :worker "hale"})
+                world (assoc-in world [:items "dresser" :aspects :stock] "plates, cups and a tea service")
+                world (assoc-in world [:items "dresser" :aspects :lacking] "saucers")
+                [after _] (finished run world "work-1" {:outcome :as-planned})]
+            (is (= {:stock "plates, cups and a tea service" :lacking "saucers" :cleanliness "fresh paint"}
+                   (:aspects (items/item after "dresser"))))
+            (is (= "An oak dresser, painted cream." (:desc (items/item after "dresser"))))
+            (is (= "dresser" (:in (items/item after "jug"))) "its tracked contents stay in it"))))
+      (finally (e/stop-run run)))))
+
+(deftest a-container-with-stock-is-emptied-before-it-is-removed
+  (let [run (start-with household/scenario {})]
+    (try
+      (let [world (-> (with-dresser (e/world run))
+                      (assoc-in [:agents "hale" :location] "drawing-room"))
+            world (w/apply-event world (works/planned world "hale" {:kind "remove" :target "dresser" :request "the dresser gone"}
+                                                      (:args (judge/mock-judge {:input {:kind "remove" :request "the dresser gone"}}))))
+            world (act run world "hale" :order-work {:id "work-1" :worker "hale"})
+            stocked (assoc-in world [:items "dresser" :aspects :stock] "plates and cups")]
+        (testing "stock gained after planning stops the work from being done"
+          (is (str/starts-with? (check run stocked "hale" :do-work {:id "work-1"})
+                                "the Dresser (dresser) still holds plates and cups; empty it first")))
+        (testing "and gained while it is done fails it, leaving the dresser and its stock"
+          (let [begun (act run world "hale" :do-work {:id "work-1"})
+                job (works/job-for begun "work-1")
+                ended (-> begun (update :item-jobs dissoc (:id job)) (assoc-in [:items "dresser" :aspects :stock] "plates and cups"))
+                evs (works/after-job ended job {:outcome :finished :minutes 120} {:verdict {:work {:outcome :as-planned}}})
+                failed (first (filter #(= :works/failed (:type %)) evs))
+                after (reduce w/apply-event ended evs)]
+            (is (= [:works/failed :stocked] [(:type failed) (get-in failed [:data :reason])]))
+            (is (= "plates and cups" (get-in (items/item after "dresser") [:aspects :stock])))
+            (is (str/includes? (narrate/describe failed (narrate/names after)) "still holds its stock")))))
       (finally (e/stop-run run)))))

@@ -187,11 +187,12 @@
            things))))
 
 (defn containers-json
-  "The containers here and all they hold, as the judges see them: as
-  `judged-json` without descriptions, an :in naming a store when the thing
-  is in one of `stores`."
-  [containers stores]
-  (mapv #(dissoc % :desc) (judged-json containers (map :id stores))))
+  "The containers in scope at `place` and all they hold, as the judges see
+  them: as `judged-json` without descriptions, a container lying elsewhere
+  (one that :serves `place`) with :at naming where."
+  [place containers]
+  (mapv (fn [it json] (cond-> (dissoc json :desc) (and (:place it) (not= place (:place it))) (assoc :at (:place it))))
+        containers (judged-json containers)))
 
 (defn- people-json
   "The scene's people as the judge sees them: judged ones with their id,
@@ -231,15 +232,14 @@
         suggested (get-in scenario [:items :aspect-keys])
         inner-config (:inner scenario)
         relations-config (:relations scenario)
-        {:keys [place focus carried also-here containers stores people]} (item-work/scene world job)
+        {:keys [place focus carried also-here containers people]} (item-work/scene world job)
         place (cond-> place (:detail (space/location world (:place job))) (assoc :detail (:detail (space/location world (:place job)))))
         scene-json (cond-> {:place (dissoc place :room?)
-                            :focus (judged-json focus (map :id (concat containers stores)))}
+                            :focus (judged-json focus (map :id containers))}
                      (seq carried) (assoc :carried (judged-json carried)))
         scene-json (assoc scene-json
                           :also_here (judged-json also-here)
-                          :containers (containers-json containers stores)
-                          :stores (mapv #(items/store-view (:place job) %) stores)
+                          :containers (containers-json (:place job) containers)
                           :people (people-json world inner-config relations-config people) :recent (vec (take-last 10 recent)))
         orders (when-let [f (get-in scenario [:items :orders])] (f world (:actor job)))
         scene-json (cond-> scene-json
@@ -303,10 +303,27 @@
     (str "an aspect's key is lower-case letters and hyphens, at most 24 characters, starting with a letter "
          "(cleanliness, glass-eye); not " (str/join ", " (map #(pr-str (name %)) bad)))))
 
+(defn- thing-label
+  "\"the Meat safe (meat-safe)\", or the id alone for a thing not known."
+  [by-id id]
+  (if-let [it (by-id id)] (str "the " (:name it) " (" id ")") id))
+
+(defn container-aspect-problem
+  "Why `changes` ([{:thing :aspect :to}]) set `stock` or `lacking` on a
+  judged thing that isn't a container (the place, a person, any other
+  thing), or nil: those keys are a container's alone (items/container-aspects).
+  Removing one is always allowed."
+  [things changes]
+  (let [by-id (into {} (map (juxt :id identity)) things)]
+    (first (for [{:keys [thing aspect to]} changes
+                 :when (and to (items/container-aspects aspect) (not (:container (by-id thing))))]
+             (items/container-aspects-problem (thing-label by-id thing) {aspect to})))))
+
 (defn- change-problem
   "Why the judge can't make `changes`, or nil: each names one of the judged
-  `things`, with a well-formed key, and no thing ends up with more than
-  `max-aspects` aspects (counting those it has, less those cleared)."
+  `things`, with a well-formed key, `stock` and `lacking` only on
+  containers, and no thing ends up with more than `max-aspects` aspects
+  (counting those it has, less those cleared)."
   [things changes]
   (let [by-id (into {} (map (juxt :id identity)) things)
         strays (distinct (remove by-id (map :thing changes)))
@@ -315,6 +332,7 @@
     (cond
       (seq strays) (str "you may change only these things: " (ids-or-none things) "; not " (str/join ", " strays))
       (key-problem (map :aspect changes)) (key-problem (map :aspect changes))
+      (container-aspect-problem things changes) (container-aspect-problem things changes)
       crowded (str "the " (:name (by-id crowded)) " (" crowded ") would have " (count (after crowded)) " aspects ("
                    (str/join ", " (map name (keys (after crowded)))) "); a thing has at most " items/max-aspects
                    ": change one it has instead, or remove one with the value \"\""))))
@@ -351,7 +369,7 @@
   or nil: it must be movable, not one a mechanic tracks, and with the job."
   [world job it]
   (cond
-    (or (:fixed? it) (items/store? it)) (str "the " (:name it) " (" (:id it) ") is fixed in place; leave it as it is and change its aspects instead")
+    (:fixed? it) (str "the " (:name it) " (" (:id it) ") is fixed in place; leave it as it is and change its aspects instead")
     (items/identity-bound? it) (str "the " (:name it) " (" (:id it) ") must stay a separate thing; leave it as it is")
     (and job (not (with-job? world job it))) (str "the " (:name it) " (" (:id it) ") isn't here, so it can't be left on anything here")))
 
@@ -378,7 +396,7 @@
       (or (first (for [{:keys [thing]} (remove (set hosted) entries) :when (not (usable? thing))]
                    (cond
                      steward? (str "you may use up only these: " (ids-or-none (filter (comp usable? :id) things)) "; not " thing)
-                     (or (:fixed? (by-id thing)) (items/store? (by-id thing))) (left-on-problem world nil (by-id thing))
+                     (:fixed? (by-id thing)) (left-on-problem world nil (by-id thing))
                      :else
                      (str "the " (:name (by-id thing)) " (" thing ") isn't consumable, so it can't be used up: if it's now part of "
                           "something here, give `on`, `aspect` and `value`; otherwise leave it as it is"))))
@@ -389,6 +407,18 @@
                    (str "on must name the place, a thing or a judged person that stays: " (ids-or-none stays) "; not " on)))
           (first (keep #(left-on-problem world job (by-id (:thing %))) hosted))
           (contents-problem world things (vec gone))))))
+
+(defn- stock-left-problem
+  "Why the things in `removed` (gone or absorbed) can't go, or nil: a
+  container with a `stock` aspect holds untracked things, so it goes only
+  once `changes` clear that stock (the value \"\"), saying what became of it."
+  [things removed changes]
+  (let [cleared (set (for [{:keys [thing aspect to]} changes :when (and (= :stock aspect) (nil? to))] thing))]
+    (first (for [it things
+                 :when (and (removed (:id it)) (get-in it [:aspects :stock]) (not (cleared (:id it))))]
+             (str "the " (:name it) " (" (:id it) ") still has stock (" (get-in it [:aspects :stock])
+                  "): it can't go while it holds it; leave it, or say in the summary what became of its stock "
+                  "and clear its stock with the value \"\" in changes")))))
 
 (defn- taken-problem
   "Why the `taken` of things made won't do, or nil: each names a thing that
@@ -408,23 +438,32 @@
                     (if (seq (:aspects it)) (str/join ", " (map name (keys (:aspects it)))) "it has none")
                     "; not " aspect))))))
 
+(defn stocked
+  "The containers among `things` with a `stock` aspect: those a thing can be
+  drawn from."
+  [things]
+  (filter #(and (:container %) (get-in % [:aspects :stock])) things))
+
 (defn made-problem
-  "Why the judge can't make `made`, or nil: optional from names a store,
-  an :in must be a container in `reach` that isn't used up, and aspects
-  need well-formed keys and values of 1 to `max-aspect` characters."
-  [reach stores gone made]
+  "Why the judge can't make `made`, or nil: optional from names one of the
+  `sources` (containers with stock), an :in must be a container in `reach`
+  that isn't used up, and aspects need well-formed keys and values of 1 to
+  `max-aspect` characters, never `stock` or `lacking`: a thing made is no
+  container."
+  [reach sources gone made]
   (let [boxes (filter #(and (:container %) (not ((set gone) (:id %)))) reach)
         bad-in (remove (set (map :id boxes)) (keep :in made))
         bad-value (first (for [{item-name :name :keys [aspects]} made
                                [k v] aspects
                                :when (not (<= 1 (count v) items/max-aspect))]
-                           (str "made " (pr-str item-name) ": its " (name k) " is " (count v) " characters; give it 1 to " items/max-aspect)))]
+                           (str "made " (pr-str item-name) ": its " (name k) " is " (count v) " characters; give it 1 to " items/max-aspect)))
+        reserved (first (keep #(items/container-aspects-problem (str "made " (pr-str (:name %))) (:aspects %)) made))]
     (cond
-      (some #(and (:from %) (not ((set (map :id stores)) (:from %)))) made)
-      (str "from must name a store in scope: " (ids-or-none stores))
+      (some #(and (:from %) (not ((set (map :id sources)) (:from %)))) made)
+      (str "from must name a container here that it is drawn from, one of these: " (ids-or-none sources))
       (seq bad-in) (str "in must be the id of a container among these: " (ids-or-none boxes)
                         "; not " (str/join ", " (distinct bad-in)))
-      :else (or (key-problem (mapcat (comp keys :aspects) made)) bad-value))))
+      :else (or (key-problem (mapcat (comp keys :aspects) made)) bad-value reserved))))
 
 (defn made-entries
   "The judge's `made` entries with their aspect keys normalised, and no
@@ -435,14 +474,20 @@
         made))
 
 (defn- absorption-problem
-  "Why the `absorbed` entries won't do, or nil. A container goes only with
-  all it holds: what is left in it is named when all of it is in `reach`,
-  so things a judge wasn't shown (the steward's) are never revealed."
-  [world reach stores gone absorbed]
+  "Why the `absorbed` entries won't do, or nil. Each thing is absorbable
+  (items/absorbable?) and goes `into` one of the `containers` that stays;
+  a container goes only with all it holds: what is left in it is named when
+  all of it is in `reach`, so things a judge wasn't shown (the steward's)
+  are never revealed. Every container absorbed into gets a `stock` in
+  `changes` (C9): it may repeat the present phrase, but must be given, so
+  that the judge has looked at what the container now holds."
+  [world reach containers gone absorbed changes]
   (let [by-id (into {} (map (juxt :id identity)) reach)
-        store-ids (set (map :id stores))
+        container-ids (set (map :id containers))
         ids (map :thing absorbed)
         removing (set ids)
+        stocked (set (for [{:keys [thing aspect to]} changes :when (and (= :stock aspect) to)] thing))
+        unstated (first (remove stocked (distinct (map :into absorbed))))
         [box left] (first (for [id ids
                                 :let [left (remove #(removing (:id %)) (items/within world id))]
                                 :when (seq left)]
@@ -450,40 +495,64 @@
     (cond
       (not= (count ids) (count removing)) "absorb each thing only once"
       (some (set gone) ids) "a thing cannot be both gone and absorbed"
-      (some #(not (items/absorbable? (by-id %))) ids) "absorb only unfixed consumable or drawn-from things in the scene"
-      (some #(not (store-ids (:into %))) absorbed) (str "into must name a store in scope: " (ids-or-none stores))
+      (some #(items/identity-bound? (by-id %)) ids)
+      (let [it (by-id (first (filter #(items/identity-bound? (by-id %)) ids)))]
+        (str "the " (:name it) " (" (:id it) ") must stay a separate thing, so it can't be folded into stock; "
+             "leave it" (when (:waiting it) ", or clear it away with gone if it has plainly been forgotten")))
+      (some #(not (items/absorbable? (by-id %))) ids)
+      "absorb only unfixed consumable or drawn-from things in the scene, never a container with stock of its own"
+      (some #(not (container-ids (:into %))) absorbed) (str "into must name a container here: " (ids-or-none containers))
+      (some #(or (removing (:into %)) (some #{(:into %)} gone)) absorbed) "into must name a container that stays, not one gone or absorbed itself"
       (and box (every? #(by-id (:id %)) left))
       (str "the " (:name box) " (" (:id box) ") still holds " (ids-or-none left) "; absorb those too, or leave it")
-      box "a container still holds things; absorb all its contents too, or leave it")))
+      box "a container still holds things; absorb all its contents too, or leave it"
+      unstated (str "absorbing into " (thing-label (into by-id (map (juxt :id identity)) containers) unstated)
+                    " changes what it holds: give its stock in changes, the whole phrase for all it now holds "
+                    "(the same phrase if that still says it), never empty"))))
 
 (defn checked-verdict
   "Check decoded effects against this narrow scene. Things left on others
   (`gone` with `on`) and things made from an aspect (`taken`) become changes
-  to those aspects, checked with the rest. The steward (no `job`) may use up
-  any absorbable candidate, but may change only candidates, never the room,
-  and may only remove sleepers' aspects."
-  ([world args things stores steward?] (checked-verdict world args things stores steward? nil))
-  ([world args things stores steward? job]
+  to those aspects, checked with the rest. `containers` are those things
+  may be absorbed into: for the scene judge every container among the
+  judged `things`. The steward (no `job`) may use up any absorbable
+  candidate, but may change only candidates and the `stock` of the
+  `containers` it absorbs into (which aren't among its `things`), never the
+  room, and may only remove sleepers' aspects. A `stock` repeated unchanged
+  isn't recorded as a change."
+  ([world args things containers steward?] (checked-verdict world args things containers steward? nil))
+  ([world args things containers steward? job]
    (let [entries (vec (:gone args))
          made (made-entries (:made args))
          changes (decoded-changes (concat (:changes args)
                                           (keep :taken made)
                                           (for [{:keys [on aspect value]} entries :when (and on aspect)]
                                             {:thing on :aspect aspect :value value})))
-         by-id (into {} (map (juxt :id identity)) things)
-         gone (mapv :thing entries)
          absorbed (:absorbed args)
+         into-ids (set (map :into absorbed))
+         ;; the steward may give the stock of a container it absorbs into, and nothing else of it
+         stock-hosts (when steward? (filter #(into-ids (:id %)) containers))
+         host? (set (map :id stock-hosts))
+         things-changed (into (vec things) stock-hosts)
+         by-id (into {} (map (juxt :id identity)) things-changed)
+         gone (mapv :thing entries)
          removed (into (set gone) (map :thing absorbed))
-         usable (if steward? (map #(assoc % :consumable? (items/absorbable? %)) things) things)
-         set-on-sleeper (when steward? (first (filter #(and (:to %) (:person? (by-id (:thing %)))) changes)))]
+         usable (if steward? (map #(assoc % :consumable? (items/clearable? %)) things) things)
+         set-on-sleeper (when steward? (first (filter #(and (:to %) (:person? (by-id (:thing %)))) changes)))
+         host-change (first (filter #(and (host? (:thing %)) (not= :stock (:aspect %))) changes))]
      (if-let [problem (or (gone-problem world things usable steward? job entries)
-                          (change-problem things changes)
+                          (change-problem things-changed changes)
                           (when set-on-sleeper
                             (str "a sleeper's aspects can only be removed, with the value \"\"; not "
                                  (:thing set-on-sleeper) " " (name (:aspect set-on-sleeper)) " " (pr-str (:to set-on-sleeper))))
-                          (absorption-problem world things stores gone absorbed)
+                          (when host-change
+                            (str "of the " (:name (by-id (:thing host-change))) " (" (:thing host-change) ") you may give only its stock; not "
+                                 (name (:aspect host-change))))
+                          (absorption-problem world things containers gone absorbed changes)
+                          (stock-left-problem things removed changes)
                           (taken-problem things removed made)
-                          (made-problem (remove #(some #{(:id %)} (map :thing absorbed)) things) stores gone made))]
+                          (made-problem (remove #(some #{(:id %)} (map :thing absorbed)) things)
+                                        (stocked (remove #(removed (:id %)) things)) gone made))]
        {:error problem}
        (cond-> {:summary (:summary args)
                 :changes (vec (for [{:keys [thing aspect to]} changes
@@ -591,11 +660,17 @@
 
 (defn work-problem
   "Why a work's job's `work` entry won't do, or nil: it must be there, its
-  item's aspects and its place-aspects well formed."
+  item's aspects and its place-aspects well formed, and neither giving
+  `stock` or `lacking`: a container's are kept as they are by the work, and
+  nothing else may have them."
   [{:keys [item place-aspects] :as work}]
   (cond (nil? work) (str "this job carries out a work: give work, its outcome (" (str/join ", " work-outcomes) ")")
         (and item (str/blank? (:desc item))) "work item needs a desc"
         (and (:aspects item) (items/aspects-problem (:aspects item))) (str "work item: " (items/aspects-problem (:aspects item)))
+        (some #(contains? (:aspects item) %) items/container-aspects)
+        "leave stock and lacking out of work item's aspects: what a container holds is kept as it is by a work"
+        (some #(contains? place-aspects %) items/container-aspects)
+        "leave stock and lacking out of work place-aspects: a place isn't a container"
         (and place-aspects (empty? place-aspects)) "work place-aspects, if given, needs at least one aspect; leave it out to keep the planned ones"
         (and place-aspects (items/aspects-problem place-aspects)) (str "work place-aspects: " (items/aspects-problem place-aspects))))
 
@@ -671,8 +746,7 @@
   (let [act? (:act? job)
         work? (work-job? job)
         {:keys [args error]} (a/decode-args {:args (answer-schema inner-config act? relations-config work?)} arguments)
-        place (:id (first (filter :room? things)))
-        v (when-not error (checked-verdict world args things (items/stores-for world place) false job))
+        v (when-not error (checked-verdict world args things (filter :container things) false job))
         v (if (or error (:error v)) v (with-physical v world things args act?))
         v (if (or error (:error v) act?) v (with-redescribed v world job things args))
         v (if (or error (:error v) (not work?)) v (with-work v args))
@@ -699,10 +773,12 @@
    (adjudication/answer "judge" response #(verdict world % things inner-config job relations-config))))
 
 (defn- mock-put-away
-  "Absorb deposited consumables whose contents can go too; clear matching
-  semicolon-separated shortages, using whole words (tea isn't in meat)."
+  "Absorb deposited consumables whose contents can go too, giving the
+  container's stock (C9: its own phrase, or with none their names); clear
+  matching semicolon-separated shortages, using whole words (tea isn't in
+  meat)."
   [world job]
-  (let [store (items/item world (:store job))
+  (let [store (items/item world (:container job))
         deposited (filter #(= (:id store) (:in %)) (keep #(items/item world %) (:items job)))
         candidates (filter #(and (:consumable? %) (items/absorbable? %))
                            (distinct (mapcat #(cons % (items/within world (:id %))) deposited)))
@@ -714,8 +790,14 @@
                      (some #(re-find pattern (:name %)) absorbed)))
         left (str/join "; " (remove matches? (str/split (or lacking "") #"; ")))]
     {:absorbed (mapv #(hash-map :thing (:id %) :into (:id store)) absorbed)
-     :changes (if (and lacking (not= lacking left))
-                [{:thing (:id store) :aspect "lacking" :value left}] [])}))
+     :changes (cond-> []
+                (seq absorbed)
+                (conj {:thing (:id store) :aspect "stock"
+                       :value (or (get-in store [:aspects :stock])
+                                  (let [v (str/join "; " (map (comp str/lower-case :name) absorbed))]
+                                    (if (<= (count v) items/max-aspect) v "assorted things put away")))})
+                (and lacking (not= lacking left))
+                (conj {:thing (:id store) :aspect "lacking" :value left}))}))
 
 (defn mock-judge
   "Focused things get cleanliness just seen to, and the people named who are

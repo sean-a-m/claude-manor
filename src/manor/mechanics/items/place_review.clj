@@ -157,6 +157,8 @@
     (cond
       (some #(not (items/aspect-key? (:aspect %))) cs)
       "an aspect's key is lower-case letters and hyphens, at most 24 characters, starting with a letter"
+      (some #(and (:to %) (items/container-aspects (:aspect %))) cs)
+      (items/container-aspects-problem "the place" (select-keys after items/container-aspects))
       (> (count after) items/max-aspects)
       (str "the place would have " (count after) " aspects; it has at most " items/max-aspects ": remove one with the value \"\"")
       :else

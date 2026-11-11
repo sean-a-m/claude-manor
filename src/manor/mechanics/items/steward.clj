@@ -39,14 +39,14 @@
         day))))
 
 (defn steward-candidates
-  "Old, visible, uncarried absorbable things, grouped by place in place-id
+  "Old, visible, uncarried things it may clear away (items/clearable?), grouped by place in place-id
   order, oldest first (id breaks ties), capped per place per night."
   [world {:keys [idle-hours max-per-call]}]
   (into (sorted-map)
         (keep (fn [place]
                 (let [candidates (->> (items/visible-at world place)
                                       ;; delivered goods are left alone for now (deliveries design)
-                                      (filter #(and (items/absorbable? %) (not (:order-id %))
+                                      (filter #(and (items/clearable? %) (not (:order-id %))
                                                     (>= (item-work/minutes-of world (- (:round world) (max 1 (or (:touched %) 0))))
                                                         (* 60 idle-hours))))
                                       (sort-by (juxt #(or (:touched %) 0) :id))
@@ -189,6 +189,15 @@
                         {:inner (inner/judge-view inner-config world id)}
                         (night-json world sleeper))))
 
+(defn stock-containers
+  "The containers the steward may absorb into at `place`: those in scope
+  with a `stock` aspect, without their contents (it isn't shown what it
+  didn't ask about). Phase 3 of docs/containers-as-stores-design.md widens
+  this to every container here."
+  [world place]
+  (filterv #(and (:container %) (get-in % [:aspects :stock]))
+           (items/containers-for world place)))
+
 (defn steward-request
   "One place's narrow nightly request: its candidates, the people asleep
   or hibernating there (see `steward-sleepers`), with their inner state when
@@ -201,8 +210,8 @@
               {:role "user" :content (str "## The idle scene\n```json\n"
                                           (json/write-value-as-string
                                            {:place (select-keys (space/location world place) [:id :name :desc :aspects])
-                                            :stores (mapv #(items/store-view place %)
-                                                          (items/stores-for world place))
+                                            :containers (mapv #(select-keys % [:id :name :aspects])
+                                                              (stock-containers world place))
                                             :candidates (candidates-json world candidates)
                                             :sleepers (mapv #(sleeper-json world inner-config %) sleepers)
                                             :hindered (mapv #(cond-> (select-keys % [:id :name :appearance :physical :impediments])
@@ -242,7 +251,8 @@
 (defn stewardship
   "Check the steward against only its candidates, the sleepers (whose
   aspects it may only remove), the hindered (whose aspects it leaves
-  alone) and this place's stores. Statuses and impediments of sleepers and
+  alone) and this place's containers with stock (`stock-containers`), of
+  which it may give only the `stock` of one it absorbs into. Statuses and impediments of sleepers and
   the hindered may only be cleared or eased: the verdict's :physical holds
   them (see item-judge/physical-changes). With inner state
   (`inner-config`), the verdict's :inner holds the checked changes to the
@@ -252,7 +262,7 @@
                        (fn [arguments]
                          (let [{:keys [args error]} (a/decode-args {:args (answer-schema inner-config)} arguments)
                                things (into (vec candidates) sleepers)
-                               v (when-not error (item-judge/checked-verdict world args things (items/stores-for world place) true))
+                               v (when-not error (item-judge/checked-verdict world args things (stock-containers world place) true))
                                v (if (or error (:error v)) v (with-eased v world (into (vec sleepers) hindered) args))]
                            (cond error {:error error}
                                  (or (:error v) (nil? inner-config)) v
@@ -281,12 +291,15 @@
                 (item-work/removal-data world verdict))})
 
 (defn mock-steward
-  "Put candidates into the first store in scope, except containers whose
-  descendants aren't all candidates; with no store leave everything alone."
+  "Put candidates into the first container with stock in scope (see
+  `stock-containers`), giving its stock unchanged, except containers whose
+  descendants aren't all candidates; with none leave everything alone."
   [{:keys [world place candidates]}]
-  (let [store (first (items/stores-for world place))
+  (let [store (first (stock-containers world place))
         ids (set (map :id candidates))
         can-absorb? (fn [it] (and (items/absorbable? it)
                                   (every? #(and (ids (:id %)) (items/absorbable? %)) (items/within world (:id it)))))
         absorbed (when store (for [it candidates :when (can-absorb? it)] {:thing (:id it) :into (:id store)}))]
-    {:tool :steward :args {:absorbed (vec absorbed) :summary (if (seq absorbed) "Idle things were put away." "Everything was left as it was.")}}))
+    {:tool :steward :args {:absorbed (vec absorbed)
+                           :changes (if (seq absorbed) [{:thing (:id store) :aspect "stock" :value (get-in store [:aspects :stock])}] [])
+                           :summary (if (seq absorbed) "Idle things were put away." "Everything was left as it was.")}}))

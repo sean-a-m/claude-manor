@@ -189,10 +189,28 @@
   (cond (empty? place-aspects) "an alter with no target works on the place itself: give place-aspects, the place's aspects after the work"
         (items/aspects-problem place-aspects) (str "place-aspects: " (items/aspects-problem place-aspects))))
 
+(defn- item-aspects-problem
+  "Why a plan's `item` aspects won't do for `kind`, or nil: never `stock`
+  or `lacking` (an alter keeps a container's as they are, and a new thing
+  is no container), and an alter's, with the `kept` aspects its target
+  will keep (its stock and lacking), at most items/max-aspects."
+  [kind aspects kept]
+  (let [ks (set (keys aspects))]
+    (cond
+      (some ks items/container-aspects)
+      (if (= "alter" kind)
+        "leave stock and lacking out of item's aspects: they say what the thing holds, and a work keeps them as they are"
+        "leave stock and lacking out of item's aspects: a new thing holds nothing yet")
+      (and (= "alter" kind) (> (+ (count ks) kept) items/max-aspects))
+      (str "the thing keeps its " kept " aspect" (when (not= 1 kept) "s") " of what it holds (stock, lacking), so item may have at most "
+           (- items/max-aspects kept) " aspects; not " (count ks)))))
+
 (defn plan-problem
   "Why the plan `p` for `kind` (on a target if `target?`) isn't well
-  formed, or nil."
-  [world kind target? {:keys [summary who household trade item fate estimate materials phases place-aspects] :as p}]
+  formed, or nil. `kept` is how many aspects an alter's target keeps as
+  they are (its stock and lacking)."
+  ([world kind target? p] (plan-problem world kind target? p 0))
+  ([world kind target? {:keys [summary who household trade item fate estimate materials phases place-aspects] :as p} kept]
   (cond (some str/blank? [summary who]) "a plan needs a summary and who"
         (away-problem kind target? p) (away-problem kind target? p)
         (not (boolean? household)) "a plan needs household: true if the household's own people can do it, false if it wants a tradesperson"
@@ -205,10 +223,14 @@
         (and (new-thing? kind target?) (str/blank? (:name item))) "item needs a name, what the new thing is"
         (and (needs-item? kind target?) (:aspects item) (items/aspects-problem (:aspects item)))
         (str "item: " (items/aspects-problem (:aspects item)))
+        (and (needs-item? kind target?) (item-aspects-problem kind (update-keys (:aspects item) a/kebab-key) kept))
+        (item-aspects-problem kind (update-keys (:aspects item) a/kebab-key) kept)
+        (and (place-alter? kind target?) (some #(contains? (update-keys place-aspects a/kebab-key) %) items/container-aspects))
+        "leave stock and lacking out of place-aspects: a place isn't a container"
         (and (place-alter? kind target?) (place-aspects-problem (some-> place-aspects (update-keys a/kebab-key))))
         (place-aspects-problem (update-keys place-aspects a/kebab-key))
         (and (= "remove" kind) (str/blank? fate)) "a remove needs fate, what becomes of the thing"
-        :else (phases-problem phases)))
+        :else (phases-problem phases))))
 
 (defn- trimmed [v] (if (string? v) (str/trim v) v))
 
@@ -241,16 +263,23 @@
   of the place, an alter's item's `name` (it keeps its thing's), and
   `place-aspects`, `place-desc` and `place-detail` for anything else."
   ([world kind raw] (check-answer world kind false raw))
-  ([world kind target? raw]
+  ([world kind target? raw] (check-answer world kind target? raw 0))
+  ([world kind target? raw kept]
    (let [{:keys [args error]} (try (a/decode-args {:args answer-schema} (parsed raw))
                                    (catch Exception e {:error (str "could not parse arguments: " (ex-message e))}))]
      (cond error {:error error}
            (contains? args :refused) (if (str/blank? (:refused args))
                                        {:error "refused needs a reason"}
                                        {:refused (str/trim (:refused args))})
-           :else (if-let [problem (plan-problem world kind target? args)]
+           :else (if-let [problem (plan-problem world kind target? args kept)]
                    {:error problem}
                    {:plan (plan-of kind target? args)})))))
+
+(defn kept-count
+  "How many aspects the thing `target` keeps through a work as they are:
+  its stock and lacking (items/container-aspects); 0 without a target."
+  [world target]
+  (count (select-keys (:aspects (some->> target (items/item world))) items/container-aspects)))
 
 (defn request
   "The judge's request for `actor`'s `plan-work` `args`."
@@ -263,7 +292,9 @@
                          :description (prompts/render world "judges/tools/work-plan.md" {})
                          :parameters (mjs/transform answer-schema)}}]
      :ctx {:world world :input in}
-     :check #(adjudication/answer "work_plan" % (partial check-answer world (:kind args) (some? (:target args))))}))
+     :check #(adjudication/answer "work_plan" %
+                                  (fn [raw] (check-answer world (:kind args) (some? (:target args)) raw
+                                                          (kept-count world (:target args)))))}))
 
 ;; ---------------------------------------------------------------------------
 ;; The mock, for --mock runs and tests

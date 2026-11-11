@@ -79,12 +79,10 @@
    :aspects {:cleanliness "the cups need rinsing"}
    :desc "A celadon teapot, covered cups on a tray and a small brazier for water."}
   {:id "tea-cabinet" :name "Tea cabinet" :place "east-side-room" :owner "household" :fixed? true :container :closed
-   :store {:keeps "tea, sugar, dried fruit and sweetmeats"}
-   :aspects {:stock "enough for a few days" :lacking "good green tea"}
+   :aspects {:stock "enough tea, sugar, dried fruit and sweetmeats for a few days" :lacking "good green tea"}
    :desc "A small cabinet of tea caddies and covered dishes."}
   {:id "supply-shelves" :name "Supply shelves" :place "west-side-room" :owner "household" :fixed? true :container :open
-   :store {:keeps "candles, charcoal, lamp oil, brooms and cloths" :serves ["front-hall" "east-side-room" "consort-bedchamber"]}
-   :aspects {:stock "low on candles"}
+   :aspects {:stock "charcoal, lamp oil, brooms and cloths, and a few candles"}
    :desc "Plain shelves along the store room wall."}
   {:id "embroidery-frame" :name "Embroidery frame" :place "pavilion" :owner "Tan Qiaoyun"
    :aspects {:state "a half-finished panel of cranes"}

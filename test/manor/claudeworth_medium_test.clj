@@ -78,7 +78,7 @@
         (is (< funds (apply max (map :price prices))))
         (is (apply < (map :price prices)))))
     (testing "the staff eat in the kitchen, and the plate is locked in the butler's pantry"
-      (let [run (start) stores (into #{} (map :id (items/items-where (e/world run) items/store?)))]
+      (let [run (start) stores (into #{} (map :id (items/items-where (e/world run) #(get-in % [:aspects :stock]))))]
         (try
           (is (contains? stores "pantry-shelves"))
           (is (contains? stores "plate-safe"))

@@ -22,7 +22,7 @@
 
 (def supplies
   [{:id "shelves" :name "Pantry shelves" :desc "Stout shelves." :place "bedroom"
-    :fixed? true :store {:keeps "food and utensils" :serves ["hall"]} :aspects {:stock "well stocked"}}
+    :fixed? true :container :open :serves ["hall"] :aspects {:stock "well stocked with food and utensils"}}
    {:id "cupboard" :name "Cupboard" :desc "A shut cupboard." :place "hall" :container :closed :fixed? true}
    {:id "hidden-tin" :name "Dripping tin" :desc "A tin." :in "cupboard"}
    {:id "remote" :name "Secret mustard" :desc "Private sentinel." :place "bedroom"}])
@@ -76,10 +76,10 @@
         (testing "the finder sees the aspects of the things here"
           (is (= {:state "one goose hanging on the third hook" :cleanliness "wiped"}
                  (:aspects (first (filter #(= "hooks" (:id %)) (:here data)))))))
-        (testing "taken names the place or a thing or store here, and an aspect it has"
+        (testing "taken names the place or a thing here, and an aspect it has"
           (is (nil? (:error ((:check request) (response found)))))
           (is (str/starts-with? (:error ((:check request) (response (assoc-in found [:taken :aspect] "hook")))) "taken must name an aspect hooks has: "))
-          (is (str/starts-with? (:error ((:check request) (response (assoc-in found [:taken :thing] "pipe")))) "taken must name the place or a thing or store here"))
+          (is (str/starts-with? (:error ((:check request) (response (assoc-in found [:taken :thing] "pipe")))) "taken must name the place or a thing here"))
           (is (str/starts-with? (:error ((:check request) (response (assoc found :taken {:thing "hall" :aspect "x" :value ""}))))
                                 "taken must name an aspect hall has: "))))
       (is (= "You find Goose (goose); you now carry it." (:reply (query! run "the goose"))))
@@ -101,15 +101,15 @@
             text (get-in request [:messages 1 :content])
             data (json/read-value text json/keyword-keys-object-mapper)]
         (is (= what (:what data)))
-        (is (= #{:searcher :place :history :here :containers :stores :what :candidates} (set (keys data))))
+        (is (= #{:searcher :place :history :here :containers :what :candidates} (set (keys data))))
         (is (= [{:id "cupboard" :name "Cupboard" :container true :closed true}
-                {:id "hidden-tin" :name "Dripping tin" :in "cupboard"}]
+                {:id "hidden-tin" :name "Dripping tin" :in "cupboard"}
+                {:id "shelves" :name "Pantry shelves" :aspects {:stock "well stocked with food and utensils"}
+                 :container true :at "bedroom"}]
                (:containers data))
-            "a closed container here and what it holds, without descriptions")
-        (is (= ["shelves"] (map :id (:stores data))))
+            "a closed container here and what it holds, without descriptions, and one serving here from elsewhere")
         (is (every? #(= #{:id :name} (set (keys %))) (:candidates data)))
         (is (some #(= {:id "remote" :name "Secret mustard"} %) (:candidates data)))
-        (is (= "bedroom" (get-in data [:stores 0 :at])))
         (is (not-any? #(str/includes? text %) ["Private sentinel" "agents"]))
         (is (= "finder" (get-in request [:tools 0 :function :name])))
         (is (:verdict (check world answer)))
@@ -117,20 +117,21 @@
                      (assoc-in answer [:found :from] "cupboard")
                      (assoc-in answer [:found :from] "remote")
                      (assoc-in answer [:found :aspects] {:bad! "x"})
-                     (assoc-in answer [:found :aspects] {:stock (apply str (repeat 201 "x"))})
+                     (assoc-in answer [:found :aspects] {:state (apply str (repeat 201 "x"))})
+                     (assoc-in answer [:found :aspects] {:stock "a little of everything"})
                      (assoc answer :lacking (apply str (repeat 201 "x")))
                      (assoc-in answer [:found :aspects] {:a "x" :b "x" :c "x" :d "x" :e "x"})
                      (assoc-in answer [:found :consumable] nil)
                      (assoc answer :lacking " ")]]
           (is (:error (check world bad)) (pr-str bad)))
         (is (= {:state "ready"} (get-in (check world (assoc-in answer [:found :aspects] {:State "ready"})) [:verdict :found :aspects])))
-        (testing "aspect values: 80 characters advised, 200 accepted"
+        (testing "aspect values: 100 characters advised, 200 accepted"
           (is (:verdict (check world (-> answer
-                                         (assoc-in [:found :aspects] {:stock (apply str (repeat 200 "x"))})
+                                         (assoc-in [:found :aspects] {:state (apply str (repeat 200 "x"))})
                                          (assoc :lacking (apply str (repeat 200 "x")))))))
-          (is (= {:type "string" :minLength 1 :maxLength 80}
+          (is (= {:type "string" :minLength 1 :maxLength 100}
                  (get-in request [:tools 0 :function :parameters :properties :lacking])))
-          (is (str/includes? (item-find/finder-instructions {}) "values 1–80"))))
+          (is (str/includes? (item-find/finder-instructions {}) "values 1–100"))))
       (finally (e/stop-run run)))))
 
 (deftest finder-actor-context-and-container-contents
@@ -170,9 +171,9 @@
         (is (= #{"clock" "umbrella" "pencil"} (set (map :id (:here ben)))))
         (doseq [data [ada ben]]
           (is (= [["cupboard" nil] ["hidden-tin" "cupboard"] ["tray" nil] ["dish" "tray"] ["inner-box" "tray"]
-                  ["inner-secret" "inner-box"]]
+                  ["inner-secret" "inner-box"] ["shelves" nil]]
                  (map (juxt :id :in) (:containers data)))
-              "every container here with all it holds, closed ones included"))
+              "every container here with all it holds, closed ones included, then one serving here"))
         (doseq [data [ada ben]]
           (is (every? #(= #{:id :name} (set (keys %))) (:candidates data)))
           (is (every? #(#{#{:id :name} #{:id :name :aspects}} (set (keys %))) (:here data)))

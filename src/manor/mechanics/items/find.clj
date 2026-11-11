@@ -63,7 +63,7 @@
   the 60 most recently touched anywhere."
   ([world] (finder-candidates world nil))
   ([world actor]
-   (let [movable (remove #(or (:fixed? %) (items/store? %)) (items/all world))
+   (let [movable (remove :fixed? (items/all world))
          here (when actor (filter #(find-hit world actor %) movable))
          recent (take 60 (sort-by (juxt #(- (or (:touched %) 0)) :id) movable))]
      (mapv #(select-keys % [:id :name]) (distinct (concat here recent))))))
@@ -96,13 +96,12 @@
 
 (defn hosts
   "What a found thing may be taken from, as one of its aspects: the place,
-  the things lying here, everything in the containers here, open or
-  closed, and the stores in scope, with their aspects."
+  the things lying here, and every container in scope with all it holds,
+  open or closed, with their aspects (and :container on containers)."
   [world place]
   (into [(assoc (select-keys (space/location world place) [:id :aspects]) :room? true)]
-        (map #(select-keys % [:id :aspects])
-             (distinct (concat (items/visible-at world place) (items/containers-at world place)
-                               (items/stores-for world place))))))
+        (map #(select-keys % [:id :aspects :container])
+             (distinct (concat (items/visible-at world place) (items/containers-for world place))))))
 
 (defn- taken-problem
   "Why `taken` won't do, or nil: it names one of the `hosts` and an
@@ -114,7 +113,7 @@
            (if (seq (:aspects host)) (str/join ", " (sort (map name (keys (:aspects host))))) "it has none") "; not " aspect
            ". Use taken only to extract something already recorded in an existing aspect. "
            "Omitting taken is valid: if no recorded aspect is being extracted, omit taken and give likelihood and found as usual"))
-    (str "taken must name the place or a thing or store here: " (str/join ", " (map :id hosts)) "; not " thing)))
+    (str "taken must name the place or a thing here: " (str/join ", " (map :id hosts)) "; not " thing)))
 
 (defn- finder-check [world actor place candidates response]
   (adjudication/answer
@@ -123,7 +122,9 @@
      (let [{:keys [args error]} (a/decode-args {:args finder-schema} raw)
            existing (:existing args)
            found (when (:found args) (first (item-judge/made-entries [(:found args)])))
-           stores (items/stores-for world place)]
+           in-scope (items/containers-for world place)
+           ;; found.from and lacking name a container here with a stock or lacking aspect
+           sources (filter #(and (:container %) (seq (select-keys (:aspects %) items/container-aspects))) in-scope)]
        (cond
          error {:error error}
          (:person args) {:person true}
@@ -139,9 +140,14 @@
                               (when (and (contains? args :lacking) (str/blank? (:lacking args)))
                                 "lacking must not be blank when supplied")
                               (when (and (:lacking args) (not (:from found)))
-                                "lacking needs found.from naming a store in scope")
+                                "lacking needs found.from naming a container here")
                               (when (:taken args) (taken-problem (hosts world place) (:taken args)))
-                              (item-judge/made-problem [] stores [] [found]))]
+                              (when (:taken args)
+                                (item-judge/container-aspect-problem
+                                 (hosts world place)
+                                 [{:thing (get-in args [:taken :thing]) :aspect (a/kebab-key (get-in args [:taken :aspect]))
+                                   :to (when-not (str/blank? (get-in args [:taken :value])) (get-in args [:taken :value]))}]))
+                              (item-judge/made-problem [] sources [] [found]))]
            {:error problem}
            (assoc args :found found)))))))
 
@@ -241,9 +247,8 @@
 (defn finder-request
   "The searcher's own context and recent lines, the place's history, the
   loose things here and what people here carry (`here`), every container
-  here with all it holds, open or closed (`containers`, as the scene judge
-  sees them), serving stores and candidates by id and name reach the
-  oracle. It may first `inspect` some candidates once (see `inspect-view`),
+  in scope with all it holds, open or closed (`containers`, as the scene
+  judge sees them), and candidates by id and name reach the oracle. It may first `inspect` some candidates once (see `inspect-view`),
   then answers with `finder`. A searcher who can't see
   (manor.mechanics.physical) is marked so under :sight. `config`, the
   scenario's :items, may add the searcher's order books and pending orders
@@ -257,12 +262,11 @@
          place (space/location-of world actor)
          asker (w/agent world actor)
          carrying (items/by-name (items/held-by world actor))
-         containers (items/containers-at world place)
+         containers (items/containers-for world place)
          boxed (set (map :id containers))
          here (items/by-name (concat (remove #(boxed (:id %)) (items/visible-at world place))
                                     (mapcat #(items/held-by world %)
                                             (sort (disj (space/present world place) actor)))))
-         stores (items/stores-for world place)
          candidates (finder-candidates world actor)]
      {:messages [{:role "system" :content (str (finder-instructions world)
                                                (when-not (str/blank? brief) (str "\n\n" brief)))}
@@ -279,9 +283,7 @@
                                           :place (select-keys (space/location world place) [:id :name :desc :aspects])
                                           :history (place-history world events place history-lines)
                                           :here (mapv #(select-keys % [:id :name :aspects]) here)
-                                          :containers (item-judge/containers-json
-                                                       (remove items/store? containers) stores)
-                                          :stores (mapv #(items/store-view place %) stores)
+                                          :containers (item-judge/containers-json place containers)
                                           :what what :candidates candidates} item-judge/pretty)}]
       :tools [{:type "function" :function {:name "finder" :description (prompts/render world "judges/tools/finder.md" {})
                                            :parameters (mjs/transform finder-schema)}}
@@ -294,7 +296,7 @@
 (defn mock-finder [{:keys [world place what]}]
   (if-let [existing (first (filter #(mock-match? what (:name %)) (finder-candidates world)))]
     {:tool :finder :args {:existing [(:id existing)]}}
-    (let [store (first (items/stores-for world place))
+    (let [store (first (filter #(and (:container %) (get-in % [:aspects :stock])) (items/containers-for world place)))
           recorded (get-in store [:aspects :lacking])]
       {:tool :finder
        :args (cond-> {:likelihood "certain"

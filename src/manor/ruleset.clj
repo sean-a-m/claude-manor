@@ -110,7 +110,8 @@
    :aspect-keys {:cleanliness "how clean or dirty it is" :repair "damage, wear or needed repairs"
                  :state "its present condition, where no other key fits"
                  :amount "how much there is of a single thing"
-                 :stock "a store's general level of supplies" :lacking "what a store has run out of"
+                 :stock "a container's things not kept separately (containers only)"
+                 :lacking "what a container has run out of (containers only)"
                  :dress "what a person is wearing, where it differs from usual"
                  :hair "how a person's hair is done, where it differs from usual"
                  :grime "dirt or stains on a person, where they show"}})

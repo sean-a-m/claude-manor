@@ -112,7 +112,7 @@
                       {:type :item/added :data {:item {:id "bag" :name "Bag" :holder "a" :container :closed}}}
                       {:type :item/added :data {:item {:id "key" :name "Key" :in "bag" :owner "a"}}}
                       {:type :item/added :data {:item {:id "store" :name "Pantry" :place "hall" :fixed? true
-                                                     :store {:keeps "food" :serves ["kitchen"]}
+                                                     :container :open :serves ["kitchen"]
                                                      :aspects {:stock "plenty" :lacking "tea"}}}}
                       {:type :item/added :data {:item {:id "coal" :name "Coal" :place "hall" :consumable? true}}}
                       {:type :round/started :data {:round 1}}
@@ -124,7 +124,7 @@
         person (render "agent" "a") gone (render "item" "coal")]
     (doseq [text ["closed" "Key" "data-id=\"key\""]]
       (is (str/includes? bag text)) (is (str/includes? person text)))
-    (doseq [text ["fixed" "Keeps" "food" "Stock" "plenty" "Lacking" "tea" "tidying" "due r3" "burned"]]
+    (doseq [text ["fixed" "Stock" "plenty" "Lacking" "tea" "Serves" "tidying" "due r3" "burned"]]
       (is (str/includes? room text) text))
     (is (str/includes? (render "place" "kitchen") "Pantry"))
     (is (str/includes? gone "No longer present"))

@@ -7,8 +7,9 @@
     ;; another prompt text: {:prompt \"path/to/prompt.md\"}; some cases: {:ids #{\"s1\" \"a2\"}}
 
   The cases, dev/activity_check_cases.edn, are one map a line: :doing,
-  :place {:id :name} and :stores [{:id :name}], exactly what
-  `manor.mechanics.items.activity-check/request` sends, with the outcome
+  :place {:id :name} and :stores [{:id :name}] (recorded before every
+  container was a store; sent as :containers, as
+  `manor.mechanics.items.activity-check/request` does now), with the outcome
   wanted (:expect :accept or :refuse) and :ambiguous? where the rule could be
   read either way. Ids \"r<n>\" come from two real runs of
   claudeworth-small (runs/claudeworth-small-20261109-064910 and -061056,
@@ -45,7 +46,7 @@
   [system {:keys [doing place stores]}]
   (merge call-settings
          {:messages [{:role "system" :content system}
-                     {:role "user" :content (prompt/->json {:doing doing :place place :stores stores})}]
+                     {:role "user" :content (prompt/->json {:doing doing :place place :containers stores})}]
           :tools [{:type "function"
                    :function {:name "check-activity"
                               :description (prompts/render "judges/tools/check-activity.md" {})

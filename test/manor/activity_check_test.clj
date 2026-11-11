@@ -37,7 +37,7 @@
         world (e/world run)
         request (activity-check/request world "ada" {:doing errand :on ["clock"]} [])
         data (json/read-value (get-in request [:messages 1 :content]) json/keyword-keys-object-mapper)]
-    (is (= #{:doing :place :stores} (set (keys data))))
+    (is (= #{:doing :place :containers} (set (keys data))))
     (is (= "Hall" (get-in data [:place :name])))
     (is (= errand (:doing data)))
     (e/stop-run run)))

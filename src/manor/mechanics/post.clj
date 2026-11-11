@@ -72,7 +72,7 @@
       (not (physical/can? world actor :grasp)) (physical/disabled-reason world actor :grasp "handle the post")
       (nil? it) (str "there's no item with id " id)
       (not= actor (:holder it)) (str "you are not carrying " id "; it must be handed to you first (`give`)")
-      (or (:fixed? it) (items/store? it)) (str "the " (:name it) " can't be sent")
+      (:fixed? it) (str "the " (:name it) " can't be sent")
       (items/identity-bound? it) (str "the " (:name it) " can't be sent by post")
       (not (seq to)) "say where it's going in `to`"
       (and from (or (= from actor) (nil? (w/agent world from)))) (str "`from` must be the id of the person who handed it in, or left out"))))

@@ -250,6 +250,13 @@
       (is (= "the Hook is fixed in place" (check world "ben" {:item "hook" :container "shelf"})))
       (is (= "the Shelf is fixed in place" (check world "ben" {:item "shelf" :container "cupboard"})))
       (is (= (str "basket is not here; " hall-list) (check world "ben" {:item "basket" :container "shelf"}))))
+    (testing "a put-in starts a quick put-away job only where a judge could change something (put-away-judged?)"
+      (let [quick? (fn [world id to] (some #(= :item/work-begun (:type %)) (second (perform run world "ben" :put-in {:item id :container to}))))
+            consumable (assoc-in world [:items "umbrella" :consumable?] true)
+            stocked (assoc-in world [:items "cupboard" :aspects :stock] "old candles")]
+        (is (not (quick? world "umbrella" "cupboard")) "nothing to absorb, no stock or lacking")
+        (is (quick? consumable "umbrella" "cupboard") "something absorbable")
+        (is (quick? stocked "umbrella" "cupboard") "a container with stock")))
     (testing "put-down still empties your hands onto the floor, not into containers"
       (let [[taken] (perform run world "ben" :take {:item "key"})
             [down] (perform run taken "ben" :put-down {:item "key"})]
@@ -389,7 +396,7 @@
 
 (def restocking
   [{:id "pantry" :name "Pantry shelves" :desc "Shelves of provisions." :place "hall"
-    :fixed? true :container :closed :store {:keeps "food"} :aspects {:stock "well stocked" :lacking "sugar; salt"}}
+    :fixed? true :container :closed :aspects {:stock "well stocked" :lacking "sugar; salt"}}
    {:id "sugar" :name "Loaf sugar" :desc "A sugar loaf." :holder "ben" :consumable? true}
    {:id "salt" :name "Salt" :desc "A packet of salt." :place "hall" :consumable? true}])
 
@@ -404,22 +411,107 @@
                 (item-judge/judgement {:tool-calls [{:id "j" :name "judge" :arguments (json/write-value-as-string
                                                                                        (assoc answer :summary "Ben tidied."))}]}
                                       world things nil job))]
-    (testing "a store is listed under stores, its contents under containers"
-      (is (= ["pantry"] (map :id (:stores scene))))
-      (is (not-any? #(= "pantry" (:id %)) (:containers scene))))
-    (testing "a consumable in a closed container may be absorbed into a store"
+    (testing "every container is under containers, and there is no stores list"
+      (is (not (contains? scene :stores)))
+      (is (some #(= {:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked" :lacking "sugar; salt"}
+                     :container true :closed true} %)
+                (:containers scene))))
+    (testing "a consumable in a closed container may be absorbed into another container, its stock given (C9)"
       (is (= [{:thing "candle" :into "pantry"}]
-             (get-in (judge {:absorbed [{:thing "candle" :into "pantry"}]}) [:verdict :absorbed]))))
+             (get-in (judge {:absorbed [{:thing "candle" :into "pantry"}]
+                             :changes [{:thing "pantry" :aspect "stock" :value "well stocked"}]})
+                     [:verdict :absorbed]))))
+    (testing "absorbing without the container's stock is refused; the same phrase is accepted and records no change"
+      (is (str/starts-with? (:error (judge {:absorbed [{:thing "candle" :into "pantry"}]}))
+                            "absorbing into the Pantry shelves (pantry) changes what it holds: give its stock in changes"))
+      (is (:error (judge {:absorbed [{:thing "candle" :into "pantry"}]
+                          :changes [{:thing "pantry" :aspect "stock" :value ""}]}))
+          "an empty stock is not a stock")
+      (is (= [] (get-in (judge {:absorbed [{:thing "candle" :into "pantry"}]
+                                :changes [{:thing "pantry" :aspect "stock" :value "well stocked"}]})
+                        [:verdict :changes]))))
+    (testing "a container can absorb a thing even with no stock of its own yet, which it then gets"
+      (is (= [{:item "cupboard" :aspect :stock :from nil :to "a candle end"}]
+             (get-in (judge {:absorbed [{:thing "candle" :into "cupboard"}]
+                             :changes [{:thing "cupboard" :aspect "stock" :value "a candle end"}]})
+                     [:verdict :changes]))))
     (testing "a closed container with things left in it can't be absorbed, and the judge is told what is left"
       (let [world (assoc-in world [:items "box" :consumable?] true)]
         (is (= "the Box (box) still holds key; absorb those too, or leave it"
                (:error (item-judge/judgement {:tool-calls [{:id "j" :name "judge"
                                                             :arguments (json/write-value-as-string
-                                                                        {:absorbed [{:thing "box" :into "pantry"}] :summary "x"})}]}
+                                                                        {:absorbed [{:thing "box" :into "pantry"}]
+                                                                         :changes [{:thing "pantry" :aspect "stock" :value "well stocked"}]
+                                                                         :summary "x"})}]}
                                              world (item-work/judged-things world job) nil job))))))
     (e/stop-run run)))
 
-(deftest store-put-ins-merge-and-are-judged-next-round-without-occupation
+(deftest a-container-with-stock-goes-only-with-its-stock-cleared
+  (let [run (start)
+        _ (e/emit! run (items/init-events restocking))
+        ;; a movable crate of provisions, which work may use up
+        world (-> (e/world run) (assoc :round 4)
+                  (update-in [:items "pantry"] #(-> % (dissoc :fixed?) (assoc :consumable? true))))
+        job {:id "job-9" :actor "ben" :items ["pantry"] :doing "clearing out the pantry shelves" :place "hall" :started 1 :due 4}
+        things (item-work/judged-things world job)
+        judge (fn [answer]
+                (item-judge/judgement {:tool-calls [{:id "j" :name "judge" :arguments (json/write-value-as-string
+                                                                                       (assoc answer :summary "Ben cleared the shelves."))}]}
+                                      world things nil job))
+        broken-up [{:thing "pantry" :fate "broken up for firewood"}]]
+    (testing "gone is refused while it has stock (S2), and accepted once the same answer clears it"
+      (is (str/starts-with? (:error (judge {:gone broken-up}))
+                            "the Pantry shelves (pantry) still has stock (well stocked): it can't go while it holds it"))
+      (is (:verdict (judge {:gone broken-up :changes [{:thing "pantry" :aspect "stock" :value ""}]}))))
+    (testing "absorbing a container with stock of its own is refused outright"
+      (is (:error (judge {:absorbed [{:thing "pantry" :into "cupboard"}]
+                          :changes [{:thing "cupboard" :aspect "stock" :value "the pantry's provisions"}]}))))
+    (testing "it can be emptied: things drawn from its stock and the stock cleared, in one answer"
+      (let [v (:verdict (judge {:made [{:name "Provisions" :desc "Packets and jars from the shelves." :consumable true :from "pantry"}]
+                                :changes [{:thing "pantry" :aspect "stock" :value ""}]}))]
+        (is (= [{:item "pantry" :aspect :stock :from "well stocked" :to nil}] (:changes v)))
+        (is (= "pantry" (:from (first (:made v)))))))
+    (e/stop-run run)))
+
+(deftest stock-and-lacking-are-for-containers
+  (let [run (start)
+        world (e/world run)
+        job {:id "job-9" :actor "ben" :items ["clock" "hall"] :doing "winding the clock" :place "hall" :started 1 :due 4}
+        things (item-work/judged-things world job)
+        judge (fn [answer]
+                (item-judge/judgement {:tool-calls [{:id "j" :name "judge" :arguments (json/write-value-as-string
+                                                                                       (assoc answer :summary "Done."))}]}
+                                      world things nil job))]
+    (doseq [[thing k] [["clock" "stock"] ["hall" "lacking"] ["ben" "stock"]]]
+      (is (str/includes? (:error (judge {:changes [{:thing thing :aspect k :value "some"}]}))
+                         (str "isn't a container, so it can't have " k))
+          thing))
+    (is (:verdict (judge {:changes [{:thing "shelf" :aspect "stock" :value "a few jars"}]})) "a container may have stock")
+    (is (str/includes? (:error (judge {:made [{:name "Jar" :desc "A jar." :consumable true :aspects {:stock "jam"}}]}))
+                       "isn't a container"))
+    (e/stop-run run)))
+
+(deftest a-portable-container-with-stock
+  (let [run (start)
+        _ (e/emit! run (items/init-events [{:id "basket" :name "Picnic basket" :desc "A wicker basket." :holder "ben"
+                                            :container :closed :aspects {:stock "sandwiches, cake and a flask of tea"}}]))
+        world (e/world run)
+        view (prompt/agent-view (:scenario run) world "ben")]
+    (is (= {:id "basket" :name "Picnic basket" :aspects {:stock "sandwiches, cake and a flask of tea"}
+            :contents "Nothing else of note"}
+           (first (filter #(= "basket" (:id %)) (get-in view [:you :carrying]))))
+        "its owner knows what it holds, untracked stock and all")
+    (testing "set down, it is one of the items here, with its stock and how many things it holds"
+      (let [[down] (perform run world "ben" :put-down {:item "basket"})
+            here (get-in (prompt/agent-view (:scenario run) down "ben") [:location :here :items])]
+        (is (some #(= {:id "basket" :name "Picnic basket" :aspects {:stock "sandwiches, cake and a flask of tea"}
+                       :closed true :holds 0} %)
+                  here))
+        (is (some #(= "basket" (:id %)) (:containers (scene-json run down {:id "j" :actor "ada" :items [] :doing "x"
+                                                                           :place "hall" :started 1 :due 2}))))))
+    (e/stop-run run)))
+
+(deftest put-ins-merge-and-are-judged-next-round-without-occupation
   (let [policy (fn [{:keys [world agent-id step role] :as ctx}]
                  (cond (= role :judge) (item-judge/mock-judge ctx)
                        (and (= "ben" agent-id) (= 1 (:round world)))
@@ -433,8 +525,8 @@
       (let [world (e/world run)
             [job] (items/jobs world)]
         (is (= 1 (count (items/jobs world))))
-        (is (= {:quick? true :store "pantry" :started 1 :due 2 :items ["sugar" "pantry" "salt"]}
-               (select-keys job [:quick? :store :started :due :items])))
+        (is (= {:quick? true :container "pantry" :started 1 :due 2 :items ["sugar" "pantry" "salt"]}
+               (select-keys job [:quick? :container :started :due :items])))
         (is (= "putting the loaf sugar and the salt away in the pantry shelves" (:doing job)))
         (is (nil? (w/busy world "ben")))
         (is (empty? (item-work/ending-jobs world)) "never judged in the put-in round")

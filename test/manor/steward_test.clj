@@ -21,7 +21,8 @@
 (def config {:at "02:00" :idle-hours 6 :max-per-call 8})
 
 (def supplies
-  [{:id "pantry" :name "Pantry shelves" :desc "Stout shelves." :place "hall" :fixed? true :store {:keeps "food and utensils"}}
+  [{:id "pantry" :name "Pantry shelves" :desc "Stout shelves." :place "hall" :fixed? true :container :open
+    :aspects {:stock "food and utensils"}}
    {:id "loaf-sugar" :name "Loaf sugar" :desc "A loaf of sugar." :place "hall" :consumable? true}
    {:id "tin" :name "Dripping tin" :desc "A tin." :place "hall" :drawn-from "pantry"}
    {:id "carried" :name "Carried bun" :desc "A bun." :holder "ben" :consumable? true}
@@ -80,15 +81,22 @@
             candidates (get (item-steward/steward-candidates world config) "hall")
             check #(item-steward/stewardship (say (assoc % :summary "Tidied.")) world "hall" candidates)]
         (testing "each candidate may be absorbed, used up, changed, or left; no other things may change"
-          (doseq [args [{:absorbed [{:thing "clock" :into "pantry"}]}
-                        {:absorbed [{:thing "tin" :into "closed"}]}
+          (doseq [args [{:absorbed [{:thing "clock" :into "pantry"}] :changes [{:thing "pantry" :aspect "stock" :value "food"}]}
+                        {:absorbed [{:thing "tin" :into "closed"}] :changes [{:thing "closed" :aspect "stock" :value "a tin"}]}
+                        {:absorbed [{:thing "tin" :into "pantry"}]}
+                        {:absorbed [{:thing "tin" :into "pantry"}]
+                         :changes [{:thing "pantry" :aspect "stock" :value "food"} {:thing "pantry" :aspect "lacking" :value "salt"}]}
                         {:gone [{:thing "hidden" :fate "thrown out"}]}
                         {:changes [{:thing "pantry" :aspect "stock" :value "full"}]}
                         {:changes [{:thing "hall" :aspect "cleanliness" :value "clean"}]}]]
-            (is (:error (check args))))
+            (is (:error (check args)) (pr-str args)))
+          (is (str/starts-with? (:error (check {:absorbed [{:thing "tin" :into "pantry"}]}))
+                                "absorbing into the Pantry shelves (pantry) changes what it holds")
+              "the steward gives the stock of a container it absorbs into (C9)")
           (let [verdict (:verdict (check {:gone [{:thing "tin" :fate "worn out and discarded"}]
                                           :absorbed [{:thing "loaf-sugar" :into "pantry"}]
-                                          :changes [{:thing "visible" :aspect "state" :value "stale"}]
+                                          :changes [{:thing "visible" :aspect "state" :value "stale"}
+                                                    {:thing "pantry" :aspect "stock" :value "food and utensils"}]
                                           :made [{:name "Impossible invention"}]}))
                 event (item-steward/stewarded world "hall" verdict)
                 after (w/apply-event world event)]
@@ -97,17 +105,21 @@
             (is (= "worn out and discarded" (get-in after [:items-gone "tin" :fate])))
             (is (= "put away in the Pantry shelves" (get-in after [:items-gone "loaf-sugar" :fate])))
             (is (= "stale" (get-in (items/item after "visible") [:aspects :state])))
+            (is (= [{:item "visible" :aspect :state :from nil :to "stale"}] (:changes verdict))
+                "the pantry's stock, given unchanged, isn't a change")
             (is (some? (items/item after "hidden")))))
-        (testing "mock absorbs into the first store, otherwise leaves candidates alone"
+        (testing "mock absorbs into the first container with stock, otherwise leaves candidates alone"
           (let [mock (item-steward/mock-steward {:world world :place "hall" :candidates candidates})]
             (is (= (map :id candidates) (map :thing (get-in mock [:args :absorbed]))))
             (is (nil? (:error (check (:args mock))))))
           (is (empty? (get-in (item-steward/mock-steward {:world world :place "bedroom" :candidates [(items/item world "bedroom-food")]}) [:args :absorbed]))))
-        (testing "request contains only the candidates and local stores; no hidden ids or private context"
+        (testing "request contains only the candidates and the containers with stock here; no hidden ids or private context"
           (let [request (item-steward/steward-request world "hall" candidates)
                 user (get-in request [:messages 1 :content])
                 tool (get-in request [:tools 0 :function :parameters :properties])]
             (is (not (contains? tool :made)))
+            (is (str/includes? user "\"containers\""))
+            (is (not (str/includes? user "\"stores\"")))
             (is (str/includes? user "loaf-sugar"))
             (is (not (str/includes? user "hidden")))
             (is (not (str/includes? user "carried"))))))
@@ -133,6 +145,12 @@
         (testing "waiting goods stay candidates, marked with whom for and since when"
           (is (contains? by-id "goose"))
           (is (= "for Ben since Sat 20:00" (:waiting (by-id "goose")))))
+        (testing "they may be cleared away, but never folded into stock"
+          (let [check #(item-steward/stewardship (say (assoc % :summary "Tidied.")) world "hall" candidates)]
+            (is (:verdict (check {:gone [{:thing "goose" :fate "gone off, thrown out"}]})))
+            (is (str/starts-with? (:error (check {:absorbed [{:thing "goose" :into "pantry"}]
+                                                  :changes [{:thing "pantry" :aspect "stock" :value "food and a goose"}]}))
+                                  "the Goose (goose) must stay a separate thing, so it can't be folded into stock"))))
         (testing "only while shown as waiting, and never on other candidates"
           (is (contains? by-id "fowl"))
           (is (not-any? :waiting (vals (dissoc by-id "goose")))))

@@ -8,7 +8,7 @@
     :items {\"china-cabinet\" {:id \"china-cabinet\" :name \"China cabinet\"
                               :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars; changed only by `redescribe` (a judge's redescription or a works alter)
                               :aspects {:cleanliness \"dusty\"            ; optional: at most 4, keys
-                                        :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 80)
+                                        :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 100)
                               :place \"drawing-room\"   ; exactly one of :place (a location id)
                               ;; :holder \"hale\"       ;   or :holder (an agent id)
                               ;; :in \"sideboard\"      ;   or :in (the id of a container item)
@@ -17,7 +17,10 @@
                               :consumable? true       ; optional: food, fuel, soap: work may use it up
                               ;; :drawn-from \"pantry\" ; optional: a non-consumable drawn from stock
                               :container :open        ; optional: holds things; :open shows them to
-                                                      ;   the room, :closed only to `open`
+                                                      ;   the room, :closed only to `open`; only a
+                                                      ;   container may have :stock and :lacking aspects
+                              ;; :serves [\"kitchen\"]  ; optional, unused by the bundled worlds: a
+                                                      ;   container in scope of work at these places too
                               ;; :waiting {:for \"thorne\" :keeper \"garland\" :at \"poulterer\" :since 12}
                               ;;   optional: goods kept for someone; see `waiting?`
                               :touched 12}}           ; set by the reducers: the round it was last
@@ -48,13 +51,20 @@
   Nothing changes until the work is over: at the start of the round it
   ends, the engine asks a judge (a narrow model call, never seen by the
   characters) what the activity did to its local scene (place, focus,
-  other visible items and stores in scope), checks the answer and records it as
-  :item/work-done: changed aspects, things gone as separate things (used up,
-  or kept only as an aspect of what they were left on), at most two things
-  made or drawn from stores, and things absorbed into stock.
-  Putting things in a store also starts a quick job, due next round with no
-  occupation or time worked; put-ins by one worker into one store in a round
-  share that job.
+  other visible items and every container here with all it holds), checks
+  the answer and records it as :item/work-done: changed aspects, things gone
+  as separate things (used up, or kept only as an aspect of what they were
+  left on), at most two things made or drawn from a container's stock, and
+  things absorbed into a container's stock.
+
+  Every container is a store (docs/containers-as-stores-design.md): it holds
+  its tracked contents and the untracked things its `stock` aspect
+  describes, and nothing else; its `lacking` aspect records what people
+  would look for in it and not find.
+  Putting things in a container also starts a quick job, due next round
+  with no occupation or time worked, unless the judge could change nothing
+  (see `put-away-judged?`); put-ins by one worker into one container in a
+  round share that job.
   Locations have :aspects too (the room itself:
   floor, hearth, air), which only work changes. So do people, under
   [:agents id :aspects]: how they differ now from their fixed :appearance
@@ -83,7 +93,7 @@
 
 (def max-aspect 200)
 
-(def advised-aspect 80)
+(def advised-aspect 100)
 
 (def max-aspects 4)
 
@@ -165,9 +175,21 @@
                                [:keeper :string]
                                [:at :string]
                                [:since :int]]]
-   [:store {:optional true} [:map {:closed true}
-                             [:keeps [:string {:min 1 :max 200}]]
-                             [:serves {:optional true} [:vector :string]]]]])
+   [:serves {:optional true} [:vector :string]]])
+
+(def container-aspects
+  "The aspect keys only a container may have: `stock`, what it holds that
+  isn't tracked as separate things, and `lacking`, what it has run out of."
+  #{:stock :lacking})
+
+(defn container-aspects-problem
+  "Why `aspects` won't do on a thing that isn't a container (or on a place
+  or a person), or nil: `container-aspects` are a container's alone.
+  `what` names the thing in the reason."
+  [what aspects]
+  (when-let [ks (seq (filter #(contains? aspects %) (sort container-aspects)))]
+    (str what " isn't a container, so it can't have " (str/join " or " (map name ks))
+         ": those keys say what a container holds untracked or has run out of; use another key")))
 
 ;; ---------------------------------------------------------------------------
 ;; Accessors. For now they scan the map; with tens of items that's trivial.
@@ -190,26 +212,6 @@
   "Items lying at `place` (not those carried by people there)."
   [world place]
   (if place (items-where world #(= place (:place %))) []))
-
-(defn store?
-  "Does this item stand for untracked supplies?"
-  [it]
-  (map? (:store it)))
-
-(defn stores-for
-  "Stores at `place` or serving it, in id order."
-  [world place]
-  (if place
-    (items-where world #(and (store? %) (or (= place (:place %))
-                                            (some #{place} (get-in % [:store :serves])))))
-    []))
-
-(defn store-view
-  "A store in scope of `place` as views show it: id, name, aspects and what
-  it keeps, with :at naming its location when that's elsewhere."
-  [place it]
-  (cond-> (assoc (select-keys it [:id :name :aspects]) :keeps (get-in it [:store :keeps]))
-    (not= place (:place it)) (assoc :at (:place it))))
 
 (defn held-by [world agent-id] (items-where world #(= agent-id (:holder %))))
 
@@ -295,10 +297,30 @@
 
 (defn containers-at
   "What the judges see of the containers at `place`: each container lying
-  there (stores among them), by name, followed by everything inside it at
-  any depth, open or closed. What agents see is `visible-at`."
+  there, by name, followed by everything inside it at any depth, open or
+  closed. What agents see is `visible-at`."
   [world place]
   (mapcat #(cons % (within world (:id %))) (filter :container (by-name (items-at world place)))))
+
+(defn containers-for
+  "The containers in scope of work and finding at `place`, each followed by
+  all it holds: `containers-at`, then any container lying elsewhere whose
+  :serves names `place`. No bundled world uses :serves (it is kept so that
+  work in one room could again draw on a container in another; see
+  docs/containers-as-stores-design.md, C5)."
+  [world place]
+  (if place
+    (distinct (concat (containers-at world place)
+                      (mapcat #(cons % (within world (:id %)))
+                              (filter #(and (:container %) (:place %) (not= place (:place %)) (some #{place} (:serves %)))
+                                      (all world)))))
+    []))
+
+(defn in-scope?
+  "Is the item `id` one of the containers in scope at `place`, or in one
+  (see `containers-for`)?"
+  [world place id]
+  (boolean (some #(= id (:id %)) (containers-for world place))))
 
 ;; ---------------------------------------------------------------------------
 ;; Checks
@@ -327,19 +349,25 @@
            (fn [it]
              (let [where (str "item " (label it) ": ")
                    box (by-id (:in it))]
-               (if-let [e (m/explain Item it)]
-                 [(str where (pr-str (me/humanize e)))]
+               (cond
+                 (contains? it :store)
+                 [(str where ":store is gone: every container is a store. Remove :store, give the thing "
+                       ":container :open (or :closed) if it has none, and fold what :keeps said into its stock aspect "
+                       "(docs/containers-as-stores-design.md)")]
+                 (m/explain Item it)
+                 [(str where (pr-str (me/humanize (m/explain Item it))))]
+                 :else
                  (concat
                   (when-not (= 1 (count (filter #(contains? it %) [:place :holder :in])))
                     [(str where "give exactly one of :place, :holder and :in")])
                   (when (and (:place it) (not (contains? places (:place it))))
                     [(str where "unknown location " (pr-str (:place it)))])
-                  (when (and (store? it) (not (:fixed? it)))
-                    [(str where "a store must be :fixed?")])
-                  (when (and (store? it) (:consumable? it))
-                    [(str where "a store cannot be :consumable?")])
-                  (for [place (get-in it [:store :serves]) :when (not (contains? places place))]
-                    (str where "store serves unknown location " (pr-str place)))
+                  (when-not (:container it)
+                    (some->> (container-aspects-problem "it" (:aspects it)) (str where) vector))
+                  (when (and (:serves it) (not (:container it)))
+                    [(str where ":serves needs :container")])
+                  (for [place (:serves it) :when (not (contains? places place))]
+                    (str where "serves unknown location " (pr-str place)))
                   (when (and (:holder it) (not (contains? holders (:holder it))))
                     [(str where "unknown holder " (pr-str (:holder it)))])
                   (when-let [{:keys [at] :as waiting} (:waiting it)]
@@ -458,10 +486,32 @@
   (update-in world [:item-jobs (:job data)] merge (select-keys data [:items :doing])))
 
 (defn absorbable?
-  "May this thing return to ambient stock? Never fixed things or stores."
+  "May this thing be folded into a container's stock? Only a consumable or
+  a thing drawn from stock, never a fixed thing, one a mechanic tracks
+  (see `identity-bound?`), or a container with a `stock` of its own, which
+  would be lost. A container goes only with everything inside it, which the
+  judges' checks see to."
   [it]
-  (boolean (and it (not (:fixed? it)) (not (store? it))
+  (boolean (and it (not (:fixed? it)) (not (identity-bound? it))
+                (not (get-in it [:aspects :stock]))
                 (or (:consumable? it) (:drawn-from it)))))
+
+(defn clearable?
+  "May the nightly steward clear this thing away (use it up, or absorb it if
+  it's also `absorbable?`): an unfixed consumable or a thing drawn from
+  stock, identity-bound or not, so that goods left waiting at a shop and
+  plainly forgotten can still go. Never a container with stock of its own."
+  [it]
+  (boolean (and it (not (:fixed? it)) (not (get-in it [:aspects :stock]))
+                (or (:consumable? it) (:drawn-from it)))))
+
+(defn put-away-judged?
+  "Can a judge change anything when `thing` is put in the container `box`:
+  has the box a `stock` or `lacking` aspect, or is the thing, or anything
+  in it, absorbable? If not, putting it away needs no judge."
+  [world box thing]
+  (boolean (or (some #(get-in box [:aspects %]) container-aspects)
+               (some absorbable? (cons thing (within world (:id thing)))))))
 
 (defn- remove-things
   "Remove a batch, recording fates from the pre-removal world so descendants
@@ -531,14 +581,15 @@
 
 (defn in-reach
   "The job's items still to hand (lying at the job's place, in a container or
-  not, or carried by the worker), or stores in scope, each followed by everything inside it."
+  not, or carried by the worker, or a container in scope, see
+  `containers-for`), each followed by everything inside it."
   [world {:keys [items place actor]}]
   (->> items
        (keep #(let [it (item world %)
                     o (some->> it (outermost world))]
                 (when (and it (or (= actor (:holder o))
                                   (and place (= place (:place o)))
-                                  (some (fn [store] (= (:id it) (:id store))) (stores-for world place))))
+                                  (in-scope? world place (:id it))))
                   it)))
        (mapcat #(cons % (within world (:id %))))
        distinct))

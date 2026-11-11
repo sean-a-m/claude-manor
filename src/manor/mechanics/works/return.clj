@@ -39,7 +39,9 @@
   [{:keys [desc aspects] :as item}]
   (when item
     (cond (str/blank? desc) "item needs a desc"
-          (and aspects (items/aspects-problem aspects)) (str "item: " (items/aspects-problem aspects)))))
+          (and aspects (items/aspects-problem aspects)) (str "item: " (items/aspects-problem aspects))
+          (some #(contains? (update-keys aspects a/kebab-key) %) items/container-aspects)
+          "leave stock and lacking out of item's aspects: a work keeps what a thing holds as it is")))
 
 (defn- checked-item
   "The answer's item, trimmed, without empty aspects; only for a flawed

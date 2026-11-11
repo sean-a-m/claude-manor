@@ -951,7 +951,7 @@ built as a single location whose description promised rooms the map didn't have.
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
-### B24. Containers as stores: phases 0 to 2 and the steward's half of 3 done, the rest designed
+### B24. Containers as stores: phases 0 to 2, the steward's half of 3 and the revisions after the real checks done, the rest designed
 
 - **Design:** [containers-as-stores-design.md](containers-as-stores-design.md). Every container
   is a store: no `:store`, `:keeps` or `:serves`; judges and `find` see what is in every
@@ -971,7 +971,11 @@ built as a single location whose description promised rooms the map didn't have.
   is gone. Phase 3's steward half is built and mock-tested: the nightly steward sees every
   container at the place with all it holds, takes old things inside any of them as candidates,
   may fold a candidate into any container there (giving its `stock`), and keeps `stock` and
-  `lacking` true on all of them. Next: phase 4's real run (needs the user's go-ahead), which
+  `lacking` true on all of them. After the real checks (2026-11-11): the tidy judge and the
+  steward fold in two passes (what goes together first, then one generalising `stock`), arrival
+  belongings write `stock`, and the activity check sees the room and refuses work whose main
+  material isn't here, without saying where it is (design doc, section 8, "Revisions after the
+  real checks"). Next: phase 4's real run (needs the user's go-ahead), which
   also shows whether widening what may be absorbed (phase 3's other half, not built) is wanted.
 
 ## C. Known issues and small fixes

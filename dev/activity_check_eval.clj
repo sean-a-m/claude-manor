@@ -8,8 +8,9 @@
 
   The cases, dev/activity_check_cases.edn, are one map a line: :doing,
   :place {:id :name} and :stores [{:id :name}] (recorded before every
-  container was a store; sent as :containers, as
-  `manor.mechanics.items.activity-check/request` does now), with the outcome
+  container was a store; sent as :containers by name only, whereas
+  `manor.mechanics.items.activity-check/request` now sends the whole room,
+  so these cases test the first rule, not the main-material rule), with the outcome
   wanted (:expect :accept or :refuse) and :ambiguous? where the rule could be
   read either way. Ids \"r<n>\" come from two real runs of
   claudeworth-small (runs/claudeworth-small-20261109-064910 and -061056,

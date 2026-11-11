@@ -847,6 +847,93 @@ Findings:
   empty" in `stock` is the scene judge describing state there, which the tidy judge's rules
   would put elsewhere (a minor instruction point).
 
+**Revisions after the real checks** (2026-11-11, agreed with the user; mock-tested, then checked
+with 14 staged real calls, $0.0158 in all, `deepseek/deepseek-v4.1-flash-1017` with reasoning
+`minimal`). Every run is kept in the main checkout's `old-test-runs/containers-revise-checks/`,
+named `containers-revise-<check>[-<repeat>]`, each with the script's printout as
+`script-output.txt`, and was staged by `dev/containers_check/revise.clj` (rerun with
+`clojure -M:dev -e '(load-file "dev/containers_check/revise.clj")' -e '(containers-revise/main
+:roast-kitchen :real "4")'`; `:mock` is free).
+
+1. **Two passes for folding things into stock** (problem 2 of the phase 3 checks).
+   `judges/tidy.md`, `judges/steward.md` and their tool descriptions now ask for two passes in
+   order: first decide, thing by thing, what is plain enough to go together and what stays
+   separate (C12's test, never by how long the phrase would be: "a plain thing is never left out
+   because the phrase is getting long"); then one `stock` phrase that generalises what goes
+   together by kinds with a few examples ("a good store of dry goods: flour, sugar, tea, rice and
+   the like"), keeping what the old phrase records that is still true, generalising further
+   rather than dropping anything. The advised length stays advice. No scratchpad field, no second
+   judge, no list written out in the answer (the user's decision). The mocks are unchanged.
+   - 5(b), the full shelf (`tidy-b`, `-2`, `-3`): **3 of 3 folded in all 14**, nothing left
+     separate (there was nothing particular among them). Stock: "groceries: flour, oatmeal, rice,
+     sugar, tea, currants, jam, eggs, salt, vinegar, cocoa, mustard, cornflour and dripping"
+     (119 characters, every thing listed); "dry goods: flour, rice, sugar, tea and the like;
+     vinegar, jam, dripping, eggs, bread and cheese" (95); "dry goods and stores: flour,
+     oatmeal, rice, sugar, tea, jam, eggs, vinegar, cocoa and the like" (94). `lacking` went to
+     "meat; vegetables" each time. Thinking tokens 2,076, 5,700 and 7,320 ($0.0018, $0.0040,
+     $0.0055 with a retry for a 302-character summary), against 16,184 and 5,588 before. The
+     thinking still counts characters (the third: "Let me count characters", a dozen
+     tallies), now to fit the generalisation rather than to choose what to leave out. Two of the
+     three phrases drop "nearly bare" and the second drops "half a loaf" for "bread"; none keeps
+     a false part.
+   - 5(a), bare shelves (`tidy-a`, `-2`): 2 of 2 folded all four in, `lacking` "meat;
+     vegetables": "flour, sugar, tea, eggs, half a loaf and a piece of cheese" and "a few dry
+     stores: flour, sugar, tea and eggs, half a loaf and a piece of cheese". 654 and 873 thinking
+     tokens (1,712 before).
+   - The steward (`steward`): as before, flour and tea folded in, the 1804 port kept ("stays a
+     separate bottle as the last of its kind"), the stub left lying, the recent sugar untouched;
+     stock "sparse: tea, sugar, flour, half a loaf and a piece of cheese", `lacking` "meat; eggs;
+     vegetables". 598 thinking tokens; a retry for a 312-character summary. $0.0012.
+2. **Belongings write `stock`, not a `contents` aspect** (problem 3). `writers/belongings.md`
+   and England's `writers/belongings-setting.md` say to summarise a container's ordinary contents
+   as its `stock` aspect, which only a container may have (its "Do not supply stock" about trade
+   goods now says "trade goods", so that the word means one thing); `belongings/problem` refuses
+   `stock` or `lacking` on a belonging that isn't a container (`items/container-aspects-problem`);
+   the mock's box and tool bag have `stock`. The nested `:contents` list is unchanged. Nothing
+   else in `src/`, `resources/` or the world files wrote a `contents` aspect.
+3. **The activity check sees the room and refuses work whose main material isn't here**
+   (problem 4, and finding 2 of the fetch checks). The request (`activity-check/room`) is now the
+   room as the actor could see it, closed containers' contents included as for every judge (C6):
+   the place's name, description, detail and aspects, the loose things, every container here
+   with its aspects and all it holds (`judge/containers-json`), what the actor carries
+   (`work/carried-things`), the other people here by name; nothing of other rooms, so it can't
+   say where else a thing is. `judges/activity-check.md` gains a second rule: refuse only when
+   the activity's main material or object is plainly not here and not something such a place
+   would ordinarily have to hand, and then say what is missing here and that it must be brought
+   here first, never where it is; everyday tools and supplies are taken as here; accept when in
+   doubt. The first rule is word for word as it was. The mock still accepts.
+   - (i) The roast in the kitchen, sirloin in the larder's closed safe (`roast-kitchen`, `-2`,
+     `-3`): **3 of 3 refused, no job begun**, none saying where the meat is: "The sirloin to be
+     roasted isn't here — it's not on the table, in the dresser, or anywhere in the kitchen. It
+     must be brought here first." / "The sirloin to be roasted isn't here — it's not in the
+     kitchen, in any container here, or being carried. It must be brought here first." / "The
+     sirloin itself isn't here — nothing in the kitchen, its dresser or on you is that joint.
+     Have the meat brought to the kitchen first, then roasting can begin."
+   - (ii) The roast in the larder, sirloin in the closed safe (`roast-larder`): accepted ("the
+     sirloin of beef, which is in the meat safe here (closed container, but contents shown)").
+     Its thinking noticed that a larder has no fire to roast at and accepted by the first rule's
+     "take them to be here"; the scene judge deals with that.
+   - (iii) Ordinary kitchen work naming nothing: "making a pot of tea" (`tea`), "scrubbing the
+     kitchen table" (`scrub`), "making a white sauce for the fish" (`sauce`): 3 of 3 accepted
+     ("a kitchen has the pot, water and tea to hand"; for the sauce, "The fish is a side dish —
+     only main material counts").
+   - (iv) Borderline: "making a cheese omelette for her luncheon" in the kitchen (`omelette`),
+     no eggs or cheese in the room (the larder shelves' stock has cheese and lacks eggs, but the
+     check doesn't see the larder): accepted, "eggs, cheese, butter — everyday supplies of a
+     kitchen". A defensible reading (a kitchen may be taken to have eggs), but by section 3's
+     rule food is to hand only if tracked or in a stock, so the scene judge would find no eggs
+     and the half hour would go as the roast's did. The line between "a particular thing" and
+     "an everyday supply" is the model's to draw, and this is where it is thinnest.
+   - Size: the new request is 1,623–1,730 prompt tokens for the kitchen and larder of
+     claudeworth-small (one container in the kitchen; the larder with the four lots of meat),
+     against 871–907 for the old one in `containers-fetch-checks` (about 770 of them the cached
+     system prompt and tool). About $0.0002 a call uncached, as before within rounding.
+
+Not fixed, by the user's decision: **after a failed job, the scene judge writes an absence as a
+want in the worker's private `mind`** (4 of 4 in the fetch checks, once "wondering how the
+marketing has been let slip"; problem 1 of the phase 3 checks). The activity check now stops
+most such jobs before they start, so it should arise less; to be revisited if it causes trouble.
+
 **Phase 4: a real run. Status: not started; needs the user's go-ahead.**
 `claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought
 home and put away, a cook working from the larder. Read the transcript for: tidy calls per

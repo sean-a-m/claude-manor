@@ -1499,11 +1499,20 @@ The tool and scene-judge prompts restrict timed activities to the current locati
 round trips, collection or delivery elsewhere, or work across several rooms. Movement within
 one location and use of what the containers listed in the scene hold remain allowed. Writing about or planning work elsewhere is not travel.
 Before starting, both `spend-time` and `work-on` run the small `:items/activity-check`
-adjudicator through their `:admission` hook. It sees only `doing`, the current place's id/name,
-and the ids/names of the containers lying here—not history, inventory or private state. It checks only the
-one-location rule, accepting when no clear violation is apparent, not predicting feasibility
-or success. The mechanism is general admission, so later rules can be added without a new
-action path. Its prompts are `judges/activity-check.md` and `judges/tools/check-activity.md`.
+adjudicator through their `:admission` hook. It sees `doing` and the actor's room as they could
+see it (`activity-check/room`): the place's id, name, description, detail and aspects; the things
+lying loose; every container lying here with its aspects (`stock`, `lacking`) and all it holds,
+closed ones too, as the judges see them (`judge/containers-json`); what the actor carries; and the
+names of the other people here. Nothing of other rooms, history or private state, so it can't say
+where else a thing is. It applies two rules, accepting when in doubt and not predicting success:
+the main activity stays here (no travel, errands, moving things elsewhere, following, tours, and
+no paying, which is `pay`); and the activity's main material or object is here, unless it is
+something such a place ordinarily has to hand (a kitchen's pans, salt and water; a study's pen
+and ink). Something particular that isn't in the room (the sirloin to be roasted, the dress to be
+mended) is refused, the reason saying what is missing here and that it must be brought here
+first, never where it is. Activities naming no particular thing are accepted. The mechanism is
+general admission, so later rules can be added without a new action path. Its prompts are
+`judges/activity-check.md` and `judges/tools/check-activity.md`.
 
 An accepted answer is `{:allowed true}`; rejection is `{:allowed false :reason "correction"}`.
 Rejection leaves the job unstarted and any interrupted occupation intact, and the agent can
@@ -2572,9 +2581,12 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   forbidden stock). England strongly prefers a written character for appropriate previous service,
   usually a separate letter inside an ordinary servant's box. This is prompt guidance, not a
   compulsory kit. The mock polish (`people/mock-polish`) gives a box with a marked character when
-  the line says "seeking a place" (or is blank), otherwise a tool bag with two tools and no reference.
+  the line says "seeking a place" (or is blank), otherwise a tool bag with two tools and no reference;
+  each container has a `stock` aspect.
   Each description has `:name` (1–60 characters) and `:desc` (1–400), optionally `:container`
-  (`:open`/`:closed`), `:contents`, `:aspects`, `:consumable` (boolean), and
+  (`:open`/`:closed`), `:contents` (the tracked things inside), `:aspects` (a container's ordinary
+  untracked contents are its `stock` aspect, "spare linen and mending things", which only a
+  container may have, as everywhere), `:consumable` (boolean), and
   `:reference?` (boolean, only with a `:sent-for` arrival context, at most one true: the one paper
   speaking to this person's character or credentials, used only when it fits).
   At most four roots and six total objects; contents require a container, and child

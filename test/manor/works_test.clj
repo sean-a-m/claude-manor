@@ -946,12 +946,12 @@
       (is (some? (hibernation/hibernate (given :offered) "pugh")))
       (finally (e/stop-run run)))))
 
-(deftest fixed-things-point-to-plan-work
+(deftest fixed-things-point-to-take-hold-and-plan-work
   (let [run (start-with household/scenario {})
         world (reduce #(assoc-in %1 [:agents %2 :location] "drawing-room") (e/world run) ["hale"])]
     (try
-      (is (= (str "the Piano is fixed in place; to move it, plan a work here with plan-work {kind \"move\", target \"piano\", to, request}, "
-                  "then give the plan with order-work to someone here or to yourself; whoever has it moves it with do-work")
+      (is (= (str "the Piano is fixed in place; to move it, take hold of it with `take-hold {of: [\"piano\"], doing}`, `walk` with it, "
+                  "and set it down with `put-down`; to take it out or fit something in its place, plan a work")
              (check run world "hale" :take {:item "piano"})))
       (testing "with a work open on it, take points to that work"
         (let [planned (w/apply-event world (works/planned world "hale" {:kind "move" :target "piano" :to "dining-room" :request "x"}
@@ -1103,9 +1103,8 @@
             [hale-take] (replies-to run "hale" "take")
             [nellie-take] (replies-to run "nellie" "take")
             nellie-plans (replies-to run "nellie" "plan-work")]
-        (testing "take tells Hale the whole way, and Nellie the open work"
-          (is (str/includes? hale-take "plan-work {kind \"move\", target \"china-cabinet\""))
-          (is (str/includes? hale-take "order-work to someone here or to yourself"))
+        (testing "take tells Hale to take hold of it, and Nellie the open work"
+          (is (str/includes? hale-take "take-hold {of: [\"china-cabinet\"]"))
           (is (str/includes? nellie-take "work work-1 is already open for the China cabinet (planned, planned by Hale)")))
         (testing "Nellie's second plan is refused, naming Hale's"
           (is (str/includes? (first nellie-plans) "work work-1 is already open"))

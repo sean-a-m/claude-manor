@@ -1487,14 +1487,12 @@
 
 (defn fixed-hint
   "The end of `take`'s refusal of the fixed thing `it` (the scenario's
-  :items :fixed-hint): the open work on it if there is one, otherwise the
-  whole way to move it, step by step."
+  :items :fixed-hint): the open work on it if there is one, otherwise how
+  to move it: take hold of it and walk (custody/fixed-hint.md)."
   [world it]
   (if-let [wo (open-work-on world (:id it))]
     (open-work-reason world wo)
-    (str "to move it, plan a work here with plan-work {kind \"move\", target \"" (:id it) "\", to, request}, "
-         "then give the plan with order-work to someone here or to yourself; "
-         "whoever has it moves it with do-work")))
+    (prompts/render world "custody/fixed-hint.md" {:id (:id it)})))
 
 ;; ---------------------------------------------------------------------------
 ;; Holding a loaded thing (docs/works-away-design.md 5.3)
@@ -1537,15 +1535,21 @@
       :data {:id (:id wo) :worker (:worker wo) :target (:target wo) :target-name (:name it) :place place}}]))
 
 (defn- unloading-put-down
-  "`put-down`, followed by :works/unloaded when the thing is loaded for a work."
+  "`put-down`, followed by :works/unloaded when the thing is loaded for a
+  work; setting down a loaded thing is free, not judged as other fixed
+  things are (manor.mechanics.custody)."
   [spec]
-  (update spec :effect (fn [effect]
+  (-> spec
+      (update :kind-for (fn [kind-for]
+                          (fn [world args]
+                            (if (loaded-work-of world (:item args)) :free (kind-for world args)))))
+      (update :effect (fn [effect]
                          (fn [world actor args]
                            (let [evs (effect world actor args)
                                  wo (loaded-work-of world (:item args))]
                              (if (and wo (= actor (:worker wo)))
                                (conj (vec evs) (second (unload-events world wo (space/location-of world actor))))
-                               evs))))))
+                               evs)))))))
 
 (defn item-actions
   "The scenario's item actions (`items`, its :items settings), as works

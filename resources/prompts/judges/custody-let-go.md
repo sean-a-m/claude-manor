@@ -1,1 +1,1 @@
-- Letting go: the actor lets go of the people named, who are in their charge. Move each of them to the place ({"item": "<their id>", "to": "place"} in `moved`) unless something stops it.
+- Letting go: the actor lets go of what is named ({{people}}), which is in their charge: a person to let go, or a fixed thing to set down here, where it stays fixed. Move each to the place ({"item": "<its id>", "to": "place"} in `moved`) unless something stops it; setting something heavy down badly may damage it or hurt someone.

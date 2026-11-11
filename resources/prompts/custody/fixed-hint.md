@@ -1,0 +1,1 @@
+to move it, take hold of it with `take-hold {of: ["{{id}}"], doing}`, `walk` with it, and set it down with `put-down`; to take it out or fit something in its place, plan a work

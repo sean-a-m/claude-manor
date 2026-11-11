@@ -718,7 +718,7 @@
 
 (defmethod n/describe :person/acted-on [{:keys [actor data]} names]
   (let [{:keys [on doing summary changes moved]} data]
-    (str (n/who names actor) " acts on " (str/join ", " (map #(n/who names %) on)) ": " doing "."
+    (str (n/who names actor) (if (seq on) (str " acts on " (str/join ", " (map #(n/who names %) on))) " acts") ": " doing "."
          (when summary (str " " summary))
          (when (seq changes) (str " (" (changes-text names changes) ")."))
          (when (seq moved) (str " Moved: " (str/join "; " (map #(moved-text names %) moved)) ".")))))

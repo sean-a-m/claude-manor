@@ -72,9 +72,11 @@
     (physical/with-status (assoc (select-keys a [:id :name :appearance :aspects]) :person? true) a)))
 
 (defn- carrying
-  "What `id` holds, by id and name: for an act, whose `moved` may take it."
+  "What `id` holds, by id and name, a fixed thing in their custody marked
+  :fixed: for an act, whose `moved` may take it."
   [world id]
-  (mapv #(select-keys % [:id :name]) (items/by-name (items/held-by world id))))
+  (mapv #(cond-> (select-keys % [:id :name]) (:fixed? %) (assoc :fixed true))
+        (items/by-name (items/held-by world id))))
 
 (defn carried-things
   "What the worker holds that the job didn't name, with what's inside it:

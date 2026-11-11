@@ -184,7 +184,8 @@
              (ids (:in %)) (assoc :in (:in %))
              (:consumable? %) (assoc :consumable true)
              (:drawn-from %) (assoc :drawn_from (:drawn-from %))
-             (:container %) (assoc :container true))
+             (:container %) (assoc :container true)
+             (:fixed? %) (assoc :fixed true))
           things)))
 
 (defn- people-json
@@ -209,6 +210,14 @@
               true (merge (custody/shown-to-others world nil id))
               person? (assoc :person true)))
           people)))
+
+(defn- custody-named
+  "The people and fixed things a custody act (take-hold, a judged
+  put-down) is about, by name and id: \"Slade (slade), Wardrobe (wardrobe)\"."
+  [world {:keys [people items]}]
+  (str/join ", " (concat (map #(str (:name (w/agent world %)) " (" % ")") people)
+                         (for [id items :let [it (items/item world id)] :when (:fixed? it)]
+                           (str (:name it) " (" id ")")))))
 
 (defn judge-request
   "The scene judge's request, including only the worker's shared recent lines
@@ -258,14 +267,17 @@
                      (if act? "- Actor: " "- Worker: ") (:name worker) (when-not (str/blank? (:persona worker)) (str ". " (:persona worker))) "\n"
                      "- Place: " (:name (space/location world (:place job)) (:place job)) "\n"
                      "- Doing: " (:doing job) "\n"
-                     (when act? (str "- On: " (str/join ", " (map #(str (:name (w/agent world %)) " (" % ")") (:people job))) "\n"))
+                     (when (and act? (seq (:people job)))
+                       (str "- On: " (str/join ", " (map #(str (:name (w/agent world %)) " (" % ")") (:people job))) "\n"))
                      (when-let [c (:custody job)]
                        (str (prompts/render world (str "judges/custody-" (name c) ".md")
                                             {:actor (:actor job)
-                                             :people (str/join ", " (map #(str (:name (w/agent world %)) " (" % ")") (:people job)))})
+                                             :people (custody-named world job)})
                             "\n"))
                      "- Carrying: " (let [held (items/by-name (items/held-by world (:actor job)))]
-                                      (if (seq held) (str/join ", " (map #(str (:name %) " (" (:id %) ")") held)) "nothing"))
+                                      (if (seq held)
+                                        (str/join ", " (map #(str (:name %) " (" (:id %) (when (:fixed? %) ", fixed: they are moving it") ")") held))
+                                        "nothing"))
                      "\n"
                      (when (:quick? job) "- Quick job: putting things away; no occupation or time needed\n")
                      (when-not act? (str "- Time worked: " minutes " minutes" (if stopped-early? "; they stopped early" ", as planned") "\n"))
@@ -570,17 +582,29 @@
                              :else (recur (after x) (conj seen x))))]
            start)))
 
+(defn- fixed-after
+  "Each fixed thing's custodian once the `moves` of fixed things are made:
+  a map of item id to custodian id."
+  [world moves]
+  (reduce (fn [m {:keys [item to]}] (if (= "place" to) (dissoc m item) (assoc m item to)))
+          (into {} (keep #(when (and (:fixed? %) (:custodian %)) [(:id %) (:custodian %)])) (items/all world))
+          (filter #(:fixed? (items/item world (:item %))) moves)))
+
 (defn- person-move-problem
   "Why the person moves of an act won't do, or nil: nobody is moved to
   themselves or to the dead, no loop of custody results, and nobody has
-  more than custody/max-taken people taken."
-  [world moves]
+  more than custody/max-taken people taken and fixed things together
+  (`fixed-moves`, the act's moves of fixed things, count too)."
+  [world moves fixed-moves]
   (let [after (custody-after world moves)
+        fixed (fixed-after world fixed-moves)
         named #(str (:name (w/agent world %)) " (" % ")")
         taken-after (-> (set (filter #(custody/taken? world %) (keys after)))
                         (into (keep #(when (not= "place" (:to %)) (:item %)) moves)))
-        crowded (first (for [to (distinct (remove #{"place"} (map :to moves)))
-                             :when (> (count (filter #(= to (after %)) taken-after)) custody/max-taken)]
+        crowded (first (for [to (distinct (remove #{"place"} (map :to (concat moves fixed-moves))))
+                             :when (> (+ (count (filter #(= to (after %)) taken-after))
+                                         (count (filter #(= to (val %)) fixed)))
+                                      custody/max-taken)]
                          to))]
     (or (first (for [{:keys [item to]} moves]
                  (cond (= item to) (str (named item) " can't be moved to themselves; use \"place\" to let them go")
@@ -588,44 +612,64 @@
                        (str (named to) " is dead or not here, and can't take anyone"))))
         (when-let [p (loop-in after)]
           (str "moving " (named p) " so would make a loop: nobody can take someone who, directly or through others, has them"))
-        (when crowded (str (named crowded) " would have more than " custody/max-taken " people in their charge")))))
+        (when crowded (str (named crowded) " would have more than " custody/max-taken
+                           " people and fixed things in their charge")))))
+
+(defn- fixed-move-problem
+  "Why an act's `moved` entry for the fixed thing `item` won't do, or nil:
+  only a fixed thing the act names (`named`) or one a judged person has
+  goes, and only to the actor or \"place\"."
+  [world job named judged {:keys [item to]}]
+  (let [it (items/item world item)]
+    (cond (not (or (named item) (judged (:custodian it))))
+          (str "the " (:name it) " (" item ") is fixed: move it only if the act names it or a judged person has it")
+          (not (#{(:actor job) "place"} to))
+          (str "the " (:name it) " (" item ") is fixed: move it only to the actor (" (:actor job) ") or \"place\"; not " to))))
 
 (defn- moved-problem
   "Why an act can't move things and people as `moved` says, or nil: each
   once, a thing held by a judged person or a judged person, to a judged
-  person or \"place\"."
-  [world things moved]
+  person or \"place\"; a fixed thing only as `fixed-move-problem` allows
+  (one the act names, such as take-hold's)."
+  [world job things moved]
   (let [judged (set (map :id (filter :person? things)))
+        named (set (keep #(when (:fixed? (items/item world %)) %) (:items job)))
+        fixed? #(:fixed? (items/item world %))
         carried (filter #(judged (:custodian %)) (items/all world))
-        bad-item (first (remove #(or (judged %) (judged (:custodian (items/item world %)))) (map :item moved)))
-        bad-to (first (remove #(or (= "place" %) (judged %)) (map :to moved)))]
+        bad-item (first (remove #(or (judged %) (judged (:custodian (items/item world %))) (named %)) (map :item moved)))
+        bad-to (first (remove #(or (= "place" %) (judged %)) (map :to moved)))
+        fixed-moves (filter #(and (not (w/agent world (:item %))) (fixed? (:item %))) moved)]
     (cond
       (not= (count moved) (count (distinct (map :item moved)))) "move each thing or person only once"
-      bad-item (str "you may move only the judged people (" (str/join ", " (sort judged)) ") and what they carry: "
-                    (ids-or-none carried) "; not " bad-item)
+      bad-item (str "you may move only the judged people (" (str/join ", " (sort judged)) "), what they carry: "
+                    (ids-or-none carried) (when (seq named) (str ", and the fixed things named: " (str/join ", " (sort named))))
+                    "; not " bad-item)
       bad-to (str "to must be a judged person's id (" (str/join ", " (sort judged)) ") or \"place\"; not " bad-to)
-      :else (person-move-problem world (person-moves things moved)))))
+      :else (or (some #(fixed-move-problem world job named judged %) fixed-moves)
+                (person-move-problem world (person-moves things moved) fixed-moves)))))
 
 (defn- moves-anything?
   "Does a `moved` entry change anything: a thing to someone other than
-  whoever holds it, a person to someone who hasn't already taken them, or
-  a person in someone's custody to the place?"
+  whoever holds it, a thing someone holds to the place, a person to
+  someone who hasn't already taken them, or a person in someone's custody
+  to the place?"
   [world {:keys [item to]}]
   (if (w/agent world item)
     (if (= "place" to)
       (some? (custody/recorded-custodian world item))
       (not (and (= to (custody/custodian world item)) (custody/taken? world item))))
-    (not= to (:custodian (items/item world item)))))
+    (let [c (:custodian (items/item world item))]
+      (if (= "place" to) (some? c) (not= to c)))))
 
 (defn- with-physical
   "`v` (a checked verdict) with the checked changes to bodies under
   :physical (see `physical-changes`) and, for an act, the things and
   people it moves under :moved (leaving out moves that change nothing), or
   the reason they won't do."
-  [v world things args act?]
+  [v world job things args act?]
   (let [changes (physical-changes args)
         moved (vec (filter #(moves-anything? world %) (:moved args)))]
-    (if-let [p (or (physical-problem world things changes) (when act? (moved-problem world things (:moved args))))]
+    (if-let [p (or (physical-problem world things changes) (when act? (moved-problem world job things (:moved args))))]
       {:error p}
       (cond-> v (seq changes) (assoc :physical changes) (seq moved) (assoc :moved moved)))))
 
@@ -721,7 +765,7 @@
         {:keys [args error]} (a/decode-args {:args (answer-schema inner-config act? relations-config work?)} arguments)
         place (:id (first (filter :room? things)))
         v (when-not error (checked-verdict world args things (items/stores-for world place) false job))
-        v (if (or error (:error v)) v (with-physical v world things args act?))
+        v (if (or error (:error v)) v (with-physical v world job things args act?))
         v (if (or error (:error v) act?) v (with-redescribed v world job things args))
         v (if (or error (:error v) (not work?)) v (with-work v args))
         v (if (or error (:error v) (nil? inner-config)) v (with-inner v inner-config world things (:inner args)))]
@@ -770,13 +814,15 @@
   still here a state just seen to; the worker is left alone unless named,
   and unfocused pastimes are quiet. Quick put-away jobs absorb consumables
   and clear matching shortages. An immediate act changes nothing, but
-  taking hold of people succeeds and letting go of them does too. A work's
+  taking hold of people and fixed things succeeds, and letting go of them
+  or setting them down does too. A work's
   job comes out as planned."
   [{:keys [world job stopped-early?]}]
   {:tool :judge
    :args (cond-> (assoc (cond
-                  (:custody job) {:moved (vec (for [p (:people job)]
-                                                {:item p :to (if (= :take (:custody job)) (:actor job) "place")}))}
+                  (:custody job) {:moved (vec (for [id (concat (:people job)
+                                                               (filter #(:fixed? (items/item world %)) (:items job)))]
+                                                {:item id :to (if (= :take (:custody job)) (:actor job) "place")}))}
                   (:act? job) {}
                   (:quick? job) (mock-put-away world job)
                   :else

@@ -1,0 +1,1 @@
+the {{thing}} is too heavy to hand over or put away: set it down with `put-down {item: "{{id}}"}`, then it stays where you set it

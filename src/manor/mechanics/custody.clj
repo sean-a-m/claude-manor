@@ -43,8 +43,15 @@
 ;; Accessors
 
 (def max-taken
-  "How many people one person may have taken at once."
+  "How many people taken and fixed things together one person may have in
+  their custody at once: a structural cap; the judge decides what's
+  plausible below it (a second piano)."
   4)
+
+(defn fixed-held
+  "The fixed things in `id`'s custody (a wardrobe being moved), by name."
+  [world id]
+  (items/by-name (filter :fixed? (items/held-by world id))))
 
 (defn- present?
   "Does `id` count as a custodian or a member of a party: an active person,
@@ -187,16 +194,25 @@
        (phrase world (str (if (= viewer id) "you-have-" "has-") (name l)) of id
                (if (= viewer id) of id))))))
 
+(defn moving
+  "What others see of the fixed thing `it` in someone's custody: \"moving
+  the wardrobe\" (custody/moving.md)."
+  [world it]
+  (prompts/render world "custody/moving.md" {:thing (items/lower-first (:name it)) :thing-id (:id it)}))
+
 (defn shown-to-others
   "What others see of `id`'s custody links, for a person entry in a view or
-  a scene: :with (whose custody they're in) and :charge (the people they
-  have taken), each only when there's one."
+  a scene: :with (whose custody they're in), :charge (the people they
+  have taken) and :moving (the fixed things they have, see `moving`),
+  each only when there's one."
   [world viewer id]
   (let [with (shown world viewer id)
-        charge (seq (keep #(shown world viewer id %) (taken-by world id)))]
+        charge (seq (keep #(shown world viewer id %) (taken-by world id)))
+        fixed (seq (map #(moving world %) (fixed-held world id)))]
     (cond-> {}
       with (assoc :with with)
-      charge (assoc :charge (vec charge)))))
+      charge (assoc :charge (vec charge))
+      fixed (assoc :moving (vec fixed)))))
 
 (defn going-reason
   "Why `id` can't go anywhere themselves, or nil: they're taken, by

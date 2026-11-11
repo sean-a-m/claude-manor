@@ -53,14 +53,14 @@
   "Where `id`'s routine puts them now, {:activity :location}, as long as
   nobody else is in the place they're in or the place it puts them in
   (when visiting another area: anywhere in that area), and no visit keeps
-  them in play (an invited guest, on the day), nobody is in their custody and
-  they aren't taken (manor.mechanics.custody), and they have no accepted work
+  them in play (an invited guest, on the day), nobody and no fixed thing is
+  in their custody and they aren't taken (manor.mechanics.custody), and they have no accepted work
   unfinished (manor.mechanics.works); else nil. So people
   elsewhere in the village don't wake them, nobody sees them taken off, and
   anyone arriving finds them where their routine has them."
   [world id]
   (when-let [{:keys [at doing]} (routine-now world id)]
-    (when-not (or (custody/taken? world id) (seq (custody/people-in-custody world id))
+    (when-not (or (custody/taken? world id) (seq (custody/people-in-custody world id)) (seq (custody/fixed-held world id))
                   (visits/keeps-awake? world id) (works/open-work? world id) (company? world id (watched world id at)))
       {:activity doing :location at})))
 

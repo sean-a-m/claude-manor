@@ -26,6 +26,7 @@ user explicitly asks.
 | `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
 | `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
 | `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
+| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user, nothing built; its section 9 says where to start |
 | `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
 | `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |
 | `docs/scene-view-design.md` | graphical scene page: phases 1–5 implemented and integration-checked; independent review pending |

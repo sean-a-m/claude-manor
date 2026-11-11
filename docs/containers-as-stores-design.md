@@ -1,0 +1,385 @@
+# Containers as stores: design
+
+**Status:** design agreed with the user on 2026-11-10; nothing built. Each phase below has its
+own status line; update it as work lands. Section 9 says where to start.
+
+Read `AGENTS.md` first, then "Items", "Stores" and "Work and the judge" in
+`docs/scenario-authoring.md`, and `docs/stores-and-aspects-design.md`, which this changes: its
+decision D4 ("a store is a fixed item with a `:store` field; a container holds tracked things; an
+item may be both") is replaced by "every container is a store".
+
+## 1. Why
+
+The evidence is `runs/claudeworth-small-20261110-131008`, rounds 3 to 12.
+
+- Fenwick bought an 8 lb sirloin, a leg of mutton, sausages and marrow bones, carried them home
+  and put all four in the meat safe (events 746–749). The safe is a closed container, not a
+  store, and the world file gave it the aspect `state "empty"`.
+- Putting things into a plain container changes nothing but where they are. No judge runs, so
+  "empty" stayed, beside a full contents list. The larder shelves, a store, kept
+  `lacking "flour, meat, eggs, vegetables"`.
+- The cook opened the safe and saw the meat (round 7). One round later `look` showed her the
+  safe only as closed with `state "empty"`, and the shelves as lacking meat, and she began to
+  doubt it.
+- Her next job was in the kitchen. The scene judge sees a store's aspects but not its tracked
+  contents, and nothing inside a closed container the job didn't name. It saw "lacking meat"
+  and no meat in the scene, and wrote in the work summary: "there was no beef in the larder to
+  set out, the butcher's meat never having reached the kitchen" (event 1334). A second judge,
+  shown the safe as `state "empty"` with no contents, added "no meat in the safe" (event 1761).
+- Agents read work summaries as fact. The cook taxed the butler, the butler accused the butcher
+  of letting a stranger take the meat in his name, and bought a second sirloin for 7s 9d. The
+  first one was in the safe throughout.
+
+The causes are structural, not a bad answer from a model:
+
+1. **Two kinds of thing that hold things.** A store has `stock` and `lacking` that judges keep
+   up; a container has contents that are exact but hidden from judges, and any aspect about its
+   contents goes stale because nothing updates it. Which kind a thing is was decided once, in
+   the world file.
+2. **Stores can't be made or changed.** No code creates a store or changes `:keeps` or
+   `:serves` after the world loads, and works refuse a store as a target. A kitchen built during
+   play can never have one, and shelves can't change what they're for.
+3. **Judges see less than the truth.** The scene judge and the finder are given a store's
+   `keeps` and aspects but not what is tracked inside it, and the scene judge sees nothing
+   inside a closed container unless the job names it.
+4. **A closed container looks the same to an agent whether it holds four things or none.**
+
+`docs/stores-and-aspects-design.md` begins with the same failure a month earlier (a pantry
+started as "clean, empty", and the household concluded there was no mustard). Stores fixed it
+for the things declared as stores. This design fixes it for everything that holds things.
+
+## 2. Decisions (the user's, 2026-11-10)
+
+- **C1. One kind.** Every container is a store. There is no `:store` field and no `:keeps`.
+- **C2. What a container shows.** A container is still an item, and is shown to agents and
+  judges as that item with its `stock` (what it generally holds), its `lacking` (what it has
+  run out of) and its `contents` (the tracked things in it).
+- **C3. No restriction on which containers.** A trunk, a basket or a snuff box may have stock
+  as much as a set of shelves; it travels with the thing. (Useful later for carts and motor
+  cars.)
+- **C4. A tidy judge keeps the summary true.** A container whose contents change is marked
+  dirty, and a narrow judge then updates its contents, `stock` and `lacking`: it may compress
+  an assortment of minor things into stock, and keeps expensive or important-looking things
+  separate. For now it runs whenever containers were changed; if that proves too many calls,
+  batch it over several rounds.
+- **C5. `:serves` is no longer used.** Work in the kitchen can't draw on the larder next door:
+  things are carried through, or the work is done there. The code path may stay dormant in case
+  it is wanted back.
+- **C6. Closed containers stay, for now.** An agent sees a closed container's contents only
+  with `open`, but is told that it holds things. Judges and `find` see everything. Finding
+  things comes before hiding them; if closed containers still cause trouble, change or drop
+  them.
+- **C7. `stock` and `lacking` stay aspects**, two of an item's four, not separate fields.
+  There is one length limit for every aspect, none of its own for `stock`: judges are advised
+  100 characters (80 today). The hard limit stays 200.
+- **C8. Stock attached to a room itself** (a heap of things on a floor) is left out for now.
+- **C9. Absorbing always states the stock.** A judge that absorbs a thing into a container
+  gives that container's `stock` in the same answer. It may be the phrase it already has: a
+  gold coin thrown on "an enormous pile of coins" leaves an enormous pile of coins. The point
+  is that the judge has looked, not that the words change.
+- **C10. What may be absorbed stays as it is for now** (consumables and things drawn from
+  stock), with a plan to widen it (section 6).
+- **C11. The tidy judge is skipped only when code knows it could change nothing** (section 5).
+
+## 3. The model
+
+An item with `:container` (`:open` or `:closed`) holds things. That is the only kind.
+
+```clojure
+{:id "meat-safe" :name "Meat safe" :place "larder" :fixed? true :container :closed
+ :desc "A wooden meat safe with gauze sides."
+ :aspects {:repair "the gauze torn"}}                       ; holds nothing yet: no stock aspect
+
+{:id "larder-shelves" :name "Larder shelves" :place "larder" :fixed? true :container :open
+ :desc "Slate shelves along the larder wall."
+ :aspects {:stock "some tea, a little sugar, half a loaf and a piece of cheese"
+           :lacking "flour; eggs; vegetables"}}
+```
+
+What a container holds is the sum of two things, and nothing else:
+
+- its **contents**: the tracked items whose `:in` is its id. These are exact.
+- its **stock**: untracked things, described by the `stock` aspect. A container with no `stock`
+  aspect has no untracked things in it.
+
+`lacking` records what people would look for in it and not find. It is a note against false
+assumptions, not an inventory.
+
+Changes from today:
+
+| Today | After |
+|---|---|
+| `:store {:keeps … :serves …}` on fixed items | removed; `(items/store? it)` goes, and its about 35 call sites test `:container` instead |
+| a store "holds everything it `keeps` unless its aspects say otherwise" | a container holds its contents and what its `stock` says |
+| a store must be `:fixed?` and not `:consumable?` | no such rule (C3) |
+| stores without `:container` (the coal heap, a tool rack) | they get `:container :open` |
+| `stock` and `lacking` allowed on anything | reserved keys: the world-file check and the judges' checks refuse them on a thing that isn't a container |
+| `:drawn-from` names a store | names a container; unchanged otherwise |
+
+**What ordinary work may assume.** Without `:keeps`, the scene judge's existing rule carries
+more weight: "infer everyday objects, materials and tools reasonably available in the location
+and setting, unless the supplied state says otherwise." That stays, with one addition: food,
+fuel and anything valuable or perishable is to hand only if it is tracked or a `stock` says so.
+A kitchen has a wooden spoon; it has a sirloin only if someone brought one.
+
+**`:serves` (C5).** No bundled world uses it after phase 1 (nine entries across five world
+files are removed). The simplest way to keep it recoverable: `:serves` becomes an optional key
+on the item itself, still honoured by the one function that answers "which containers are in
+scope here" (today `items/stores-for`), covered by one small test, and described in
+`docs/scenario-authoring.md` as unused. If that turns out to cost more than a few lines, delete
+it instead.
+
+## 4. What each reader sees
+
+**Agents, every turn** (`views/add-to-view`). Today stores are a separate `here.stores` list
+and are left out of `here.items`. After: one list, `here.items`. A container's entry has its
+id, name, `fixed` if it is, and of its aspects only `stock` and `lacking` (the rest still need
+`look`), then:
+
+- an open one: `contents`, as now;
+- a closed one: `closed: true` and `holds`, the number of things directly inside it. So the
+  meat safe reads `{"id":"meat-safe","name":"Meat safe","fixed":true,"closed":true,"holds":4}`,
+  and an empty one `"holds":0`.
+
+**Agents, `look` and `open`.** As now, without `keeps`. A closed container in `look` has
+`holds` too. Where a container has `stock` and no tracked contents, `contents` still reads
+"Nothing else of note"; where it has neither, it is an empty list, which is now true.
+
+**The scene judge** (`work/scene`, `judge/judge-request`). Today: `focus` (named things and
+what's in them), `carried`, `also_here` (at most 12 other visible things, never inside closed
+containers) and `stores` (id, name, aspects, keeps). After: `stores` becomes `containers`, every
+container at the job's place, open or closed, each with its aspects and its contents at any
+depth (id, name, aspects; `desc` only for things in `focus`). All of these are in reach: the
+judge may change, use up or absorb them without the worker having named them. The instructions
+gain two rules:
+
+- Something that isn't in the scene is out of scope, not proved absent. Never say that a thing
+  is missing, was not delivered or never arrived because it isn't listed; say only what the
+  work did with what is here.
+- Things in a closed container the worker didn't name are there to be used if the work would
+  naturally go to them. Don't describe their being found in the summary unless the worker
+  would have opened it.
+
+**The finder** (`find/finder-request`). `here` gets every container at the place with its
+contents, as above; `stores` goes. `found.from` and `lacking` name any container here with a
+`stock` or `lacking` aspect. "Stores hold everything they keep unless their aspects say
+otherwise" becomes "a container holds what its `contents` and `stock` say".
+
+**The steward**: see phase 3.
+
+The checks that today avoid telling a judge about unseen contents ("still holds things not
+shown here", `absorption-problem`'s generic wording) can say plainly what is inside.
+
+## 5. The tidy judge
+
+It replaces today's quick put-away job (`actions/put-in-events`, the `:quick?` job, the scene
+judge's "Quick job" row).
+
+**Marking.** The world gets `:items-dirty`, a set of container ids, kept by the reducers so it
+replays. A container is marked when a deterministic action changes its contents with no judge
+involved: `put-in` into it; `take`, `give` or `put-down` of something out of it; goods or
+belongings added straight into it. Changes a judge made itself (the scene judge's `made … in`,
+`gone`, `absorbed`; the finder's `from`) don't mark it: that judge had the chance to set the
+aspects in the same answer.
+
+**When.** At the start of the next round, before the jobs that end then are judged, one call
+per place that has dirty containers, the places in parallel. A dirty container that is carried
+counts at its holder's place; while the holder is travelling it waits.
+
+**Skipped without a call** only when code knows the judge could change nothing: no container
+at the place has a `stock` or `lacking` aspect, and no dirty one holds anything absorbable. The
+marks are cleared by an event all the same. Today that covers, say, a letter put in an empty
+desk: a letter isn't consumable, so it can't be absorbed (section 6). As more things become
+absorbable the skip will apply less and less, and it can go when it no longer saves anything.
+
+**What it sees.** The place (id, name, desc, aspects); every container there with its aspects
+and contents, the dirty ones marked; the last few narrated lines of what was put in and taken
+out there (`find/place-history`, which exists). Not the people, their inner state or the
+conversation.
+
+**What it may answer** (tool `tidy`, checked with the existing `judge/checked-verdict` parts):
+
+- `absorbed: [{thing, into}]`: an item inside a container here becomes part of that container's
+  stock. Only absorbable things (section 6); a container goes only with all it holds.
+- `changes: [{thing, aspect, value}]`: only `stock` and `lacking`, only on containers here (any
+  of them, not just the dirty ones, so that the shelves' "lacking: meat" can go when the meat
+  went into the safe beside them).
+- Every container named by an `into` must have a `stock` entry in `changes` (C9). Its value may
+  equal the present one; it can't be empty. The check is the same for the scene judge and the
+  steward. A `stock` entry that repeats the present value is not recorded as a change.
+- `summary`: for the GM only.
+
+Its instructions, in outline: keep what someone will fetch, serve, hand over or account for as
+a separate thing (tonight's joint, a parcel, anything costly, personal or one of a kind); fold
+plain supplies into `stock`, more readily the more separate things the container holds; when
+`stock` changes, keep what it already records that is still true; drop a `lacking` entry once
+the thing is kept anywhere at this place; an empty answer is normal.
+
+**What it emits.** `:items/tidied`, visible to the GM only, with the absorbed things, the
+aspect changes and the container ids whose marks it clears. Nothing is narrated to the
+characters: they see the result in their view. This also removes one source of judge prose
+that agents take as fact ("she stood back well satisfied that the larder was in order").
+
+**Mock.** Deterministic, as `judge/mock-put-away` is now: absorb the absorbable things in dirty
+containers, add their names to `stock`, and drop `lacking` entries that match a name by whole
+word.
+
+## 6. What may be absorbed
+
+**What "consumable" means today.** `:consumable?` is a flag on an item, set when the item is
+made and never changed after:
+
+- by the shop appraiser for bought goods: "used up in use (food, drink, fuel, candles, soap,
+  polish, matches)", false for things that last;
+- by the scene judge for a thing work makes, and the finder for a thing found (each must say);
+- by the belongings writer and by world files.
+
+Code uses it for two things only. A judge may use a thing up (`gone` with no `on`) only if it
+is consumable; and `items/absorbable?` is: not fixed, not a store, and either `:consumable?` or
+`:drawn-from` (a thing that isn't consumable but was drawn out of a store's stock, such as a
+pan taken from the dresser, which may go back). So today "consumable" stands in for "minor
+enough to stop tracking", which it only roughly is: a bought saucepan is tracked for ever, and
+a case of the baron's best port could be folded into "wine".
+
+**For now (C10).** The rule stays: not fixed, not identity-bound (`:contact-id`, `:order-id`,
+`:waiting`), and `:consumable?` or `:drawn-from`; a container only with everything inside it,
+and not while it has a `stock` aspect of its own (its stock would be lost). The same rule
+serves the scene judge, the tidy judge and the steward.
+
+**The plan to widen it** (phase 3, after a real run has shown how the tidy judge behaves):
+any movable thing may be absorbed unless code has a reason to keep it. The reasons become the
+special cases, replacing the consumable test:
+
+- a mechanic tracks it (identity-bound, as now);
+- it is fixed;
+- it is someone's own: `:owner` is a person, not the household or a shop (a watch, a letter, a
+  trunk of clothes). Only its owner's own containers could absorb it, if anything;
+- it was added or changed too recently (the steward's `idle-hours`, which exists);
+- it holds things, or has stock, that aren't going with it.
+
+Within what code allows, the judge decides what is worth keeping separate (costly, one of a
+kind, expected by someone). Code has no notion of value to check that with; a price recorded
+on bought goods would give one, and is not planned here. `:consumable?` would then mean only
+"work may use this up".
+
+## 7. World files and prompts
+
+**World files.** 43 stores in five bundled worlds, and the test fixtures, are edited by hand:
+
+- `:store {…}` is removed; an item that had it and no `:container` gets `:container :open`.
+- What `:keeps` said moves into `stock` where the stock aspect was a general phrase:
+  `:keeps "hammers, tongs, punches, files, iron stock and small iron fittings"` with
+  `stock "the usual smithing tools and iron to hand"` becomes
+  `stock "the usual smith's tools, iron stock and small fittings to hand"`.
+- A container that holds nothing has no `stock`. No aspect of any container says what is or
+  isn't in it by any other key: `state "empty"` goes from both meat safes and the test sugar
+  jar.
+- The world-file check refuses `:store` with a message naming this document, and refuses
+  `stock` or `lacking` on a thing without `:container`.
+
+`docs/scenario-authoring.md` gets the rule: a container's contents are described only by its
+`contents`, `stock` and `lacking`; never write "empty", "full of" or what's inside into another
+aspect, the name or the description (the same rule as "no state in names" in
+`docs/descriptions-design.md`).
+
+**Prompts** (and `docs/prompts.md`): `rules/sections/things.md`, `docs/items/open.md`,
+`docs/items/put-in.md`, `docs/items/spend-time.md`, `judges/scene.md` (the Quick job row, the
+`stores` bullet, "Items returned to stock", `made … from`), `judges/finder.md`,
+`judges/steward.md`, the tool descriptions under `judges/tools/`, and a new `judges/tidy.md`.
+
+**Other code that tests for a store:** `works.clj` refuses a store as a work's target ("a store
+of supplies, which can't be worked on"); that goes, so the meat safe's gauze can be mended by a
+work. `post.clj` refuses to send one; it keeps refusing fixed things only.
+`activity_check.clj`, `scene_inspect.clj` and the panel list stores; they list containers.
+
+## 8. Phases
+
+Each phase is mock-tested and leaves `clojure -M:test` passing. Replay must reproduce the
+world: the dirty marks are reducer state, and the tidy judge's answer is recorded as an event.
+
+**Phase 0: the small fix. Status: not started.**
+Independent of the rest, and enough to have prevented the sirloin story.
+1. Remove `state "empty"` from the meat safes (`claudeworth-small.edn`,
+   `claudeworth-medium.edn`) and the test sugar jar; add the authoring rule.
+2. Agents see `holds` on a closed container (per-turn view and `look`).
+3. The scene judge and the finder see what is inside every container at the place, as section 4
+   says, with today's `stores` list otherwise unchanged; the two new scene instructions.
+4. Tests: a closed container's contents reach the judge request and the finder request; the
+   agent view shows `holds`; the hidden-contents tests in `containers_test` are rewritten.
+
+**Phase 1: one kind. Status: not started.**
+1. Remove `:store` and `:keeps`; `store?` becomes "is a container"; lift the fixed and
+   consumable rules; reserve `stock` and `lacking`; `:serves` dormant as in section 3.
+2. Migrate the world files and fixtures (section 7).
+3. One `here.items` list for agents; `containers` for the scene judge; the finder and steward
+   requests; `open` and `look` without `keeps`.
+4. Rewrite the prompts and `docs/scenario-authoring.md`; mark D4 replaced in
+   `docs/stores-and-aspects-design.md`.
+5. `put-in` into any container still starts today's quick job (so stock keeps being kept up
+   until phase 2 replaces it).
+6. Aspect lengths (C7): `items/advised-aspect` 100, `items/max-aspect` unchanged at 200; the
+   JSON schemas' `maxLength`, the prompts' `{{advised-aspect}}` and the tests that name 80
+   follow. This applies to every aspect, on things, places and people.
+
+**Phase 2: dirty marks and the tidy judge. Status: not started.**
+Section 5: the marks in the reducers, `judges/tidy.md` and its tool, the round-start pass, the
+skip, `:items/tidied` and its reducer, the mock, and removing the quick job. The cache report
+gets a `tidy` kind, so its calls and cost can be counted.
+
+**Phase 3: the steward. Status: not started.**
+Today the nightly steward takes old, loose, absorbable things outside closed containers and may
+absorb them only into an existing store, changing nothing else. After: its candidates include
+old absorbable things inside any container at the place; it may absorb into any container
+there, and may set that container's `stock` and `lacking`. This is what compresses a shelf that
+filled up slowly with things nobody has touched since. Widen what may be absorbed here, as
+section 6 plans, for the tidy judge and the steward, if the real run of phase 4 (or an earlier
+one after phase 2) shows the tidy judge keeping the right things.
+
+**Phase 4: a real run. Status: not started; needs the user's go-ahead.**
+`claudeworth-small`, 8 to 12 rounds from the morning, `:max-cost` 0.20: the marketing brought
+home and put away, a cook working from the larder. Read the transcript for: tidy calls per
+round and their cost; whether bought food stays findable; whether a judge still reports
+something absent that is in a container; whether `stock` stays readable; whether the kitchen
+works without `:serves`.
+
+**Later, not planned:** stock on a room itself (C8); a marker for things really hidden or
+locked away, which judges and `find` respect; a candidate's tool bag arriving as stock instead
+of items.
+
+## 9. Settled points, and where to start
+
+Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
+
+- **S1. The hard limit on an aspect stays 200**; only the advised length changes, to 100.
+- **S2. A container with contents or stock can't vanish.** `gone`, `absorbed` and a `remove`
+  work are refused while a container holds things or has a `stock` aspect; the answer must say
+  what became of them first.
+- **S3. `lacking` is cleared by room.** The tidy judge drops a `lacking` entry once the thing
+  is kept anywhere at the place. Stock on the room itself (C8) would be the fuller answer.
+- **S4. The worker isn't told when things are folded into stock.** The result shows in their
+  view; `:items/tidied` is for the GM.
+- **S5. The scene isn't capped.** Every job's judge gets every container at the place with all
+  its contents. Measure its size with the cache report in phase 4. The existing cap of 12 on
+  loose things in `also_here` is the same kind of gap and is not addressed here.
+
+**For whoever builds this.** Work in this branch (`containers-as-stores-design`, worktree
+`~/development/git-worktrees/claude-manor/containers-as-stores-design`) or a new one off it.
+Start with phase 0, which stands alone and can be merged by itself. The code to read first:
+
+- `src/manor/mechanics/items.clj`: the `Item` schema, `store?`, `stores-for`, `store-view`,
+  `visible-at`, `absorbable?`, `in-reach`, `problems` (the world-file checks).
+- `src/manor/mechanics/items/views.clj`: `as-seen`, `add-to-view`, `look`, `opened`.
+- `src/manor/mechanics/items/work.clj`: `scene`, `judged-things`, `job-scope`.
+- `src/manor/mechanics/items/judge.clj`: `judged-json`, `judge-request`, `checked-verdict` and
+  the `*-problem` checks, `mock-put-away`.
+- `src/manor/mechanics/items/actions.clj`: `put-in-events` (the quick job), `work-reason`.
+- `src/manor/mechanics/items/find.clj` and `steward.clj`: their requests and mocks.
+- `src/manor/engine/work.clj`: where jobs ending at round start are judged; the tidy pass
+  goes beside it.
+- Tests that fix today's behaviour: `containers_test`, `consumables_test`, `items_test`,
+  `find_test`, `steward_test`, `scene_inspect_test`, and the Claudeworth tests.
+
+The run this came from is still the user's and may still be going:
+`runs/claudeworth-small-20261110-131008`. Read it; never change or delete it. It has no
+`transcript.md` while it runs; `events.edn` is small enough to grep, `llm.edn` is 28 MB with
+very long lines, so read it line by line from a script, not with `grep -o` and wide contexts.

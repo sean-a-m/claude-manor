@@ -951,6 +951,16 @@ built as a single location whose description promised rooms the map didn't have.
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
+### B24. Containers as stores: designed, not built
+
+- **Design:** [containers-as-stores-design.md](containers-as-stores-design.md). Every container
+  is a store: no `:store`, `:keeps` or `:serves`; judges and `find` see what is in every
+  container at the place; agents are told how many things a closed one holds; a tidy judge
+  keeps `stock` and `lacking` true after things are put in or taken out. From the missing
+  sirloin of `runs/claudeworth-small-20261110-131008`. Agreed with the user (2026-11-10), on
+  branch `containers-as-stores-design`; nothing built. Next: phase 0 (the small fix), which
+  stands alone.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

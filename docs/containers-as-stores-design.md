@@ -488,16 +488,61 @@ Section 5: the marks in the reducers, `judges/tidy.md` and its tool, the round-s
 skip, `:items/tidied` and its reducer, the mock, and removing the quick job. The cache report
 gets a `tidy` kind, so its calls and cost can be counted.
 
-**Phase 3: the steward. Status: not started.** (Phase 1 left the steward absorbing only into
-a container here that already has a `stock` aspect, and changing only that container's
-`stock`; this phase widens both.)
-Today the nightly steward takes old, loose, absorbable things outside closed containers and may
-absorb them only into an existing store, changing nothing else. After: its candidates include
-old absorbable things inside any container at the place; it may absorb into any container
-there, and may set that container's `stock` and `lacking`. This is what compresses a shelf that
-filled up slowly with things nobody has touched since. Widen what may be absorbed here, as
-section 6 plans, for the tidy judge and the steward, if the real run of phase 4 (or an earlier
-one after phase 2) shows the tidy judge keeping the right things.
+**Phase 3: the steward. Status: the steward's half done 2026-11-11, mock-tested; no real run
+yet. Widening what may be absorbed is not done.**
+What was built, and where it differs from or adds to the plan below:
+- Candidates (`steward-candidates`): old things `items/clearable?` lying at the place, loose or
+  inside any container there at any depth, open or closed; never carried; `:order-id` goods
+  still left out; the idle rule (`idle-hours`, from `:touched`) and the cap per place unchanged.
+  A recent thing is never a candidate, so a container holding one is never absorbed whole.
+- The request (`steward-request`): after the place, `containers`, every container lying here
+  followed by all it holds (`items/containers-at`), each with desc and owner as the tidy judge
+  sees them (`tidy/described-json`, shared), and `loose`, the candidates outside any container.
+  Candidates are marked `candidate: true`; waiting goods still `waiting`. Without candidates
+  both lists are empty, so a place visited only for sleepers costs no more than before. The
+  system message and tool stay first for caching. `stock-containers` is gone.
+- The checks (`stewardship`): the answer is checked against every container here and all it
+  holds plus the loose candidates (`scene-things`). `candidate-problem` refuses `gone` or
+  `absorbed` of anything not a candidate, saying when it was shown only for context;
+  `tidy/change-scope-problem` (split out of the tidy judge's `scope-problem`) lets the steward
+  change any aspect of a candidate or a sleeper and only `stock` and `lacking` of a container;
+  then `judge/checked-verdict` as before, with every container here as an `into`. C9 is the same
+  check as for the other judges. `checked-verdict` lost its steward-only "stock of the host"
+  special case, which `change-scope-problem` now covers. Since the steward sees all a container
+  holds, `absorption-problem` and `contents-problem` name what is left in it, as for the tidy
+  judge.
+- A loose candidate may go into any container here, not only the one it is in (the brief:
+  "a loose thing left lying about into the container where such things are kept"). The tidy
+  judge still absorbs only things already inside a container.
+- Instructions (`judges/steward.md`, the tool description): the tidy judge's lines on the
+  three parts of a container, C12, C9 and S3, plus that these things have lain untouched for a
+  long time, so plain supplies may be folded away more readily, and that a loose one may go to
+  the container where such things are kept. Clearing away, waiting goods, sleepers, inner state
+  and physical recovery are word for word as before.
+- Mock (`mock-steward`): absorbs each absorbable candidate whose whole subtree is candidates into
+  the nearest container above it that stays (`tidy/kept-in`, now public), and a loose one into
+  the first container here with stock, or with none the first that stays; stock from
+  `tidy/mock-stock` (shared with `mock-tidy`). It doesn't touch `lacking`.
+- No bundled world has consumables inside containers, so the bundled mock days' nights still
+  only steward sleepers; `steward_test` covers the containers.
+- Tests: `steward_test` (candidates in open and closed containers, recent ones not; absorbing
+  into a container with no stock, with and without the stock; `lacking` on another container;
+  the context-only refusal; the request's `containers` and `loose`; a container with a recent
+  thing inside staying; the mock; a whole night in the engine with replay). Waiting goods are
+  still cleared and not absorbed (`steward-sees-waiting-goods`, unchanged in substance).
+
+**Not done: widening what may be absorbed** (section 6's plan, for the tidy judge and the
+steward). `items/absorbable?` is unchanged. The user wants to see more real behaviour of the
+tidy judge first (one staged call so far, which kept flour and eggs separate); phase 4's run,
+or an earlier real one after phase 2, should show whether it keeps the right things.
+
+The plan as it stood: today the nightly steward takes old, loose, absorbable things outside
+closed containers and may absorb them only into an existing store, changing nothing else.
+After: its candidates include old absorbable things inside any container at the place; it may
+absorb into any container there, and may set that container's `stock` and `lacking`. This is
+what compresses a shelf that filled up slowly with things nobody has touched since. Widen what
+may be absorbed here, as section 6 plans, for the tidy judge and the steward, if the real run
+of phase 4 (or an earlier one after phase 2) shows the tidy judge keeping the right things.
 
 **Real checks after phase 2** (2026-11-11, `deepseek/deepseek-v4.1-flash-1017`; both kept under
 the main checkout's `old-test-runs/`):

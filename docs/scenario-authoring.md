@@ -1654,8 +1654,8 @@ classification has not yet been checked.
   ("absorbing into the Pantry shelves (pantry) changes what it holds: give its stock in changes,
   ..."). An identity-bound thing is refused with a reason saying it must stay separate. All
   real contents of a container must be absorbable and absorbed
-  too; the refusal names what is left when the judge was shown it all (the scene judge always
-  is), and is generic otherwise (the steward, shown only its candidates). A thing cannot be both absorbed and
+  too; the refusal names what is left when the judge was shown it all (the scene judge, the tidy
+  judge and the steward, which sees every container here, always are). A thing cannot be both absorbed and
   gone. The judge's instructions ask it, before absorbing, whether anyone would later want that
   particular thing (decision C12): costly, rare, old, personal or one-of-a-kind things stay
   separate; a fine thing goes in only where the stock is already a collection of its like, the
@@ -1916,7 +1916,8 @@ day's already-past 02:00 and runs at the next 02:00; starting exactly at 02:00 r
 world, even with no candidates; replay reproduces the once-per-day decision.
 
 Code selects things it may clear away (`items/clearable?`: unfixed, consumable or drawn from
-stock, not a container with stock of its own) not carried or inside closed containers, without an `:order-id`, untouched for at least
+stock, not a container with stock of its own) lying at the place, loose or inside any container
+there at any depth, open or closed, never carried, without an `:order-id`, untouched for at least
 `idle-hours` of game time. Starting items age from the clock start. Candidates are grouped by
 place (place-id order), oldest `:touched` first, id breaking ties, at most `max-per-call` per
 place; excess waits for another night. Goods with a `:waiting` marker stay candidates like any
@@ -1936,9 +1937,12 @@ candidates, sleepers or hindered people gets a call; empty places cost nothing. 
 stays awake keeps their outward aspects: the steward may change only their physical problems,
 not their aspects or inner state.
 
-One narrow `ask-structured!` call per place sees only its place, `containers` (those in scope with a
-`:stock` aspect, id, name and aspects, without their contents: `item-steward/stock-containers`), candidates
-and `sleepers [{id name appearance aspects physical? impediments?}]`, plus
+One narrow `ask-structured!` call per place sees only its place; with candidates, `containers`
+(every container lying here, each followed by all it holds at any depth, open or closed, as the
+tidy judge sees them: id, name, desc, aspects, owner, `in`, `consumable`, `drawn_from`,
+`container`, `closed`) and `loose` (the candidates lying outside any container), each candidate
+marked `candidate: true` (`item-steward/scene-things`); without candidates both are empty. Then
+`sleepers [{id name appearance aspects physical? impediments?}]`, plus
 `hindered [{id name appearance physical? impediments?}]`. Faculties have `level`, optional
 `cause`, and `set_at` (a short time, or a round without a clock). Hindered people have no
 private context or inner state in this request. With inner state each sleeper also has their
@@ -1950,13 +1954,22 @@ when there's none, e.g. after a load that started them asleep) and `wakes` (thei
 event. Times are short ("Sat 22:30", "07:30"). No recent lines.
 The `steward` tool accepts `changes`, `gone` (`[{thing, fate}]`, never `on`: the night leaves
 nothing on anything), `absorbed`, `physical`, `impediments`
-and required `summary`, never `made`, `moved` or `died`. It may absorb a candidate into one of
-those containers, giving that container's `stock` in the same answer (C9; it may repeat the
-present phrase, and that is its only change to a container), use up a candidate with a fate,
-change its aspects or leave it. Even non-consumable drawn candidates may be used up (discarded).
-Only candidates (and the stock of a container absorbed into) can change; never the room. Its
-instructions ask it to weigh each candidate before absorbing (C12). Phase 3 of
-docs/containers-as-stores-design.md widens what it may absorb into and change. A sleeper's aspects may only be
+and required `summary`, never `made`, `moved` or `died`. It may absorb an absorbable candidate
+(`items/absorbable?`, unchanged) into any container here, with or without a `stock` yet: the
+one it is in, or for a loose one the container where such things are kept. Every container
+absorbed into gets its `stock` in the same answer (C9; it may repeat the present phrase, and
+then no change is recorded; it can't be empty). It may use up a candidate with a fate, change
+any aspect of a candidate, or leave it; even non-consumable drawn candidates may be used up
+(discarded). It may set or clear `stock` and `lacking` on any container here, and nothing else of
+one (`tidy/change-scope-problem`, shared with the tidy judge). Things shown only for context
+can't be used up or absorbed: "fresh-in isn't marked candidate: it is shown only for context,
+and stays as it is; you may use up or absorb only these: ...". Never the room. Its instructions
+follow the tidy judge's on absorbing, `stock` and `lacking` (C12, and S3: a `lacking` entry goes
+once the thing is kept anywhere here), and add that these things have lain untouched for a long
+time, so it may be readier to fold plain supplies away. The mock (`item-steward/mock-steward`)
+absorbs each absorbable candidate (whole subtrees of candidates only) into the nearest container
+above it that stays, and a loose one into the first container here with stock, or the first
+container here; with no container here it leaves things alone. A sleeper's aspects may only be
 removed: the steward is told to remove those that wouldn't last the night (hair let down,
 evening dress taken off) and leave the rest (a grease-stained apron stays stained), which is its
 judgement; a change that sets one is refused ("a sleeper's aspects can only be removed, with the

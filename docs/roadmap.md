@@ -951,7 +951,7 @@ built as a single location whose description promised rooms the map didn't have.
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
-### B24. Containers as stores: phases 0 to 2 done, the rest designed
+### B24. Containers as stores: phases 0 to 2 and the steward's half of 3 done, the rest designed
 
 - **Design:** [containers-as-stores-design.md](containers-as-stores-design.md). Every container
   is a store: no `:store`, `:keeps` or `:serves`; judges and `find` see what is in every
@@ -968,8 +968,11 @@ built as a single location whose description promised rooms the map didn't have.
   dirty when a deterministic action changes its contents, and at the next round start a tidy
   judge (one call per place, GM-only `:items/tidied`, nothing narrated) may fold minor things
   into `stock` and correct `stock` and `lacking` on any container there; the quick put-away job
-  is gone. Next: phase 4's real run (needs the user's go-ahead), which also shows whether phase
-  3 (the steward widened) and widening what may be absorbed are wanted.
+  is gone. Phase 3's steward half is built and mock-tested: the nightly steward sees every
+  container at the place with all it holds, takes old things inside any of them as candidates,
+  may fold a candidate into any container there (giving its `stock`), and keeps `stock` and
+  `lacking` true on all of them. Next: phase 4's real run (needs the user's go-ahead), which
+  also shows whether widening what may be absorbed (phase 3's other half, not built) is wanted.
 
 ## C. Known issues and small fixes
 

@@ -1,1 +1,1 @@
-Resolve only the listed idle candidates{{inner}}. Never make anything.
+Settle the things marked `candidate`{{inner}}. Keep what the containers here say they hold true. Never make anything. `absorbed`: candidates to fold into any container's stock, only plain supplies nobody will want back as that particular one; each container absorbed into needs its whole `stock` in `changes`, even if unchanged. `changes`: any aspect of a candidate, a container's `stock` or `lacking` (the full new phrase, or "" to remove it), or a sleeper's aspect removed. Empty lists are a normal answer.

@@ -28,7 +28,7 @@ uses old pence internally (£1 = 240d), shown as pounds, shillings and pence. St
 old Claudeworth runs are not compatible with this store/currency change.
 
 `lodge` is Ashby Lodge: a widow, her cook-general and the shopkeeper across the street,
-on the same household, stores, shop and work-judge mechanics. All places are a free walk apart;
+on the same household, containers with stock, shop and work-judge mechanics. All places are a free walk apart;
 the maid's room is vacant. Its rolled cast lives in `resources/worlds/lodge.edn`, with a free
 scripted day in `lodge-day.edn`. There is no architect or building business; hiring comes later.
 

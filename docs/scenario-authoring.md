@@ -425,7 +425,7 @@ in a conversation. The item and everything inside it leave the map in one `:post
 event (seen by those present), recorded under `:items-gone` with the fate "in the post to …".
 Nothing arrives anywhere and no reply comes; it exists so a posted letter doesn't stay in the
 postmistress's hands forever. Identity-bound items (a written character, goods sent up or
-waiting), fixed things and stores can't be sent. The rules get a "The post" section only when
+waiting) and fixed things can't be sent. The rules get a "The post" section only when
 the world has both a post office and a position that dispatches. All its words are templates
 (`docs/post/dispatch.md`, `fate.md`, `reply.md`, `rules/sections/post.md`), which a pack may
 override; a pack that sends letters some other way (a palace gate, a courier's office) gives
@@ -947,7 +947,7 @@ operator placing, arrivals) take nobody along.
 
 **Aspects of a place** (with items, see the next section): a location may have `:aspects`, the
 same keyed phrases as an item's (`{:cleanliness "swept" :hearth "a fire laid"}`, at most 4,
-values 1-200 characters, 80 advised), about the room as a whole: its floor, hearth and air, never the things in
+values 1-200 characters, 100 advised; never `stock` or `lacking`, which are a container's), about the room as a whole: its floor, hearth and air, never the things in
 it. A world file may give them (checked like an item's); afterwards only work changes them (see
 Work and the judge), and the place reviewer (see Descriptions that change). The per-turn view shows them under `:location :here :aspects`, and `look`
 under `:place`; a place with none shows none.
@@ -995,27 +995,32 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 
 - **Aspects** say what's notable about a thing's state: a map of at most 4 (`items/max-aspects`)
   keys to phrases of 1-200 characters (`items/max-aspect`). The judge, steward and finder are
-  told at most 80 (`items/advised-aspect`, also the JSON schemas' `maxLength`), so a model that
+  told at most 100 (`items/advised-aspect`, also the JSON schemas' `maxLength`), so a model that
   runs a little over isn't refused; over 200 is. A world file may use up to 200. Keys are plain keywords of lower-case
   letters and hyphens, at most 24 characters, starting with a letter (`items/aspect-key?`;
   `:cleanliness`, `:glass-eye`). The engine checks only the form and the cap; the keys are the
   scenario's choice. Claudeworth uses `:cleanliness`, `:repair`, `:state` (its present condition
   where no other key fits), `:amount` (how much there is of a single thing, such as a parcel's
-  "20 × 1 lb"), and for stores `:stock` (the general level) and `:lacking` (what it has run
-  out of). A thing with nothing notable has no
+  "20 × 1 lb"), and for containers only `:stock` (what it holds untracked) and `:lacking` (what
+  it has run out of), the two keys the engine reserves (see Containers). A thing with nothing notable has no
   `:aspects`. Work (and the optional steward on its candidates) changes them, one aspect at a time, so unrelated facts survive (see Work
   and the judge). Locations have them too (see Locations), and so do people (see People's aspects).
 - **`:touched`** is the round an item was last taken, put down, put in a container, given,
   changed, worked on as named focus (including container contents), added or made. The reducers set it from `(:round world)`; it isn't part of a world
   file, and the exported map leaves it out.
-- **`:drawn-from`** is the store id on a non-consumable thing promoted from stock. It lets
-  the judge or steward put the thing back; the exported map retains it. **Absorbable** means
-  not fixed, not a store, and either `:consumable?` or `:drawn-from` (`items/absorbable?`).
-  A watch or the family's silver cannot be absorbed or used up.
+- **`:drawn-from`** is the id of the container a non-consumable thing was drawn from, out of
+  its stock. It lets the judge or steward put the thing back; the exported map retains it.
+  **Absorbable** (may be folded into a container's stock, `items/absorbable?`) means not fixed,
+  not identity-bound (below), not a container with a `:stock` of its own, and either
+  `:consumable?` or `:drawn-from`. A watch or the family's silver cannot be absorbed or used up.
+  That code allows it doesn't mean a judge should: the judges' instructions ask them to keep
+  costly, rare, old, personal or one-of-a-kind things separate (decision C12).
 - **Identity.** An item's identity matters to code only where a mechanic needs it:
   `:contact-id` (a written character, holding the contact id of the person it's for), `:order-id` (goods sent up) and `:waiting` (goods kept
   at a shop), checked by `items/identity-bound?`. These are shortcuts that remind agents of
-  timelines and ownership. Such items are never turned into aspects. Everything else may
+  timelines and ownership. Such items are never turned into aspects or folded into stock (the
+  nightly steward may still clear away goods left waiting and plainly forgotten, with `gone`:
+  `items/clearable?`). Everything else may
   become an aspect of something and be made again from one, and two similar things getting
   mixed up is acceptable. Don't add mechanics that depend on a particular item's identity
   unless there's no other way (`AGENTS.md`).
@@ -1084,8 +1089,8 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
     records nothing. Empty parts are left out, as are `:aspects`, `:detail`, `:owner`, `:fixed?`
     and `:doing` when absent; agent owners show as names. Refused while travelling. The aspects,
     descriptions and owners of items here come **only** from `look`: the view lists items here by
-    name, a fixed one marked `:fixed true` so nobody tries to `take` it (the place's and stores'
-    aspects are in the view too). Say in the brief that it is for examining
+    name, a fixed one marked `:fixed true` so nobody tries to `take` it (the place's aspects, and
+    each container's `stock` and `lacking`, are in the view too). Say in the brief that it is for examining
     something closely, not a routine arrival action (Claudeworth's `rules` does).
 
     ```clojure
@@ -1106,7 +1111,8 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **Views:** the engine adds to every agent's view `:you :carrying [{:id :name :aspects}]`
   (a carried container adds `:contents`, everything inside it, open or closed, nested the same
   way: people know what's in their own things),
-  `:location :here :items [{:id :name}]` (names only; containers as in Containers; goods shown
+  `:location :here :items [{:id :name}]` (names only, every item lying here in one list;
+  containers as in Containers, with their stock and lacking; goods shown
   as waiting add `waiting-for`, the person's name) and
   `:carrying ["Umbrella" ...]` on each of `:people-here`. The agent's own `:carrying` is always
   there, `[]` when they hold nothing, so a character told "here, take these" can see whether
@@ -1185,8 +1191,8 @@ plainly false; names and ids never change (docs/descriptions-design.md).
   hold others (open ones list `contents`, closed ones show them only to `open`; `take` works on
   either, `put-in` puts things in), that `look`, `open`, `take`, `put-in`, `put-down` and `give`
   don't end the turn, and that `spend-time` spends time on work or pastimes, with optional
-  focus ids under `on` and results when it's over. Stores in scope appear every turn; they hold
-  everything they keep unless their aspects say otherwise. Say too that talking changes nothing:
+  focus ids under `on` and results when it's over. Containers show what they hold every turn:
+  their `contents` and their `stock` and `lacking`, and nothing else. Say too that talking changes nothing:
   things change hands only with the item actions and change only by `spend-time`, so a character
   holds only what's under `carrying`, whatever anyone says; and that characters never speak of
   views, tools or ids. Claudeworth's `rules` has the wording that was tested against
@@ -1242,68 +1248,122 @@ things in it as habits ("usually in a print frock and apron").
 
 #### Containers
 
-An item with `:container` holds other items, whose `:in` names it. Furniture is the use so far
-(shelves, a sideboard, a glass-fronted cabinet); carried containers aren't forbidden, but nothing
-supports them only so far: the carrier's `carrying` lists what's inside (closed too), `give` can hand
-over something from inside, and a conversation line is offered `open` when the speaker carries a
-container or one can be seen where they are. Others see only that they carry the container.
+An item with `:container` holds things. That is the only kind of thing that holds things: every
+container is a store (docs/containers-as-stores-design.md). What a container holds is the sum of
+two things, and nothing else:
+
+- its **contents**: the tracked items whose `:in` names it. These are exact.
+- its **stock**: untracked things, described by its `:stock` aspect, too ordinary to list one by
+  one ("pans, tins, cloths, crockery and kitchen tools, well stocked", "nearly bare: some tea, a
+  little sugar, half a loaf and a piece of cheese"). A container with no `:stock` has no untracked
+  things in it.
+
+Its `:lacking` aspect records what people would look for in it and not find ("flour; meat;
+eggs"), `; `-separated: a note against false assumptions, not an inventory.
+
+```clojure
+{:id "larder-shelves" :name "Larder shelves" :place "larder" :fixed? true :container :open
+ :desc "Slate shelves along the larder wall."
+ :aspects {:stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"
+           :lacking "flour; meat; eggs; vegetables"}}
+
+{:id "meat-safe" :name "Meat safe" :place "larder" :fixed? true :container :closed
+ :desc "A wooden meat safe with gauze sides."
+ :aspects {:repair "the gauze torn"}}                 ; holds nothing yet: no stock aspect
+
+{:id "butlers-trunk" :name "Butler's trunk" :place "back-room" :owner "Mr Fenwick" :container :closed
+ :desc "A battered tin trunk with his initials painted on the lid."
+ :aspects {:stock "his clothes and few possessions"}} ; a portable container may have stock too
+```
 
 - `:container :open`: what's inside can be seen from the room (shelves, glass). `:closed`: only
   `open` shows it (a cupboard). It's a fixed fact: there are no open or closed states, no locks,
   and no events for opening.
+- **Any container may have stock**, fixed or not, consumable or not: shelves, a trunk, a basket
+  or a snuff box. It travels with the thing. A carried one's carrier sees it under `carrying`
+  with its stock and contents (closed too), `give` can hand over something from inside, and a
+  conversation line is offered `open` when the speaker carries a container or one can be seen
+  where they are. Others see only that they carry the container.
+- **`:stock` and `:lacking` are reserved for containers.** The world-file check (and `:init`,
+  `items/added`) refuses them on an item without `:container`, on a location and on a person; the
+  judges' answers are checked the same way (see Work and the judge). Each is one of the item's four
+  aspects, with the same length limits as any other.
+- **Writing stock.** Say what the container holds, specifically enough that one thing can be drawn
+  out later ("the household's silver, plate and tea service, counted and locked"), and keep
+  anything low or out of stock in the phrase or in `:lacking` ("a modest stock of claret, sherry,
+  hock and a little champagne; the port low"). A container that holds nothing has no `:stock`.
+  Never describe what's inside anywhere else (see Writing names and descriptions).
+- **What ordinary work may assume.** The scene judge infers everyday objects, materials and tools
+  reasonably available in the place and setting (a kitchen has a wooden spoon). Food, fuel and
+  anything valuable or perishable is to hand only if it is tracked or a `:stock` says so (a
+  kitchen has a sirloin only if someone brought one). So give a kitchen's provisions, a coal
+  heap's fuel and a cellar's wine a container with stock.
+- **`:serves`** (a vector of location ids, on a container) puts the container in scope of work
+  and finding at those places too, as if it lay there (`items/containers-for`). No bundled world
+  uses it: work in the kitchen doesn't draw on the larder next door, things are carried through
+  or the work is done there (decision C5 of docs/containers-as-stores-design.md). It is kept, and
+  checked (it needs `:container` and known locations), in case it is wanted back.
+- `:store` and `:keeps` are gone: the world-file check refuses `:store`, with a message naming
+  docs/containers-as-stores-design.md.
 - **Checks** (world files, `:init` and `items/added`): exactly one of `:place`, `:holder` and
   `:in`; `:in` names an existing item (in the same list or already in the world) that has
   `:container`; and no loops ("its containers go round in a loop"). Contents may be listed
   before their container. Nesting is allowed; there are no sizes or capacities.
-- **The view** shows an open container as `{:id :name :contents [{:id :name} ...]}`, nested the
-  same way for open containers inside it and with `:contents []` when it's empty, and a closed one
-  as `{:id :name :closed true :holds n}`, `holds` being the number of things directly inside it
-  (0 when empty), so a closed container that holds things doesn't look like an empty one. A
-  container's `stock` and `lacking`, when it has them, are shown beside it under `:aspects` (its
-  other aspects only in `look`). `look` does the same with each item in detail, `holds` included.
-  Every open container's contents are listed, however many.
+- **The view** has one list, `:location :here :items`: a container is there with the rest. Its
+  entry has its id, name, `:fixed true` if it is, its `:stock` and `:lacking` (when it has them)
+  under `:aspects` (its other aspects only in `look`), then for an open one `:contents
+  [{:id :name} ...]`, nested the same way for containers inside it, and for a closed one `:closed
+  true :holds n`, the number of things directly inside it (0 when empty), so a closed container
+  that holds things doesn't look like an empty one:
+
+  ```clojure
+  {:id "larder-shelves" :name "Larder shelves" :fixed true
+   :aspects {:stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"
+             :lacking "flour; meat; eggs; vegetables"}
+   :contents "Nothing else of note"}
+  {:id "meat-safe" :name "Meat safe" :fixed true :closed true :holds 4}
+  ```
+
+  Where a container has `:stock` and no tracked contents, `:contents` reads "Nothing else of
+  note", since its stock isn't itemised; where it has neither, `:contents []`, which is then
+  true. `look` does the same with each item in detail, `holds` included. Every open container's
+  contents are listed, however many.
 - **`open {container}`** (free, reply-only, records nothing, so nobody else learns anything):
   the container is here, in a container here, or carried, and has `:container`. The reply is
-  `{:name :aspects :contents [...]}` (`:aspects` only if it has some), each item as `look` shows it, inner closed containers
-  with `:closed true` and `:holds`, not their contents. Open containers can be opened too.
+  `{:name :aspects :contents [...]}` (`:aspects` only if it has some, `:stock` and `:lacking`
+  among them), each item as `look` shows it, inner closed containers with `:closed true` and
+  `:holds`, not their contents. Open containers can be opened too.
 - **`put-in {item container}`** (free): the item is carried by you or could be taken here (so not
   fixed); the container is in reach and is one; the item isn't the container, around it, or
-  already directly in it. Reasons say which. The item moves at once. Into an ordinary container
-  (such as the sideboard), this is deterministic and makes no judge call. Into a store, it also
-  starts a **quick put-away job**, judged at the next round start (see Work and the judge).
-  `put-down` still puts what you carry on the floor.
+  already directly in it. Reasons say which. The item moves at once. It also starts a **quick
+  put-away job**, judged at the next round start (see Work and the judge), so that a judge keeps
+  the container's `:stock` and `:lacking` true, unless a judge could change nothing
+  (`items/put-away-judged?`: the container has no `:stock` or `:lacking`, and nothing absorbable
+  went in, as with a notebook put in the sideboard); then it is deterministic and makes no judge
+  call. `put-down` still puts what you carry on the floor.
 - **Hidden contents stay hidden from agents:** reasons that list "items here" list only what can be seen
   (`items/visible-at`), never what's in closed containers. Judges and the finder see everything
-  inside every container at the place (`items/containers-at`; see Work and the judge, and Finding). Something inside what another person
+  inside every container in scope (`items/containers-for`; see Work and the judge, and Finding). Something inside what another person
   holds is just "not here". But `take` accepts any id in reach, so a guessed id inside a closed
   container works; that's by design for now.
 - **Work on a container reaches its contents:** `spend-time` accepts things inside containers here,
   and the items in reach for the judge are each job item plus everything `within` it, at any
   depth, open or closed. The judge sees `in` (the container's id) on an item whose container is
   also listed, and may change the aspects of any of them. A container counts as one of the six items.
-
-#### Stores
-
-A store is a fixed item standing for untracked supplies, not an exhaustive inventory:
-
-```clojure
-{:id "pantry-shelves" :name "Pantry shelves" :place "pantry" :fixed? true
- :desc "Stout shelves of jars, packets and crocks."
- :store {:keeps "dry goods, preserves, condiments, butter and cheese"
-         :serves ["kitchen"]}
- :aspects {:stock "well stocked with the household's staples"}}
-```
-
-`:keeps` is 1–200 characters; `:serves` is optional and names known locations. A store must
-be `:fixed?` and cannot be `:consumable?`. It can also be a container of tracked things; all
-container actions still work. `(items/store? it)` identifies stores; `(items/stores-for world
-place)` returns those at the place or serving it, in id order.
-
-Every turn, `:location :here :stores` lists `{:id :name :aspects :keeps}`, with `:at` naming
-the location id for stores elsewhere. Stores here are omitted from `here.items`. `look` also shows
-stores in scope; local stores remain in its detailed items, including their container contents.
-`open` on a store shows its `:keeps` too. A store's stock isn't itemised, so where a store's
-`:contents` would be an empty list, agents see "Nothing else of note" instead. Work may name a store in scope even when it is in another room.
+- **Nothing a container holds vanishes unaccounted for** (S2). A judge's `gone` of a container
+  needs all its contents gone in the same answer, and if it has `:stock`, the stock cleared (`""`)
+  in that answer, the summary saying what became of it. A container with `:stock` is never
+  absorbed. A `remove` work leaves a container's tracked contents at its place, and is refused
+  (at `plan-work`, at `do-work`, and at the outcome, where the work fails with reason
+  `:stocked`) while it has `:stock`: the reason says to empty it first, by spending time taking
+  out what it holds or moving it to another container here, which a judge records by drawing
+  things out (`made` with `from`) and clearing the stock. An `alter` keeps the `:stock` and
+  `:lacking` the thing has when the work is done (see Works).
+- **Accessors:** `(items/containers-at world place)` is every container lying at a place, each
+  followed by all it holds at any depth; `(items/containers-for world place)` adds those whose
+  `:serves` names the place; `(items/in-scope? world place id)` asks whether an item is one of
+  those or in one. `items/container-aspects` is `#{:stock :lacking}`, and
+  `(items/container-aspects-problem what aspects)` the reason they won't do on a non-container.
 
 #### Finding
 
@@ -1327,17 +1387,19 @@ Every find asks the oracle; there is no deterministic name match. (One existed u
 and its replies by fate kept things that were only aspects from ever being found.)
 
 1. the narrow `:items/find` adjudicator sees `what`, the place's id/name/desc/
-   aspects, stores in scope (id/name/aspects/keeps, plus `at` when elsewhere), and the
+   aspects, and the
    searcher's own `searcher` context: name, `nature` (persona), carried items (id/name), last 15
    notes (`{round, text}`) and `recent`, the last 20 narrated lines of their own view
    (`prompt/recent-lines`). `here` lists id, name and aspects for the loose things lying at this
    place (not containers or what is in them) and things carried by other people here.
-   `containers` lists every container at the place, open or closed, each followed by everything
-   inside it at any depth, as the scene judge sees them (`judge/containers-json`: id, name,
-   aspects, `in`, `container`, `closed`, `consumable`; stores themselves stay under `stores`,
-   what is in them is here). The instructions say a thing listed there is here and answered
-   with `existing` if it is the one asked for, and that a thing not being listed is not proof
-   that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
+   `containers` lists every container in scope (`items/containers-for`), open or closed, each
+   followed by everything inside it at any depth, as the scene judge sees them
+   (`judge/containers-json`: id, name, aspects, `in`, `container`, `closed`, `consumable`, and
+   `at` for one lying elsewhere that serves this place). There is no `stores` list. The
+   instructions say a container holds what its `contents` and `stock` say and nothing else
+   (food, fuel and anything valuable or perishable only if listed or in a stock), that a thing
+   listed there is here and answered with `existing` if it is the one asked for, and that a
+   thing not being listed is not proof that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
    the game hooks), so the aspects are evidence of presence.
    `history` is the last 20 narrated item events at this place after the world began, whoever
    saw them: `:item/added`, `:item/taken`, `:item/put-down`, `:item/put-in` (placed by where the
@@ -1345,7 +1407,7 @@ and its replies by fate kept things that were only aspects from ever being found
    and `:item/not-found` (`find/place-history`). It is the evidence of what is really here, so
    a thing another person put away here, unseen by the searcher, can still be found. No other
    person's notes or persona is supplied.
-   It also sees `candidates` from the world's tracked, non-fixed, non-store items: every one
+   It also sees `candidates` from the world's tracked, non-fixed items: every one
    here (including inside closed containers and carried by people here), then the 60 most
    recently touched (id breaks ties), id and name only. Before answering, the oracle may call
    `inspect {ids}` once, with up to 8 listed candidates (`find/max-inspect`): the reply gives
@@ -1358,7 +1420,7 @@ and its replies by fate kept things that were only aspects from ever being found
    The oracle may use all of this to judge whether the thing is here, carried, elsewhere or
    should be rated as another one here; it must never reveal it. Notes and recent lines help identify what the searcher means, not prove its
    presence: belief does not make a thing be here. Presence is judged from the place, its
-   history, listed things and containers and their aspects, stores and what the searcher can physically
+   history, listed things and containers and their aspects and what the searcher can physically
    know. Recorded `:lacking` is authoritative.
    If `what` asks for a person, the oracle gives `person: true` alone: the reply points the
    searcher to `find-person`, with no roll, item or event.
@@ -1383,21 +1445,23 @@ and its replies by fate kept things that were only aspects from ever being found
    anything about other rooms. No new item or `:lacking` is recorded; no roll is needed.
    Otherwise its `finder` tool returns `likelihood` (`certain`, `likely`, `even`, `unlikely`,
    `impossible`), `found {name desc aspects? consumable from? portable?}` and an optional short
-   `lacking` value (advised 80 characters, accepted up to 200). `likelihood` and `found` are optional in the JSON
+   `lacking` value (advised 100 characters, accepted up to 200). `likelihood` and `found` are optional in the JSON
    schema to allow `existing` alone, but checked as required without it, even for impossible odds:
    the engine, not the model, decides. The oracle supplies `lacking` only for a missing supply
-   that a listed store would keep, naming that store in `found.from`. `lacking` is that store's
-   complete new `:lacking` value, not a phrase to append: the absences already recorded plus
-   this one, `; `-separated. If the store's `:lacking` already records this absence in any
+   that a listed container with stock would be expected to hold, naming it in `found.from`.
+   `lacking` is that container's complete new `:lacking` value, not a phrase to append: the
+   absences already recorded plus this one, `; `-separated. If its `:lacking` already records this absence in any
    wording, the oracle omits `lacking`. Deciding what is already listed is the oracle's
    judgement; code doesn't parse or merge the list. For a particular thing
    (a coat, a letter, a joint bought for dinner), omit `lacking` and rate whether it plausibly
-   exists here. No listed store does not mean no particular thing can exist here.
-   `from`, when present, must name a store in scope; `lacking` without it is refused.
+   exists here. No listed container with stock does not mean no particular thing can exist here.
+   `from`, when present, must name a container in scope with a `:stock` or `:lacking` aspect;
+   `lacking` without it is refused. `found.aspects` may not have `stock` or `lacking`.
    When the thing was only an aspect here, the oracle also gives `taken: {thing, aspect,
-   value}`: the place, a thing lying here or a store in scope, one of its aspects, and that
+   value}`: the place, a thing lying here or a container in scope or something in one, one of its aspects, and that
    aspect's new value once the thing is taken ("" if nothing of it remains there). Code checks
-   that the thing is one of those and has the aspect. A nonexistent aspect is refused with
+   that the thing is one of those and has the aspect, and that it sets `stock` or `lacking`
+   only on a container. A nonexistent aspect is refused with
    the available aspect keys (or an explicit statement that there are none), plus guidance
    that omitting `taken` is valid when no recorded aspect is being extracted.
    Found names/descriptions/aspects
@@ -1409,8 +1473,8 @@ and its replies by fate kept things that were only aspects from ever being found
    reducer applies it: the goose leaves the hooks as it comes into the searcher's hands.
    Narration adds the change: "Ada looks for the goose and finds it. (Game hooks: empty)."
    Failure always emits `:item/not-found`. Only when the oracle supplied both `lacking` and
-   a store source, set that store's `:lacking` to it. Never evict an unrelated aspect: a store
-   with four non-lacking aspects records no aspect change. Without `lacking` or a store,
+   a container source, set that container's `:lacking` to it. Never evict an unrelated aspect: a
+   container with four non-lacking aspects records no aspect change. Without `lacking` or a source,
    record no aspect change either; never fall back to the place. A later search may disagree
    when an absence could not be recorded.
 
@@ -1424,7 +1488,7 @@ pantry shelves." Bad answers receive up to three corrections (four total attempt
 system-visible `:adjudication/failed` (`:task :items/find`), plus usage, and replies neutrally
 "you don't find it" without changing items/aspects. Calls log as
 `adjudicator/items/find`, counted against cost. The default mock is certain, a plain item
-from the first store in scope (or lying here without a store), unless a candidate name
+from the first container with stock in scope (or lying here without one), unless a candidate name
 matches: then it gives `existing`. Ordinary mock scripts need not call `find`.
 
 #### Work and the judge
@@ -1434,11 +1498,10 @@ matches: then it gives `existing`. Ordinary mock scripts need not call `find`.
 
 The tool and scene-judge prompts restrict timed activities to the current location: no travel,
 round trips, collection or delivery elsewhere, or work across several rooms. Movement within
-one location and access to stores explicitly in scope remain allowed, including stores serving
-this location from another room. Writing about or planning work elsewhere is not travel.
+one location and use of what the containers listed in the scene hold remain allowed. Writing about or planning work elsewhere is not travel.
 Before starting, both `spend-time` and `work-on` run the small `:items/activity-check`
 adjudicator through their `:admission` hook. It sees only `doing`, the current place's id/name,
-and in-scope store ids/names—not history, inventory or private state. It checks only the
+and the ids/names of the containers lying here—not history, inventory or private state. It checks only the
 one-location rule, accepting when no clear violation is apparent, not predicting feasibility
 or success. The mechanism is general admission, so later rules can be added without a new
 action path. Its prompts are `judges/activity-check.md` and `judges/tools/check-activity.md`.
@@ -1467,7 +1530,8 @@ classification has not yet been checked.
   limits. It reads after "is" ("dusting the china cabinet", "resting in the garden").
   `hours`: optional, 0.5–4, default 0.5; rounds as `clock/rounds-for` gives them,
   at least one. `on`: optional list of up to 6 ids: items here (in a container or not) or carried
-  by you, the place you're in, stores in scope (even in another room), or people here, yourself
+  by you, the place you're in, a container in scope (one whose `:serves` names this place, though
+  no bundled world uses it), or people here, yourself
   included (see People's aspects). Fixed items are fine; duplicates are dropped. A rejected id
   gets an actionable reason; a person elsewhere gets "Mrs Pell is not here; people here: you
   (dawson), Lady Ashby (lady-ashby)". No `on` is normal for a pastime, and most pastimes change
@@ -1481,17 +1545,20 @@ classification has not yet been checked.
   `{:id :actor :items [..] :doing :place :started round :due round}`, with `:people [..]` when
   `on` named people (an id that is an item's or the place's is a thing, never a person). Read it
   with `items/jobs`.
-- **Quick put-away jobs** come from free `put-in` into a store. The move happens immediately;
-  the job has `:quick? true`, `:store` (the destination id), focus on the item and store,
-  doing "putting the <item> away in the <store>", and `:due` the next round. It creates no
+- **Quick put-away jobs** come from free `put-in` into a container, unless a judge could change
+  nothing there (`items/put-away-judged?`: the container has no `:stock` or `:lacking`, and
+  nothing absorbable went in). The move happens immediately;
+  the job has `:quick? true`, `:container` (the destination id), focus on the item and container,
+  doing "putting the <item> away in the <container>", and `:due` the next round. It creates no
   occupation: the actor keeps their turn, may leave or start other work, and a missing or
-  different `:busy :job` does not stop it. Further put-ins by the same actor into that store
+  different `:busy :job` does not stop it. Further put-ins by the same actor into that container
   in the same round merge focus and doing in the same job via `:item/work-extended`
-  (`{:job :items :doing}`, GM-only, pure reducer). Different workers or stores stay separate.
+  (`{:job :items :doing}`, GM-only, pure reducer). Different workers or containers stay separate.
   Quick jobs join ending jobs' usual due/id ordering and parallel batches, with zero minutes
   and `:stopped-early? false`; unlike ordinary no-time jobs they are judged. The judge can
-  absorb things into stock, clear/change store `:lacking`/`:stock`, change affected aspects,
-  or leave things untouched. Retired workers' jobs are still dropped.
+  absorb things into stock, change a container's `:lacking`/`:stock`, change affected aspects,
+  or leave things untouched. (Phase 2 of docs/containers-as-stores-design.md replaces this job
+  with a tidy judge.) Retired workers' jobs are still dropped.
 - **Judged effects wait until the work is over** (a quick put-away job's move already happened). At the start of each round, after arrivals,
   releases and hibernation and before approved bridges and systems, the engine takes the jobs that
   end, in order of `:due` then id (decided on the world as the round starts, before releases):
@@ -1506,16 +1573,16 @@ classification has not yet been checked.
 
   `carry-on` keeps the occupation and its job, so the work runs to its end.
 - For a stopped or finished job, **focus** (`item-work/focus-things`) is the named things still
-  in reach: the room if named, and items at the job's place or carried by the worker, or stores
-  in scope, each followed by everything inside it. `items/in-reach` stays items-only.
+  in reach: the room if named, and items at the job's place or carried by the worker, or a
+  container in scope, each followed by everything inside it. `items/in-reach` stays items-only.
   The **scene** (`item-work/scene`) always includes the place, focus, up to 12 other loose
-  things lying there (not containers or what is in them), `containers` (every container at the
-  place not in focus or a store, open or closed, each followed by everything inside it at any
-  depth: `items/containers-at`), stores in scope, and people: those present, and the judged
+  things lying there (not containers or what is in them), `containers` (every container in
+  scope not in focus, open or closed, each followed by everything inside it at any
+  depth: `items/containers-for`), and people: those present, and the judged
   people (`item-work/judged-people`: the worker, wherever they are, then the people named in `on` who
   are still at the job's place, alive or dead). Dead people lying at the place are included too.
   **Judged things** (`item-work/judged-things`) are the place, focus, carried things,
-  other loose things, the containers and all they hold, stores and the judged people, once each (a person whose id is also a
+  other loose things, the containers and all they hold, and the judged people, once each (a person whose id is also a
   judged thing's isn't judged). With no time worked (except quick put-away jobs), the job ends
   with `:item/work-ended`, seen by the worker and people at the place, and no call. Every other
   activity is judged, even one naming nothing at an empty place, because the worker can always
@@ -1523,7 +1590,7 @@ classification has not yet been checked.
   asks the scene judge and emits `:item/work-done`, seen by the worker and people at the place:
   `{:job :actor :place :doing :minutes :stopped-early? :luck :summary :changes [..]}`, plus
   `:gone [{:item :name :fate}]`, `:absorbed [{:item :name :into}]`, `:made [item ...]`
-  (complete new items), and `:fetched [id ...]` (which made entries were drawn from stores)
+  (complete new items), and `:fetched [id ...]` (which made entries were drawn from a container's stock)
   when there are some. The judge is instructed to ensure its summary roughly matches
   `changes`, `gone` and `made` in the structured outcome; code does not judge the prose.
   Each change is `{:item id :aspect k :from s :to s}`, `{:place id ...}` for the room or
@@ -1531,7 +1598,7 @@ classification has not yet been checked.
   Its reducer sets or removes each aspect (on the item, on the location under `[:space :locations
   id :aspects]`, or on the agent under `[:agents id :aspects]`), touches the changed
   items and named focus, removes gone and absorbed things (recording their fates), adds the
-  made ones (touched too) and removes the job. Jobs with disjoint scopes (place, stores in scope,
+  made ones (touched too) and removes the job. Jobs with disjoint scopes (place, containers in scope,
   focus items’ places, the worker and the people named) are judged
   concurrently on the pre-batch world; overlapping jobs remain sequential, so a later judge
   sees an earlier one’s result. Events, usage and call logs stay in due/id order; on the same
@@ -1547,14 +1614,14 @@ classification has not yet been checked.
   Fetched: Dripping tin."
 - **Things gone.** `gone: [{thing, fate, on?, aspect?, value?}]` lists the things in focus,
   carried or `also_here` that stop being separate things, each with a required `fate` (1–200
-  characters, 80 advised) saying what became of it. The judge asks whether someone could pick
+  characters, 100 advised) saying what became of it. The judge asks whether someone could pick
   it up again as it was. If not, it's **used up**: no `on`, and only unfixed items marked
   `:consumable?` (food eaten or cooked into something else, fuel burnt, an ingredient used up).
   If so, or it's now part of something that stays (a goose hung on the game hooks, holly put up
   over the pictures, a note nailed to a door, an apron put on), it's **left on** that thing:
   `on` names the place, a judged thing or a judged person that isn't gone itself, and `aspect`
   and `value` set the aspect that now records it. Any movable thing may be left so, consumable
-  or not, but not a fixed thing, a store, or one whose identity a mechanic needs
+  or not, but not a fixed thing or one whose identity a mechanic needs
   (`items/identity-bound?`), and only one lying at the job's place or carried by the worker
   while there. The two shade into each other; the instructions say either is fine when it's
   unclear, since what matters is that the fate says what happened and anything still there is
@@ -1564,8 +1631,9 @@ classification has not yet been checked.
 - **Promotion, absorption and fates.** Work may make at
   most two things (`items/max-made`). A `made` entry without `from` may be the activity's
   direct product from everyday supplies, with no tracked source or use-up needed (a letter,
-  a list, plans, a dish). Keep `from` for drawing from a store in scope (including one serving
-  this place), not for making a work product. Each entry gives `name`, `desc`, optional
+  a list, plans, a dish). Keep `from` for drawing from a container's stock (a listed container
+  with a `:stock` aspect), not for making a work product. A made thing may not have `stock` or
+  `lacking` aspects (it is no container). Each entry gives `name`, `desc`, optional
   `aspects`, a required boolean `consumable`, optional `from`, `held` and `in`. Writing/drawing
   products are not consumable; dishes are. Make a thing only if someone will carry, hand over,
   serve or keep it; otherwise describe the result as an aspect (the room's table "laid for
@@ -1594,26 +1662,35 @@ classification has not yet been checked.
   large things aren't. Without either option, keep the deterministic default: in the worker's
   hands when no place-bound focus was named, else at the job's place. A place-bound focus is the named
   room or an item lying at a place (including inside a container), rather than carried.
-  `absorbed: [{thing, into}]` returns an absorbable thing anywhere in the scene (focus,
-  `carried`, `also_here` or `containers`) to a store in scope. It is removed, with fate "put
-  away in the <store name>". All real contents of a container must be absorbable and absorbed
+  `absorbed: [{thing, into}]` folds an absorbable thing anywhere in the scene (focus,
+  `carried`, `also_here` or `containers`) into the stock of a listed container that stays. It is
+  removed, with fate "put away in the <container name>". **The same answer must give that
+  container's `stock` in `changes`** (decision C9): the whole phrase for all it now holds
+  untracked; it may repeat the present value (then no change is recorded) but can't be empty
+  ("absorbing into the Pantry shelves (pantry) changes what it holds: give its stock in changes,
+  ..."). An identity-bound thing is refused with a reason saying it must stay separate. All
+  real contents of a container must be absorbable and absorbed
   too; the refusal names what is left when the judge was shown it all (the scene judge always
   is), and is generic otherwise (the steward, shown only its candidates). A thing cannot be both absorbed and
-  gone. Store aspects may change in the same answer, but need not.
+  gone. The judge's instructions ask it, before absorbing, whether anyone would later want that
+  particular thing (decision C12): costly, rare, old, personal or one-of-a-kind things stay
+  separate; a fine thing goes in only where the stock is already a collection of its like, the
+  phrase still saying what the collection is. Code doesn't check this.
   Something partly used is not used up: change its `:amount` ("about 17 lb left").
   An activity happens in one place, and nothing is carried elsewhere by it: carrying something
   to another place doesn't make it gone. Leave it as it is; characters carry things with `take`
   and movement actions, and dishes are used up where eaten. When leftovers or supplies are
-  put away into a store in scope (leftovers set in the pantry, groceries shelved), absorb
-  them into that store: they join its stock and get a "put away" fate. Adjust the store's
-  aspects if its stock or lacking changes. Never describe a thing as moved, hung up or put away
+  put away into a container here (leftovers set in the pantry, groceries shelved), absorb
+  them into that container: they join its stock and get a "put away" fate, and its `stock`
+  is given. Never describe a thing as moved, hung up or put away
   in an aspect while leaving it a separate thing where it was: make it gone or absorb it. If
   nothing became of it, leave it as it is. This is judge guidance, not a new effect or semantic validator. Leaving any
   thing untouched is always a valid answer. For ordinary work, the judge may infer everyday
   objects, materials and tools reasonably available in the location and setting unless the
   supplied state says otherwise; separate item records or individually named aspects are not
-  required. Work on suitable store stock may be recorded in the store's aspects without making
-  each object a separate item. Dialogue alone does not establish a purchase, delivery, handover
+  required. Food, fuel and anything valuable or perishable is to hand only if it is tracked or
+  a container's `stock` says so. Work on a container's stock is recorded in its `stock` and
+  `lacking` without making each object a separate item. Dialogue alone does not establish a purchase, delivery, handover
   or movement of a particular object: the judge checks such claims against current state and
   must not endorse an unsupported transaction or invent its specific goods. This restriction
   does not make ordinary supplies unavailable. Judge independent work that remains possible,
@@ -1632,10 +1709,11 @@ classification has not yet been checked.
    :focus [{:id "kitchen-range" :name "Kitchen range" :desc "..." :aspects {...}}]
    :carried [{:id "goose" :name "Goose" :desc "..." :consumable true}]  ; only when there are some
    :also_here [...]
-   :containers [{:id "meat-safe" :name "Meat safe" :aspects {:repair "the gauze torn"} :container true :closed true}
+   :containers [{:id "larder-shelves" :name "Larder shelves" :container true
+                 :aspects {:stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"
+                           :lacking "flour; meat; eggs; vegetables"}}
+                {:id "meat-safe" :name "Meat safe" :aspects {:repair "the gauze torn"} :container true :closed true}
                 {:id "sirloin" :name "Sirloin of beef" :in "meat-safe" :consumable true}]
-   :stores [{:id "pantry-shelves" :name "Pantry shelves" :keeps "dry goods, preserves, ..."
-             :aspects {:stock "well stocked"} :at "pantry"}]
    :people [{:id "mrs-finch" :name "Mrs Finch" :appearance "..." :aspects {:apron "floury"}
              :doing "cooking dinner" :person true}
             {:name "Nellie" :doing "blacking the range"}]
@@ -1652,15 +1730,16 @@ classification has not yet been checked.
   `temperament`, `persona` and `situation`.
 
   Focus includes container contents as above, with `in` only when that container is also in
-  focus, in `containers` or a store; entries mark `consumable: true`, `container: true`,
+  focus or in `containers`; entries mark `consumable: true`, `container: true`,
   `closed: true` (a closed container) or `room: true` when appropriate,
-  and `drawn_from` names a drawn thing’s store.
+  and `drawn_from` names the container a drawn thing came from.
   `carried` (work only, `item-work/carried-things`) has the same shape: what the worker holds
   that the job didn't name, with what's inside it, wherever the worker is, so work can still
   use it or leave it somewhere without the agent having named it.
-  `also_here` has the same item shape, at most 12; stores and containers are excluded from it.
+  `also_here` has the same item shape, at most 12; containers and what is in them are excluded from it.
   `containers` has the same shape without `desc`, `closed: true` marking a closed container,
-  and `in` naming the container (a store's id included) for each thing inside one. All of it is
+  `at` a container lying elsewhere that serves this place, and `in` naming the container for
+  each thing inside one. There is no `stores` list. All of it is
   in reach: the judge may change, use up or absorb it though the worker didn't name it. The
   instructions say that things in a closed container the worker didn't name may be used where
   the work would naturally go to them, without narrating their discovery unless the worker
@@ -1673,8 +1752,8 @@ classification has not yet been checked.
   narration as agent prompts, not a separate visibility rule. Shared whispers may be included.
   Room detail is not sent.
   Instructions say most activities change little and a pastime often nothing: empty answers
-  are normal, and the judge must not invent events to make it eventful. A store holds everything
-  it keeps unless its aspects say otherwise. Change only aspects affected by this activity;
+  are normal, and the judge must not invent events to make it eventful. A container holds its
+  listed contents and what its `stock` says, and nothing else. Change only aspects affected by this activity;
   the place's aspects describe the room itself, not its contents.
   It has one required tool, `judge {changes: [{thing, aspect, value}],
   gone: [{thing, fate, on?, aspect?, value?}], absorbed: [{thing, into}],
@@ -1708,7 +1787,9 @@ classification has not yet been checked.
 - **Checks on the answer:** a change names a judged thing ("you may change only these things:
   hall, clock; not umbrella"); its aspect's name is normalised as argument names are
   (`glass_eye` and `glassEye` are `:glass-eye`) and must then be a key (`items/aspect-key?`); a
-  value is at most 200 characters (80 advised); no thing may end up with more than 4 aspects, counting those
+  value is at most 200 characters (100 advised); `stock` and `lacking` may be set only on a
+  container ("the Grandfather clock (clock) isn't a container, so it can't have stock: ...");
+  no thing may end up with more than 4 aspects, counting those
   it has less those removed ("the Grandfather clock (clock) would have 5 aspects (...); a thing
   has at most 4: change one it has instead, or remove one with the value \"\""); a summary of 1-300
   characters. When the same aspect of a thing comes twice, the last counts. Other keys (a `desc`,
@@ -1719,11 +1800,12 @@ classification has not yet been checked.
   Saucepan (saucepan) isn't consumable, so it can't be used up: if it's now part of something
   here, give `on`, `aspect` and `value`; otherwise leave it as it is"); one with `on` needs all
   three with a nonblank value, a host that stays, and a movable, untracked thing with the job
-  (see Things gone). A container goes only with all its real descendants gone too. The check reads the world, not just the scene:
+  (see Things gone). A container goes only with all its real descendants gone too, and one with
+  a `stock` aspect only if the same answer clears it (S2). The check reads the world, not just the scene:
   hidden contents or contents beyond the 12-item cap cannot be orphaned. The rejection names
   no unseen things and suggests naming the container with `on` next time; `made` has at most 2 entries (name 1-60, desc 1-400 characters, optional
   aspects as above, required consumable flag, optional boolean `held`); any `from` must name
-  a store in scope. Source-free products need no use-up; whether they are the activity's
+  a container with stock among the judged things. Source-free products need no use-up; whether they are the activity's
   direct product is the judge's decision, not a code classifier. An `in` must be a container in reach that is neither gone nor absorbed.
   A `taken` must name a judged thing that stays and an aspect it has.
   With `:inner`, the `inner` list is checked too (see Inner state). Without it, an `inner` list
@@ -1737,7 +1819,8 @@ classification has not yet been checked.
   named in `on` who is still here a state "just seen to"; it leaves the worker alone unless named,
   so without `on` it changes nothing and makes nothing, and never changes inner or physical state;
   an immediate act changes nothing by default). For quick put-away jobs the default mock instead
-  absorbs deposited consumables (only with absorbable consumable contents) and clears matching
+  absorbs deposited consumables (only with absorbable consumable contents), giving the
+  container's stock (its own phrase, or with none the absorbed things' names), and clears matching
   semicolon-separated shortages using whole-word matches against their names ("sugar" matches
   "Loaf sugar", but "tea" does not match "meat"). Other shortages survive. Thus
   `:mock-policy` never sees the judge. Its context has
@@ -1795,13 +1878,16 @@ day's already-past 02:00 and runs at the next 02:00; starting exactly at 02:00 r
 `:items/steward-ran {:day "1904-10-16"}` records the day under `:items-steward-day` in the
 world, even with no candidates; replay reproduces the once-per-day decision.
 
-Code selects absorbable items not carried or inside closed containers, without an `:order-id`, untouched for at least
+Code selects things it may clear away (`items/clearable?`: unfixed, consumable or drawn from
+stock, not a container with stock of its own) not carried or inside closed containers, without an `:order-id`, untouched for at least
 `idle-hours` of game time. Starting items age from the clock start. Candidates are grouped by
 place (place-id order), oldest `:touched` first, id breaking ties, at most `max-per-call` per
 place; excess waits for another night. Goods with a `:waiting` marker stay candidates like any
 other: no code keeps them out. While shown as waiting, a candidate's JSON has `waiting: "for
 Hale since Wed 12:30"`, and one instruction line says such goods are paid for, to be collected
-or sent up, and are left unless plainly forgotten for days. The steward also sees **sleepers**
+or sent up, and are left unless plainly forgotten for days, then cleared away with `gone`,
+never folded into stock: absorbing an identity-bound thing (`items/identity-bound?`) is
+refused for every judge. The steward also sees **sleepers**
 (`item-steward/steward-sleepers`): active people whose `:busy` has `:asleep?` or
 `:hibernating?` (a routine keeping them out of play, such as Claudeworth's villagers), and who
 haven't been roused, each at their location. Without inner state only those who have aspects,
@@ -1813,7 +1899,8 @@ candidates, sleepers or hindered people gets a call; empty places cost nothing. 
 stays awake keeps their outward aspects: the steward may change only their physical problems,
 not their aspects or inner state.
 
-One narrow `ask-structured!` call per place sees only its place, stores in scope, candidates
+One narrow `ask-structured!` call per place sees only its place, `containers` (those in scope with a
+`:stock` aspect, id, name and aspects, without their contents: `item-steward/stock-containers`), candidates
 and `sleepers [{id name appearance aspects physical? impediments?}]`, plus
 `hindered [{id name appearance physical? impediments?}]`. Faculties have `level`, optional
 `cause`, and `set_at` (a short time, or a round without a clock). Hindered people have no
@@ -1826,10 +1913,13 @@ when there's none, e.g. after a load that started them asleep) and `wakes` (thei
 event. Times are short ("Sat 22:30", "07:30"). No recent lines.
 The `steward` tool accepts `changes`, `gone` (`[{thing, fate}]`, never `on`: the night leaves
 nothing on anything), `absorbed`, `physical`, `impediments`
-and required `summary`, never `made`, `moved` or `died`. It may absorb a candidate into a store
-in scope, use up a candidate with a fate,
+and required `summary`, never `made`, `moved` or `died`. It may absorb a candidate into one of
+those containers, giving that container's `stock` in the same answer (C9; it may repeat the
+present phrase, and that is its only change to a container), use up a candidate with a fate,
 change its aspects or leave it. Even non-consumable drawn candidates may be used up (discarded).
-Only candidates can change; never room or store aspects. A sleeper's aspects may only be
+Only candidates (and the stock of a container absorbed into) can change; never the room. Its
+instructions ask it to weigh each candidate before absorbing (C12). Phase 3 of
+docs/containers-as-stores-design.md widens what it may absorb into and change. A sleeper's aspects may only be
 removed: the steward is told to remove those that wouldn't last the night (hair let down,
 evening dress taken off) and leave the rest (a grease-stained apron stays stained), which is its
 judgement; a change that sets one is refused ("a sleeper's aspects can only be removed, with the
@@ -1873,13 +1963,13 @@ waking sleepers. Characters see no steward event: they discover the changes in t
 A call with role `:steward` goes to the scenario's `:mock-steward` if it has one, else to the
 default mock (`item-steward/mock-steward`, context
 `:world :place :candidates :sleepers :hindered :step`), which absorbs everything it safely can
-into the first store in scope, otherwise leaves it, and removes nothing from sleepers and
+into the first container with stock in scope, giving its stock unchanged, otherwise leaves it, and removes nothing from sleepers and
 changes no inner or physical state. A scenario's `:mock-steward` may return `:inner`,
 `:physical` or `:impediments` in its args (the dressing fixture updates inner state; the
 burglary fixture eases an ankle but leaves the ropes).
 
-Stores of provisions can be consumable items, a parcel each, whose `:amount` the judge rewrites as
-they are used (Claudeworth's purchases).
+Provisions can also be consumable items, a parcel each, whose `:amount` the judge rewrites as
+they are used (Claudeworth's purchases), until a judge folds them into a container's stock.
 
 ### Inner state (`manor.mechanics.inner`)
 
@@ -1897,7 +1987,7 @@ reads it. Opt in with a scenario `:inner` entry:
 ```
 
 - **Keys and values:** keys are formed as aspects' (`items/aspect-key?`), values 1–200
-  characters (80 advised). The fixed keys only mean that judges are always shown every one,
+  characters (100 advised). The fixed keys only mean that judges are always shown every one,
   an empty one as `""`, and that they don't count against `:open`. Nothing is filled in:
   an empty entry is simply absent, and emptying any key removes it (with its `:inner-at`); an
   agent with no entries has no `:inner`. There are no meters or levels and **no automatic
@@ -3261,12 +3351,18 @@ acceptance (phase 2a).
     target, an install optionally a thing anywhere in the home (`space/home-location?` of its
     place), an alter, move or removal a thing here (an alter with no target works on the place
     itself, its doors, walls, floors, windows: one open place alter per place,
-    `works/open-place-alter`, apart from works on its things); a target never carried, inside something or
-    a store, and never a written character or goods waiting at a shop; goods sent up
+    `works/open-place-alter`, apart from works on its things); a target never carried or inside
+    something, and never a written character or goods waiting at a shop; goods sent up
     (`:order-id`) may be installed, altered or moved, since those keep the id, but not removed
     (`works/bound-against?`); only a move takes `to`, another place in the home; at most 3 plans not yet
     given out; no other open work on the target (`works/open-work-on`: one open work per thing,
-    the refusal naming it, its status and who has it, so the planner uses it instead).
+    the refusal naming it, its status and who has it, so the planner uses it instead). A
+    container is an ordinary target, but a removal of one with a `:stock` aspect is refused until
+    it is emptied (`works/stock-reason`, checked again at `do-work` and at the outcome, which then
+    fails with reason `:stocked`). An alter keeps the target's `:stock` and `:lacking` as they
+    are when the work is done: the plan (and a flawed outcome's `item`) may not give them, and an
+    altered container's planned aspects plus the kept ones may not exceed 4
+    (`judge/kept-count`).
     `:works/planned`, seen by the planner only (but see Views: open works are shown in the home). When the plan names a trade, its
     narration (`works/trade-hint`) says how to find one: someone `recommend`s with that trade as
     `wanted`, the planner `send-for`s the contact with the work's id in `about`, and `order-work`s

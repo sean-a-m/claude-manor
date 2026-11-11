@@ -951,7 +951,7 @@ built as a single location whose description promised rooms the map didn't have.
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
-### B24. Containers as stores: phase 0 done, the rest designed
+### B24. Containers as stores: phases 0 and 1 done, the rest designed
 
 - **Design:** [containers-as-stores-design.md](containers-as-stores-design.md). Every container
   is a store: no `:store`, `:keeps` or `:serves`; judges and `find` see what is in every
@@ -960,7 +960,11 @@ built as a single location whose description promised rooms the map didn't have.
   sirloin of `runs/claudeworth-small-20261110-131008`. Agreed with the user (2026-11-10), on
   branch `containers-as-stores-design`. Phase 0 (the small fix) is built and mock-tested:
   judges and the finder see inside every container here, closed ones show `holds`, and no
-  container's aspect or description states its contents. Next: phase 1 (one kind).
+  container's aspect or description states its contents. Phase 1 (one kind) is built and
+  mock-tested: no `:store` or `:keeps`, `stock` and `lacking` for containers only, one
+  `here.items` list, `containers` for the judges, absorbing gives the container's `stock`, a
+  container with stock never vanishes unaccounted for, works may target containers, the 43
+  bundled stores migrated. Next: phase 2 (dirty marks and the tidy judge).
 
 ## C. Known issues and small fixes
 

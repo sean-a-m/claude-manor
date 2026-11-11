@@ -1,6 +1,6 @@
 # Containers as stores: design
 
-**Status:** design agreed with the user on 2026-11-10; phase 0 built (2026-11-11), the rest not. Each phase below has its
+**Status:** design agreed with the user on 2026-11-10; phases 0 and 1 built (2026-11-11), the rest not. Each phase below has its
 own status line; update it as work lands. Section 9 says where to start.
 
 Read `AGENTS.md` first, then "Items", "Stores" and "Work and the judge" in
@@ -256,7 +256,11 @@ a case of the baron's best port could be folded into "wine".
 **For now (C10).** The rule stays: not fixed, not identity-bound (`:contact-id`, `:order-id`,
 `:waiting`), and `:consumable?` or `:drawn-from`; a container only with everything inside it,
 and not while it has a `stock` aspect of its own (its stock would be lost). The same rule
-serves the scene judge, the tidy judge and the steward.
+serves the scene judge, the tidy judge and the steward. The steward may still clear away goods
+left `:waiting` at a shop and plainly forgotten for days, with `gone`, as before phase 1: its
+candidates and what it may use up come from `items/clearable?` (unfixed, consumable or drawn
+from stock, not a container with stock of its own, identity-bound or not), while its `absorbed`
+uses `absorbable?` alone, so a waiting parcel is never folded into stock.
 
 **The plan to widen it** (phase 3, after a real run has shown how the tidy judge behaves):
 any movable thing may be absorbed unless code has a reason to keep it. The reasons become the
@@ -355,7 +359,77 @@ Independent of the rest, and enough to have prevented the sirloin story.
 4. Tests: a closed container's contents reach the judge request and the finder request; the
    agent view shows `holds`; the hidden-contents tests in `containers_test` are rewritten.
 
-**Phase 1: one kind. Status: not started.**
+**Phase 1: one kind. Status: done 2026-11-11, mock-tested; no real run yet.**
+What was built, and where it differs from or adds to the steps below:
+- `:store`, `:keeps`, `items/store?`, `stores-for` and `store-view` are gone. "In scope" is
+  `items/containers-for` (every container at the place with all it holds, then those whose
+  `:serves` names it) and `items/in-scope?`; `containers-at` stays. The fixed and consumable
+  rules are lifted. `items/container-aspects` (`#{:stock :lacking}`) is checked by
+  `container-aspects-problem`: in world files and `:init` (items, locations, agents), the judges'
+  `changes` (`judge/container-aspect-problem`), `made` and `found` aspects, a finder's `taken`,
+  the place reviewer, and works' plans and outcomes. `:store` in a world file is refused with a
+  message naming this document.
+- `:serves` (C5) is an optional key on a container, honoured by `containers-for` only (about
+  ten lines); a judge's `containers` marks such a container `at` its place. One test
+  (`items_test/containers-in-scope`, and the consumables and finder fixtures) uses it; no
+  bundled world does (`scenarios_test` checks that).
+- Agents: one `here.items` list; `look` and `open` have no `keeps`. "Nothing else of note"
+  appears where a container has `stock` and no tracked contents, in `look`, `open`, the view and
+  a carried container's `contents`; otherwise an empty list.
+- The scene judge and the finder get `containers` and no `stores`; `found.from` and `lacking`
+  name a container in scope with a `stock` or `lacking` aspect; `made`'s `from` a container
+  with `stock`. C9: `absorption-problem` requires a `stock` change, non-empty, for every `into`;
+  an unchanged value is dropped from the recorded changes as any unchanged aspect is. `into`
+  must be a container that stays. The mock put-away gives the container's own stock phrase (or
+  the absorbed names when it has none).
+- S2 as worded in section 9 (the user's reading by purpose, 2026-11-11): `stock-left-problem`
+  for `gone`; `absorbable?` excludes a container with stock; `works/stock-reason` for a
+  removal, at planning, `do-work` and the outcome (`:works/failed` with reason `:stocked`).
+- `absorbable?` follows section 6 (identity-bound things excluded, with a reason naming the
+  thing); the steward keeps clearing forgotten waiting goods through `items/clearable?` (the
+  user's decision, 2026-11-11).
+- The steward (until phase 3): its request has `containers`, those in scope with a `stock`
+  aspect, without contents (`steward/stock-containers`); it may absorb only into one of them,
+  and may give only that container's `stock` (required by C9, which it may repeat). Phase 3
+  widens this.
+- `put-in` starts the quick job only where a judge could change something
+  (`items/put-away-judged?`: the container has `stock` or `lacking`, or the thing or anything in
+  it is absorbable); a letter in an empty desk makes no call, as an ordinary container's put-in
+  didn't before. The job's key is `:container`, not `:store`.
+- Works: a container may be any work's target (`works.clj` no longer refuses a store). An
+  `alter` keeps the `stock` and `lacking` the thing has when the work is done (`kept-aspects`),
+  not those at planning; the plan check (`judge/kept-count`, `item-aspects-problem`), the scene
+  judge's `work.item` and the return judge refuse `stock` and `lacking` in an item, and an
+  altered container's planned aspects plus the kept ones may not exceed four (the user's
+  decision, 2026-11-11). An alter can't change `:container`, so nothing more was needed there.
+  `post.clj` refuses fixed things only.
+- `activity_check` sends the containers lying here as `containers`; `scene_inspect` and the
+  panel show a container's stock, lacking and any `:serves`, and a place's containers that serve
+  it from elsewhere. Job scopes tag containers `[:container id]`.
+- The ruleset's aspect-key glosses say `stock` and `lacking` are for containers only.
+- World files: all 43 stores edited by hand; the 16 that had no `:container` got `:container :open`;
+  `keeps` folded into `stock` (lodge's dresser and cleaning cupboard had no stock, and got one
+  from their `keeps`; claudeworth-small's packing crates had only `state`, and got a stock);
+  low or missing supplies kept ("the port low", "the seed low", "a few candles"); the nine
+  `:serves` removed. claudeworth-small's larder `lacking` became `;`-separated, as the mock
+  and the finder expect. `claudeworth-day.edn` no longer names the housemaid's cupboard
+  (in the maid's room) from the kitchen, which `:serves` had allowed.
+- Prompts: `judges/scene.md` (containers, the food-and-fuel rule, reserved keys, C9, C12, S2),
+  `judges/finder.md`, `judges/steward.md` (C9, C12, waiting goods), `judges/activity-check.md`,
+  `judges/works.md`, `judges/scene-work.md`, `judges/works-return.md`, the tool descriptions,
+  `docs/items/open.md`, `docs/items/spend-time.md`, `rules/sections/things.md` and
+  `work.md`, and the cook's and cook-general's positions in the england-1904 pack.
+  `put-in.md` didn't mention stores and is unchanged. `judges/tidy.md` is phase 2.
+- `items/advised-aspect` is 100 (C7); everything that reads it follows, inner state's advised
+  value too.
+- Tests: `containers_test` (`a-container-with-stock-goes-only-with-its-stock-cleared`,
+  `stock-and-lacking-are-for-containers`, `a-portable-container-with-stock`, C9 in
+  `the-judge-absorbs-from-closed-containers`, the quick job's skip in `putting-things-in`),
+  `items_test` (`containers-in-scope`, `container-checks-and-export`: `:store` refused,
+  reserved keys, a portable container with stock), `works_test`
+  (`an-alter-keeps-what-a-container-holds`, `a-container-with-stock-is-emptied-before-it-is-removed`),
+  `steward_test` (C9, waiting goods cleared but not absorbed), and the old store tests
+  rewritten.
 1. Remove `:store` and `:keeps`; `store?` becomes "is a container"; lift the fixed and
    consumable rules; reserve `stock` and `lacking`; `:serves` dormant as in section 3.
 2. Migrate the world files and fixtures (section 7).
@@ -374,7 +448,9 @@ Section 5: the marks in the reducers, `judges/tidy.md` and its tool, the round-s
 skip, `:items/tidied` and its reducer, the mock, and removing the quick job. The cache report
 gets a `tidy` kind, so its calls and cost can be counted.
 
-**Phase 3: the steward. Status: not started.**
+**Phase 3: the steward. Status: not started.** (Phase 1 left the steward absorbing only into
+a container here that already has a `stock` aspect, and changing only that container's
+`stock`; this phase widens both.)
 Today the nightly steward takes old, loose, absorbable things outside closed containers and may
 absorb them only into an existing store, changing nothing else. After: its candidates include
 old absorbable things inside any container at the place; it may absorb into any container
@@ -399,9 +475,15 @@ of items.
 Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
 
 - **S1. The hard limit on an aspect stays 200**; only the advised length changes, to 100.
-- **S2. A container with contents or stock can't vanish.** `gone`, `absorbed` and a `remove`
-  work are refused while a container holds things or has a `stock` aspect; the answer must say
-  what became of them first.
+- **S2. A container with contents or stock can't vanish.** Nothing a container holds may vanish
+  without anyone saying what became of it. A judge's `gone` of a container needs its tracked
+  contents gone in the same answer, and if it has a `stock` aspect, that stock cleared (`""`) in
+  the same answer, the summary saying what became of it. A container with `stock` is never
+  absorbed (not absorbable). A `remove` work leaves a container's tracked contents at its place,
+  as before, so they don't block it; a `stock` aspect does, checked at `plan-work`, at `do-work`
+  and at the outcome, and the reason says to empty it first (spending time taking out what it
+  holds, or moving it into another container here: a judge draws things out with `made`'s
+  `from` and clears the stock, which the checks accept).
 - **S3. `lacking` is cleared by room.** The tidy judge drops a `lacking` entry once the thing
   is kept anywhere at the place. Stock on the room itself (C8) would be the fuller answer.
 - **S4. The worker isn't told when things are folded into stock.** The result shows in their

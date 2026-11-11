@@ -56,7 +56,10 @@ every change. The characters are told that everyday things can be assumed to be 
 - **D3. `spend-time` and `work-on` merge** into one judged timed activity. If the judge proves
   too eager (making things because someone was "resting in the garden"), adjust.
 - **D4. Stores are fixed items with a `:store` field.** A store stands for untracked stuff. A
-  container holds tracked things; an item may be both.
+  container holds tracked things; an item may be both. *Replaced* (2026-11-11) by "every
+  container is a store" in `docs/containers-as-stores-design.md` (decision C1, built in its
+  phase 1): there is no `:store` or `:keeps`, any container may have `stock` and `lacking`,
+  and D5's separate store list in the view is gone.
 - **D5. Store and room aspects show in the per-turn view**, without `look`.
 - **D6. A nightly steward pass at 02:00** tidies up loose consumables. Code chooses what it
   sees (the user's concern was a pass over every object).

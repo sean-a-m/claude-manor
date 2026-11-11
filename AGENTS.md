@@ -26,7 +26,7 @@ user explicitly asks.
 | `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
 | `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
 | `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
-| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user; phase 0 built (judges and `find` see inside every container, `holds` on closed ones), phases 1–4 not |
+| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user; phases 0 (judges and `find` see inside every container, `holds` on closed ones) and 1 (one kind: no `:store`, one `here.items` list, `stock` and `lacking` for containers only) built, phases 2–4 not |
 | `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
 | `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |
 | `docs/scene-view-design.md` | graphical scene page: phases 1–5 implemented and integration-checked; independent review pending |
@@ -98,8 +98,8 @@ These came from the design conversation; respect them unless told otherwise.
   a shop (`:waiting`): shortcuts that remind agents of timelines and ownership, so they don't
   spin out over people they can't meet or things they can't find (`items/identity-bound?`).
   Don't add mechanics that depend on a particular item's identity unless there's no other way.
-  Elsewhere things may be promoted from and demoted into aspects and stores (a goose hung on the
-  game hooks is an aspect of the hooks until someone takes it down), and two similar things
+  Elsewhere things may be promoted from and demoted into aspects and a container's stock (a goose
+  hung on the game hooks is an aspect of the hooks until someone takes it down), and two similar things
   getting mixed up is acceptable, not a catastrophe.
 - **Don't design around server outages.** The MCP servers (people, architect, pi) run on the
   same machine as the engine, so don't add fallbacks, retries or degraded modes for one being

@@ -6,7 +6,7 @@ Determine what changes take place as a result of the activity given to you, usin
 |---|---|
 | Work or activity over a given interval | What would have happened over the time actually worked, including an early stop, if it takes place. A short session may complete only part of the work if you believe the intended action would require more time than allotted. |
 | Immediate act | An action on the named people, judged at once. It may change people and aspects or move carried items with `moved`. It cannot use `gone`, `absorbed`, `made` or `redescribed`. |
-| Quick job | Items have already been put into a store. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
+| Quick job | Items have already been put into a container. Judge putting them away even at zero minutes; no occupation or elapsed work is needed. |
 
 Use only fields offered by the tool. In some situations activities change little; and an idle pastime may change nothing. Empty effect lists are valid. Do not invent unlikely changes or outcomes to make an activity eventful.
 
@@ -16,7 +16,7 @@ A timed activity happens entirely at its recorded `place`. It cannot include tra
 
 If it requires travel, return only a summary explaining that the activity could not be done with `spend-time` and movement actions are needed first. Return no effects of any kind, including changes to people. Do not complete the local portions or create objects supposedly fetched elsewhere. The time has already elapsed; do not claim it was refunded or that the job never started.
 
-Movement within one location and use of stores explicitly in scope are allowed. Writing about another place or planning a journey is not travel. Never use item effects or aspects to simulate a transfer between locations.
+Movement within one location and use of the containers listed in the scene are allowed. Writing about another place or planning a journey is not travel. Never use item effects or aspects to simulate a transfer between locations.
 
 For other activities, judge only results supported by the time, circumstances and setting. Ordinary work may transform materials, but a proposed result is not possible merely because the worker asks for it. If the task is impossible, return no effects and explain why.
 
@@ -26,17 +26,17 @@ Luck ranges from 1 to 100; 50 is ordinary. Low luck may cause a plausible mishap
 
 - `place` is the location itself, indoors or outdoors. Its aspects describe the location as a whole, not separate objects with their own entries.
 - `focus` contains the named things and their included contents. `carried` contains the worker's other carried things. `also_here` contains other loose things lying here, selected for this scene; it is not an exhaustive inventory.
-- `containers` lists every container here, open or closed, each followed by everything inside it at any depth. This is what they really hold, whether or not anyone present has looked inside lately. All of it is within reach of the activity: you may change, use up or absorb it as for anything else listed, though the worker did not name it.
+- `containers` lists every container here, open or closed, each followed by everything inside it at any depth. This is what they really hold, whether or not anyone present has looked inside lately. All of it is within reach of the activity: you may change, use up or absorb it as for anything else listed, though the worker did not name it. One marked `at` lies elsewhere but serves this place.
+- A container holds two kinds of thing, and nothing else: its tracked contents, listed after it, and the untracked things its `stock` aspect describes ("pans, tins, cloths and kitchen tools", "nearly bare: some tea and a little sugar"). A container with no `stock` holds only its listed contents. Its `lacking` aspect records what people would look for in it and not find.
 - Things in a closed container the worker didn't name are there to be used if the work would naturally go to them: the cook preparing dinner takes the joint from the meat safe. Don't describe their being found in the summary unless the worker would have had to open it to do the work, since what lies in a cupboard is no discovery to the household that put it there.
 - A thing listed with `in` is inside another listed thing; the value is that container's id. Inclusion in the scene does not mean the activity affected it.
 - Something that isn't in the scene is out of scope, not proved absent: the scene holds only this place, and things may be elsewhere, on their way, or simply not shown to you. Never say that a thing is missing, was not delivered or never arrived because it isn't listed; the characters read the summary as fact and would act on a false absence. Say only what the work did with what is here, and if the work needed something that isn't here, say that it was done without it or couldn't be done, not that it doesn't exist.
-- `stores` lists stores available to this activity, including stores serving this location from elsewhere. Each holds the everyday supplies its `keeps` describes, unless its aspects restrict them.
 - In `people`, only those marked `person` may be changed. Others and `recent` lines are context, not additional targets. A statement that something happened does not establish that it changed the world.
 - `Carrying` lists the worker's notable held items, not every ordinary possession or tool. Do not create an item for every tool used.
 - What the worker carries stays with them throughout the activity. Take it into account: decide whether it helps, hinders or makes no difference to what they are doing. Something suited to the work may help it along. Something bulky, heavy, fragile, perishable or messy held in the hands may get in the way, slow the work, or be knocked, dirtied, warmed or spoiled by it. Something small or unrelated usually makes no difference. Show any effect in the outcome: in how far the work got, in the aspects of the things involved, and in the summary.
-- An object may exist as a separate item, as stock in a store, or as something recorded in another thing's aspect. These are different representations of things, not extra copies.
+- An object may exist as a separate item, as part of a container's `stock`, or as something recorded in another thing's aspect. These are different representations of things, not extra copies.
 
-For ordinary work, infer everyday objects, materials and tools reasonably available in the location and setting, unless the supplied state says otherwise. They need not have separate item records or be individually named in an aspect, unless the work leaves something in or on them that will matter later (see the fourth source under `made`). Suitable store stock is available as described by `keeps`; work on it may be recorded in the store's aspects without making each object a separate item. Respect any established limits on availability or condition.
+For ordinary work, infer everyday objects, materials and tools reasonably available in the location and setting, unless the supplied state says otherwise. They need not have separate item records or be individually named in an aspect, unless the work leaves something in or on them that will matter later (see the fourth source under `made`). Food, fuel and anything valuable or perishable is different: it is to hand only if it is listed or a container's `stock` says so, because someone had to bring it. A kitchen has a wooden spoon; it has a sirloin only if one is listed or in a stock. A container's stock is available as its `stock` describes; work that uses it, or adds to it, is recorded in that container's `stock` and `lacking` without making each object a separate item. Respect any established limits on availability or condition.
 
 Dialogue alone does not establish that a particular object was bought, delivered, handed over or moved. When an activity relies on such a claim, use the rest of the current state to validate it; do not endorse an otherwise nonexistent transaction or invent related goods to make the claim true. This restriction concerns specifically claimed transactions and exchanges of items between people, not the everyday things available for ordinary work. Judge any independent work that remains possible, and explain a missing prerequisite only when it actually prevents the work. Describe the outcome in a way that fits the language and context of the world, not as it was described to the judge.
 
@@ -47,9 +47,9 @@ Dialogue alone does not establish that a particular object was bought, delivered
 | An existing thing's state changed | `changes` |
 | A consumable was entirely used up | `gone`, without `on` |
 | A separate item now exists only as an aspect of something else | `gone`, with `on`, `aspect`, `value` |
-| An eligible item joined a store's stock | `absorbed` |
+| An eligible item joined a container's stock | `absorbed`, with the container's `stock` in `changes` |
 | Work produced an object worth tracking separately | `made` |
-| Supplies were drawn from a store as a separate item | `made` with `from` |
+| Supplies were drawn from a container's stock as a separate item | `made` with `from` |
 | Something recorded in an aspect became a separate item | `made` with `taken` |
 | An immediate act transferred a carried item locally | `moved` |
 | The place's or a worked thing's fixed description became plainly false | `redescribed` |
@@ -58,11 +58,12 @@ Leave unchanged things out. Do not both consume an item and absorb it. Do not de
 
 ### Changes to aspects
 
-`changes: [{thing, aspect, value}]` sets an aspect of a listed thing, the place, a store or a person. Use its exact id for `thing`.
+`changes: [{thing, aspect, value}]` sets an aspect of a listed thing, the place or a person. Use its exact id for `thing`.
 
 - Change only affected aspects: cleaning need not repair damage. Use an existing key where it fits.
 - A new key starts with a letter and uses lower-case letters and hyphens, at most 24 characters. Each thing may have at most {{max-aspects}} aspects after the changes.
 - `value` is a short phrase of at most {{advised-aspect}} characters. Use `""` to remove an aspect.
+- `stock` and `lacking` belong to containers only: they say what a container holds untracked and what it has run out of. Never give them to the place, a person or anything that isn't a container. When work takes from a container's stock or adds to it, change its `stock`, keeping what it records that is still true; when a container runs out of something people would look for there, add it to `lacking`, separating entries with "; "; when it is restocked, drop the entry.
 - Preserve still-relevant information when replacing an aspect, including other objects it records.
 - Consider the entire environment and all participants when changing aspects. Would there be any noticeable effects to the surrounding environment, or the people involved, even if unintentional.
 - Consider the Luck when considering changes to aspects. Low luck may result in unwanted side-effects, environmental consequences, or an outcome that wasn't desired by the actor in question. High luck may result in everything going perfectly, smoothly, or even better than expected, or with beneficial side-effects.
@@ -74,13 +75,17 @@ Leave unchanged things out. Do not both consume an item and absorb it. Do not de
 - **Used up:** omit `on`. Only eligible, non-fixed items marked `consumable` can be used up, such as food or fuel. Partial use changes an amount aspect instead; it does not remove the item.
 - **Still exists as an aspect:** give `on`, the id of a host that stays, and `aspect` and `value` recording the object there. The host may be the place, a listed thing or a judged person. For example, a note attached to a board can become an aspect of that board. Only movable items may be represented this way; items that a mechanic requires to remain separate are refused.
 
-Consumption and aspect storage are not interchangeable: if the object survives, preserve it in the host's aspect. A container can go only if every item inside it also has a valid `gone` entry. An object merely used and still held stays carried.
+Consumption and aspect storage are not interchangeable: if the object survives, preserve it in the host's aspect. A container can go only if every item inside it also has a valid `gone` entry, and one with a `stock` aspect only if the same answer clears that stock (`""`) and the summary says what became of it: nothing a container holds may vanish without a word. An object merely used and still held stays carried.
 
-### Items returned to stock
+### Items folded into a container's stock
 
-`absorbed: [{thing, into}]` removes an item from the supplied scene and adds it to a store's stock. `into` must be a store in scope. Only unfixed, non-store items marked `consumable` or `drawn_from` are eligible. Do not absorb something still individually important.
+`absorbed: [{thing, into}]` removes an item from the supplied scene and makes it part of a container's stock. `into` must be a listed container that stays. Only unfixed items marked `consumable` or `drawn_from` are eligible; never a container with a `stock` of its own, and never a thing a mechanic needs kept separate (that is refused).
 
-A container can be absorbed only with all its contents absorbed too. Adjust the store's stock or lacking aspects when the activity changes them. For a quick job, the items have already been moved into the store; absorb eligible supplies into stock or leave their separate records as they are.
+Whenever you absorb into a container, give that container's `stock` in `changes` in the same answer: the whole phrase for everything it now holds untracked. It may be the phrase it already has, if that still says it (a gold coin thrown on "an enormous pile of coins" leaves an enormous pile of coins), but it can't be empty. The point is that you have looked at what the container holds, so that its `stock` stays true. Drop a `lacking` entry once the thing is kept there.
+
+That a thing may be absorbed doesn't mean it should be. Before absorbing, ask whether anyone would later want that particular one. Keep as a separate thing what someone will fetch, serve, hand over or account for: tonight's joint, a parcel, anything costly, rare, old, personal or one of a kind, judged from its name, description, aspects and owner. A hundred-year-old bottle of port is not "wine". Fold in plain supplies: a bag of sugar on the pantry shelves, candles in the candle box. A fine thing may be folded in only where the stock is already a collection of its like (one more bottle in a bin of the same vintage), and then the `stock` phrase must still say what the collection is, so that one can be drawn out again.
+
+A container can be absorbed only with all its contents absorbed too. For a quick job, the items have already been put into the container; absorb eligible supplies into its stock or leave their separate records as they are, and correct its `stock` and `lacking` (or another container's here, such as a `lacking` that the things put away have made untrue).
 
 ### Separate objects produced or drawn out
 
@@ -89,7 +94,7 @@ A container can be absorbed only with all its contents absorbed too. Adjust the 
 There are four sources:
 
 1. **A work product:** something the activity creates from used materials or ordinary supplies. No explicit source or consumed item is required for an ordinary direct product, such as a written document or prepared food. Record listed ingredients used up when applicable. An object supposedly fetched, bought, delivered or received elsewhere is not a work product.
-2. **Store stock:** set `from` to the store's id. Reserve `from` for drawing from stock, not for naming the source of a crafted product.
+2. **A container's stock:** set `from` to the id of the listed container whose `stock` (or `lacking`, when restocked) it comes from, and change its `stock` if taking the thing out makes the phrase untrue. Reserve `from` for drawing from stock, not for naming the source of a crafted product.
 3. **An aspect:** set `taken: {thing, aspect, value}` to the existing host and aspect, with the aspect's new value or `""` if nothing remains. Preserve any other contents of that aspect. Describe the object in its actual condition; removing a worn decoration does not make it new.
 
 4. **An everyday object the work used that had no record:** when the work leaves something in or on such an object that someone will come back for (entries written in a book, a note pinned to a board, things laid on a tray), record it: as a `made` item if someone will carry, fetch or hand it over, with no `from` or `taken`, described as it is now, not as new; otherwise as an aspect of the place or of a listed thing. Do this only for the ordinary kind of thing kept at this place (a pantry's plate book, a kitchen slate). Never record a particular object that the supplied state or the worker's account puts elsewhere or in someone else's keeping, such as a named person's own book or a letter they took away; then it was not to hand, and the summary says so.

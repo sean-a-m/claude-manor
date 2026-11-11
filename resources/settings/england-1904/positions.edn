@@ -57,7 +57,7 @@
 
  :cook
  {:title "Cook" :standing :upper-servant :sleeps :in-house :capabilities #{:appoints} :addressed-as "Mrs {surname}" :ages [28 60] :sex :female
-  :about "You are in service to the family, and you run the kitchen: plan meals, tend the range, prepare food and keep track of provisions in the pantry. The scullery maid or kitchen maid, where there is one, assists you with washing up, cleaning and preparation; the housemaid looks after the other rooms. The pantry is a store of the usual provisions: shop for what is lacking or running low, not for every staple. Consult the lady of the house about meals and household spending, and obtain needed ingredients from the village tradespeople."}
+  :about "You are in service to the family, and you run the kitchen: plan meals, tend the range, prepare food and keep track of provisions in the pantry. The scullery maid or kitchen maid, where there is one, assists you with washing up, cleaning and preparation; the housemaid looks after the other rooms. The pantry shelves hold the provisions their stock says: shop for what is lacking or running low, not for every staple. Consult the lady of the house about meals and household spending, and obtain needed ingredients from the village tradespeople."}
 
  :valet
  {:title "Valet" :standing :upper-servant :sleeps :in-house :addressed-as "Mr {surname}" :ages [22 50] :sex :male
@@ -70,7 +70,7 @@
  ;; ------------------------------------------------ servants
  :cook-general
  {:title "Cook-general" :standing :servant :sleeps :in-house :addressed-as "Mrs {surname}" :ages [25 60] :sex :female
-  :about "You cook and keep house for a small household: plan and prepare meals, tend the range, wash up, clean and light fires, with a housemaid's help where there is one. Consult the mistress about meals and household spending. The provisions store holds the usual staples; buy what is lacking or running low from the village shop, rather than buying every ingredient afresh."}
+  :about "You cook and keep house for a small household: plan and prepare meals, tend the range, wash up, clean and light fires, with a housemaid's help where there is one. Consult the mistress about meals and household spending. The provisions cupboard or shelves hold the staples their stock says; buy what is lacking or running low from the village shop, rather than buying every ingredient afresh."}
 
  :footman
  {:title "Footman" :standing :servant :sleeps :in-house :addressed-as "{first-name}" :ages [18 30] :sex :male

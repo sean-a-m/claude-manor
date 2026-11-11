@@ -96,10 +96,13 @@
 
 (defn hosts
   "What a found thing may be taken from, as one of its aspects: the place,
-  the things lying here and the stores in scope, with their aspects."
+  the things lying here, everything in the containers here, open or
+  closed, and the stores in scope, with their aspects."
   [world place]
   (into [(assoc (select-keys (space/location world place) [:id :aspects]) :room? true)]
-        (map #(select-keys % [:id :aspects]) (concat (items/visible-at world place) (items/stores-for world place)))))
+        (map #(select-keys % [:id :aspects])
+             (distinct (concat (items/visible-at world place) (items/containers-at world place)
+                               (items/stores-for world place))))))
 
 (defn- taken-problem
   "Why `taken` won't do, or nil: it names one of the `hosts` and an
@@ -237,9 +240,11 @@
 
 (defn finder-request
   "The searcher's own context and recent lines, the place's history, the
-  things here with their aspects, serving stores and candidates by id and
-  name reach the oracle. It may first `inspect` some candidates once (see
-  `inspect-view`), then answers with `finder`. A searcher who can't see
+  loose things here and what people here carry (`here`), every container
+  here with all it holds, open or closed (`containers`, as the scene judge
+  sees them), serving stores and candidates by id and name reach the
+  oracle. It may first `inspect` some candidates once (see `inspect-view`),
+  then answers with `finder`. A searcher who can't see
   (manor.mechanics.physical) is marked so under :sight. `config`, the
   scenario's :items, may add the searcher's order books and pending orders
   (:orders, a map of keys, see deliveries/judge-orders) and a brief to the
@@ -252,9 +257,12 @@
          place (space/location-of world actor)
          asker (w/agent world actor)
          carrying (items/by-name (items/held-by world actor))
-         here (items/by-name (concat (items/visible-at world place)
+         containers (items/containers-at world place)
+         boxed (set (map :id containers))
+         here (items/by-name (concat (remove #(boxed (:id %)) (items/visible-at world place))
                                     (mapcat #(items/held-by world %)
                                             (sort (disj (space/present world place) actor)))))
+         stores (items/stores-for world place)
          candidates (finder-candidates world actor)]
      {:messages [{:role "system" :content (str (finder-instructions world)
                                                (when-not (str/blank? brief) (str "\n\n" brief)))}
@@ -271,8 +279,9 @@
                                           :place (select-keys (space/location world place) [:id :name :desc :aspects])
                                           :history (place-history world events place history-lines)
                                           :here (mapv #(select-keys % [:id :name :aspects]) here)
-                                          :stores (mapv #(items/store-view place %)
-                                                        (items/stores-for world place))
+                                          :containers (item-judge/containers-json
+                                                       (remove items/store? containers) stores)
+                                          :stores (mapv #(items/store-view place %) stores)
                                           :what what :candidates candidates} item-judge/pretty)}]
       :tools [{:type "function" :function {:name "finder" :description (prompts/render world "judges/tools/finder.md" {})
                                            :parameters (mjs/transform finder-schema)}}

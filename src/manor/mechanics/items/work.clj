@@ -89,18 +89,25 @@
 (defn scene
   "The activity's local scene: place, named focus (including container contents),
   for work the worker's other carried things (see `carried-things`), at most
-  twelve other visible items, stores in scope, and people: those present and
+  twelve other loose things lying here (not containers or in them), every
+  container here with all it holds at any depth, open or closed (see
+  items/containers-at; a store itself is under stores, its contents here),
+  stores in scope, and people: those present and
   the dead lying here, with the judged people (see `judged-people`) as
   person things, and the others by id and name; all with their physical
   statuses. For an act (:act?), the judged people's :carrying instead."
   [world {:keys [place act?] :as job}]
   (let [focus (focus-things world job)
+        carried (if act? [] (carried-things world job))
         named (set (map :id focus))
-        judged (set (judged-people world job))]
+        judged (set (judged-people world job))
+        boxed (set (map :id (items/containers-at world place)))
+        containers (vec (remove #(or (named (:id %)) (items/store? %)) (items/containers-at world place)))]
     {:place (assoc (select-keys (space/location world place) [:id :name :desc :aspects]) :room? true)
      :focus focus
-     :carried (if act? [] (carried-things world job))
-     :also-here (vec (take 12 (remove #(or (named (:id %)) (items/store? %)) (items/visible-at world place))))
+     :carried carried
+     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %)) (items/store? %)) (items/visible-at world place))))
+     :containers containers
      :stores (vec (items/stores-for world place))
      :people (mapv (fn [id]
                      (cond-> (if (judged id)
@@ -112,12 +119,12 @@
 
 (defn judged-things
   "Everything the scene judge may change, once each: place, focus, the
-  worker's other carried things, other visible items (at most twelve),
-  stores in scope and the judged people. A person whose id is also a
-  thing's isn't judged."
+  worker's other carried things, other loose things (at most twelve), the
+  containers here and all they hold, stores in scope and the judged people.
+  A person whose id is also a thing's isn't judged."
   [world job]
-  (let [{:keys [place focus carried also-here stores people]} (scene world job)]
-    (->> (concat [place] focus carried also-here stores (filter :person? people))
+  (let [{:keys [place focus carried also-here containers stores people]} (scene world job)]
+    (->> (concat [place] focus carried also-here containers stores (filter :person? people))
          (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
          vec)))
 

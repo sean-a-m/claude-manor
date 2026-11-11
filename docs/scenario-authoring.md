@@ -1134,6 +1134,16 @@ lands where everyone reads it. World files, and every prompt that writes things 
   windows, roof, doors) and outlook. A thing with its own item record may be mentioned there
   for where it stands ("a dresser along the north wall"), never for its state, which is its own;
   the place's own state goes in its aspects.
+- **A container's contents are described only by its contents, `stock` and `lacking`.** What
+  is inside is its tracked contents (items whose `:in` names it); untracked things in it go in a
+  `stock` aspect, specific enough that one can be drawn out later (the plate box's `:stock "a few
+  silver spoons, a silver teapot and a pair of silver candlesticks"`), and what people would look
+  for there and not find in `lacking`. Never write "empty", "full of" or what's inside into
+  another aspect, the name or the description: nothing updates them when things are put in or
+  taken out. A meat safe whose aspect said `state "empty"` while four joints of meat lay in it
+  led a judge to report the meat never delivered (docs/containers-as-stores-design.md). A
+  container that holds nothing has no `stock`; its purpose may stay in the desc ("for visitors'
+  things", "racks for guns").
 - **Never say the same thing twice.** The Claudeworth gate was once "Broken gate", "lying in
   the nettles", `:repair "off its hinges"`, the gateposts' `:state "no gate between them"`, the
   yard's desc "a gateway with no gate in it" and its detail "a broken gate lies in the nettles":
@@ -1247,20 +1257,24 @@ container or one can be seen where they are. Others see only that they carry the
   before their container. Nesting is allowed; there are no sizes or capacities.
 - **The view** shows an open container as `{:id :name :contents [{:id :name} ...]}`, nested the
   same way for open containers inside it and with `:contents []` when it's empty, and a closed one
-  as `{:id :name :closed true}`. `look` does the same with each item in detail. Every open
-  container's contents are listed, however many.
+  as `{:id :name :closed true :holds n}`, `holds` being the number of things directly inside it
+  (0 when empty), so a closed container that holds things doesn't look like an empty one. A
+  container's `stock` and `lacking`, when it has them, are shown beside it under `:aspects` (its
+  other aspects only in `look`). `look` does the same with each item in detail, `holds` included.
+  Every open container's contents are listed, however many.
 - **`open {container}`** (free, reply-only, records nothing, so nobody else learns anything):
   the container is here, in a container here, or carried, and has `:container`. The reply is
   `{:name :aspects :contents [...]}` (`:aspects` only if it has some), each item as `look` shows it, inner closed containers
-  with `:closed true` and not their contents. Open containers can be opened too.
+  with `:closed true` and `:holds`, not their contents. Open containers can be opened too.
 - **`put-in {item container}`** (free): the item is carried by you or could be taken here (so not
   fixed); the container is in reach and is one; the item isn't the container, around it, or
   already directly in it. Reasons say which. The item moves at once. Into an ordinary container
   (such as the sideboard), this is deterministic and makes no judge call. Into a store, it also
   starts a **quick put-away job**, judged at the next round start (see Work and the judge).
   `put-down` still puts what you carry on the floor.
-- **Hidden contents stay hidden:** reasons that list "items here" list only what can be seen
-  (`items/visible-at`), never what's in closed containers. Something inside what another person
+- **Hidden contents stay hidden from agents:** reasons that list "items here" list only what can be seen
+  (`items/visible-at`), never what's in closed containers. Judges and the finder see everything
+  inside every container at the place (`items/containers-at`; see Work and the judge, and Finding). Something inside what another person
   holds is just "not here". But `take` accepts any id in reach, so a guessed id inside a closed
   container works; that's by design for now.
 - **Work on a container reaches its contents:** `spend-time` accepts things inside containers here,
@@ -1316,9 +1330,14 @@ and its replies by fate kept things that were only aspects from ever being found
    aspects, stores in scope (id/name/aspects/keeps, plus `at` when elsewhere), and the
    searcher's own `searcher` context: name, `nature` (persona), carried items (id/name), last 15
    notes (`{round, text}`) and `recent`, the last 20 narrated lines of their own view
-   (`prompt/recent-lines`). `here` lists id, name and aspects for look-visible items at this
-   place (including contents of open containers, never closed ones) and things carried by other
-   people here. A thing may be here only as an aspect (a goose "hanging on the third hook" of
+   (`prompt/recent-lines`). `here` lists id, name and aspects for the loose things lying at this
+   place (not containers or what is in them) and things carried by other people here.
+   `containers` lists every container at the place, open or closed, each followed by everything
+   inside it at any depth, as the scene judge sees them (`judge/containers-json`: id, name,
+   aspects, `in`, `container`, `closed`, `consumable`; stores themselves stay under `stores`,
+   what is in them is here). The instructions say a thing listed there is here and answered
+   with `existing` if it is the one asked for, and that a thing not being listed is not proof
+   that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
    the game hooks), so the aspects are evidence of presence.
    `history` is the last 20 narrated item events at this place after the world began, whoever
    saw them: `:item/added`, `:item/taken`, `:item/put-down`, `:item/put-in` (placed by where the
@@ -1339,7 +1358,7 @@ and its replies by fate kept things that were only aspects from ever being found
    The oracle may use all of this to judge whether the thing is here, carried, elsewhere or
    should be rated as another one here; it must never reveal it. Notes and recent lines help identify what the searcher means, not prove its
    presence: belief does not make a thing be here. Presence is judged from the place, its
-   history, listed contents and their aspects, stores and what the searcher can physically
+   history, listed things and containers and their aspects, stores and what the searcher can physically
    know. Recorded `:lacking` is authoritative.
    If `what` asks for a person, the oracle gives `person: true` alone: the reply points the
    searcher to `find-person`, with no roll, item or event.
@@ -1489,12 +1508,14 @@ classification has not yet been checked.
 - For a stopped or finished job, **focus** (`item-work/focus-things`) is the named things still
   in reach: the room if named, and items at the job's place or carried by the worker, or stores
   in scope, each followed by everything inside it. `items/in-reach` stays items-only.
-  The **scene** (`item-work/scene`) always includes the place, focus, up to 12 other visible items
-  (not inside closed containers), stores in scope, and people: those present, and the judged
+  The **scene** (`item-work/scene`) always includes the place, focus, up to 12 other loose
+  things lying there (not containers or what is in them), `containers` (every container at the
+  place not in focus or a store, open or closed, each followed by everything inside it at any
+  depth: `items/containers-at`), stores in scope, and people: those present, and the judged
   people (`item-work/judged-people`: the worker, wherever they are, then the people named in `on` who
   are still at the job's place, alive or dead). Dead people lying at the place are included too.
-  **Judged things** (`item-work/judged-things`) are the place, focus,
-  other visible items, stores and the judged people, once each (a person whose id is also a
+  **Judged things** (`item-work/judged-things`) are the place, focus, carried things,
+  other loose things, the containers and all they hold, stores and the judged people, once each (a person whose id is also a
   judged thing's isn't judged). With no time worked (except quick put-away jobs), the job ends
   with `:item/work-ended`, seen by the worker and people at the place, and no call. Every other
   activity is judged, even one naming nothing at an empty place, because the worker can always
@@ -1573,10 +1594,11 @@ classification has not yet been checked.
   large things aren't. Without either option, keep the deterministic default: in the worker's
   hands when no place-bound focus was named, else at the job's place. A place-bound focus is the named
   room or an item lying at a place (including inside a container), rather than carried.
-  `absorbed: [{thing, into}]` returns an absorbable thing in focus or `also_here` to a store
-  in scope. It is removed, with fate "put away in the <store name>". All real contents of a
-  container must be absorbable and absorbed too, even hidden contents or those beyond the
-  scene cap; otherwise the answer is refused generically. A thing cannot be both absorbed and
+  `absorbed: [{thing, into}]` returns an absorbable thing anywhere in the scene (focus,
+  `carried`, `also_here` or `containers`) to a store in scope. It is removed, with fate "put
+  away in the <store name>". All real contents of a container must be absorbable and absorbed
+  too; the refusal names what is left when the judge was shown it all (the scene judge always
+  is), and is generic otherwise (the steward, shown only its candidates). A thing cannot be both absorbed and
   gone. Store aspects may change in the same answer, but need not.
   Something partly used is not used up: change its `:amount` ("about 17 lb left").
   An activity happens in one place, and nothing is carried elsewhere by it: carrying something
@@ -1610,6 +1632,8 @@ classification has not yet been checked.
    :focus [{:id "kitchen-range" :name "Kitchen range" :desc "..." :aspects {...}}]
    :carried [{:id "goose" :name "Goose" :desc "..." :consumable true}]  ; only when there are some
    :also_here [...]
+   :containers [{:id "meat-safe" :name "Meat safe" :aspects {:repair "the gauze torn"} :container true :closed true}
+                {:id "sirloin" :name "Sirloin of beef" :in "meat-safe" :consumable true}]
    :stores [{:id "pantry-shelves" :name "Pantry shelves" :keeps "dry goods, preserves, ..."
              :aspects {:stock "well stocked"} :at "pantry"}]
    :people [{:id "mrs-finch" :name "Mrs Finch" :appearance "..." :aspects {:apron "floury"}
@@ -1628,14 +1652,22 @@ classification has not yet been checked.
   `temperament`, `persona` and `situation`.
 
   Focus includes container contents as above, with `in` only when that container is also in
-  focus; entries mark `consumable: true`, `container: true`, or `room: true` when appropriate,
+  focus, in `containers` or a store; entries mark `consumable: true`, `container: true`,
+  `closed: true` (a closed container) or `room: true` when appropriate,
   and `drawn_from` names a drawn thing’s store.
   `carried` (work only, `item-work/carried-things`) has the same shape: what the worker holds
   that the job didn't name, with what's inside it, wherever the worker is, so work can still
   use it or leave it somewhere without the agent having named it.
-  `also_here` has the same item shape, at most 12; stores are excluded from it. No other rooms,
-  other people's holdings (except the judged people's `carrying` for an act), or closed-container
-  contents are added to the scene. A focused container still includes its contents, open or closed, as before.
+  `also_here` has the same item shape, at most 12; stores and containers are excluded from it.
+  `containers` has the same shape without `desc`, `closed: true` marking a closed container,
+  and `in` naming the container (a store's id included) for each thing inside one. All of it is
+  in reach: the judge may change, use up or absorb it though the worker didn't name it. The
+  instructions say that things in a closed container the worker didn't name may be used where
+  the work would naturally go to them, without narrating their discovery unless the worker
+  would have opened it, and that something not in the scene is out of scope, not proved absent:
+  the summary never says a thing is missing or never arrived because it isn't listed. No other
+  rooms or other people's holdings (except the judged people's `carrying` for an act) are added
+  to the scene. A focused container still includes its contents, open or closed, as before.
   `recent` is at most 10 narrated lines the worker saw since this job began, excluding events
   only they saw (notes and private replies); it uses `prompt/visible-events` and the same
   narration as agent prompts, not a separate visibility rule. Shared whispers may be included.

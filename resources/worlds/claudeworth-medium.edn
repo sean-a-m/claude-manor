@@ -404,7 +404,7 @@
   {:id "pair-of-shotguns" :name "Pair of shotguns" :in "gun-cabinet" :owner "household" :aspects {:state "cleaned and oiled, unloaded"} :desc "A pair of twelve-bore hammer guns by a London maker, bought by the baron's uncle for the pheasants."}
   ;; morning room
   {:id "household-account-book" :name "Household account book" :place "morning-room" :owner "household" :aspects {:state "half full, in the baroness's hand"} :desc "A stout account book in which the baroness sets down what the house spends, week by week."}
-  {:id "escritoire" :name "Escritoire" :place "morning-room" :owner "household" :fixed? true :container :closed :desc "The baroness's walnut writing desk with a fall front and pigeonholes, where her letters, bills and the household books are kept."}
+  {:id "escritoire" :name "Escritoire" :place "morning-room" :owner "household" :fixed? true :container :closed :aspects {:stock "her letters, bills and the household books"} :desc "The baroness's walnut writing desk with a fall front and pigeonholes."}
   {:id "presentation-estimates" :name "Presentation estimates" :in "escritoire" :owner "household" :aspects {:state "folded twice, in the baron's hand"} :desc "Two sheets of figures for Miss Claudeworth's presentation next spring: gowns, a London house for the Season, carriages and a ball."}
   {:id "work-basket" :name "Work basket" :place "morning-room" :owner "household" :desc "A wicker basket on legs, lined with quilted silk, holding the baroness's needlework, silks and scissors."}
   {:id "embroidery-frame" :name "Embroidery frame" :place "morning-room" :owner "household" :aspects {:state "a cushion cover half worked"} :desc "A rosewood frame on a stand, set by the window for the light."}
@@ -441,7 +441,7 @@
   ;; pantry
   {:id "pantry-shelves" :name "Pantry shelves" :place "pantry" :owner "household" :fixed? true :container :open :store {:keeps "dry goods, preserves, condiments, butter and cheese" :serves ["kitchen"]} :aspects {:stock "well stocked with the household's staples" :lacking "sugar"}
    :desc "Slate shelves along the pantry wall, ready for jars, packets and crocks."}
-  {:id "meat-safe" :name "Meat safe" :place "pantry" :owner "household" :fixed? true :container :closed :aspects {:state "empty, the gauze clean"} :desc "A wooden cupboard with fine perforated zinc sides, standing in the coolest corner to keep flies off the meat."}
+  {:id "meat-safe" :name "Meat safe" :place "pantry" :owner "household" :fixed? true :container :closed :aspects {:cleanliness "clean"} :desc "A wooden cupboard with fine perforated zinc sides, standing in the coolest corner to keep flies off the meat."}
   {:id "flour-bin" :name "Flour bin" :place "pantry" :owner "household" :fixed? true :aspects {:amount "about half a sack"} :desc "A deal bin with a sloping lid and a scoop, holding flour by the sack."}
   {:id "bread-crock" :name "Bread crock" :place "pantry" :owner "household" :fixed? true :desc "A big glazed earthenware crock with a wooden lid, where the loaves are kept."}
   {:id "salting-trough" :name "Salting trough" :place "pantry" :owner "household" :fixed? true :aspects {:state "empty"} :desc "A lead-lined trough on a low stand for salting bacon and beef."}
@@ -538,7 +538,7 @@
   {:id "guest-bed" :name "Brass bed" :place "guest-bedroom" :owner "household" :fixed? true :aspects {:state "aired, the sheets off"} :desc "A brass bedstead with a good hair mattress and a patchwork quilt."}
   {:id "guest-washstand" :name "Washstand" :place "guest-bedroom" :owner "household" :fixed? true :desc "A mahogany washstand with a marble top and a green jug and basin."}
   {:id "abbey-print" :name "Print of the abbey" :place "guest-bedroom" :owner "household" :fixed? true :desc "A steel engraving of Hollin Abbey in its ruinous days, before the monks came back, over the fireplace."}
-  {:id "guest-wardrobe" :name "Guest wardrobe" :place "guest-bedroom" :owner "household" :fixed? true :container :closed :desc "A plain oak wardrobe kept empty for visitors' things, with lavender bags hung inside."}
+  {:id "guest-wardrobe" :name "Guest wardrobe" :place "guest-bedroom" :owner "household" :fixed? true :container :closed :desc "A plain oak wardrobe for visitors' things, with lavender bags hung inside."}
   {:id "luggage-stool" :name "Luggage stool" :place "guest-bedroom" :owner "household" :desc "A folding stool with webbing straps, for a trunk to stand on while it is unpacked."}
   {:id "guest-easy-chair" :name "Easy chair" :place "guest-bedroom" :owner "household" :fixed? true :desc "A low easy chair by the fire, re-covered in cretonne."}
   ;; linen room
@@ -590,7 +590,7 @@
   {:id "spare-bedding" :name "Spare bedding" :place "box-room" :owner "household" :fixed? true :store {:keeps "spare mattresses, bolsters, pillows, old blankets and counterpanes"} :aspects {:stock "two mattresses and a heap of old blankets"}
    :desc "Rolled mattresses and bundles of bedding stacked on boards against the damp."}
   {:id "spare-bedstead" :name "Spare bedstead" :place "box-room" :owner "household" :aspects {:state "taken apart, the pieces tied together"} :desc "A plain iron bedstead in pieces, head, foot and side irons, enough to make up a servant's bed when one is wanted."}
-  {:id "christmas-decorations" :name "Box of Christmas decorations" :place "box-room" :owner "household" :container :closed :desc "A tea chest of paper chains, glass baubles, candle clips for the tree, a tinsel star and the crib figures, put away each Twelfth Night."}
+  {:id "christmas-decorations" :name "Box of Christmas decorations" :place "box-room" :owner "household" :container :closed :aspects {:stock "paper chains, glass baubles, candle clips, a tinsel star and the crib figures"} :desc "A tea chest where the Christmas things are put away each Twelfth Night."}
   {:id "rocking-horse" :name "Rocking horse" :place "box-room" :owner "household" :aspects {:repair "the mane half gone"} :desc "A dapple-grey rocking horse on bow rockers, outgrown by both children."}
   ;; ------------------------------------------------ outside: the yard, stables and garden
   ;; stable yard

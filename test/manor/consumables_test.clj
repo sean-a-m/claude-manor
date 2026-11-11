@@ -264,23 +264,27 @@
     (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
     (e/stop-run run)))
 
-(deftest using-up-a-container-never-orphans-unseen-contents
+(deftest using-up-a-container-never-orphans-its-contents
   (let [run (start)
         world (e/world run)
         hidden (w/apply-event world {:type :item/added :data {:item {:id "secret" :name "Secret" :desc "Hidden."
                                                                      :in "bag" :consumable? true}}})
-        ;; Use a closed consumable bag, then an open one whose contents exceed the scene cap.
+        ;; A closed consumable bag, then an open one holding more than the cap on loose things:
+        ;; the judge sees all a container here holds, so it is told what is left.
         hidden (assoc-in hidden [:items "bag" :container] :closed)
         activity (assoc job :items [] :doing "dining")
         attempt (fn [world] (item-judge/judgement (judge-says {:gone (used "bag") :summary "Eaten."}) world
-                                                  (item-work/judged-things world activity)))
-        generic "the Paper bag (bag) still holds things not shown here; leave it, or name it with `on` next time"]
-    (is (= generic (:error (attempt hidden))))
-    (is (not (str/includes? (:error (attempt hidden)) "secret")))
+                                                  (item-work/judged-things world activity)))]
+    (is (= "the Paper bag (bag) still holds bun, secret: say what became of those too, or leave it"
+           (:error (attempt hidden))))
     (let [extra (for [i (range 15)] {:id (str "crumb-" i) :name (str "Crumb " i) :desc "A crumb."
                                      :in "bag" :consumable? true})
           crowded (reduce w/apply-event world (items/init-events extra))]
-      (is (= generic (:error (attempt crowded)))))
+      (is (str/starts-with? (:error (attempt crowded)) "the Paper bag (bag) still holds bun, crumb-0, crumb-1"))
+      (is (str/includes? (:error (attempt crowded)) "crumb-14")))
+    (let [result (item-judge/judgement (judge-says {:gone (used "bag" "bun" "secret") :summary "Eaten."}) hidden
+                                       (item-work/judged-things hidden activity))]
+      (is (nil? (:error result)) "unnamed things in a closed container here may be used up"))
     (let [things (item-work/judged-things hidden (assoc activity :items ["bag"]))
           result (item-judge/judgement (judge-says {:gone (used "bag" "bun" "secret") :summary "Used it all."}) hidden things)
           done (item-work/work-done hidden activity {:minutes 30} (:verdict result))
@@ -344,16 +348,19 @@
           (is (nil? (items/item after "tin")))
           (is (= "well stocked" (get-in (items/item after "pantry") [:aspects :stock])))
           (is (= 1 (count (:changes verdict))))))
-      (testing "containers require all world contents absorbed, including hidden contents"
+      (testing "containers require all their contents absorbed, closed ones too"
         (is (:error (check activity {:absorbed [{:thing "bag" :into "pantry"}]})))
         (let [args {:absorbed [{:thing "bag" :into "pantry"} {:thing "bun" :into "pantry"}]}
               event (item-work/work-done world activity {:minutes 30} (:verdict (check activity args)))
               after (w/apply-event world event)
               hidden (assoc-in world [:items "bag" :container] :closed)
-              refused (item-judge/judgement (judge-says (assoc args :summary "Put away.")) hidden (item-work/judged-things hidden activity))]
+              judged (item-work/judged-things hidden activity)
+              closed (item-judge/judgement (judge-says (assoc args :summary "Put away.")) hidden judged)
+              refused (item-judge/judgement (judge-says {:absorbed [{:thing "bag" :into "pantry"}] :summary "Put away."}) hidden judged)]
           (is (= ["hall" "hall"] (map #(get-in after [:items-gone % :place]) ["bag" "bun"])))
-          (is (:error refused))
-          (is (not (str/includes? (:error refused) "Bun")))))
+          (is (= [{:thing "bag" :into "pantry"} {:thing "bun" :into "pantry"}] (get-in closed [:verdict :absorbed]))
+              "a closed bag and the bun in it, though the job didn't name them")
+          (is (= "the Paper bag (bag) still holds bun; absorb those too, or leave it" (:error refused)))))
       (testing "fates, including a carried item's location, keep old lines named"
         (let [verdict (:verdict (check (assoc activity :items ["apple"]) {:gone [{:thing "beef" :fate "eaten at supper"}
                                                                                  {:thing "apple" :fate "eaten"}]}))

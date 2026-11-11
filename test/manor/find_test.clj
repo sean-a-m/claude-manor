@@ -101,7 +101,11 @@
             text (get-in request [:messages 1 :content])
             data (json/read-value text json/keyword-keys-object-mapper)]
         (is (= what (:what data)))
-        (is (= #{:searcher :place :history :here :stores :what :candidates} (set (keys data))))
+        (is (= #{:searcher :place :history :here :containers :stores :what :candidates} (set (keys data))))
+        (is (= [{:id "cupboard" :name "Cupboard" :container true :closed true}
+                {:id "hidden-tin" :name "Dripping tin" :in "cupboard"}]
+               (:containers data))
+            "a closed container here and what it holds, without descriptions")
         (is (= ["shelves"] (map :id (:stores data))))
         (is (every? #(= #{:id :name} (set (keys %))) (:candidates data)))
         (is (some #(= {:id "remote" :name "Secret mustard"} %) (:candidates data)))
@@ -129,7 +133,7 @@
           (is (str/includes? (item-find/finder-instructions {}) "values 1–80"))))
       (finally (e/stop-run run)))))
 
-(deftest finder-actor-context-and-visible-contents
+(deftest finder-actor-context-and-container-contents
   (let [run (start)]
     (try
       (let [notes (mapv #(hash-map :round % :text (str "Ada's note " %)) (range 20))
@@ -162,10 +166,13 @@
         (doseq [[data excluded] [[ada ["Ben's private nature" "Ben's private note"]]
                                  [ben ["Ada's private nature" "Ada's note"]]]]
           (is (not-any? #(str/includes? (pr-str data) %) excluded)))
-        (is (= #{"clock" "cupboard" "umbrella" "tray" "dish" "inner-box" "pipe"}
-               (set (map :id (:here ada)))))
-        (is (= #{"clock" "cupboard" "umbrella" "tray" "dish" "inner-box" "pencil"}
-               (set (map :id (:here ben)))))
+        (is (= #{"clock" "umbrella" "pipe"} (set (map :id (:here ada)))) "loose things and what others here carry")
+        (is (= #{"clock" "umbrella" "pencil"} (set (map :id (:here ben)))))
+        (doseq [data [ada ben]]
+          (is (= [["cupboard" nil] ["hidden-tin" "cupboard"] ["tray" nil] ["dish" "tray"] ["inner-box" "tray"]
+                  ["inner-secret" "inner-box"]]
+                 (map (juxt :id :in) (:containers data)))
+              "every container here with all it holds, closed ones included"))
         (doseq [data [ada ben]]
           (is (every? #(= #{:id :name} (set (keys %))) (:candidates data)))
           (is (every? #(#{#{:id :name} #{:id :name :aspects}} (set (keys %))) (:here data)))

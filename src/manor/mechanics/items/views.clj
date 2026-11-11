@@ -31,11 +31,13 @@
 
 (defn- as-seen
   "`it` as `shape` shows it, and if it's a container, what can be seen of
-  its inside: an open one's :contents, each shown the same way, or :closed."
+  its inside: an open one's :contents, each shown the same way, or for a
+  closed one :closed and :holds, the number of things directly inside it,
+  so a closed container that holds things doesn't look like an empty one."
   [world shape it]
   (case (:container it)
     :open (assoc (shape it) :contents (contents-seen world #(as-seen world shape %) it))
-    :closed (assoc (shape it) :closed true)
+    :closed (assoc (shape it) :closed true :holds (count (items/contents world (:id it))))
     (shape it)))
 
 (defn opened
@@ -72,13 +74,20 @@
 
 (defn- carrying-names [world id] (mapv :name (items/by-name (items/held-by world id))))
 
+(def ^:private container-aspects
+  "The aspects of a container the view shows without `look`: what it holds
+  untracked, and what it has run out of."
+  [:stock :lacking])
+
 (defn- here-item
   "An item here as the view lists it: its id and name, marked fixed if it
-  is (so nobody tries to `take` it), and whom it's waiting for while it's
-  shown as waiting (see items/waiting?)."
+  is (so nobody tries to `take` it), a container's `container-aspects`,
+  and whom it's waiting for while it's shown as waiting (see items/waiting?)."
   [world it]
   (cond-> (select-keys it [:id :name])
     (:fixed? it) (assoc :fixed true)
+    (and (:container it) (seq (select-keys (:aspects it) container-aspects)))
+    (assoc :aspects (select-keys (:aspects it) container-aspects))
     (items/waiting? world it) (assoc :waiting-for (owner-name world (get-in it [:waiting :for])))))
 
 (defn- carried-seen

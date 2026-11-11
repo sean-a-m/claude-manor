@@ -299,15 +299,15 @@
    :store {:keeps "dry goods, preserves, tea, sugar, butter, cheese and bread" :serves ["kitchen"]}
    :aspects {:stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese" :lacking "flour, meat, eggs, vegetables"}
    :desc "Slate shelves along the larder wall."}
-  {:id "meat-safe" :name "Meat safe" :place "larder" :owner "household" :fixed? true :container :closed :aspects {:state "empty" :repair "the gauze torn"} :desc "A wooden meat safe with gauze sides."}
+  {:id "meat-safe" :name "Meat safe" :place "larder" :owner "household" :fixed? true :container :closed :aspects {:repair "the gauze torn"} :desc "A wooden meat safe with gauze sides."}
   ;; back room
   {:id "camp-bed" :name "Camp bed" :place "back-room" :owner "household" :fixed? true :aspects {:state "made up with two grey blankets"} :desc "A folding canvas camp bed, the butler's."}
-  {:id "butlers-trunk" :name "Butler's trunk" :place "back-room" :owner "Mr Fenwick" :container :closed :desc "A battered tin trunk with his initials painted on the lid, holding his clothes and few possessions."}
+  {:id "butlers-trunk" :name "Butler's trunk" :place "back-room" :owner "Mr Fenwick" :container :closed :aspects {:stock "his clothes and few possessions"} :desc "A battered tin trunk with his initials painted on the lid."}
   {:id "back-room-washstand" :name "Washstand" :place "back-room" :owner "household" :fixed? true :desc "A deal washstand with an enamel jug and basin."}
-  {:id "plate-box" :name "Plate box" :place "back-room" :owner "household" :container :closed :aspects {:state "locked"} :desc "An oak box with a stout lock, holding what silver the family has: a few spoons, a teapot and a pair of candlesticks."}
+  {:id "plate-box" :name "Plate box" :place "back-room" :owner "household" :container :closed :aspects {:state "locked" :stock "a few silver spoons, a silver teapot and a pair of silver candlesticks"} :desc "An oak box with a stout lock, for the family's silver."}
   ;; best bedroom
   {:id "old-bed" :name "Double bed" :place "best-bedroom" :owner "household" :fixed? true :aspects {:repair "the mattress lumpy, one castor gone" :state "unmade"} :desc "An iron double bedstead with brass knobs, two of them missing, and a flock mattress."}
-  {:id "bedroom-chest" :name "Chest of drawers" :place "best-bedroom" :owner "household" :fixed? true :container :closed :aspects {:repair "the bottom drawer sticks"} :desc "A battered chest of drawers holding the family's clothes, with a spotted looking-glass propped on top."}
+  {:id "bedroom-chest" :name "Chest of drawers" :place "best-bedroom" :owner "household" :fixed? true :container :closed :aspects {:repair "the bottom drawer sticks" :stock "the family's clothes"} :desc "A battered chest of drawers with a spotted looking-glass propped on top."}
   {:id "bedroom-washstand" :name "Washstand" :place "best-bedroom" :owner "household" :fixed? true :aspects {:repair "the basin chipped"} :desc "A marble-topped washstand with a jug and basin that don't match."}
   {:id "chamber-candlestick" :name "Candlestick" :place "best-bedroom" :owner "household" :desc "A brass chamber candlestick with a stub of candle."}
   ;; lumber room

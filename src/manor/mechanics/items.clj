@@ -293,6 +293,13 @@
   (letfn [(seen [it] (cons it (when (= :open (:container it)) (mapcat seen (contents world (:id it))))))]
     (mapcat seen (by-name (items-at world place)))))
 
+(defn containers-at
+  "What the judges see of the containers at `place`: each container lying
+  there (stores among them), by name, followed by everything inside it at
+  any depth, open or closed. What agents see is `visible-at`."
+  [world place]
+  (mapcat #(cons % (within world (:id %))) (filter :container (by-name (items-at world place)))))
+
 ;; ---------------------------------------------------------------------------
 ;; Checks
 

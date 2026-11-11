@@ -130,8 +130,8 @@
 (deftest views-and-look
   (let [run (start)
         world (assoc (e/world run) :round 1)]          ; Ada and Ben in the hall
-    (testing "the view: open containers with their contents nested, closed ones marked"
-      (is (= [{:id "cupboard" :name "Cupboard" :fixed true :closed true}
+    (testing "the view: open containers with their contents nested, closed ones marked with how many things they hold"
+      (is (= [{:id "cupboard" :name "Cupboard" :fixed true :closed true :holds 3}
               {:id "clock" :name "Grandfather clock" :fixed true}
               {:id "shelf" :name "Shelf" :fixed true
                :contents [{:id "cup" :name "Cup"}
@@ -146,11 +146,23 @@
     (testing "look: the same, in detail"
       (let [seen (:items (item-views/look world "ada"))]
         (is (= {:id "cupboard" :name "Cupboard" :desc "A tall painted cupboard." :aspects {:state "shut tight"}
-                :fixed? true :closed true}
+                :fixed? true :closed true :holds 3}
                (first seen)))
         (is (= {:id "tray" :name "Tray" :desc "A japanned tray." :aspects {:state "sticky"}
                 :contents [{:id "spoon" :name "Spoon" :desc "A pewter spoon." :aspects {:state "bent"}}]}
                (get-in (nth seen 2) [:contents 1])))))
+    (testing "an empty closed container holds 0"
+      (let [emptied (reduce (fn [w id] (first (perform run w "ben" :take {:item id}))) world ["candle" "box"])]
+        (is (= {:id "cupboard" :name "Cupboard" :fixed true :closed true :holds 1}
+               (first (get-in (prompt/agent-view (:scenario run) emptied "ada") [:location :here :items]))) "the fixed hook stays")
+        (is (= 0 (:holds (first (:items (item-views/look (assoc-in emptied [:items "hook" :in] "shelf") "ada"))))))))
+    (testing "a container's stock and lacking show beside holds; its other aspects only in look"
+      (let [stocked (assoc-in world [:items "cupboard" :aspects] {:state "shut tight" :stock "old candles" :lacking "matches"})]
+        (is (= {:id "cupboard" :name "Cupboard" :fixed true :aspects {:stock "old candles" :lacking "matches"}
+                :closed true :holds 3}
+               (first (get-in (prompt/agent-view (:scenario run) stocked "ada") [:location :here :items]))))
+        (is (= {:state "shut tight" :stock "old candles" :lacking "matches"}
+               (:aspects (first (:items (item-views/look stocked "ada"))))))))
     (testing "nothing in the cupboard reaches a view or look"
       (doseq [s [(pr-str (prompt/agent-view (:scenario run) world "ada")) (pr-str (item-views/look world "ada"))]
               word ["candle" "key" "hook" "\"box\""]]
@@ -171,7 +183,7 @@
       (is (empty? (a/effect-events open world "ada" {:container "cupboard"}))))
     (testing "the contents in detail; an inner closed container stays closed"
       (is (= {:name "Cupboard" :aspects {:state "shut tight"}
-              :contents [{:id "box" :name "Box" :desc "A small tin box." :aspects {:state "dented"} :closed true}
+              :contents [{:id "box" :name "Box" :desc "A small tin box." :aspects {:state "dented"} :closed true :holds 1}
                          {:id "candle" :name "Candle" :desc "A tallow candle." :aspects {:state "half burnt"}}
                          {:id "hook" :name "Hook" :desc "A brass hook inside the door." :aspects {:state "firm"} :fixed? true}]}
              (reply world "cupboard")))
@@ -261,8 +273,8 @@
       (is (= [nil "cupboard" "box" "cupboard" "cupboard"] (map :in judged)))
       (is (str/includes? (:content (first (:messages (item-judge/judge-request (:scenario run) world job {:minutes 60}))))
                          "A thing listed with `in` is inside another")))
-    (testing "an item named alone shows no :in, since its container isn't in reach"
-      (is (= [{:id "key" :name "Key" :desc "An iron key." :aspects {:state "rusty"}}]
+    (testing "an item named alone shows its :in, since its container is among the scene's containers"
+      (is (= [{:id "key" :name "Key" :desc "An iron key." :aspects {:state "rusty"} :in "box"}]
              (-> (item-judge/judge-request (:scenario run) world (assoc job :items ["key"]) {:minutes 30})
                  :messages second :content (->> (re-find #"(?s)```json\n(.*)\n```") second)
                  (json/read-value json/keyword-keys-object-mapper) :focus))))
@@ -275,6 +287,48 @@
         (is (= [{:item "key" :aspect :state :from "rusty" :to "oiled"}] (:changes verdict)))))
     (testing "work-on accepts things inside containers here"
       (is (nil? (a/check (action run :work-on) world "ben" {:items ["key" "cup"] :doing "oiling the key"}))))
+    (e/stop-run run)))
+
+;; ---------------------------------------------------------------------------
+;; The scene judge sees inside every container here
+
+(defn- scene-json
+  "The scene the judge is shown for `job`, read back from its request."
+  [run world job]
+  (-> (item-judge/judge-request (:scenario run) world job {:minutes 30 :luck 50})
+      :messages second :content (->> (re-find #"(?s)```json\n(.*)\n```") second)
+      (json/read-value json/keyword-keys-object-mapper)))
+
+(deftest the-judge-sees-inside-closed-containers
+  (let [run (start)
+        world (-> (e/world run) (assoc :round 4) (assoc-in [:items "candle" :consumable?] true))
+        job {:id "job-9" :actor "ben" :items ["shelf"] :doing "dusting the shelf" :place "hall" :started 1 :due 4}
+        scene (scene-json run world job)
+        things (item-work/judged-things world job)
+        judge (fn [answer]
+                (item-judge/judgement {:tool-calls [{:id "j" :name "judge" :arguments (json/write-value-as-string
+                                                                                       (assoc answer :summary "Ben dusted."))}]}
+                                      world things nil job))]
+    (testing "every container here not in focus, with all it holds at any depth, closed ones marked, without descriptions"
+      (is (= [{:id "cupboard" :name "Cupboard" :aspects {:state "shut tight"} :container true :closed true}
+              {:id "box" :name "Box" :aspects {:state "dented"} :in "cupboard" :container true :closed true}
+              {:id "key" :name "Key" :aspects {:state "rusty"} :in "box"}
+              {:id "candle" :name "Candle" :aspects {:state "half burnt"} :in "cupboard" :consumable true}
+              {:id "hook" :name "Hook" :aspects {:state "firm"} :in "cupboard"}]
+             (:containers scene)))
+      (is (= ["clock" "umbrella"] (map :id (:also_here scene))) "loose things only")
+      (is (= ["shelf" "cup" "tray" "spoon"] (map :id (:focus scene)))))
+    (testing "the instructions say the list is out of scope, not proof of absence"
+      (is (str/includes? (get-in (item-judge/judge-request (:scenario run) world job {:minutes 30}) [:messages 0 :content])
+                         "Something that isn't in the scene is out of scope, not proved absent")))
+    (testing "the judge may change, use up or leave a thing in a closed container the job didn't name"
+      (is (= [{:item "key" :aspect :state :from "rusty" :to "oiled"}]
+             (get-in (judge {:changes [{:thing "key" :aspect "state" :value "oiled"}]}) [:verdict :changes])))
+      (is (= [{:thing "candle" :fate "burnt down"}]
+             (get-in (judge {:gone [{:thing "candle" :fate "burnt down"}]}) [:verdict :gone]))))
+    (testing "a container goes only with all it holds, and the judge is told what is left"
+      (is (= "the Box (box) still holds key: say what became of those too, or leave it"
+             (:error (judge {:gone [{:thing "box" :fate "thrown out" :on "shelf" :aspect "state" :value "a box on it"}]})))))
     (e/stop-run run)))
 
 ;; ---------------------------------------------------------------------------
@@ -338,6 +392,32 @@
     :fixed? true :container :closed :store {:keeps "food"} :aspects {:stock "well stocked" :lacking "sugar; salt"}}
    {:id "sugar" :name "Loaf sugar" :desc "A sugar loaf." :holder "ben" :consumable? true}
    {:id "salt" :name "Salt" :desc "A packet of salt." :place "hall" :consumable? true}])
+
+(deftest the-judge-absorbs-from-closed-containers
+  (let [run (start)
+        _ (e/emit! run (items/init-events restocking))
+        world (-> (e/world run) (assoc :round 4) (assoc-in [:items "candle" :consumable?] true))
+        job {:id "job-9" :actor "ben" :items ["shelf"] :doing "tidying the hall" :place "hall" :started 1 :due 4}
+        scene (scene-json run world job)
+        things (item-work/judged-things world job)
+        judge (fn [answer]
+                (item-judge/judgement {:tool-calls [{:id "j" :name "judge" :arguments (json/write-value-as-string
+                                                                                       (assoc answer :summary "Ben tidied."))}]}
+                                      world things nil job))]
+    (testing "a store is listed under stores, its contents under containers"
+      (is (= ["pantry"] (map :id (:stores scene))))
+      (is (not-any? #(= "pantry" (:id %)) (:containers scene))))
+    (testing "a consumable in a closed container may be absorbed into a store"
+      (is (= [{:thing "candle" :into "pantry"}]
+             (get-in (judge {:absorbed [{:thing "candle" :into "pantry"}]}) [:verdict :absorbed]))))
+    (testing "a closed container with things left in it can't be absorbed, and the judge is told what is left"
+      (let [world (assoc-in world [:items "box" :consumable?] true)]
+        (is (= "the Box (box) still holds key; absorb those too, or leave it"
+               (:error (item-judge/judgement {:tool-calls [{:id "j" :name "judge"
+                                                            :arguments (json/write-value-as-string
+                                                                        {:absorbed [{:thing "box" :into "pantry"}] :summary "x"})}]}
+                                             world (item-work/judged-things world job) nil job))))))
+    (e/stop-run run)))
 
 (deftest store-put-ins-merge-and-are-judged-next-round-without-occupation
   (let [policy (fn [{:keys [world agent-id step role] :as ctx}]

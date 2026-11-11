@@ -172,17 +172,26 @@
 
 (defn judged-json
   "The judged things as the judge sees them: the room marked :room, and
-  items with :in only when the container is among them, and :consumable
-  and :container when true."
-  [things]
-  (let [ids (set (map :id things))]
-    (mapv #(cond-> (select-keys % [:id :name :desc :aspects])
-             (:room? %) (assoc :room true)
-             (ids (:in %)) (assoc :in (:in %))
-             (:consumable? %) (assoc :consumable true)
-             (:drawn-from %) (assoc :drawn_from (:drawn-from %))
-             (:container %) (assoc :container true))
-          things)))
+  items with :in only when the container is among them or `also-ids`,
+  :consumable and :container when true, and :closed for a closed container."
+  ([things] (judged-json things #{}))
+  ([things also-ids]
+   (let [ids (into (set also-ids) (map :id things))]
+     (mapv #(cond-> (select-keys % [:id :name :desc :aspects])
+              (:room? %) (assoc :room true)
+              (ids (:in %)) (assoc :in (:in %))
+              (:consumable? %) (assoc :consumable true)
+              (:drawn-from %) (assoc :drawn_from (:drawn-from %))
+              (:container %) (assoc :container true)
+              (= :closed (:container %)) (assoc :closed true))
+           things))))
+
+(defn containers-json
+  "The containers here and all they hold, as the judges see them: as
+  `judged-json` without descriptions, an :in naming a store when the thing
+  is in one of `stores`."
+  [containers stores]
+  (mapv #(dissoc % :desc) (judged-json containers (map :id stores))))
 
 (defn- people-json
   "The scene's people as the judge sees them: judged ones with their id,
@@ -222,13 +231,14 @@
         suggested (get-in scenario [:items :aspect-keys])
         inner-config (:inner scenario)
         relations-config (:relations scenario)
-        {:keys [place focus carried also-here stores people]} (item-work/scene world job)
+        {:keys [place focus carried also-here containers stores people]} (item-work/scene world job)
         place (cond-> place (:detail (space/location world (:place job))) (assoc :detail (:detail (space/location world (:place job)))))
         scene-json (cond-> {:place (dissoc place :room?)
-                            :focus (judged-json focus)}
+                            :focus (judged-json focus (map :id (concat containers stores)))}
                      (seq carried) (assoc :carried (judged-json carried)))
         scene-json (assoc scene-json
                           :also_here (judged-json also-here)
+                          :containers (containers-json containers stores)
                           :stores (mapv #(items/store-view (:place job) %) stores)
                           :people (people-json world inner-config relations-config people) :recent (vec (take-last 10 recent)))
         orders (when-let [f (get-in scenario [:items :orders])] (f world (:actor job)))
@@ -311,7 +321,9 @@
 
 (defn- contents-problem
   "Why the things in `gone` can't go as a batch, or nil: a container goes
-  only with everything inside it, including things not shown in `reach`."
+  only with everything inside it. The scene judge sees all a container
+  here holds, so it is told what is left; the steward, shown only its
+  candidates, isn't told of things it wasn't shown."
   [world reach gone]
   (let [gone? (set gone)
         shown? (set (map :id reach))
@@ -423,19 +435,26 @@
         made))
 
 (defn- absorption-problem
-  "Reject invalid removals without revealing unseen container contents."
+  "Why the `absorbed` entries won't do, or nil. A container goes only with
+  all it holds: what is left in it is named when all of it is in `reach`,
+  so things a judge wasn't shown (the steward's) are never revealed."
   [world reach stores gone absorbed]
   (let [by-id (into {} (map (juxt :id identity)) reach)
         store-ids (set (map :id stores))
         ids (map :thing absorbed)
-        removing (set ids)]
+        removing (set ids)
+        [box left] (first (for [id ids
+                                :let [left (remove #(removing (:id %)) (items/within world id))]
+                                :when (seq left)]
+                            [(by-id id) left]))]
     (cond
       (not= (count ids) (count removing)) "absorb each thing only once"
       (some (set gone) ids) "a thing cannot be both gone and absorbed"
-      (some #(not (items/absorbable? (by-id %))) ids) "absorb only unfixed consumable or drawn-from things in focus or also_here"
+      (some #(not (items/absorbable? (by-id %))) ids) "absorb only unfixed consumable or drawn-from things in the scene"
       (some #(not (store-ids (:into %))) absorbed) (str "into must name a store in scope: " (ids-or-none stores))
-      (some (fn [id] (some #(not (removing (:id %))) (items/within world id))) ids)
-      "a container still holds things; absorb all its contents too, or leave it")))
+      (and box (every? #(by-id (:id %)) left))
+      (str "the " (:name box) " (" (:id box) ") still holds " (ids-or-none left) "; absorb those too, or leave it")
+      box "a container still holds things; absorb all its contents too, or leave it")))
 
 (defn checked-verdict
   "Check decoded effects against this narrow scene. Things left on others

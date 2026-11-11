@@ -602,7 +602,8 @@
                                             "- Carrying: Pipe (pipe)\n"
                                             "- Time worked: 60 minutes; they stopped early\n"
                                             "- Luck: 7\n")))
-    (is (= #{:place :focus :also_here :stores :people :recent} (set (keys scene))))
+    (is (= #{:place :focus :also_here :containers :stores :people :recent} (set (keys scene))))
+    (is (= [] (:containers scene)) "no container lies in the hall")
     (is (= {:id "hall" :name "Hall" :desc "A small hall."
             :aspects {:cleanliness "muddy boot prints by the door" :hearth "cold ash in the grate"}
             :detail "Coats on pegs, a worn rug, and a smell of pipe smoke."}
@@ -987,15 +988,22 @@
                                                                        {:thing "pantry" :aspect "stock" :value "running low"}
                                                                        {:thing "chest" :aspect "state" :value "dusty"}]}) world judged))]
     (is (= ["clock" "pantry"] (map :id (:focus scene))))
-    (is (= 12 (count (:also_here scene))))
-    (is (= "chest" (:id (first (:also_here scene)))))
-    (is (not-any? #(#{"secret" "clock" "pantry" "basket" "pipe"} (:id %)) (:also_here scene)))
+    (is (= 12 (count (:also_here scene))) "loose things are capped")
+    (is (not-any? #(#{"chest" "secret" "clock" "pantry" "basket" "pipe"} (:id %)) (:also_here scene)))
+    (is (= [{:id "chest" :name "Chest" :container true :closed true} {:id "secret" :name "Secret" :in "chest"}]
+           (:containers scene))
+        "every container here with what it holds, closed or not, outside the cap")
     (is (= [{:id "pantry" :name "Pantry shelves" :aspects {:stock "well stocked"}
              :at "shop" :keeps "dry goods and preserves"}] (:stores scene)))
     (is (= 1 (count (filter #(= "pantry" (:id %)) judged))))
     (is (= ["hall" "pantry" "chest"] (map #(or (:place %) (:item %)) (:changes verdict))))
-    (is (:error (item-judge/judgement (judge-says {:summary "No." :changes [{:thing "secret" :aspect "state" :value "found"}]})
-                                      world judged)))
+    (is (= [{:item "secret" :aspect :state :from nil :to "found"}]
+           (:changes (:verdict (item-judge/judgement (judge-says {:summary "Yes." :changes [{:thing "secret" :aspect "state" :value "found"}]})
+                                                     world judged))))
+        "what is in a closed container here may be changed")
+    (is (:error (item-judge/judgement (judge-says {:summary "No." :changes [{:thing "basket" :aspect "state" :value "found"}]})
+                                      world judged))
+        "what is elsewhere may not")
     (e/stop-run run)))
 
 (deftest scene-recent-uses-the-workers-shared-events

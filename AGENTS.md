@@ -49,7 +49,7 @@ user explicitly asks.
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
-| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phase 1 (the driver, the interpreter, the options, the mock) built and mock-tested, section 14 says how; phases 2–6 not started |
+| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 (the driver, the interpreter, the options, the mock) and 2 (templates looked up by audience, plain variants of the agent templates, journal and goals) built and mock-tested, sections 14 and 15 say how; phases 3–6 not started |
 | `docs/archived/` | finished build briefs and old handoff notes: history, not the present state |
 
 ## Current state
@@ -215,7 +215,7 @@ resources/worlds/ world files on the classpath; claudeworth.edn is the small tes
                  palace.edn the Qing palace skeleton; claudeworth-day.edn, lodge-day.edn and palace-day.edn
                  are mock days
 resources/prompts/ shared prompt templates (see manor.prompts; catalogued in docs/prompts.md); plain/ and
-                 interpreter/ are the plain interface's
+                 interpreter/ are the plain interface's: its own, and audience variants of the others
 resources/settings/ setting packs, one directory each (england-1904/, qing-palace/): setting.edn, money.edn,
                  people.edn, positions.edn, calendar.edn and prompts/ (fragments and template overrides)
 resources/pricing.edn model prices, peak hours and cache block size for manor.tools.cache-report

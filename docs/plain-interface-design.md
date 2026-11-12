@@ -1,8 +1,9 @@
 # The plain interface: acting in plain text through an interpreter
 
-Status: **phase 1 built and mock-tested** (section 13); phases 2–6 not started. Written on
+Status: **phases 1 and 2 built and mock-tested** (section 13); phases 3–6 not started. Written on
 2026-11-12 from a design conversation with the user; their decisions are in section 11, the open
-questions in section 12, and what the build of phase 1 decided or did differently in section 14.
+questions in section 12, and what the builds decided or did differently in sections 14 (phase 1)
+and 15 (phase 2).
 
 ## 1. What it is
 
@@ -321,6 +322,7 @@ real-model run, the results are moved to `old-test-runs/` and kept.
    *Built and mock-tested (section 14); the real comparison run is still to do.*
 2. **Documentation by audience.** The lookup; plain variants of the preamble, the closing, the
    reminders, journal and goals; the interpreter's preamble.
+   *Built and mock-tested (section 15).*
 3. **The harnesses.** Branching into `test-runs/`, interpreter cases, a round again.
 4. **The plain rules,** section by section, checked with the harnesses. Trimming the
    interpreter's.
@@ -351,7 +353,8 @@ Where the build fills a gap or differs:
   its JSON arguments beside the engine's reply, then the interpreter's own text, if any
   (`plain/feedback-note.md`). When the interpreter did nothing and said nothing, or the character's
   answer was empty, they're told nothing was done (`plain/nothing-done.md`); an empty answer cut
-  off by `:max-tokens` gets `plain/nudge-length.md`. Turn reminders (early and last) are appended
+  off by `:max-tokens` gets the plain `agent/nudge-length.md` (`plain/agent/nudge-length.md` since
+  phase 2). Turn reminders (early and last) are appended
   to the feedback as on `:tools`. Rules, tool descriptions and reasons still name tools (phase 2
   and later).
 - **The interpreter's own mistakes** are told from the call's structure, not the reply: a tool
@@ -383,12 +386,66 @@ Where the build fills a gap or differs:
   with no forfeits and replays exactly.
 - **Taken from phase 2:** minimal plain variants of the preamble and the turn closing, and the
   interpreter's preamble, at direct paths (`plain/`, `interpreter/`), so the character isn't told
-  to call tools. The reminders, the journal and goals requests (which still say "call `journal`",
-  "call `set-goals`") and the rules sections are the `:tools` ones until phase 2; the interpreter
-  is told to copy goals word for word when a review is due.
+  to call tools; the interpreter is told to copy goals word for word when a review is due. Phase 2
+  moved them onto the lookup and wrote the rest (section 15).
 - **The view** given to the interpreter is the agent's whole view (`prompt/agent-view`), which
   includes their own inner state and feelings toward the people there: their own information, so
   privacy holds, but more than section 8's "not the private nature". Trimming it is for the cases
   harness to show whether it's needed.
 - **Speaking turns** in conversations are unchanged: a `:plain` agent's lines are still tool calls
   (phase 5).
+
+## 15. Phase 2 as built
+
+Built: the lookup by audience in `manor.prompts`, the plain variants of the agent templates, the
+interpreter's preamble on the lookup, journal and goals on `:plain`, and tests (`prompts-test`'s
+`templates-are-looked-up-by-audience` and `a-setting-pack-override-is-looked-up-by-audience`;
+`plain-test`'s `a-plain-agent-reads-the-plain-templates` and `a-journal-entry-on-plain`). No
+real-model run was made. The templates are catalogued in `docs/prompts.md`.
+
+Where the build fills a gap or differs:
+
+- **The audience rides on the world.** `(prompts/for-audience world :plain)` returns the world
+  with a namespaced key (`:manor.prompts/audience`) that only `prompts/render` reads; `:tools`
+  removes it, so a `:tools` world is exactly what it was. Every template rendered from that world
+  is looked up for the audience, the fragments too (the journal and goals requests inside the
+  closing, the works reminder from the scenario's `:early-reminder`, the rules sections, tool
+  descriptions), so no caller in between needed a new argument: `prompt/agent-preamble`,
+  `prompt/turn-closing`, `ruleset.rules/rules`, `turn/turn-reminder` and `works/early-reminder`
+  are unchanged in signature (`agent-preamble` and `turn-closing` lost phase 1's `plain?`). The
+  world is marked at the two seams: `seat/activate-llm` for a `:plain` agent's request and
+  reminders, and `manor.engine.plain` for the interpreter's preamble, rules and tools.
+- **The order of the lookup:** for each candidate path, the audience's first, the setting pack's
+  override and then the shared template. So a shared audience variant wins over a pack's
+  override of the present path. That is the safe way round: the interpreter's preamble must not
+  become an agent's because a pack overrides `agent/preamble.md`. A pack that wants its own
+  variant writes it under the audience's directory (`<pack>/prompts/plain/agent/preamble.md`).
+  Where the audience has no variant, the pack's override is read, as on `:tools`.
+- **Paths.** A variant has the same path under the audience's directory: `plain/agent/...`,
+  `interpreter/agent/preamble.md`. Phase 1's `plain/preamble.md`, `plain/turn-closing.md`,
+  `plain/nudge-length.md` and `interpreter/preamble.md` moved there. The plain interface's own
+  templates with no `:tools` counterpart (`plain/feedback-*.md`, `plain/nothing-done.md`,
+  `interpreter/context.md` and the rest) stay at their direct paths.
+- **The interpreter's tools** are described for `:interpreter` too (`a/->tool` with the marked
+  world): the same text today, and the place for trimmed descriptions in phase 4.
+- **The plain reminders** don't list turn-ending actions by tool name, as the `:tools` ones do
+  (`{{actions}}` is passed and unused); they name the kinds of thing that use a turn. The plain
+  work-away reminder still carries `works/away-next`'s text, written in code, which names
+  `take-hold` and `take-leave` (left alone, like other strings in code).
+- **Journal on `:plain`.** The character is asked to begin their answer with their journal lines
+  and say that they are, or that they write nothing. The interpreter's first message, when an
+  entry is due, says so (`interpreter/journal.md`): the lines go into `journal` word for word,
+  before their other actions, and "nothing" is `journal` with no lines. The seat passes
+  `:journal-due?` to the driver beside `:goals-due?`.
+- **Goals on `:plain`.** The character says which goals they keep and add; the interpreter has
+  the current list (`interpreter/goals.md`, as in phase 1) and is told to make one `set-goals`
+  call, copying kept goals word for word and new ones as written. The separate-step fallback of
+  section 7 isn't built.
+- **No no-tool nudge on `:plain`:** the driver never renders `agent/nudge-no-tool.md`; a text
+  answer is always interpreted. The cut-off one is `agent/nudge-length.md` for `:plain`.
+- **The interpreter's preamble** gained two points over phase 1's: its own mistakes are described
+  by what they are (a wrong argument, a tool the agent hasn't) rather than by the `error:` prefix,
+  which since the review fixes also marks the world's refusal of a query; and its text back to the
+  character is in plain words, without tool or argument names.
+- **Not touched,** as scoped: the rules sections, conversation lines and their "How to answer",
+  situations, and strings in code.

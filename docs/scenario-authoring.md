@@ -1433,7 +1433,7 @@ and its replies by fate kept things that were only aspects from ever being found
    (everyday supplies may be about; anything unusual, costly, special or one of a kind only if
    listed or in a stock), that a thing
    listed there is here and answered with `existing` if it is the one asked for, and that a
-   thing not being listed is not proof that it was never brought. A thing may be here only as an aspect (a goose "hanging on the third hook" of
+   thing not being listed is not proof that it was never brought, and a thing whose last known place is here (handled, taken off or set aside here, and not shown carried off, used up or kept on a person) is still here somewhere: it isn't rated `impossible` for want of a known spot. A thing may be here only as an aspect (a goose "hanging on the third hook" of
    the game hooks), so the aspects are evidence of presence.
    `history` is the last 20 narrated item events at this place after the world began, whoever
    saw them: `:item/added`, `:item/taken`, `:item/put-down`, `:item/put-in` and `:item/given`
@@ -2650,10 +2650,9 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   :line :wanted}` from the recommendation. There is no extra model call. The answer must include
   `:belongings`, even `[]`; writers not asked ignore unsolicited belongings. `writers/persona.md`
   includes the conditional `writers/belongings.md` contract and pack `writers/belongings-setting.md`
-  guidance. No interview is assumed: from the line and wanted the writer decides what they'd bring
-  (someone seeking a place in service a box and perhaps a written character, a tradesperson the tools
-  of the trade they'd carry and perhaps a card, others little; tools are belongings, not the
-  forbidden stock). England strongly prefers a written character for appropriate previous service,
+  guidance. No interview is assumed: from the line and wanted the writer decides what they'd bring,
+  with no rule by trade or kind of visitor (the earlier rules that a tradesperson brings only tools
+  and never trade goods were removed on 2026-11-11, as more restrictive than useful). England strongly prefers a written character for appropriate previous service,
   usually a separate letter inside an ordinary servant's box. This is prompt guidance, not a
   compulsory kit. The mock polish (`people/mock-polish`) gives a box with a marked character when
   the line says "seeking a place" (or is blank), otherwise a tool bag with two tools and no reference;

@@ -86,6 +86,7 @@ are the plain interface's own, addressed directly.
 | `plain/agent/reminder-work.md` | `agent/reminder-work.md` for `:plain`: go there and say you work at it | `works/early-reminder` | `id`, `where` |
 | `plain/agent/reminder-work-away.md` | `agent/reminder-work-away.md` for `:plain` (its `next`, written in code, still names tools) | ″ | `id`, `next` |
 | `plain/agent/nudge-length.md` | An empty answer cut off by `:max-tokens` (`:plain` has no no-tool nudge: text is always an answer) | `plain/character-feedback` | |
+| `plain/rules/...` | The rules ("How things work") for `:plain`: every file under `rules/` copied unchanged as a starting point for the rewrite (phase 4), so they still name tools until rewritten. A file deleted here falls back to its `rules/` original | `ruleset.rules/rules` and the mechanics' rules functions | as the originals |
 | `plain/feedback-actions.md` | What the character is told after a message: a line per action made, with its arguments and the engine's reply | `plain/feedback` | `actions` |
 | `plain/feedback-note.md` | The interpreter's own text (a question, what it left undone), after the actions | ″ | `text` |
 | `plain/nothing-done.md` | Nothing was made of the message, or it was empty | `plain/feedback`, `plain/character-feedback` | |

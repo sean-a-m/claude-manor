@@ -129,17 +129,21 @@
 (defn agent-preamble
   "The system message of every agent request, for turns and conversations
   alike, so the two share it in the provider's cache. What differs between
-  them goes at the end of the request (`turn-closing`, `conversation-closing`)."
-  [world]
-  (prompts/render world "agent/preamble.md" {}))
+  them goes at the end of the request (`turn-closing`, `conversation-closing`).
+  With `plain?`, the plain interface's (manor.engine.plain), which doesn't
+  speak of tools."
+  ([world] (agent-preamble world false))
+  ([world plain?]
+   (prompts/render world (if plain? "plain/preamble.md" "agent/preamble.md") {})))
 
 (defn turn-closing
   "The closing of an agent's turn request: how to act, and to act now.
   With `:goals-due?`, it first asks them to review their goals, and with
-  `:journal-due?` (and their id, `:agent-id`) for a journal entry."
+  `:journal-due?` (and their id, `:agent-id`) for a journal entry. With
+  `:plain?`, the plain interface's (manor.engine.plain)."
   ([world] (turn-closing world {}))
-  ([world {:keys [goals-due? journal-due? agent-id]}]
-   (prompts/render world "agent/turn-closing.md"
+  ([world {:keys [goals-due? journal-due? agent-id plain?]}]
+   (prompts/render world (if plain? "plain/turn-closing.md" "agent/turn-closing.md")
                    {:journal-entry (if journal-due? (str (journal/entry-request world agent-id) "\n\n") "")
                     :goals-review (if goals-due? (str (goals/review-request world) "\n\n") "")})))
 
@@ -252,7 +256,7 @@
         view (agent-view scenario world agent-id)
         notes (:notes a)]
     [{:role "system"
-      :content (str (agent-preamble world)
+      :content (str (agent-preamble world (:plain? opts))
                     "\n\n## Your role\n" (brief-text brief world agent-id)
                     "\n\n## Who you are\n" (who-you-are world agent-id)
                     (when-not (str/blank? (:situation a)) (str "\n\n## Your situation\n" (:situation a)))
@@ -275,10 +279,11 @@
 
 (defn agent-messages
   "An agent's turn request. Opts `:goals-due?` asks them to review their
-  goals, and `:journal-due?` for a journal entry."
+  goals, and `:journal-due?` for a journal entry; `:plain?` makes it the
+  plain interface's request (manor.engine.plain), sent without tools."
   [scenario world events agent-id opts]
   (agent-request scenario world events agent-id opts
-                 (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due?]) :agent-id agent-id))))
+                 (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due? :plain?]) :agent-id agent-id))))
 
 (defn- how-to-answer-speechless
   "The rules of a speaking turn for someone who can't speak

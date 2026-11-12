@@ -93,7 +93,9 @@
   them back (visits). Starting dead takes precedence over :away?.
   An optional :purse is a non-negative integer in the setting's authored
   money unit; household scenarios turn it into a private account. An optional
-  :model (ModelSpec) puts their own calls on another model or settings."
+  :model (ModelSpec) puts their own calls on another model or settings, and
+  an optional :interface (:tools or :plain) overrides the run's for them
+  (manor.engine.plain)."
   [:map
    [:name :string]
    [:role :keyword]
@@ -101,6 +103,7 @@
    [:away? {:optional true} :boolean]
    [:persona {:optional true} :string]
    [:model {:optional true} ModelSpec]
+   [:interface {:optional true} [:enum :tools :plain]]
    [:situation {:optional true} :string]
    [:purse {:optional true} :any]          ; authored money; checked below for a readable message
    [:manner {:optional true} :string]

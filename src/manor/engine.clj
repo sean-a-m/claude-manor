@@ -75,6 +75,8 @@
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
    :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
+   :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
+   :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :gm :llm                         ; who fills the GM seat: :llm, :human or :off
    :reasoning {:effort "low"}
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on

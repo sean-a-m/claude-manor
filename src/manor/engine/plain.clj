@@ -16,7 +16,8 @@
   The interpreter makes no events of its own; only the actions it calls
   do. Its calls are in the llm log as agent \"interpreter\" with :for, the
   agent they were for, and their usage counts towards the run's cost under
-  \"interpreter\"."
+  \"interpreter\". A turn's :max-steps counts the character's calls and
+  the interpreter's together."
   (:require [clojure.string :as str]
             [manor.actions :as a]
             [manor.engine.models :as models]
@@ -33,8 +34,9 @@
   "interpreter")
 
 (def max-calls-per-message
-  "The interpreter's model calls for one message of the character's, apart
-  from the turn's :max-steps, which counts the character's messages."
+  "The interpreter's model calls for one message of the character's. The
+  turn's :max-steps counts every model call of the turn, the character's
+  and the interpreter's together, so it stays the cost guard it is on :tools."
   4)
 
 (def recent-events
@@ -148,48 +150,51 @@
 ;; ---------------------------------------------------------------------------
 ;; One response's calls
 
-(defn- reply-kind
-  "How the engine's reply to a call reads for the driver: :error (the
-  interpreter's own mistake, kept inside), :rejected (the world's answer),
-  or :done. These prefixes are the engine's own (turn/handle-call)."
+(defn- own-mistake?
+  "Is `call` the interpreter's own mistake, which it corrects and the
+  character never sees: a tool the agent hasn't, or arguments that don't
+  decode? Judged from the call's structure, not the engine's reply."
+  [by-name {:keys [name arguments]}]
+  (let [action (get by-name name)]
+    (or (nil? action) (some? (:error (a/decode-args action arguments))))))
+
+(defn- not-done?
+  "Was the call refused by the world (a rejection, or a query's refusal or
+  failure)? These prefixes are the engine's own (turn/handle-call)."
   [content]
-  (cond (str/starts-with? content "error:") :error
-        (str/starts-with? content "rejected:") :rejected
-        :else :done))
+  (or (str/starts-with? content "rejected:") (str/starts-with? content "error:")))
 
 (defn- skipped
-  "The reply to a call after one that wasn't done: it is skipped, so the
-  calls happen in the order meant."
-  [{:keys [id]}]
-  {:role "tool" :tool_call_id id :content "ignored: an earlier call in this reply was not done"})
+  "The reply to a call after the calls stopped, so the calls happen in the
+  order meant: the turn is over, or an earlier one wasn't done."
+  [turn-over? {:keys [id]}]
+  {:role "tool" :tool_call_id id
+   :content (if turn-over?
+              "ignored: your turn is already over"
+              "ignored: an earlier call in this reply was not done")})
 
 (defn- handle-calls
   "Handle `calls` in order through turn/handle-call, stopping at the first
-  that errs or is rejected, or once the turn is done (the rest are
-  skipped). Returns {:st :replies :shown :rejected?}, with :shown the [call
-  reply] pairs to show the character."
+  that is the interpreter's own mistake or that the world refuses, or once
+  the turn is done (the rest are skipped). Returns {:st :replies :shown
+  :refused?}, with :shown the [call reply] pairs to show the character:
+  every call but the interpreter's own mistakes."
   [run agent-id by-name call-opts st calls]
   (reduce (fn [{:keys [st stopped?] :as acc} call]
             (if stopped?
-              (update acc :replies conj (skipped call))
-              (let [st' (turn/handle-call run agent-id by-name call-opts (assoc st :replies []) call)
+              (update acc :replies conj (skipped (:done? st) call))
+              (let [mistake? (own-mistake? by-name call)
+                    st' (turn/handle-call run agent-id by-name call-opts (assoc st :replies []) call)
                     reply (last (:replies st'))
-                    kind (reply-kind (:content reply))]
+                    refused? (and (not mistake?) (not-done? (:content reply)))]
                 (cond-> (-> acc
                             (assoc :st (dissoc st' :replies))
                             (update :replies conj reply))
-                  (not= :error kind) (update :shown conj [call reply])
-                  (or (not= :done kind) (:done? st')) (assoc :stopped? true)
-                  (= :rejected kind) (assoc :rejected? true)))))
-          {:st st :replies [] :shown [] :stopped? false :rejected? false}
+                  (not mistake?) (update :shown conj [call reply])
+                  (or mistake? refused? (:done? st')) (assoc :stopped? true)
+                  refused? (assoc :refused? true)))))
+          {:st st :replies [] :shown [] :stopped? false :refused? false}
           calls))
-
-(defn- record-usage!
-  "The interpreter's usage, counted towards the run's cost under its own
-  name, with the agent it was for."
-  [run agent-id request response]
-  (run/emit! run [{:type :llm/usage :actor interpreter :visible-to :system
-                   :data (assoc (:usage response) :agent interpreter :for agent-id :model (:model request))}]))
 
 ;; ---------------------------------------------------------------------------
 ;; Feedback
@@ -213,55 +218,59 @@
 ;; ---------------------------------------------------------------------------
 ;; The step
 
+(defn- finish
+  "The result of interpreting a message: the session, the feedback (through
+  `present`) and whether the turn is done."
+  [run session shown note]
+  {:session session
+   :feedback (present (feedback @(:world run) shown note))
+   :done? (boolean (:done? (:st session)))})
+
 (defn interpret!
   "Interpret one message of `agent-id`'s, `text`, in `session` (see
   `session`): the interpreter's calls go through turn/handle-call until it
-  answers without calls, one is rejected, the turn is done, or it has made
-  `max-calls-per-message` calls. `error:` replies go back to the
-  interpreter only. Returns {:session :feedback :done?}, the feedback
-  already through `present`."
-  [run agent-id session text]
-  (loop [session (with-message run session text), n 0, shown [], note nil]
-    (let [st (:st session)
-          by-name (a/by-name ((:actions-fn session)))
-          finish (fn [session shown note]
-                   {:session session
-                    :feedback (present (feedback @(:world run) shown note))
-                    :done? (boolean (:done? (:st session)))})]
-      (if (or (:done? st) (>= n max-calls-per-message))
-        (finish session shown note)
-        (let [world @(:world run)
-              actions ((:actions-fn session))
-              request (assoc (:settings session) :messages (:messages session)
-                             :tools (mapv #(a/->tool % world) actions))
-              response (models/complete! run interpreter
-                                         (assoc request :ctx {:world world :agent-id agent-id
-                                                              :role (:role (w/agent world agent-id))
-                                                              :interpreter? true
-                                                              :step (:calls session) :used (:used st)}))
-              _ (record-usage! run agent-id request response)
-              calls (:tool-calls response)
-              note (or (some-> (:content response) str/trim not-empty) note)]
-          (if (empty? calls)
-            (do (models/record-call! run interpreter request response [] {:for agent-id})
-                (finish (-> session
-                            (update :messages models/conj-reply (:message response))
-                            (update :calls inc))
-                        shown note))
-            (let [{:keys [replies rejected?] st' :st more :shown}
-                  (try (handle-calls run agent-id (a/by-name actions) (:call-opts session) st calls)
-                       (catch Throwable t
-                         (models/record-call! run interpreter request response [] {:for agent-id})
-                         (throw t)))
-                  session (-> session
-                              (assoc :st st')
-                              (update :messages #(into (models/conj-reply % (:message response)) replies))
-                              (update :calls inc))
-                  shown (into shown more)]
-              (models/record-call! run interpreter request response replies {:for agent-id})
-              (if rejected?
-                (finish session shown note)
-                (recur session (inc n) shown note)))))))))
+  answers without calls, the world refuses one, the turn is done, or it has
+  made `max-calls` calls (default `max-calls-per-message`). Its own
+  mistakes (an unknown tool, bad arguments) go back to it only. Returns
+  {:session :feedback :done?}."
+  ([run agent-id session text] (interpret! run agent-id session text max-calls-per-message))
+  ([run agent-id session text max-calls]
+   (loop [session (with-message run session text), n 0, shown [], note nil]
+     (let [st (:st session)]
+       (if (or (:done? st) (>= n max-calls))
+         (finish run session shown note)
+         (let [world @(:world run)
+               actions ((:actions-fn session))
+               request (assoc (:settings session) :messages (:messages session)
+                              :tools (mapv #(a/->tool % world) actions))
+               response (models/complete! run interpreter
+                                          (assoc request :ctx {:world world :agent-id agent-id
+                                                               :role (:role (w/agent world agent-id))
+                                                               :interpreter? true
+                                                               :step (:calls session) :used (:used st)}))
+               _ (models/record-usage! run interpreter request response {:for agent-id})
+               calls (:tool-calls response)
+               note (or (some-> (:content response) str/trim not-empty) note)]
+           (if (empty? calls)
+             (do (models/record-call! run interpreter request response [] {:for agent-id})
+                 (finish run (-> session
+                                 (update :messages models/conj-reply (:message response))
+                                 (update :calls inc))
+                         shown note))
+             (let [{:keys [replies refused?] st' :st more :shown}
+                   (try (handle-calls run agent-id (a/by-name actions) (:call-opts session) st calls)
+                        (catch Throwable t
+                          (models/record-call! run interpreter request response [] {:for agent-id})
+                          (throw t)))
+                   session (-> session
+                               (assoc :st st')
+                               (update :messages #(into (models/conj-reply % (:message response)) replies))
+                               (update :calls inc))
+                   shown (into shown more)]
+               (models/record-call! run interpreter request response replies {:for agent-id})
+               (if refused?
+                 (finish run session shown note)
+                 (recur session (inc n) shown note))))))))))
 
 ;; ---------------------------------------------------------------------------
 ;; The turn
@@ -275,6 +284,23 @@
         (= "length" (:finish-reason response)) (prompts/render world "plain/nudge-length.md" {})
         :else (prompts/render world "plain/nothing-done.md" {})))
 
+(defn- calls-made
+  "The turn's model calls so far: the character's `step` messages and the
+  interpreter's calls."
+  [step session]
+  (+ step (:calls session)))
+
+(defn- reminder-calls
+  "The count to give the turn's `remind` after a message, so its reminders
+  mean what they do on :tools: the early one after the second message, the
+  last one when only one more message (and one interpreter call) fits in
+  `max-steps`, and none once no further message fits."
+  [step session max-steps]
+  (let [left (- max-steps (calls-made (inc step) session))]
+    (cond (< left 2) max-steps
+          (= left 2) (dec max-steps)
+          :else (inc step))))
+
 (defn run-turn
   "A :plain agent's turn, beside turn/run-calls and turn/human-calls, and
   shaped like them: `settings` are the character's call settings, sent with
@@ -283,12 +309,13 @@
   turn/handle-call; `remind` (fn [turn-state calls-made next-actions]) may
   add a reminder to the feedback; `goals-due?` goes to the session; `ctx`
   goes to the LLM with each call. Ends when a turn-ending action is
-  accepted or `max-steps` messages are spent. Returns the turn state."
+  accepted or no further message and interpreter call fit in `max-steps`,
+  which counts both. Returns the turn state."
   [run agent-id {:keys [settings messages actions-fn max-steps call-opts remind goals-due? ctx]}]
   (loop [messages messages, step 0
          session (session run agent-id {:actions-fn actions-fn :call-opts call-opts :goals-due? goals-due?})]
     (let [st (:st session)]
-      (if (or (:done? st) (>= step max-steps))
+      (if (or (:done? st) (> (+ 2 (calls-made step session)) max-steps))
         st
         (let [world @(:world run)
               request (assoc settings :messages messages :tools [])
@@ -298,14 +325,15 @@
                                                                     ctx)))
               _ (models/record-usage! run agent-id request response)
               text (some-> (:content response) str/trim not-empty)
-              result (try (when text (interpret! run agent-id session text))
+              budget (min max-calls-per-message (- max-steps (calls-made (inc step) session)))
+              result (try (when text (interpret! run agent-id session text budget))
                           (catch Throwable t
                             (models/record-call! run agent-id request response [])
                             (throw t)))
               session (if result (:session result) session)
               st' (:st session)
               reminder (when (and remind (not (:done? st')))
-                         (remind st' (inc step) (actions-fn)))
+                         (remind st' (reminder-calls step session max-steps) (actions-fn)))
               content (cond-> (character-feedback @(:world run) response result)
                         reminder (str "\n\n" reminder))
               replies [{:role "user" :content content}]]

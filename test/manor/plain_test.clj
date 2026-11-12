@@ -133,7 +133,7 @@
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I speak to her.")
                                           (constantly {:calls [] :text "Whom do you mean?"}))
-                               {:max-steps 3}))]
+                               {:max-steps 6}))]
     (testing "its text goes back, and a turn with no turn-ending action is forfeited"
       (is (str/includes? (feedback-after run 0) "Whom do you mean?"))
       (is (= 3 (count (earl-calls seen))))
@@ -141,16 +141,41 @@
       (is (forfeited? run)))
     (e/stop-run run)))
 
-(deftest interpreter-calls-are-capped-per-message
+(deftest interpreter-calls-are-capped
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I make a note.")
                                           (constantly [["note" {:text "A note."}]]))
-                               {:max-steps 2}))]
-    (is (= 2 (count (earl-calls seen))))
-    (is (= (* 2 plain/max-calls-per-message) (count (interpreter-calls seen))))
-    (is (forfeited? run))
-    (testing "the early reminder comes with the feedback"
+                               {:max-steps 7}))]
+    (testing "at most max-calls-per-message for a message, and :max-steps counts every call of the turn"
+      (is (= 2 (count (earl-calls seen))))
+      (is (= (inc plain/max-calls-per-message) (count (interpreter-calls seen))) "4 for the first message, the 1 left for the second")
+      (is (forfeited? run)))
+    (testing "the last reminder comes when only one more message fits"
       (is (str/includes? (feedback-after run 0) "This is your last call")))
+    (e/stop-run run)))
+
+(deftest a-query-refused-by-the-world-goes-back
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I look for Hale, then wait.")
+                                          (fn [step]
+                                            (if (zero? step)
+                                              [["find-person" {:who "Hale"}] ["pass" {}]]
+                                              [["pass" {}]])))
+                               {:max-queries 0}))]
+    (testing "the refusal is shown to the character, and the later call isn't made"
+      (let [fb (feedback-after run 0)]
+        (is (str/includes? fb "`find-person {\"who\":\"Hale\"}`: error: query limit reached"))
+        (is (not (str/includes? fb "pass")))))
+    (testing "the interpreter isn't asked again for that message"
+      (is (= 2 (count (earl-calls seen))))
+      (is (= 2 (count (interpreter-calls seen)))))
+    (testing "an unknown tool or bad arguments stay with the interpreter: they are its own mistakes"
+      (let [seen (atom [])
+            run (round! (household (scripted seen (constantly "I walk.")
+                                              (fn [step] (if (zero? step) [["walk" {}]] [["pass" {}]])))))]
+        (is (= 1 (count (earl-calls seen))))
+        (is (not (str/includes? (feedback-after run 0) "walk")))
+        (e/stop-run run)))
     (e/stop-run run)))
 
 (deftest the-interpreter-context

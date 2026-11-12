@@ -72,8 +72,8 @@ Details:
 - **Simultaneous groups, conversations started with `converse`, admission checks and judges**
   need nothing new: they all sit below `handle-call`.
 
-The loop takes the speaker as a function from feedback to text, so a human could be put in the
-model's place later (a text box in the panel). That isn't planned now.
+The loop could take the speaker as a function from feedback to text, so a human could be put in the
+model's place later (not done in phase 1: `run-turn` calls the model itself) (a text box in the panel). That isn't planned now.
 
 ## 4. Where it lives
 
@@ -354,15 +354,23 @@ Where the build fills a gap or differs:
   off by `:max-tokens` gets `plain/nudge-length.md`. Turn reminders (early and last) are appended
   to the feedback as on `:tools`. Rules, tool descriptions and reasons still name tools (phase 2
   and later).
-- **Within one interpreter response,** calls are made in order and the rest are skipped
-  (`ignored: an earlier call in this reply was not done`) after an `error:`, a `rejected:`, or once
-  the turn is done. An `error:` sends the replies back to the interpreter for another call; a
-  rejection ends the interpretation of that message, and its feedback goes to the character.
-- **The cap** is 4 interpreter calls per message (`plain/max-calls-per-message`); `:max-steps`
-  counts the character's messages.
+- **The interpreter's own mistakes** are told from the call's structure, not the reply: a tool
+  the agent hasn't, or arguments that don't decode (`actions/decode-args`). Those replies go back
+  to the interpreter only, and it calls again. Every other refusal is the world's answer and goes
+  to the character: a `rejected:` reply, and also the `error:` replies `turn/handle-call` gives a
+  query the world refuses (its `:valid?` reason, a failed enquiry, the query limit).
+- **Within one interpreter response,** calls are made in order. After an own mistake or a refusal
+  the rest are skipped (`ignored: an earlier call in this reply was not done`), and once the turn
+  is done they get the engine's `ignored: your turn is already over`. A refusal ends the
+  interpretation of that message.
+- **The cap** is 4 interpreter calls per message (`plain/max-calls-per-message`), and `:max-steps`
+  counts every model call of the turn, the character's and the interpreter's together, so it is
+  the same cost guard as on `:tools`. A message is asked for only while it and one interpreter call
+  fit; the last reminder comes when only one more fits.
 - **The llm log and cost:** interpreter calls are logged as agent `"interpreter"` with `:for`, the
   agent's id, and their usage events are under `"interpreter"` (with `:for` in the data), so the
-  cost report and the transcript show them as one more caller. Their cache key is
+  transcript shows them as one more caller, and the cache report as one more agent and its own kind
+  (`:interpreter`). Their cache key is
   `<run>/interpreter`, shared by all agents, which is what keeps the shared system message warm.
 - **The interface** is resolved by `plain/interface`: the GM and human seats are always `:tools`;
   otherwise the agent's own `:interface` (a world-file key, copied onto the agent at spawn, and
@@ -378,5 +386,9 @@ Where the build fills a gap or differs:
   to call tools. The reminders, the journal and goals requests (which still say "call `journal`",
   "call `set-goals`") and the rules sections are the `:tools` ones until phase 2; the interpreter
   is told to copy goals word for word when a review is due.
+- **The view** given to the interpreter is the agent's whole view (`prompt/agent-view`), which
+  includes their own inner state and feelings toward the people there: their own information, so
+  privacy holds, but more than section 8's "not the private nature". Trimming it is for the cases
+  harness to show whether it's needed.
 - **Speaking turns** in conversations are unchanged: a `:plain` agent's lines are still tool calls
   (phase 5).

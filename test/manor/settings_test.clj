@@ -1,5 +1,7 @@
 (ns manor.settings-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
             [manor.mechanics.positions :as positions]
             [manor.ruleset.init :as ruleset-init]
             [manor.settings :as settings]))
@@ -41,3 +43,17 @@
         ps (set (ruleset-init/problems wf))]
     (is (contains? ps "position :guard: :standing must be one of :outsider :resident"))
     (is (not-any? #(re-find #"position :worker" %) ps))))
+
+(deftest pack-overrides-have-audience-variants-where-shared-ones-exist
+  (testing "a bundled pack that overrides a template the audiences read differently writes their
+            variants too, since a shared audience variant wins over the pack's override of the
+            present path (manor.prompts/template-for). The test pack is left out: its
+            agent/preamble.md override is the fixture for that order."
+    (doseq [pack-path ["settings/england-1904" "settings/qing-palace"]
+            :let [overrides (:prompts (settings/load-pack pack-path))]
+            path (keys overrides)
+            audience ["plain" "interpreter"]
+            :when (and (not (some #(str/starts-with? path %) ["plain/" "interpreter/"]))
+                       (io/resource (str "prompts/" audience "/" path)))]
+      (is (contains? overrides (str audience "/" path))
+          (str pack-path " overrides " path " but not its shared " audience " variant")))))

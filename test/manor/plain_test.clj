@@ -280,7 +280,11 @@
     (testing "an agent on :tools still reads the present templates"
       (let [other (first (filter #(and (not= earl (:agent %)) (seq (:tools %)) (not= "gm" (:agent %))) @seen))]
         (is (str/starts-with? (get-in other [:messages 0 :content]) (rendered run :tools "agent/preamble.md" {})))
-        (is (str/ends-with? (get-in other [:messages 1 :content]) "Take your turn now."))))
+        (is (str/ends-with? (get-in other [:messages 1 :content])
+                            (rendered run :tools "agent/turn-closing.md"
+                                      {:journal-entry ""
+                                       :goals-review (str (rendered run :tools "agent/goals-review.md" {:goals-max goals/limit})
+                                                          "\n\n")})))))
     (e/stop-run run)))
 
 (deftest a-journal-entry-on-plain

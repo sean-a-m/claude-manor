@@ -447,5 +447,13 @@ Where the build fills a gap or differs:
   by what they are (a wrong argument, a tool the agent hasn't) rather than by the `error:` prefix,
   which since the review fixes also marks the world's refusal of a query; and its text back to the
   character is in plain words, without tool or argument names.
+- **After review:** the plain closing and reminders don't count a conversation among what uses up
+  a turn (`converse` is free) and don't say walking is free (only the ruleset's `walk` is; `move`
+  ends a turn): they give examples and point to the rules. The interpreter isn't to call
+  `set-goals` when the character says nothing about their goals. A test checks that a bundled
+  pack overriding a path with a shared audience variant has its own variant too.
+- **Conversation requests** of a `:plain` agent are still rendered for `:tools` (phase 5), so
+  their system message has the `:tools` preamble and doesn't share the provider's cache with the
+  agent's turns, and the framing differs between the two. Phase 5 marks them for `:plain`.
 - **Not touched,** as scoped: the rules sections, conversation lines and their "How to answer",
   situations, and strings in code.

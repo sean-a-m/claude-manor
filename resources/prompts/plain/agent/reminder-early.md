@@ -1,1 +1,1 @@
-Your turn isn't over: looking, asking and small things don't use it up, and neither does something that couldn't be done. When you're ready, say the one thing you do with your turn, such as going somewhere far, working at something, a conversation, or waiting.{{wait}}
+Your turn isn't over: talking, looking, asking and small things don't use it up, and neither does something that couldn't be done. When you're ready, say the one thing you do with your turn, such as working at something or waiting.{{wait}}

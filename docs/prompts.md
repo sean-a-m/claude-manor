@@ -25,7 +25,10 @@ row here in the same commit. The model-facing text that is still in code is list
   `resources/prompts/`. So a variant is written by putting a file of the same path under
   `plain/` or `interpreter/` (in the shared templates or a pack); with none, the audience reads
   what `:tools` reads. An audience's shared variant wins over a pack's override of the present
-  path; a pack that wants its own variant writes it under the audience's directory too.
+  path; a pack that wants its own variant writes it under the audience's directory too. So when a
+  shared variant is added for a path a bundled pack overrides (its `money.md`, say), the pack
+  needs its own variant as well, or that audience reads the generic text; `settings-test`'s
+  `pack-overrides-have-audience-variants-where-shared-ones-exist` checks this.
   `(prompts/template-for world path)` says which file was found. `manor.engine.seat` renders a
   `:plain` agent's request and reminders for `:plain`; `manor.engine.plain` renders the
   interpreter's preamble, its rules (`ruleset.rules/rules`) and its tool descriptions for

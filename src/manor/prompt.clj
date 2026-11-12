@@ -131,7 +131,9 @@
   alike, so the two share it in the provider's cache. What differs between
   them goes at the end of the request (`turn-closing`, `conversation-closing`).
   Rendered for the world's audience (manor.prompts/for-audience): a :plain
-  agent's doesn't speak of tools."
+  agent's doesn't speak of tools. A :plain agent's speaking turns are still
+  rendered for :tools (conversation lines are phase 5 of
+  docs/plain-interface-design.md), so for them the two don't share it yet."
   [world]
   (prompts/render world "agent/preamble.md" {}))
 

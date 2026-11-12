@@ -48,6 +48,25 @@ template uses them.
 | `agent/nudge-length.md` | Reply to a response cut off by `:max-tokens` with no tool call | `engine.turn/nudge` | |
 | `agent/nudge-no-tool.md` | Reply to a response with no tool call | ″ | |
 
+## The plain interface (`plain/`, `interpreter/`)
+
+For agents on `:interface :plain` (`manor.engine.plain`, docs/plain-interface-design.md). Direct
+paths for now; the lookup by audience is phase 2 of that design.
+
+| Template | Used for | Rendered by | Parameters |
+|---|---|---|---|
+| `plain/preamble.md` | `agent/preamble.md` for a `:plain` agent's turn: they act by saying what they do | `prompt/agent-preamble` | |
+| `plain/turn-closing.md` | `agent/turn-closing.md` for a `:plain` agent: say what you do | `prompt/turn-closing` | `journal-entry`, `goals-review` |
+| `plain/feedback-actions.md` | What the character is told after a message: a line per action made, with its arguments and the engine's reply | `plain/feedback` | `actions` |
+| `plain/feedback-note.md` | The interpreter's own text (a question, what it left undone), after the actions | ″ | `text` |
+| `plain/nothing-done.md` | Nothing was made of the message, or it was empty | `plain/feedback`, `plain/character-feedback` | |
+| `plain/nudge-length.md` | An empty answer cut off by `:max-tokens` | `plain/character-feedback` | |
+| `interpreter/preamble.md` | The interpreter's system message, before the rules (the scenario's `:rules`): how to turn words into calls | `plain/system-message` | |
+| `interpreter/context.md` | The interpreter's first user message of a turn: calendar, recent events, goals (when due), the view, the character's words | `plain/first-message` | `name`, `calendar`, `recent`, `goals`, `view`, `text` |
+| `interpreter/goals.md` | Fragment: the current goals to copy, when a review is due | `plain/goals-text` | `name`, `goals` |
+| `interpreter/next.md` | A later message of the turn: the view if it changed, then the character's words | `plain/next-message` | `name`, `view`, `text` |
+| `interpreter/view-changed.md` | Fragment: the fresh view | ″ | `name`, `view` |
+
 ## The rules prompt (`rules/`)
 
 The household ruleset's "How things work" section of each role brief (`ruleset.rules/rules`), and

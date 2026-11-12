@@ -1,7 +1,8 @@
 # The plain interface: acting in plain text through an interpreter
 
-Status: **proposal**, nothing built. Written on 2026-11-12 from a design conversation with the
-user; their decisions so far are in section 11, the open questions in section 12.
+Status: **phase 1 built and mock-tested** (section 13); phases 2–6 not started. Written on
+2026-11-12 from a design conversation with the user; their decisions are in section 11, the open
+questions in section 12, and what the build of phase 1 decided or did differently in section 14.
 
 ## 1. What it is
 
@@ -317,6 +318,7 @@ real-model run, the results are moved to `old-test-runs/` and kept.
 1. **The basics.** The driver, the interpreter, `:interface` and `:interpreter`, the mock.
    Characters read the present rules, with no tools. Mock tests; then one short real run
    against a `:tools` run of the same start, comparing rejections, forfeits and cost.
+   *Built and mock-tested (section 14); the real comparison run is still to do.*
 2. **Documentation by audience.** The lookup; plain variants of the preamble, the closing, the
    reminders, journal and goals; the interpreter's preamble.
 3. **The harnesses.** Branching into `test-runs/`, interpreter cases, a round again.
@@ -324,3 +326,57 @@ real-model run, the results are moved to `old-test-runs/` and kept.
    interpreter's.
 5. **Conversation lines.**
 6. **The presentation layer,** when wanted.
+
+## 14. Phase 1 as built
+
+Built: `manor.engine.plain` (one namespace), `seat/activate` choosing the driver,
+`:interface` and `:interpreter`, the plain preamble and closing, the mock, and
+`test/manor/plain_test.clj`. No real-model run was made; the comparison run of phase 1 is still to
+do and needs the user's go-ahead.
+
+Where the build fills a gap or differs:
+
+- **The interpreter's rules** come from a new optional scenario key `:rules` (fn [world] text). The
+  rules were only inside each agent's role brief, which is per agent; the ruleset sets `:rules` to
+  `ruleset.rules/rules`, so the interpreter's system message (its preamble, then the rules) is the
+  same for every agent and caches across them. A scenario without `:rules` gives the interpreter
+  only its preamble.
+- **The interpreter's first user message** is ordered by how often its parts change, for the
+  provider's prompt cache: the calendar, the agent's last 8 events (`plain/recent-events`), their
+  goals when a review is due, then their view and last their words (`interpreter/context.md`).
+  Later messages of the turn carry the view again only when it changed (`interpreter/next.md`).
+  Its tools are the agent's own (`seat`'s `turn-actions`, so `actions/available`'s order), fetched
+  from the live world for each call.
+- **What the character is told** (`plain/feedback-actions.md`): a line per call made, the tool and
+  its JSON arguments beside the engine's reply, then the interpreter's own text, if any
+  (`plain/feedback-note.md`). When the interpreter did nothing and said nothing, or the character's
+  answer was empty, they're told nothing was done (`plain/nothing-done.md`); an empty answer cut
+  off by `:max-tokens` gets `plain/nudge-length.md`. Turn reminders (early and last) are appended
+  to the feedback as on `:tools`. Rules, tool descriptions and reasons still name tools (phase 2
+  and later).
+- **Within one interpreter response,** calls are made in order and the rest are skipped
+  (`ignored: an earlier call in this reply was not done`) after an `error:`, a `rejected:`, or once
+  the turn is done. An `error:` sends the replies back to the interpreter for another call; a
+  rejection ends the interpretation of that message, and its feedback goes to the character.
+- **The cap** is 4 interpreter calls per message (`plain/max-calls-per-message`); `:max-steps`
+  counts the character's messages.
+- **The llm log and cost:** interpreter calls are logged as agent `"interpreter"` with `:for`, the
+  agent's id, and their usage events are under `"interpreter"` (with `:for` in the data), so the
+  cost report and the transcript show them as one more caller. Their cache key is
+  `<run>/interpreter`, shared by all agents, which is what keeps the shared system message warm.
+- **The interface** is resolved by `plain/interface`: the GM and human seats are always `:tools`;
+  otherwise the agent's own `:interface` (a world-file key, copied onto the agent at spawn, and
+  changeable with `update-agent!`), else the run's. `:interpreter` goes through
+  `models/call-settings`, so it takes an agent `:model`'s forms.
+- **The mock:** a request without tools is answered with fixed text
+  (`llm/mock-plain-text`); the interpreter's request (ctx `:interpreter? true`, the agent's id,
+  `:step` counting the interpreter's calls this turn and `:used` the tools called so far) goes to
+  the scenario policy, so scripted days run unchanged. The household's mock day runs on `:plain`
+  with no forfeits and replays exactly.
+- **Taken from phase 2:** minimal plain variants of the preamble and the turn closing, and the
+  interpreter's preamble, at direct paths (`plain/`, `interpreter/`), so the character isn't told
+  to call tools. The reminders, the journal and goals requests (which still say "call `journal`",
+  "call `set-goals`") and the rules sections are the `:tools` ones until phase 2; the interpreter
+  is told to copy goals word for word when a review is due.
+- **Speaking turns** in conversations are unchanged: a `:plain` agent's lines are still tool calls
+  (phase 5).

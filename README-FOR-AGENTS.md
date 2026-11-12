@@ -137,7 +137,7 @@ From the REPL (`clj -M:dev`):
 ```
 
 Scenarios may opt into an in-world calendar with `:calendar {:lookahead-days 30}` and a clock.
-Known arrangements appear before recent events in turns and conversations; due entries receive
+Known arrangements appear after the view, before the records, in turns and conversations; due entries receive
 one GM review before character turns. Review is not proof the occasion occurred and changes no
 money or presence by itself. In such a scenario the operator can use:
 

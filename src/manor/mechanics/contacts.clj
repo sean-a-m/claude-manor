@@ -341,12 +341,6 @@
               (visits/leave-events world who {}))
         {:type :people/offer-closed :visible-to :system :data {:who who}}))
 
-(defn- someone-here?
-  "Is a contact sent for here with `actor`, not `actor`, who holds no post?"
-  [world actor]
-  (boolean (some #(and (not= actor (:agent-id %)) (nil? (offerable-reason world actor (:agent-id %))))
-                 (vals (contacts world)))))
-
 ;; ---------------------------------------------------------------------------
 ;; Views and rules
 
@@ -392,8 +386,11 @@
     :args [:map [:id :string] [:about {:optional true} [:string {:min 1 :max max-about}]]]
     :valid? send-for-reason
     :effect sent-for}
+;; `engage` and `send-away` are always offered, with no :available? on who is
+   ;; here: a tool that came and went as people walked in and out changed the
+   ;; tool list mid-turn, and the provider's prompt cache lost everything after
+   ;; it. Their :valid? says why when nobody here can be offered a place.
    {:name :engage :kind :free :roles :all
-    :available? someone-here?
     :doc (prompts/doc "docs/hiring/engage.md")
     :args [:map [:who :string] [:position :string] [:terms {:optional true} hiring/text-arg] [:bedroom {:optional true} :string]]
     :valid? engage-reason
@@ -416,7 +413,6 @@
     :valid? answer-reason
     :effect declined}
    {:name :send-away :kind :final :roles :all
-    :available? someone-here?
     :doc (prompts/doc "docs/hiring/send-away.md")
     :args [:map [:who :string]]
     :valid? (fn [world actor {:keys [who]}] (send-away-reason world actor who))

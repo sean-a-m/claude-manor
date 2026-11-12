@@ -129,9 +129,10 @@ broadcast it or its private note.
 
 ## 5. Character context and caching
 
-Add a `## Your calendar` section at the beginning of the user message, before recent witnessed
-events. This leaves the stable system message and tool definitions unchanged, while keeping the
-calendar ahead of fast-changing material. Use it in both ordinary turns and conversations.
+Add a `## Your calendar` section to the user message, after the view and before the records. It
+was first put at the beginning, before the recent events, but in a real run each change to it
+(26 calls in 93 rounds) lost the cached events behind it, about 10,000 tokens a time; after the
+events it costs only its own length. Use it in both ordinary turns and conversations.
 
 A short framing sentence is enough:
 

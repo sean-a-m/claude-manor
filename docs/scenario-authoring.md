@@ -3028,8 +3028,9 @@ through `worldfile/load-world`'s `:calendar` from a world file:
   after cast creation, so the IDs must match those actually spawned (including collision suffixes).
 - Public entries are known by later arrivals too. Restricted entries do not follow a post to its
   replacement. Conversations and notes may convey knowledge but never automatically edit calendars.
-- Both turns and conversation requests put `## Your calendar` at the beginning of the user
-  message, before recent events, below the stable system/tool prefix. It shows only permitted
+- Both turns and conversation requests put `## Your calendar` in the user message after the
+  view and before the records (after the recent events, so a change to it leaves the provider's
+  cached events alone). It shows only permitted
   descriptions and absolute dates, with times only for `:at`. It is a schedule of known arrangements
   and expectations, **not confirmation they happened**. Never put raw calendar/export data in a
   character `:reference` or `:observe` projection: it includes private notes and audiences.

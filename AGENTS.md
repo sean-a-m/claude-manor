@@ -87,6 +87,15 @@ These came from the design conversation; respect them unless told otherwise.
 - **A minimal web UI:** a control panel and simple diagrams, nothing graphical.
 - **Cost-conscious.** Default model `deepseek/deepseek-v4.1-flash` (about $0.002 per agent per
   round). Always cap real runs with `:max-cost`.
+- **Prefer general rules over special cases.** In code and in prompts, write the principle that
+  covers the whole class of situations, not a rule for the one case that came up (a kind of
+  visitor, a kind of thing, a single key). Narrow rules pile up, conflict with each other and fail
+  on the next case nobody listed: trade goods excluded from every arrival because one writer
+  mustn't invent stock, delivered goods made unabsorbable because one steward skip got
+  generalised, food and fuel singled out where "everyday versus unusual or costly" was meant.
+  When a real run shows a failure, ask what general principle it breaks and fix that; when an
+  existing special case is found, check whether a general rule already covers it and remove it if
+  so. A special case is fine when a mechanic genuinely needs it, and then say why where it lives.
 - **No hard-coded phrase or regex checks on what models write.** Don't judge prose with word
   lists or patterns ("contains 'at the gate'", "starts with 'You'", "mentions 'drinks'"): they
   are fragile, rejecting good text and missing new wordings. When what a text says matters, a

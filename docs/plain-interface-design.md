@@ -1,0 +1,326 @@
+# The plain interface: acting in plain text through an interpreter
+
+Status: **proposal**, nothing built. Written on 2026-11-12 from a design conversation with the
+user; their decisions so far are in section 11, the open questions in section 12.
+
+## 1. What it is
+
+Today an agent acts by calling tools. Its prompt carries every tool's schema and a long
+"How things work" section that explains them, and a human seat fills in the same tools as a form.
+
+With the plain interface, an agent says what they do in ordinary text. A second
+model, the **interpreter**, reads that text, makes the tool calls it means, and the engine's
+replies go back to the speaker. When the text can't be done as said, the interpreter answers in
+text instead: "that is two things in two places; which do you do first?"
+
+What it is for:
+
+- Characters stay in the world. They think about what to do, not about argument names and ids.
+- Models that write well but call tools badly can play characters. The interpreter can be a
+  different model, chosen only for careful tool calling.
+- Later, a human could act the same way, without knowing the tools or the form. Not planned
+  now (decision 11).
+- The character's prompt can lose the tool schemas and, in time, most of the rules about tools.
+- Later, a presentation layer can hide ids and tool names from characters altogether (section 9).
+
+## 2. Two interfaces, three sets of documentation
+
+An agent has one of two interfaces:
+
+| Interface | What the agent gets | How it acts |
+|---|---|---|
+| `:tools` | what exists now: tool schemas and the present rules | tool calls |
+| `:plain` | no tools; rules about what a person can do, written for a character | text, read by the interpreter |
+
+`:tools` stays the default and isn't changed by any of this. The GM stays on `:tools`, and so
+do human seats: a human acts only through the panel, whose tool form stays as it is.
+
+There are three audiences for documentation: the two above, and `:interpreter`. The
+interpreter's documentation is never an agent's; it is what the interpreter needs to turn text
+into calls (section 6).
+
+## 3. How a turn goes
+
+For a model seat on `:plain`:
+
+1. The engine builds the character's request as it does now, with the `:plain` documentation
+   and no tools. The character answers in text.
+2. The driver gives that text to the interpreter, with the agent's tools.
+3. The interpreter's tool calls go through `turn/handle-call`, one by one, exactly as an
+   agent's do today: decoded, validated, limited per turn, judged, applied.
+4. What goes back to the character, as the next user message:
+   - each accepted or rejected call, as the action and its arguments with the engine's reply,
+     unchanged;
+   - the interpreter's own text, if it wrote any (a question, or what it left undone).
+5. Steps 1–4 repeat until a turn-ending action is accepted or the turn's step limit is reached.
+   A turn that ends without one is forfeited, as now.
+
+Details:
+
+- **`error:` replies stay inside.** A bad argument or an unknown tool is the interpreter's
+  mistake; it gets the reply and corrects itself, and the character never sees it. `rejected:`
+  replies are the world's answer and go back to the character.
+- **Several actions in one message** are made in order. The engine's own rule still holds: any
+  number of free actions and queries, then one turn-ending action. "Take the lamp, then go to
+  the kitchen" is one message. "Go to the kitchen, then scrub the floor" is two turns: the
+  interpreter does the first and says the second must wait. It stops at the first rejection.
+- **The interpreter's calls per message are capped** (say 4), apart from the turn's
+  `:max-steps`, which counts the character's messages.
+- **No call is wasted on a finished turn.** When a response's calls all succeed and the turn is
+  over, the interpreter isn't called again.
+- **Simultaneous groups, conversations started with `converse`, admission checks and judges**
+  need nothing new: they all sit below `handle-call`.
+
+The loop takes the speaker as a function from feedback to text, so a human could be put in the
+model's place later (a text box in the panel). That isn't planned now.
+
+## 4. Where it lives
+
+The aim is one contained module with a narrow interface, which the rest of the engine reaches at
+two points.
+
+New:
+
+- `manor.engine.plain`: the driver (the loop of section 3) and the interpreter (its request,
+  its session, its calls). Split in two namespaces if it grows. Its interface is one function
+  for a turn, shaped like `turn/run-calls` and `turn/human-calls`, which it sits beside:
+  it returns the same turn state (`:finals`, `:used`, `:done?`).
+- Inside it, the step that everything else is built on:
+  `(interpret! run agent-id session text)` => `{:session ... :feedback text :done? bool}`.
+  This is the "special tool call" of the original idea: text in, feedback out. The harness
+  (section 10) calls it directly.
+- Templates under `resources/prompts/plain/` and `resources/prompts/interpreter/`.
+
+Changed, each by a few lines:
+
+| Where | Change |
+|---|---|
+| `engine.seat/activate` | choose the driver by the agent's interface |
+| `engine.talk/speaking-turn!` | the same, for a line in a conversation (phase 5) |
+| `manor.prompts` | look a template up by audience (section 6) |
+| `manor.prompt`, `ruleset.rules` | pass the audience when rendering the rules and the closing |
+| `engine.clj` options, `io.worldfile` | `:interface` and `:interpreter` (section 5) |
+| `io.llm` Mock | answer a request without tools with text |
+
+Not touched: actions, mechanics, world, events, replay, judges. The interpreter makes no events
+of its own; only the actions it calls do. Its calls are logged in the llm log like a judge's,
+under their own name, with the agent they were for, so the transcript and the cache report show
+them separately.
+
+It isn't a bridge or an MCP server. Those are for the world outside, and their results are
+recorded as events; the interpreter runs engine actions inside a turn and needs the run.
+
+## 5. Options
+
+- `:interface` — `:tools` (default) or `:plain`. A run option, and a key on a world-file agent
+  that overrides it, like `:model`. So a run can mix both, and one agent can be switched alone.
+- `:interpreter` — the interpreter's model, in the same form as an agent's `:model`
+  (`docs/agent-models-design.md`): an id, or a map of call settings with the model as `:id`
+  (reasoning effort, `:max-tokens`, provider). Default: the run's `:model`.
+
+Both can be overridden when a run is loaded or branched, so one saved state can be played with
+different interpreters. This matters: a main gain is an interpreter with higher effort, or one
+good at tool calls and poor at prose.
+
+## 6. Documentation
+
+### What exists
+
+| Text | Where | For this work |
+|---|---|---|
+| The rules, "How things work" (about 21,000 characters) | 15 section templates in `resources/prompts/rules/sections/`, chosen and filled in one function, `ruleset.rules/rules` | easy: one choke point; about 200 tool names in backticks, most in `things`, `sending-for`, `getting-about` and `works` |
+| Tool descriptions and hints | `resources/prompts/docs/` | go to the interpreter unchanged |
+| Preamble, turn closing, reminders, nudges, journal and goals prompts | 12 files in `resources/prompts/agent/` | easy |
+| A speaking turn's "How to answer" | strings in `manor.prompt` | a few strings; phase 5 |
+| Situations (sent for, appointed, dismissed) | `resources/prompts/situations/` | not yet read for tool names |
+| Rejection reasons, free-action replies, narration that name tools | strings in code, in about 55 files | left alone (below) |
+
+### Looking up by audience
+
+`manor.prompts` gets one more step: a template is looked up under the audience's directory
+first (`plain/rules/sections/things.md`), then at its present path. A setting pack's override
+is found the same way. So:
+
+- with no variants written, `:plain` and `:interpreter` read exactly what `:tools` reads;
+- sections are rewritten one at a time;
+- switching an agent between the two sets is its `:interface` and nothing else.
+
+### The three sets
+
+- **`:tools`**: the present files, unchanged.
+- **`:interpreter`**: starts as the present rules, which already say how tools combine, with
+  its own short preamble: what it is for, to copy speech and described activity word for word,
+  to ask when unsure whom or what is meant, to do things in the order said, to stop at a
+  rejection. Trimmed later of what only a character needs (why one would send for someone).
+- **`:plain`**: new writing, and the real authoring work. Each section says what a person can
+  do and what they must know to want it (how hiring goes, what a shop needs to be told), and
+  drops argument names and tool names. Until a section is rewritten the character reads the
+  present one, which still works: it says "call `walk`", the character says "I walk to the
+  kitchen".
+
+### What's left alone
+
+Rejections and replies written in code name tools ("use `put-down`"). They reach a `:plain`
+character unchanged. That is tolerable for now, it is what "passed back without intervention"
+means, and it is the presentation layer's job later. `docs/prompt-extraction-design.md` already
+proposes moving this text into templates, which would let it have audience variants too.
+
+## 7. Prompts the engine pushes
+
+- **Journal and goals.** These are text added to the turn closing: "call `journal` with at most
+  two lines … then take your turn". The plain variant says: write your journal lines, then say
+  what you do. The interpreter calls `journal` or `set-goals` as it does any free action.
+  The risk is rewording. Goals must be kept word for word so each keeps its date, so when a
+  review is due the interpreter is given the current goals and told to copy.
+  If tests show it rewording anyway: the driver asks for the lines in a step of their own and
+  calls the tool itself, with no interpreter. Try the simple way first.
+- **Reminders** (early, last, work, work away, pass): plain variants of four or five short
+  files.
+- **Nudges** ("you called no tool"): not needed, since text is always an answer. The one for a
+  reply cut off by `:max-tokens` stays.
+- **Situations and a conversation's "How to answer"**: plain variants; phase 5 for the latter.
+- **A line in a conversation.** The engine already takes a model's plain text as `reply`
+  (`:text-as`). A plain line needs the interpreter only to tell a line from leaving, staying
+  silent, or handing something over first.
+
+## 8. The interpreter's context
+
+It must know who and what the speaker can mean, and nothing of the long history.
+
+- **System message:** its preamble and the `:interpreter` rules. The same for every agent in a
+  run, so it caches across all of them.
+- **Tools:** the agent's own tools this turn, as built today.
+- **First user message:** the agent's view (`prompt/agent-view`: where they are, who and what
+  is there, what they carry, ids included), the last few events they saw (5–10, so "answer
+  him" and "the letter that just came" resolve), and their goals when a review is due.
+- **Then** each message from the character, and the tool replies. The session lasts one turn.
+  When an action has changed the view (they walked somewhere), the fresh view goes in with the
+  next message.
+
+- **The calendar,** which is its own section of an agent's prompt and not in the view, so that
+  "the dinner on the 5th" resolves.
+
+Not given: the persona and private nature, the journal and notes, the 30–60 turns of events.
+
+### What depends on the past
+
+The session lasts one turn, so what an interpretation needs from earlier turns must be in the
+view or the few recent events. Checked against the tools and a view from a real run
+(`runs/claudeworth-small-20261111-201055`):
+
+- **Pending things with ids are in the view already,** because the engine keeps them as state
+  and shows them to agents so they needn't remember: a shop's offers (`offers`, for `buy`),
+  plans (`plans`, for `show-plans` and `commission`), works (`works`, for `order-work`,
+  `accept-work`, `do-work` and the rest), contacts (`contacts`, for `send-for`), an offered
+  place (`hiring`), journeys, bedrooms, where people were last seen. The interpreter reads
+  the same view, so it has them.
+- **Conversations need no memory.** `converse` runs the whole conversation inside its one
+  call, so none is ever open between turns. Within one, a line is a different kind of step
+  with its own tools (`reply`, `stay-silent`, `leave`, `end-conversation`): the interpreter
+  is given those tools and the conversation so far, as the speaker is. It can't mistake a
+  line for a turn.
+- **Being busy** (work under way, an interruption, `carry-on`) shows in which tools are
+  offered and in the view.
+- **What isn't state is what was only said.** "At the price we agreed", "what she asked me
+  for this morning", "the same as yesterday": the figure or the thing is in the character's
+  memory of events, not in the view. The recent events cover the common case, something said
+  a moment ago. Beyond that the interpreter asks, and the character, who has the history,
+  says it outright. The plain rules tell characters to name what they mean and not to point
+  back at it. This costs one exchange now and then, which is the right trade against giving
+  the interpreter the history.
+- **Things and people not in view** ("my other coat", someone elsewhere) are what `find` and
+  `find-person` are for; the interpreter calls them as an agent would.
+
+The cases harness (section 10) should have utterances of each of these kinds, to find what
+else is missing.
+
+**Privacy.** A session belongs to one agent and is built only from what that agent may see: its
+view and events where `world/visible-to?` holds. Nothing from one agent's session reaches
+another's. This is invariant 3, kept.
+
+**Size.** Measured on one agent turn in `runs/claudeworth-small-20261111-201055`: the prompt was
+27,400 tokens with 40 tools; the rules were about 21,000 of the system message's 34,000
+characters, the recent events about 23,000 characters, the view 6,000–10,000. Agents made 1.9
+model calls a turn on average. The tool schemas aren't in the log; perhaps 6,000–9,000 tokens,
+which is a guess. So an interpreter call is perhaps 13,000–16,000 tokens before trimming, most
+of it the shared rules and the tools.
+
+**Cost.** Total tokens don't fall: the rules and tools move to the interpreter, and each step
+is two calls. With the same model on both sides the cost is about the same or a little more,
+and a step takes about twice as long. Money is saved when the character's model is the dear
+one, since its prompt loses the schemas and later most of the rules. The gains are the ones in
+section 1, not the bill.
+
+## 9. Room for a presentation layer
+
+Not built now. Two places are kept for it:
+
+- **Out:** what goes back to the character passes through one function, `present`, which is
+  the identity for now. Later it can drop ids and tool names from replies.
+- **In:** the character's view is still the JSON view with ids. Later a `:plain` agent could
+  get a view written as prose, while the interpreter keeps the one with ids.
+
+## 10. Testing
+
+**Mock.** The mock model answers a request without tools with canned text, and the
+interpreter's request with the scenario's policy, as an agent's request is answered now. So an
+existing mock day runs on `:plain` with the same actions, and checks the driver, the limits,
+forfeits and replay for free.
+
+**Two harnesses for real models**, after the basics:
+
+1. **Interpreter cases.** Load a saved state, and give a fixed list of things one agent might
+   say ("I check the cupboards for gremlins, then wash my clothes in the laundry") straight to
+   `interpret!`. Record the calls and the feedback. Only the interpreter is called, so it is
+   cheap enough to run on every change to its prompt or model. The state is thrown away after
+   each case, so cases don't affect each other.
+   `old-test-runs/finder-prompt-checks/` was the same kind of check for the finder.
+2. **A round again.** Branch a real run at round N with `:interface :plain`, play one round,
+   and compare with what the same agents did on tools in the original (the llm log has it):
+   actions taken, rejections, forfeits, cost.
+
+One thing to fix first: `branch-run` writes the branch beside the original, so a branch of a
+real run would land in `runs/`. It needs an option to branch into `test-runs/`. As with any
+real-model run, the results are moved to `old-test-runs/` and kept.
+
+## 11. Decisions (the user's, 2026-11-12)
+
+1. It is a contained module, separable from what exists; `:tools` stays as it is.
+2. The interpreter may answer back in text; this is apart from the existing judges.
+3. The interpreter gets enough to resolve people, things and places, not the agent's history.
+4. Tool replies go back to the character unchanged for now.
+5. The interpreter's model is easy to change, with its own settings.
+6. Several actions in one message are tried, within the engine's one turn-ending action.
+7. The GM is out of scope.
+8. `:tools` is the original documentation, `:plain` the rewrite for agents; the interpreter has
+   its own.
+9. The character is told what was done by code: each action and its arguments beside the
+   engine's reply. Tool names show for now; removing them is a follow-up.
+10. The interpreter's session lasts one turn. What it needs from the past comes from the view
+    and a few recent events (section 8).
+11. Human seats stay on `:tools`, since humans only use the panel. No text box for now.
+
+## 12. Open questions and risks
+
+- **Wrong resolution.** The interpreter picks the wrong vase or the wrong Mary. It is told to
+  ask; the cases harness measures how often it guesses.
+- **Embellishment.** It must pass speech and described activity on word for word. That can only
+  be instructed and reviewed, not checked in code (no phrase checks on what models write).
+- **Pointing back at what was said** (section 8): how often a character says "as agreed" and
+  the interpreter has to ask. To be measured.
+- **How many recent events** the interpreter needs. Start at 5–10 and find out with the cases.
+- **Per-turn limits** (one speech action a turn) reach the character as rejections. Whether the
+  plain rules should say so, or the interpreter explain, is to be seen.
+
+## 13. Phases
+
+1. **The basics.** The driver, the interpreter, `:interface` and `:interpreter`, the mock.
+   Characters read the present rules, with no tools. Mock tests; then one short real run
+   against a `:tools` run of the same start, comparing rejections, forfeits and cost.
+2. **Documentation by audience.** The lookup; plain variants of the preamble, the closing, the
+   reminders, journal and goals; the interpreter's preamble.
+3. **The harnesses.** Branching into `test-runs/`, interpreter cases, a round again.
+4. **The plain rules,** section by section, checked with the harnesses. Trimming the
+   interpreter's.
+5. **Conversation lines.**
+6. **The presentation layer,** when wanted.

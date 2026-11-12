@@ -49,6 +49,7 @@ user explicitly asks.
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
+| `docs/plain-interface-design.md` | proposal: agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; not started |
 | `docs/archived/` | finished build briefs and old handoff notes: history, not the present state |
 
 ## Current state

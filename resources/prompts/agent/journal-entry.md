@@ -1,0 +1,1 @@
+Time to write in your journal. Call `journal` with at most {{lines-max}} short lines on whatever was notable since {{since}}: what happened, what you learned, decided or promised, written as your character would want to remember it weeks from now, when the events themselves are no longer shown to you. If nothing notable happened, give no lines. Then take your turn.

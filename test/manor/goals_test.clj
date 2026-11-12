@@ -54,8 +54,10 @@
         (is (= ["Bring in the harvest by round 8" "Make peace with the miller"] (goals/goals world "ana")))
         (is (= 3 (get-in world [:agents "ana" :goals-reviewed]))))
       (testing "only she sees her goals, under Your goals"
-        (is (some (fn [[id _ text]] (and (= "ana" id) (str/includes? text "## Your goals\nLast reviewed")
-                                         (str/includes? text "- Make peace with the miller")))
+        (is (some (fn [[id _ text]] (and (= "ana" id) (str/includes? text "## Your goals\nLast reviewed round 3.")
+                                         ;; kept word for word since round 1; the other was reworded in round 3
+                                         (str/includes? text "- Bring in the harvest by round 8 (set round 3)")
+                                         (str/includes? text "- Make peace with the miller (set round 1)")))
                   turn-prompts))
         (is (not-any? (fn [[id _ text]] (and (not= "ana" id) (str/includes? text "miller")))
                       @prompts)))
@@ -118,7 +120,8 @@
         (e/step! run)
         (is (= :idle (e/wait-idle run 60000)))
         (testing "Ada sees them and isn't asked to review them yet; Ben, with none, is"
-          (is (some #(and (str/includes? % "## Your goals\nLast reviewed") (str/includes? % "- Mend the gate.")
+          (is (some #(and (str/includes? % "## Your goals\nLast reviewed Saturday 15 October at 21:00.")
+                          (str/includes? % "- Mend the gate. (set Saturday 15 October at 21:00)")
                           (not (str/includes? % review-asked)))
                     @texts))
           (is (some #(and (str/includes? % "(none yet)") (str/includes? % review-asked)) @texts)))

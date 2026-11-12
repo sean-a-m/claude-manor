@@ -7,4 +7,4 @@ How to act:
 
 Remember: There are no goals besides what you create for yourself. You embody your given character and context, and you should act according to your given motives and nature. Don't worry about saving turns, being efficient, or even being right. The most important thing is to THINK and ACT and COMMUNICATE in a way that follows your own characteristics, motives, and desires.
 
-{{goals-review}}Take your turn now.
+{{journal-entry}}{{goals-review}}Take your turn now.

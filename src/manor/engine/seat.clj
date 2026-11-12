@@ -9,6 +9,7 @@
             [manor.engine.turn :as turn]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.goals :as goals]
+            [manor.mechanics.journal :as journal]
             [manor.mechanics.positions :as positions]
             [manor.prompt :as prompt]
             [manor.world :as w]))
@@ -28,6 +29,13 @@
     {:goals? offered?
      :goals-due? (and offered? (goals/due? snapshot agent-id (:goals-every opts)))}))
 
+(defn- journal-opts
+  "Whether to ask `agent-id` for a journal entry this turn: they have
+  `journal` (`actions`) and an entry is due."
+  [opts snapshot agent-id actions]
+  {:journal-due? (boolean (and (some #(= :journal (:name %)) actions)
+                               (journal/due? snapshot agent-id (:journal-at opts))))})
+
 (defn- activate-llm [run snapshot agent-id {:keys [role reasons calendar-due max-finals commit] :as turn}]
   (let [{:keys [scenario opts]} run
         gm? (= role :gm)
@@ -39,7 +47,7 @@
                      :messages (if gm?
                                  (prompt/gm-messages scenario snapshot @(:events run) reasons (assoc opts :calendar-due calendar-due))
                                  (prompt/agent-messages scenario snapshot @(:events run) agent-id
-                                                        (merge opts (goals-opts opts snapshot agent-id actions))))
+                                                        (merge opts (goals-opts opts snapshot agent-id actions) (journal-opts opts snapshot agent-id actions))))
                      :actions actions
                      :refresh-actions #(turn-actions run @(:world run) agent-id turn)
                      :max-steps max-steps

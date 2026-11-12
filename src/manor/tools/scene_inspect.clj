@@ -291,6 +291,10 @@
              [:div (fields post) [:div "Bedroom: " (or (link world "place" bedroom) "none")]
               (routine-view world routine)
               (field "Purse (when recorded)" (when (some? purse) (money/display (money/spec world) purse)))])
+     (folded "Journal · private"
+             (if (seq (:journal agent))
+               [:ul (for [entry (:journal agent)] [:li (at world (:round entry)) " · " (str/join " / " (:lines entry))])]
+               [:div "(no entries yet)"]))
      (folded "Notes and last seen"
              [:div [:ul (for [note (:notes agent)] [:li (at world (:round note)) " · " (:text note)])]
               [:ul (for [seen last-seen] [:li (link world "agent" (:id seen)) " · "

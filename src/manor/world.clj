@@ -130,12 +130,12 @@
 (defmethod apply-event :round/started [world {:keys [data]}]
   (assoc world :round (:round data)))
 
-(defmethod apply-event :agent/spawned [world {:keys [id data]}]
+(defmethod apply-event :agent/spawned [world {:keys [id round data]}]
   (let [a (:agent data)]
     (assoc-in world [:agents (:id a)]
               (merge {:status :active :notes [] :controller :llm}
                      a
-                     {:spawned-at id}))))
+                     {:spawned-at id :spawned-round round}))))
 
 (defmethod apply-event :agent/retired [world {:keys [data]}]
   (assoc-in world [:agents (:id data) :status] :retired))

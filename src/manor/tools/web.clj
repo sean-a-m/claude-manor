@@ -516,7 +516,12 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
               (when (seq (:goals ag))
                 [:section [:h2 "Goals"]
                  [:pre (str "reviewed r" (:goals-reviewed ag) "\n"
-                            (str/join "\n" (map #(str "- " %) (:goals ag))))]])
+                            (str/join "\n" (map #(str "- " % (when-let [r (get-in ag [:goals-since %])] (str " (set r" r ")"))) (:goals ag))))]])
+              (when (not= :gm (:role ag))
+                [:section [:h2 "Journal"]
+                 [:pre (if (seq (:journal ag))
+                         (str/join "\n" (map #(str "[r" (:round %) "] " (str/join " / " (:lines %))) (:journal ag)))
+                         "(no entries yet)")]])
               [:section [:h2 "Notes"]
                [:pre (str/join "\n" (map #(str "[r" (:round %) "] " (:text %)) (:notes ag)))]]
               [:section [:h2 "Tools"]

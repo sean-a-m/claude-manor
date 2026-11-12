@@ -178,6 +178,11 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
 
 ### B2. Memory beyond notes
 
+- **Partly done (2026-11-11): the journal.** Agents write their own record, at most two lines
+  twice a day (`journal`, `:journal-at`, `manor.mechanics.journal`), and every entry is shown
+  under `## Your records`. Left: a limit on the entries shown and an action to look up the
+  older ones, once journals grow long; and a first real-model check of what gets written.
+
 - **Why:** long runs. Agents currently see the last 15 notes and the last 30 visible events
   (`:event-window`); older context is lost.
 - **Approach:** a per-agent rolling summary. Every N rounds (or when the visible event count since

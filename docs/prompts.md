@@ -36,8 +36,9 @@ template uses them.
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
 | `agent/preamble.md` | The start of every agent's system message, turns and conversations alike (so they share the prompt cache) | `prompt/agent-preamble` | |
-| `agent/turn-closing.md` | The end of a turn request: how to act, and to act now | `prompt/turn-closing` | `goals-review` (the review request, or empty) |
+| `agent/turn-closing.md` | The end of a turn request: how to act, and to act now | `prompt/turn-closing` | `journal-entry`, `goals-review` (each request, or empty) |
 | `agent/goals-review.md` | Asks for a review of the agent's goals with `set-goals`, every `:goals-every` rounds; goes into the turn closing | `goals/review-request` | `goals-max` |
+| `agent/journal-entry.md` | Asks for a journal entry with `journal`, once a journal time (`:journal-at`) has passed since their last; goes into the turn closing | `journal/entry-request` | `lines-max`, `since` (when their last entry was, or when they arrived) |
 | `agent/reminder-early.md` | Reminder after two calls without a turn-ending action | `engine.turn/turn-reminder` | `actions` (an or-list), `wait` (`" "` + `reminder-pass.md`, or `""`) |
 | `agent/reminder-last.md` | Reminder before the last call of a turn | ″ | ″ |
 | `agent/reminder-work.md` | Fragment added to the early reminder, one per work the agent has accepted and isn't at yet (only then) | `works/early-reminder` (the scenario's `:early-reminder`) | `id`, `where` (the place's name and id) |
@@ -88,6 +89,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/hints/invite.md` | `invite`'s own hint (free, or a query with `person`) | `visits` | |
 | `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md`, `pray.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
 | `docs/builtins/set-goals.md` | The `set-goals` action | `goals/actions` | `goals-max`, `goal-limit` |
+| `docs/builtins/journal.md` | The `journal` action | `journal/actions` | `lines-max`, `line-length` |
 | `docs/gm/spawn-agent.md`, `retire-agent.md`, `announce.md`, `ask-human.md`, `done.md` | The GM's actions | `builtins/gm-actions` | |
 | `docs/gm/add-location.md`, `open-route.md`, `close-route.md` | The GM's map actions | `space/actions` | |
 | `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
@@ -247,7 +249,7 @@ proposes how to move it.
 
 - **Request framing:** the section headings and the prose between the data in every request: the
   agent request (`prompt/agent-request`: "## Your role", "## Recent events you witnessed",
-  "# Now", "## Your notes" ...), the calendar section (`calendar/character-section`), the
+  "# Now", "## Your records" with "### Your journal", "### Your goals" and "### Your notes" ...), the calendar section (`calendar/character-section`), the
   conversation closing (`prompt/conversation-closing`, `how-to-answer`, `conversation-lines`), the
   GM's user message (`prompt/gm-messages`, with the calendar review sentence), and the judges'
   steward's and tidy judge's user messages ("# The activity", "## Suggested aspect keys", "## The containers",

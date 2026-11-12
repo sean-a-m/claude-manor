@@ -91,6 +91,15 @@
   [world ^LocalDateTime at]
   (.format at (fmt (str (date-pattern world) " 'at' HH:mm"))))
 
+(defn round-when-label
+  "When `round` was, in full, so the text never changes as days pass (the
+  provider's prompt cache can reuse it): \"Friday 21 October at 19:00\", or
+  \"round 3\" in a world without a clock."
+  [world round]
+  (if-let [c (:clock world)]
+    (when-label world (time-of c round))
+    (str "round " round)))
+
 (defn round-at
   "The first round after `round` that starts at or after the next `hh:mm`
   (e.g. \"07:00\"): the round in which someone who waits until then acts again."

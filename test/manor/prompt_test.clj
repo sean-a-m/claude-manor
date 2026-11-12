@@ -53,7 +53,7 @@
       (is (str/includes? system "\"positions\"")))
     (testing "the user message has the events first, then now, the view, the notes and the turn"
       (is (str/starts-with? user "## Recent events you witnessed\n"))
-      (is (apply < (map #(str/index-of user %) ["## Recent events" "\n# Now: " "\n## Your view\n" "\n## Your notes\n" "\n## Your turn\n"])))
+      (is (apply < (map #(str/index-of user %) ["## Recent events" "\n# Now: " "\n## Your view\n" "\n## Your records\n" "\n### Your notes\n" "\n## Your turn\n"])))
       (is (not (str/includes? user "\"places\"")) "the reference isn't repeated in the view")
       (is (not (str/includes? user "\n  \"")) "the view is compact JSON"))
     (e/stop-run run)))

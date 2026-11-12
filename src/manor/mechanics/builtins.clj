@@ -1,6 +1,7 @@
 (ns manor.mechanics.builtins
   "Actions every scenario gets. Scenarios can override any of them by name."
   (:require [clojure.string :as str]
+            [manor.mechanics.goals :as goals]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.prompts :as prompts]
@@ -44,7 +45,7 @@
                 appearance (assoc :appearance appearance)
                 (seq aspects) (assoc :aspects aspects)
                 (seq inner) (assoc :inner inner :inner-at (zipmap (keys inner) (repeat (:round world))))
-                (seq goals) (assoc :goals (vec goals) :goals-reviewed (:round world))
+                (seq goals) (merge (goals/starting goals (:round world)))
                 (seq physical) (assoc :physical (physical/starting-entries world physical))
                 (seq impediments) (assoc :impediments impediments)
                 (= :dead status) (assoc :status :dead :died (assoc (or died {}) :round (:round world))))

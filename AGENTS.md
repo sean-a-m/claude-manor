@@ -153,6 +153,8 @@ src/manor/
                    address, bedroom and routine events
     hiring.clj     what finding and placing people share: making people, reputations, arrival, first-arrival
                    belongings, place offers and posts, return times, a contact's character (spend-time)
+    goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
+    journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
     inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
     relations.clj  relations: per person, a capped queue of judged feelings toward each other person (checks,
                    views, :person/relations-changed)

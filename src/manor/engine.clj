@@ -47,6 +47,7 @@
             [manor.mechanics.custody :as custody]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.goals :as goals]
+            [manor.mechanics.journal :as journal]
             [manor.mechanics.inner :as inner]
             [manor.mechanics.relations :as relations]
             [manor.mechanics.items :as items]
@@ -84,6 +85,7 @@
    :event-window 90                 ; recent events shown to each agent
    :gm-check-in-every 0             ; 0 = only when triggered
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
+   :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.mechanics.journal); [] = never
    :max-cost 5.0                    ; USD; pauses the run when reached
    :max-rounds nil
    :start nil                       ; e.g. "1904-10-15T21:00": start the scenario's clock then
@@ -135,14 +137,16 @@
 (defn all-actions
   "Built-in and scenario actions (with the item actions if the scenario has
   :items), minus the scenario's :exclude-actions. The built-in `move` takes
-  its mover's party along (manor.mechanics.custody)."
-  [scenario]
-  (let [excluded (set (:exclude-actions scenario))]
-    (remove #(excluded (:name %))
-            (a/merge-actions (b/agent-actions) (goals/actions) [conversation/converse] (custody/with-move-along (space/actions))
-                             (when (:items scenario) (item-actions/actions (:items scenario)))
-                             (when (place-review/enabled? scenario) [place-review/action])
-                             (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario)))))
+  its mover's party along (manor.mechanics.custody). `opts` are the run's
+  options (the defaults without them): `journal` needs its :journal-at."
+  ([scenario] (all-actions scenario default-opts))
+  ([scenario opts]
+   (let [excluded (set (:exclude-actions scenario))]
+     (remove #(excluded (:name %))
+             (a/merge-actions (b/agent-actions) (goals/actions) (journal/actions (:journal-at opts)) [conversation/converse] (custody/with-move-along (space/actions))
+                              (when (:items scenario) (item-actions/actions (:items scenario)))
+                              (when (place-review/enabled? scenario) [place-review/action])
+                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Making a run
@@ -197,7 +201,7 @@
      :dir dir
      :scenario scenario
      :opts opts
-     :actions (all-actions scenario)
+     :actions (all-actions scenario opts)
      :llm (make-llm scenario opts {:run-id id :run-dir dir})
      :mcp (mcp/pool (mcp/server-configs (:mcp-servers scenario) (mcp/local-config) (:mcp-servers opts))
                     {:run-id id :run-dir dir})

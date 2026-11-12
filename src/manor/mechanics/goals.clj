@@ -1,7 +1,9 @@
 (ns manor.mechanics.goals
   "Goals: an agent's aspirations, plans, and long term desires, kept on the 
    agent as :goals, a vector of at most
-  `limit` short texts, with :goals-reviewed the round they last set them.
+  `limit` short texts, with :goals-reviewed the round they last set them and
+  :goals-since the round each goal was first set in (by its text: a goal
+  kept word for word keeps its round, a reworded one counts as new).
   Only they see them, in their own prompt. `set-goals` (free) replaces the
   whole list whenever they like, and once every `:goals-every` rounds (an
   engine option; 0 turns it off) their turn asks them to review it. A world
@@ -29,6 +31,17 @@
   [world agent-id]
   (vec (:goals (w/agent world agent-id))))
 
+(defn since
+  "The round `agent-id` first set `goal` in, or nil if unknown."
+  [world agent-id goal]
+  (get-in (w/agent world agent-id) [:goals-since goal]))
+
+(defn starting
+  "What an agent spawned in `round` with `goals` starts with: the goals,
+  reviewed and each first set in that round."
+  [goals round]
+  {:goals (vec goals) :goals-reviewed round :goals-since (zipmap goals (repeat round))})
+
 (defn due?
   "Should `agent-id`'s turn ask them to review their goals: `every` is
   positive, and they have never set them or last did `every` rounds ago or
@@ -52,7 +65,10 @@
               [{:type :agent/goals-set :data {:goals (vec goals)} :visible-to #{actor}}])}])
 
 (defmethod w/apply-event :agent/goals-set [world {:keys [actor round data]}]
-  (update-in world [:agents actor] assoc :goals (vec (:goals data)) :goals-reviewed round))
+  (update-in world [:agents actor]
+             (fn [{:keys [goals-since] :as a}]
+               (assoc a :goals (vec (:goals data)) :goals-reviewed round
+                      :goals-since (into {} (map (fn [g] [g (get goals-since g round)])) (:goals data))))))
 
 (defmethod narrate/describe :agent/goals-set [{:keys [actor data]} names]
   (let [n (count (:goals data))]

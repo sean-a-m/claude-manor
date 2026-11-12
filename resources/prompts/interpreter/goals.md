@@ -1,5 +1,5 @@
 
 
 ## {{name}}'s goals
-Their review of these is due. When they keep a goal, copy it into `set-goals` word for word, so it keeps the date it was set:
+Their review of these is due. Make the goals they keep and add into one `set-goals` call, before their other actions. Copy each goal they keep from this list word for word, so it keeps the date it was set, and each new one as they wrote it:
 {{goals}}

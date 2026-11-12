@@ -13,6 +13,7 @@
             [manor.mechanics.journal :as journal]
             [manor.mechanics.positions :as positions]
             [manor.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.world :as w]))
 
 (defn- turn-actions
@@ -47,22 +48,24 @@
         actions (turn-actions run snapshot agent-id turn)
         agent (w/agent snapshot agent-id)
         plain? (= :plain (plain/interface opts agent))
+        ;; the world prompts are rendered from, for this agent's audience
+        for-agent #(prompts/for-audience % (if plain? :plain :tools))
         max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))
         goals (goals-opts opts snapshot agent-id actions)
+        journal (journal-opts opts snapshot agent-id actions)
         call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
                    :converse (fn [action args] (talk/run-conversation! run agent-id action args))}
         ;; the GM's turn has no forfeit, so only participants are reminded
         remind (fn [st calls-made next-actions]
                  (when (and (not gm?) (empty? (:finals st)))
-                   (let [world @(:world run)]
+                   (let [world (for-agent @(:world run))]
                      (turn/turn-reminder world calls-made max-steps
                                          (map (comp name :name) (filter a/ends-turn? next-actions))
                                          (when-let [f (:early-reminder scenario)] (f world agent-id))))))
         messages (if gm?
                    (prompt/gm-messages scenario snapshot @(:events run) reasons (assoc opts :calendar-due calendar-due))
-                   (prompt/agent-messages scenario snapshot @(:events run) agent-id
-                                          (merge opts goals (journal-opts opts snapshot agent-id actions)
-                                                 {:plain? plain?})))]
+                   (prompt/agent-messages scenario (for-agent snapshot) @(:events run) agent-id
+                                          (merge opts goals journal)))]
     (if plain?
       (plain/run-turn run agent-id
                       {:settings (models/call-settings opts agent)
@@ -72,6 +75,7 @@
                        :call-opts call-opts
                        :remind remind
                        :goals-due? (:goals-due? goals)
+                       :journal-due? (:journal-due? journal)
                        :ctx {:role role}})
       (turn/run-calls run agent-id
                       {:settings (models/call-settings opts agent)

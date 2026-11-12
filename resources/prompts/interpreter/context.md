@@ -1,5 +1,5 @@
 {{calendar}}## Recent events {{name}} witnessed
-{{recent}}{{goals}}
+{{recent}}{{journal}}{{goals}}
 
 ## {{name}}'s view now
 ```json

@@ -71,14 +71,17 @@
 ;; The interpreter's request
 
 (defn- system-message
-  "The interpreter's system message: its preamble and the scenario's rules
-  (its :rules, a function of the world). Nothing in it is particular to an
-  agent, so it is the same for every agent in a run and caches across them."
+  "The interpreter's system message: its preamble (agent/preamble.md, whose
+  :interpreter variant is its own) and the scenario's rules (its :rules, a
+  function of the world), both rendered for the :interpreter audience.
+  Nothing in it is particular to an agent, so it is the same for every
+  agent in a run and caches across them."
   [scenario world]
-  {:role "system"
-   :content (str (prompts/render world "interpreter/preamble.md" {})
-                 (when-let [rules (:rules scenario)]
-                   (str "\n\n" (rules world))))})
+  (let [world (prompts/for-audience world :interpreter)]
+    {:role "system"
+     :content (str (prompts/render world "agent/preamble.md" {})
+                   (when-let [rules (:rules scenario)]
+                     (str "\n\n" (rules world))))}))
 
 (defn- view-json [scenario world agent-id]
   (prompt/->json (prompt/agent-view scenario world agent-id)))
@@ -92,16 +95,23 @@
                    :goals (let [gs (goals/goals world agent-id)]
                             (if (seq gs) (str/join "\n" (map #(str "- " %) gs)) "(none yet)"))}))
 
+(defn- journal-text
+  "That a journal entry is due this turn, so the interpreter makes the
+  character's journal lines into a `journal` call."
+  [world agent-id]
+  (prompts/render world "interpreter/journal.md" {:name (:name (w/agent world agent-id))}))
+
 (defn- first-message
   "The interpreter's first user message of a turn, ordered by how often each
   part changes (the provider caches the longest shared start): the calendar
   and the recent events first, the view and the character's words last."
-  [{:keys [scenario] :as run} world agent-id {:keys [goals-due?]} view text]
+  [{:keys [scenario] :as run} world agent-id {:keys [goals-due? journal-due?]} view text]
   (let [lines (prompt/recent-lines world (run/events run) agent-id recent-events)]
     (prompts/render world "interpreter/context.md"
                     {:name (:name (w/agent world agent-id))
                      :calendar (or (calendar/character-section world agent-id) "")
                      :recent (if (seq lines) (str/join "\n" lines) "(nothing yet)")
+                     :journal (if journal-due? (journal-text world agent-id) "")
                      :goals (if goals-due? (goals-text world agent-id) "")
                      :view view
                      :text text})))
@@ -120,14 +130,15 @@
 (defn session
   "A new interpreter session for `agent-id`'s turn. `opts`: :actions-fn
   (fn [] actions), the agent's tools from the live world; :call-opts, as
-  for turn/handle-call; :goals-due?, whether this turn asks them to review
-  their goals."
-  [run agent-id {:keys [actions-fn call-opts goals-due?]}]
+  for turn/handle-call; :goals-due? and :journal-due?, whether this turn
+  asks them to review their goals and to write in their journal."
+  [run agent-id {:keys [actions-fn call-opts goals-due? journal-due?]}]
   {:agent-id agent-id
    :messages [(system-message (:scenario run) @(:world run))]
    :actions-fn actions-fn
    :call-opts call-opts
    :goals-due? goals-due?
+   :journal-due? journal-due?
    :settings (interpreter-settings (:opts run))
    :view nil
    :calls 0
@@ -242,7 +253,7 @@
          (let [world @(:world run)
                actions ((:actions-fn session))
                request (assoc (:settings session) :messages (:messages session)
-                              :tools (mapv #(a/->tool % world) actions))
+                              :tools (mapv #(a/->tool % (prompts/for-audience world :interpreter)) actions))
                response (models/complete! run interpreter
                                           (assoc request :ctx {:world world :agent-id agent-id
                                                                :role (:role (w/agent world agent-id))
@@ -281,7 +292,7 @@
   that nothing was done; otherwise the interpretation's feedback."
   [world response result]
   (cond result (:feedback result)
-        (= "length" (:finish-reason response)) (prompts/render world "plain/nudge-length.md" {})
+        (= "length" (:finish-reason response)) (prompts/render (prompts/for-audience world :plain) "agent/nudge-length.md" {})
         :else (prompts/render world "plain/nothing-done.md" {})))
 
 (defn- calls-made
@@ -307,13 +318,15 @@
   no tools; `messages` start their conversation; `actions-fn` (fn []) gives
   their tools from the live world, for the interpreter; `call-opts` go to
   turn/handle-call; `remind` (fn [turn-state calls-made next-actions]) may
-  add a reminder to the feedback; `goals-due?` goes to the session; `ctx`
+  add a reminder to the feedback; `goals-due?` and `journal-due?` go to the
+  session; `ctx`
   goes to the LLM with each call. Ends when a turn-ending action is
   accepted or no further message and interpreter call fit in `max-steps`,
   which counts both. Returns the turn state."
-  [run agent-id {:keys [settings messages actions-fn max-steps call-opts remind goals-due? ctx]}]
+  [run agent-id {:keys [settings messages actions-fn max-steps call-opts remind goals-due? journal-due? ctx]}]
   (loop [messages messages, step 0
-         session (session run agent-id {:actions-fn actions-fn :call-opts call-opts :goals-due? goals-due?})]
+         session (session run agent-id {:actions-fn actions-fn :call-opts call-opts
+                                        :goals-due? goals-due? :journal-due? journal-due?})]
     (let [st (:st session)]
       (if (or (:done? st) (> (+ 2 (calls-made step session)) max-steps))
         st

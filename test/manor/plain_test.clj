@@ -10,7 +10,11 @@
             [manor.io.worldfile :as worldfile]
             [manor.mechanics.builtins :as b]
             [manor.io.store :as store]
+            [manor.engine.turn :as turn]
+            [manor.mechanics.goals :as goals]
             [manor.prompt :as prompt]
+            [manor.prompts :as prompts]
+            [manor.ruleset.rules :as rules]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -150,8 +154,9 @@
       (is (= 2 (count (earl-calls seen))))
       (is (= (inc plain/max-calls-per-message) (count (interpreter-calls seen))) "4 for the first message, the 1 left for the second")
       (is (forfeited? run)))
-    (testing "the last reminder comes when only one more message fits"
-      (is (str/includes? (feedback-after run 0) "This is your last call")))
+    (testing "the last reminder, the plain one, comes when only one more message fits"
+      (is (str/includes? (feedback-after run 0)
+                         (turn/turn-reminder (prompts/for-audience (e/world run) :plain) 6 7 ["pass"]))))
     (e/stop-run run)))
 
 (deftest a-query-refused-by-the-world-goes-back
@@ -243,4 +248,60 @@
     (is (empty? (filter #(and (= "gm" (:agent %)) (empty? (:tools %))) (store/read-llm (:dir run))))
         "the GM stays on tools")
     (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+    (e/stop-run run)))
+
+(defn- rendered
+  "`path` as `audience` reads it, for the earl's world in `run`."
+  [run audience path params]
+  (prompts/render (prompts/for-audience (e/world run) audience) path params))
+
+(deftest a-plain-agent-reads-the-plain-templates
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))))
+        [system user] (:messages (first (earl-calls seen)))
+        [i-system i-user] (:messages (first (interpreter-calls seen)))
+        goals-review (rendered run :plain "agent/goals-review.md" {:goals-max goals/limit})]
+    (testing "the character's preamble and closing are the :plain variants"
+      (is (= "plain/agent/preamble.md" (first (prompts/template-for (prompts/for-audience {} :plain) "agent/preamble.md"))))
+      (is (str/starts-with? (:content system) (rendered run :plain "agent/preamble.md" {})))
+      (is (not (str/starts-with? (:content system) (rendered run :tools "agent/preamble.md" {}))))
+      (is (str/ends-with? (:content user)
+                          (rendered run :plain "agent/turn-closing.md"
+                                    {:journal-entry "" :goals-review (str goals-review "\n\n")}))
+          "a goals review is due on the first turn, and it is the plain request"))
+    (testing "the interpreter's system message is its own preamble, then the rules"
+      (is (str/starts-with? (:content i-system) (rendered run :interpreter "agent/preamble.md" {})))
+      (is (= (str (rendered run :interpreter "agent/preamble.md" {}) "\n\n"
+                  (rules/rules (prompts/for-audience (e/world run) :interpreter)))
+             (:content i-system))))
+    (testing "the interpreter has the current goals to copy when a review is due"
+      (is (str/includes? (:content i-user)
+                         (rendered run :interpreter "interpreter/goals.md" {:name "Lord Claudeworth" :goals "(none yet)"}))))
+    (testing "an agent on :tools still reads the present templates"
+      (let [other (first (filter #(and (not= earl (:agent %)) (seq (:tools %)) (not= "gm" (:agent %))) @seen))]
+        (is (str/starts-with? (get-in other [:messages 0 :content]) (rendered run :tools "agent/preamble.md" {})))
+        (is (str/ends-with? (get-in other [:messages 1 :content]) "Take your turn now."))))
+    (e/stop-run run)))
+
+(deftest a-journal-entry-on-plain
+  (let [seen (atom [])
+        ;; the household starts at 08:00 with half-hour rounds: an entry falls due in round 2
+        run (household (scripted seen (constantly "I write in my journal: \"A quiet morning.\" Then I wait.")
+                                 (fn [step] (if (zero? step)
+                                              [["journal" {:lines ["A quiet morning."]}] ["pass" {}]]
+                                              [["pass" {}]])))
+                       {:journal-at ["08:30"] :goals-every 0})
+        _ (round! run)
+        _ (reset! seen [])
+        _ (round! run)
+        user (:content (second (:messages (first (earl-calls seen)))))
+        i-user (:content (second (:messages (first (interpreter-calls seen)))))]
+    (testing "the character is asked for the entry with the plain request"
+      (is (str/includes? user (rendered run :plain "agent/journal-entry.md"
+                                        {:lines-max 2 :since "Saturday 15 October at 08:00"})))
+      (is (not (str/includes? user (rendered run :tools "agent/journal-entry.md"
+                                             {:lines-max 2 :since "Saturday 15 October at 08:00"})))))
+    (testing "the interpreter is told an entry is due, and its journal call is made"
+      (is (str/includes? i-user (rendered run :interpreter "interpreter/journal.md" {:name "Lord Claudeworth"})))
+      (is (= [{:round 2 :lines ["A quiet morning."]}] (get-in (e/world run) [:agents earl :journal]))))
     (e/stop-run run)))

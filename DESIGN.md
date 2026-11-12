@@ -24,7 +24,7 @@ happens. Narrative is a view of that state, never a source of truth.
 | Turns | Rounds made of schedule groups. A group of one commits immediately; a larger group acts simultaneously on one snapshot and is resolved in order, so conflicts are rejected. |
 | Humans | Operator (commands queued between rounds; approvals) and/or player (a seat with `:controller :human`; the round waits for their input). |
 | Run control | Step, step N, auto (optional delay), pause. Auto-pauses on GM `ask-human`, errors, cost limit, max rounds, scenario `:pause-when`, or an empty world. |
-| Persistence | `runs/<id>/events.edn` is the truth; `llm.edn` holds every prompt and response. Load = replay. Branch = copy events up to the end of a round. Runs with `:test? true` go to `test-runs/` instead, which is always disposable. |
+| Persistence | `runs/<id>/events.edn` is the truth; the llm log (`llm/day-NNN.PP.edn.zst`, zstd, one part per game day and per opening; `llm.edn` in older runs) holds every prompt and response, as a debug record nothing replays. Load = replay. Branch = copy events up to the end of a round. Runs with `:test? true` go to `test-runs/` instead, which is always disposable. |
 | UI | REPL first (`dev/user.clj`), plus a minimal web control panel (http-kit, server-sent events, server-rendered HTML). |
 
 ## Layout

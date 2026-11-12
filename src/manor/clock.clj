@@ -41,6 +41,17 @@
   ^LocalDateTime [{:keys [start minutes-per-round]} round]
   (.plusMinutes (LocalDateTime/parse start) (* minutes-per-round (dec (max 1 round)))))
 
+(defn day-of
+  "Which day `round` falls on, counting from 1 at the start: by the calendar
+  date (days turn at midnight) with a clock, or in blocks of 48 rounds
+  without one."
+  [clock round]
+  (if clock
+    (inc (.between java.time.temporal.ChronoUnit/DAYS
+                   (.toLocalDate (LocalDateTime/parse (:start clock)))
+                   (.toLocalDate (time-of clock round))))
+    (inc (quot (dec (max 1 round)) 48))))
+
 (defn round-of
   "The first round starting at or after the time `t`."
   [clock ^LocalDateTime t]

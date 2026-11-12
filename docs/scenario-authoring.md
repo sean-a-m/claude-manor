@@ -573,7 +573,7 @@ appearance from visible fields, polish privately, and obtain a private sampled r
 An accepted free action replies `"ok"`, or, if it has a `:reply`, whatever that returns: a string
 as is, anything else as JSON. `:reply` is called with the world after the action's effect (if it
 has one), so it can report what changed or simply show something (`look`). A rejected action
-still replies `rejected: <reason>`. The reply goes only to the caller and is kept in `llm.edn`;
+still replies `rejected: <reason>`. The reply goes only to the caller and is kept in the llm log;
 it isn't an event, so anything that must be remembered or replayed belongs in `:effect`.
 
 **Arguments:**
@@ -1209,7 +1209,7 @@ plainly false; names and ids never change (docs/descriptions-design.md).
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
   and a targeted install's or a removal's `:from`; not the place of an alter of the place itself,
   `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
-  {place why?}`, one call (agent `place-review` in llm.edn) sees the place's desc, detail and
+  {place why?}`, one call (agent `place-review` in the llm log) sees the place's desc, detail and
   aspects, the things lying there (at most 24, those the works named first) and what happened
   (at most 6 lines), and may
   rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
@@ -1799,7 +1799,7 @@ classification has not yet been checked.
   Checked physical changes follow the work/act result as separate physical events with their
   own stored audiences and interrupts, never as arbitrary patches. The engine sends it through
   the run's LLM with the model `:judge-model` (a run option; nil means `:model`) and the run's
-  `:reasoning` and `:max-tokens`, without holding the world lock. Each call is in `llm.edn` as
+  `:reasoning` and `:max-tokens`, without holding the world lock. Each call is in the llm log as
   agent `"judge"` and its usage is an `:llm/usage` event, so it counts towards `:max-cost`;
   replay uses the recorded events and never calls it.
   **A work's job** (one with `:work-order`, from `do-work`; see `docs/fixtures-design.md`)
@@ -1955,7 +1955,7 @@ notebook put in the sideboard). The marks are cleared all the same, by
 `:items/tidied {:place :clears [ids] :skipped? true}`, `:visible-to :system`. **Past the run's
 `:max-cost`** no call is made and the marks are kept, so the pass runs when the run goes on.
 
-**What it sees** (`tidy/request`; agent `"tidy"` in `llm.edn`, kind `:tidy` in the cache
+**What it sees** (`tidy/request`; agent `"tidy"` in the llm log, kind `:tidy` in the cache
 report): the place (id, name, desc, aspects); `containers`, every container lying there and
 every dirty one carried there, each followed by everything inside it at any depth, open or
 closed, as the judges see them (`judge/containers-json`) with each thing's `desc` and `owner`,
@@ -2153,7 +2153,7 @@ reads it. Opt in with a scenario `:inner` entry:
   hear, never anyone's inner state.
 - **The conversation judge** (`manor.mechanics.conversation.judge`): when a conversation ends
   in a scenario with `:inner`, one narrow call (`judges/ask-conversation-judge`, recorded in
-  `llm.edn` as agent `"conversation-judge"`, model `:judge-model` or else `:model`) judges how
+  the llm log as agent `"conversation-judge"`, model `:judge-model` or else `:model`) judges how
   it left its members, before the initiator's summary is returned, so their next step and
   everyone's later turns see the result. It's skipped when the conversation was cut short (at
   the cost limit or by an error) or the run's cost limit is reached; one where nobody answered
@@ -2404,7 +2404,7 @@ in `:init`:
   `:provider`, OpenRouter's provider routing object (the run's `:provider` otherwise). The
   shape is checked (`worldfile/ModelSpec`, a closed map); the id and the combination aren't
   (DeepSeek's endpoint rejects `"required"` with reasoning on). Judges, the steward and
-  adjudicators keep the run's settings. Each call's settings are in `llm.edn` (`:settings`).
+  adjudicators keep the run's settings. Each call's settings are in the llm log (`:settings`).
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
@@ -2421,7 +2421,7 @@ in `:init`:
   shows current directed routes without relocating rooms. No scenario fields or events are needed.
   Linked person/place/item inspectors are also omniscient: they include current private inner state,
   closed-container contents and recorded model reasoning, never additional model calls. Recently
-  reads existing `llm.edn` and event evidence on live or loaded runs, distinguishing requested tools
+  reads the existing llm log and event evidence on live or loaded runs, distinguishing requested tools
   from eventual outcomes. These surfaces are not safe agent-view endpoints. No authoring fields
   are needed; [scene-web-api.md](scene-web-api.md) documents APIs, limits and client checks.
   Optional pure `:scene` callbacks supply scenario-specific overlays and historical construction
@@ -3771,7 +3771,7 @@ on with it. It uses nobody else's turn either.
   its start and end: lines, silences, departures, and extra-tool effects such as offers (with quote
   ids) and refusals. Start/end markers, usage and system events are omitted; private events stay
   private. Extra-tool events need no `:conversation` tag. Speaking turns are
-  logged in `llm.edn` with `:conversation {:id :pass}` (`:pass :last-word` for the last word),
+  logged in the llm log with `:conversation {:id :pass}` (`:pass :last-word` for the last word),
   which the transcript shows next to the agent.
 - **Judged afterwards** in a scenario with inner state: once it has ended (and wasn't cut
   short), the conversation judge may change its members' inner state, before the initiator's
@@ -3878,7 +3878,7 @@ with its own rules.
    to it. Then read
    `transcript.md` in the run directory (written whenever the run pauses or stops), which shows each
    model call with the character's private thoughts when the model returned any (`thoughts:` lines),
-   `test-runs/<id>/llm.edn`, or the agent pages in the panel. Look for rejections, forfeits, and confused tool calls, and fix
+   the llm log (`zstdcat test-runs/<id>/llm/*.zst`), or the agent pages in the panel. Look for rejections, forfeits, and confused tool calls, and fix
    docs, briefs and reasons accordingly.
 
 ## Common mistakes

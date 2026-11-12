@@ -20,13 +20,13 @@
         request {:model "mock" :messages [{:role "user" :content content}] :tools []}
         response {:message {:role "assistant" :content "done"} :usage {:cost 0}}]
     (with-redefs [store/append-llm!
-                  (fn [dir entry]
+                  (fn [log dir day entry]
                     (swap! maximum max (swap! active inc))
                     (try
                       ;; Make overlapping entry to the writer observable, not
                       ;; dependent on the filesystem's own buffer scheduling.
                       (Thread/sleep 2)
-                      (append dir entry)
+                      (append log dir day entry)
                       (finally (swap! active dec))))]
       (let [writers (mapv (fn [worker]
                             (future

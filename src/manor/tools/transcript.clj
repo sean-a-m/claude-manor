@@ -5,10 +5,10 @@
 
   For each round: what happened (narrated, with who could see it), then
   every model call: the tools called with their arguments, any text, and
-  the engine's reply to each tool call. Read from events.edn and llm.edn
+  the engine's reply to each tool call. Read from events.edn and the llm log
   only; nothing is called or changed.
 
-  llm.edn records each call's request, response and the engine's :replies.
+  The llm log (manor.io.store) records each call's request, response and the engine's :replies.
   Runs recorded before :replies existed have them read from the next call
   of the same turn instead, so there a turn's last call shows none. The
   transcript says whether a turn was forfeited.

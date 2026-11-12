@@ -254,7 +254,7 @@ labels. No simulation commands were added.
 
 ## Cache and cost report
 
-`manor.tools.cache-report` reads a run's `llm.edn` (it never calls a model) and shows how well its
+`manor.tools.cache-report` reads a run's llm log (it never calls a model) and shows how well its
 prompts hit the provider's prompt cache. Prices, peak hours and the cache block size are in
 `resources/pricing.edn`.
 
@@ -299,6 +299,16 @@ its artifacts in unique subdirectories under `test-runs/tests/` and never delete
 is manual (`rm -rf test-runs/tests/`, or `(clean-test-runs!)` for the whole test root): stop active
 runs first, and preserve any paid model runs or cast-generation records before deleting them.
 Loading an ad-hoc test run needs `{:test? true}` too: `(load! id {:test? true})`.
+
+Every model call (prompt, response, thoughts, replies, usage) goes to the run's llm log, a debug
+record nothing replays: `llm/day-NNN.PP.edn.zst`, zstd-compressed EDN, one call per line, one file
+per game day (blocks of 48 rounds without a clock). Each time a run opens its log (a new day, or a
+load) it starts a new part `PP`, because a part cut off by a kill can't be continued. Entries are
+flushed as written, so a kill loses at most the one being written, and readers drop a cut-off last
+line. Read it with `zstdcat runs/<id>/llm/*.zst | ...` (the glob sorts the parts in order), or `store/read-llm` / `store/reduce-llm`. Runs made before this have
+an uncompressed `llm.edn`, which readers read first; once such a run is stopped,
+`clojure -M:llm-log compress runs/<id>` converts it, checks the copy reads back the same, and
+deletes `llm.edn`.
 
 ## Options
 

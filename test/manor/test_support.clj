@@ -15,6 +15,13 @@
       (throw (ex-info "Test run did not stop within 10 seconds"
                       {:run-id (:id run) :dir (str (:dir run))})))))
 
+(defn replace-llm-log!
+  "Replace a stopped or idle run's whole llm log with `entries`, as an old
+  uncompressed llm.edn (which readers still read)."
+  [dir entries]
+  (run! io/delete-file (store/llm-files dir))
+  (spit (io/file dir "llm.edn") (apply str (map #(str (pr-str %) "\n") entries))))
+
 (defn with-structured-attempts
   "A fixture with an explicit checked-answer attempt budget, independent of
   the production default. JVM-local redefinition also reaches engine threads."

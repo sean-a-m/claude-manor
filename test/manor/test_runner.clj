@@ -92,6 +92,7 @@
   [(str (io/file (System/getProperty "java.home") "bin" "java"))
    ;; Respect the test alias's heap limit (or the operator's -J-Xmx override).
    (str "-Xmx" (.maxMemory (Runtime/getRuntime)))
+   "--enable-native-access=ALL-UNNAMED"   ; zstd-jni (manor.io.store)
    "-cp" (System/getProperty "java.class.path")
    "clojure.main" "-m" "manor.test-runner" "--worker" (str manifest)])
 

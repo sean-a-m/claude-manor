@@ -181,12 +181,13 @@ src/manor/
     bridge.clj     bridge executor: timeout, truncation, stubs, MCP tools; never throws
     mcp.clj        minimal MCP client (stdio JSON-RPC 2.0) + per-run lazy server pool
     http.clj       JDK java.net.http helpers (don't use http-kit's client: gzip bug)
-    store.clj      runs/<id>/{config.edn,events.edn,llm.edn}
+    store.clj      runs/<id>/{config.edn,events.edn,llm/} (the llm log: zstd parts per game day)
     worldfile.clj  EDN world files: load + check, export live map (runs/<id>/map.edn)
   tools/         for the operator, not the simulation
     web.clj        control panel (http-kit server, SSE, hiccup)
-    transcript.clj readable run record: <run-dir>/transcript.md from events.edn and llm.edn
-    cache_report.clj prompt-cache and cost report from llm.edn: report, simulate (offline cache model), compare
+    transcript.clj readable run record: <run-dir>/transcript.md from events.edn and the llm log
+    llm_log.clj    compress an old run's llm.edn into the llm log's parts
+    cache_report.clj prompt-cache and cost report from the llm log: report, simulate (offline cache model), compare
     scene_ruleset.clj the ruleset's scene hooks (household funds, plans, works)
   scenarios/     village.clj (full example), treasure.clj (small example), quiz.clj (MCP/pi);
                  on the ruleset: claudeworth.clj (Claudeworth Manor: daily life, the small test
@@ -257,7 +258,7 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   each round's events with who saw them, then every model call with its tool calls, the engine's
   replies, and — where the model returned them — the character's private thoughts (a `thoughts:`
   line), plus calls, cost and the share of prompt tokens served from cache per agent. For the raw
-  record, read `runs/<id>/llm.edn` (every prompt, response, `:thoughts`, `finish-reason`, cost and
+  record, read the llm log, `zstdcat runs/<id>/llm/*.zst` (`llm.edn` in older runs: every prompt, response, `:thoughts`, `finish-reason`, cost and
   cached tokens, plus when each call was sent (`:at`), the `:provider` and `:generation-id`
   OpenRouter gave, and a digest of each tool sent (`:tool-digests`)). Count `error:`/`rejected:` tool replies
   and `:action/forfeited` events. That's how the argument-naming and reasoning-token issues were found.

@@ -991,6 +991,23 @@ built as a single location whose description promised rooms the map didn't have.
   real checks"). Next: phase 4's real run (needs the user's go-ahead), which
   also shows whether widening what may be absorbed (phase 3's other half, not built) is wanted.
 
+### B25. Compressed llm log: done (2026-11-11)
+
+The llm log was one uncompressed `llm.edn` holding every call's whole prompt: 245 MB after 65
+rounds of `runs/claudeworth-small-20261111-143230`, against 3.7 MB of `events.edn`. Almost all of
+it repeats the same caller's last prompt. It is now zstd-compressed (zstd-jni, level 3, a 32 MB
+long-range window) in `llm/day-NNN.PP.edn.zst`, one file per game day and a new part each time a
+run opens its log (a new day, or a load), since a part cut off by a kill can't be continued. Every
+entry is flushed as written, so a kill loses at most the entry being written; readers drop a cut-off
+last line, and a shutdown hook closes the log on Ctrl+C. On that run's log: about 3.2 MB in two day
+files (78x), written in well under a second. Readers (`store/read-llm`, the streaming
+`store/reduce-llm`) read an old `llm.edn` first, then the parts; the panel's inspector re-parses
+only files that changed, so past days are parsed once. `clojure -M:llm-log compress <run-dir>`
+converts a stopped old run. `zstdcat runs/<id>/llm/*.zst` gives the plain log.
+
+Not done: the transcript and cache report still read the whole log (parsing, not decompressing, is
+the cost: about 25 s for 245 MB). If that grows painful, write the transcript per day too.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the
@@ -1019,7 +1036,7 @@ built as a single location whose description promised rooms the map didn't have.
 9. **The web panel shows one run at a time,** binds to 127.0.0.1, and has no authentication or
    CSRF protection. Fine on localhost only.
 10. **Reasoning models can hit `:max-tokens`** (`finish_reason "length"`) with no tool call. The
-    engine nudges once, then the step budget runs out. Watch `:finish-reason` in `llm.edn`; tune
+    engine nudges once, then the step budget runs out. Watch `:finish-reason` in the llm log; tune
     `:max-tokens` or `:reasoning` per model.
 11. **Cost tracking relies on the provider reporting `usage.cost`** (OpenRouter does); other
     providers would report 0.

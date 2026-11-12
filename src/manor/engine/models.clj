@@ -2,6 +2,7 @@
   "Making a model call and recording it: usage events for the run's cost,
   and the call itself in llm.edn."
   (:require [clojure.string :as str]
+            [manor.clock :as clock]
             [manor.engine.run :as run]
             [manor.io.llm :as llm]
             [manor.io.store :as store])
@@ -58,11 +59,13 @@
   :tool-digests fingerprint
   the tools sent (`llm/tool-digests`), and :provider and :generation-id are
   there when the provider gives them. `extra` is merged into the entry,
-  e.g. a speaking turn's :conversation."
+  e.g. a speaking turn's :conversation. The log has a file per game day
+  (manor.io.store)."
   ([run agent-id request response replies] (record-call! run agent-id request response replies nil))
   ([run agent-id request response replies extra]
-   (let [entry (merge (cond-> {:agent agent-id
-                               :round (:round @(:world run))
+   (let [world @(:world run)
+         entry (merge (cond-> {:agent agent-id
+                               :round (:round world)
                                :at (:at response)
                                :model (:model request)
                                :settings (into {} (remove (comp nil? val))
@@ -81,7 +84,7 @@
      ;; Seats and judges can finish together. A single append can span several
      ;; writer buffers, so serialize the log write and publication per run.
      (locking (:last-calls run)
-       (store/append-llm! (:dir run) entry)
+       (store/append-llm! (:llm-log run) (:dir run) (clock/day-of (:clock world) (:round world)) entry)
        (swap! (:last-calls run) assoc agent-id entry)))))
 
 (defn conj-reply

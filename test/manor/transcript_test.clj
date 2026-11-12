@@ -31,7 +31,7 @@
       (testing "a turn's last call shows its replies"
         (is (re-find #"- \*\*lord-claudeworth\*\* pass .*\n  - engine: done\n" md))
         (is (not (str/includes? md "didn't record replies")))))
-    (testing "each llm.edn entry has its time and its tools' digests"
+    (testing "each llm log entry has its time and its tools' digests"
       (let [calls (store/read-llm (:dir run))]
         (is (seq calls))
         (doseq [{:keys [at tools tool-digests usage] :as call} calls]
@@ -48,9 +48,8 @@
             (is (< 1 (count (by-name "pass"))))
             (is (= 1 (count pass-digests)))))))
     (testing "runs logged before replies were recorded read them from the next call"
-      (let [f (io/file (:dir run) "llm.edn")
-            old-style (map #(dissoc % :replies) (store/read-llm (:dir run)))]
-        (spit f (apply str (map #(str (pr-str %) "\n") old-style)))
+      (let [old-style (map #(dissoc % :replies) (store/read-llm (:dir run)))]
+        (support/replace-llm-log! (:dir run) old-style)
         (let [md (transcript/render (:dir run))]
           (is (str/includes? md "\"people-here\":[]}\n- **lord-claudeworth** say"))
           (is (not (re-find #"- \*\*lord-claudeworth\*\* pass .*\n  - engine: done\n" md)))
@@ -93,11 +92,10 @@
       (is (every? nil? (map :thoughts (store/read-llm (:dir run)))))
       (is (not (str/includes? (transcript/render (:dir run)) "- thoughts: "))))
     (testing "thoughts and their token count show under the call"
-      (let [f (io/file (:dir run) "llm.edn")
-            calls (map #(assoc % :thoughts "Where is everyone?"
+      (let [calls (map #(assoc % :thoughts "Where is everyone?"
                                :usage (assoc (:usage %) :thought-tokens 300))
                        (store/read-llm (:dir run)))]
-        (spit f (apply str (map #(str (pr-str %) "\n") calls)))
+        (support/replace-llm-log! (:dir run) calls)
         (let [md (transcript/render (:dir run))]
           (is (str/includes? md "  - thoughts: Where is everyone?"))
           (is (str/includes? md ", 300 in thought)")))))

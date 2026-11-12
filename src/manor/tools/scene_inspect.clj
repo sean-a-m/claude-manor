@@ -10,6 +10,7 @@
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
             [manor.mechanics.money :as money]
+            [manor.io.store :as store]
             [manor.world :as w])
   (:import (java.net URLEncoder)))
 
@@ -17,38 +18,38 @@
   (str/replace (URLEncoder/encode (str id) "UTF-8") "+" "%20"))
 
 (def ^:private calls-cache
-  ;; Keep only the most recently inspected log, not every run ever opened.
+  ;; Keep only the most recently inspected log's files, not every run ever opened.
   (atom nil))
 
-(defn- completed-calls [file]
-  (let [text (slurp file)
-        end (str/last-index-of text "\n")]
-    (if end
-      (with-open [reader (java.io.BufferedReader. (java.io.StringReader. (subs text 0 end)))]
-        (into [] (comp (remove str/blank?) (map edn/read-string)) (line-seq reader)))
-      [])))
+(defn- stamp [^java.io.File f]
+  (let [attrs (java.nio.file.Files/readAttributes
+               (.toPath f) java.nio.file.attribute.BasicFileAttributes
+               (make-array java.nio.file.LinkOption 0))]
+    [(.getCanonicalPath f) (.fileKey attrs) (.size attrs) (.lastModifiedTime attrs)]))
 
 (defn read-calls
-  "Read completed llm.edn lines, including on loaded runs. A concurrently
-  appended, unterminated line waits for the next refresh. No log is ordinary.
-  Reuse parsed calls while the file is unchanged; repeated inspector requests
-  should not parse every historical prompt again. The cache holds one log."
+  "Read the completed lines of the run's llm log (manor.io.store), including
+  on loaded runs. A concurrently appended, unterminated line waits for the
+  next refresh. No log is ordinary. Each of the log's files is parsed again
+  only when it has changed, so past days are parsed once; the cache holds
+  one log."
   [run]
-  (let [f (when (:dir run) (io/file (:dir run) "llm.edn"))]
-    (if (and f (.exists f))
-      (let [attrs (java.nio.file.Files/readAttributes
-                   (.toPath f) java.nio.file.attribute.BasicFileAttributes
-                   (make-array java.nio.file.LinkOption 0))
-            stamp [(.getCanonicalPath f) (.fileKey attrs) (.size attrs) (.lastModifiedTime attrs)]
-            cached @calls-cache]
-        (if (= stamp (:stamp cached))
-          (:calls cached)
+  (if-let [dir (:dir run)]
+    (let [cached (:files @calls-cache)
           ;; Sample metadata before reading: an append during the read makes
           ;; the next request miss, rather than hiding a newly completed line.
-          (let [calls (completed-calls f)]
-            (reset! calls-cache {:stamp stamp :calls calls})
-            calls)))
-      [])))
+          files (mapv (fn [f] (let [s (stamp f)]
+                                (or (when (= s (get-in cached [(first s) :stamp])) (cached (first s)))
+                                    {:stamp s :calls (store/read-llm-file f)})))
+                      (store/llm-files dir))
+          stamps (mapv :stamp files)]
+      (if (= stamps (:stamps @calls-cache))
+        (:calls @calls-cache)
+        (let [calls (into [] (mapcat :calls) files)]
+          (reset! calls-cache {:files (into {} (map (juxt (comp first :stamp) identity)) files)
+                               :stamps stamps :calls calls})
+          calls)))
+    []))
 
 (defn- continues? [before after]
   (let [response (:response before)

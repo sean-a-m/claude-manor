@@ -206,6 +206,7 @@
      :status (atom {:state :idle :mode :manual :acting #{}})
      :listeners (atom {})
      :last-calls (atom {})
+     :llm-log (store/llm-log)         ; the llm log's open part (manor.io.store)
      :input (atom nil)
      :transcript-at (atom nil)         ; event count when transcript.md was last written
      :exec (java.util.concurrent.ThreadPoolExecutor.
@@ -588,9 +589,11 @@
 
 (defn stop-run
   "Stop after the current round, write the transcript, then close the run's
-  MCP servers and its model client, if that holds a process (:pi)."
+  MCP servers, its model client, if that holds a process (:pi), and its llm
+  log."
   [run]
   (pause! run)
   (submit! run #(do (mcp/close-all! (:mcp run))
-                    (when (instance? java.io.Closeable (:llm run)) (.close ^java.io.Closeable (:llm run)))))
+                    (when (instance? java.io.Closeable (:llm run)) (.close ^java.io.Closeable (:llm run)))
+                    (store/close-llm-log! (:llm-log run))))
   (.shutdown ^ExecutorService (:exec run)))

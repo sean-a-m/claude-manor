@@ -1,6 +1,6 @@
 (ns manor.tools.cache-report
   "How well a run's prompts hit the provider's prompt cache, and what that
-  costs. Reads <run-dir>/llm.edn only; never calls a model.
+  costs. Reads <run-dir>'s llm log only (manor.io.store); never calls a model.
 
     clojure -M:cache report <run-dir> [--top N]
     clojure -M:cache simulate <run-dir> [--order system-first|tools-first] [--tier off-peak|peak] [--top N]
@@ -632,7 +632,7 @@
 (defn -main [& args]
   (let [[command & more] args
         {:keys [dirs opts]} (parse-args more)
-        ok? (and (every? #(.exists (io/file % "llm.edn")) dirs)
+        ok? (and (every? store/llm-log? dirs)
                  (or (nil? (:order opts)) (orders (:order opts)))
                  (or (nil? (:tier opts)) (#{:off-peak :peak} (:tier opts))))]
     (cond

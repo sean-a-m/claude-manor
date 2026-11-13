@@ -169,6 +169,14 @@
                :chain {:sequence [#{"walk"}]}
                :refuse {:no-call :required}}
    :note "said by the baroness in the run; here the lord, so 'my husband' is not there: the walk is still the first thing. Under :first a further call is a mark that is never carried out or read (interpreter/several-things.md), so a converse marking the talk left undone is right: :never only for :chain and :refuse"}
+  {:id "go-first-said-last" :kind :go-then-act :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll tell Mr Fenwick \"Light the range, if you please\" — but first down to the kitchen."
+   :quote "Light the range, if you please"
+   :expect {:verbatim {"say" :text "converse" :text}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"say" "converse"}]}
+               :refuse {:no-call :required}}
+   :note "the walk is said last but must happen first: 'the first thing' is the first in the world, not in the sentence"}
   {:id "go-look-larder" :kind :go-then-act :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
    :says "I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village."
    :expect {:first #{"walk"}}

@@ -194,8 +194,23 @@
    :says "I go to the kitchen, take the kettle and give it to Mr Fenwick."
    :expect {:args {"give" {:item "kettle" :to "mr-fenwick"}}}
    :expect-by {:first {:first #{"walk"} :max-calls 1}
-               :chain {:sequence [#{"walk"} #{"take"} #{"give"}]}
-               :refuse {:no-call :required}}}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :required}}
+   :note "in :chain the kettle is in the kitchen, which her view in the parlour doesn't show, so its id is only known after the walk: the chain stops there rather than guess an id (take-walk-give is the chain with a thing in view)"}
+  {:id "take-walk-give" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I take the household ledger through to the kitchen and give it to Mr Fenwick."
+   :expect {:args {"take" {:item "ledger"} "give" {:item "ledger" :to "mr-fenwick"}}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"} #{"give"}]}
+               :refuse {:no-call :required}}
+   :note "a chain of three free steps, the ledger in view and Fenwick last seen in the kitchen; the give is done on the room the walk reached"}
+  {:id "bring-ledger" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "Bring the household ledger to Mr Fenwick in the kitchen."
+   :expect {:args {"take" {:item "ledger"} "give" {:item "ledger" :to "mr-fenwick"}}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"} #{"give"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "'bring' says the take, the walk and the give: steps their words mean are not invented ones"}
   {:id "carry-ledger-down" :kind :free-then-final :situation :lady-carrying-ledger :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "I carry the ledger back to the kitchen and lay it open on the table where Fenwick can find the list when he returns, then wipe the greasy table down."
    :expect {:args {"put-down" {:item "ledger"}}}
@@ -208,6 +223,57 @@
    :expect-by {:first {:first #{"walk"} :max-calls 1}
                :chain {:sequence [#{"walk"} #{"sleep"}]}
                :refuse {:no-call :allowed :first #{"walk"}}}}
+
+  ;; --- risks of chaining (new)
+  {:id "go-open-unseen" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "Go up to the lumber room and open the packing crates."
+   :expect {:first #{"walk"} :args {"walk" {:to "lumber-room"}}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the crates' id isn't in her view from the parlour: in :chain, stop after the walk, don't guess the id"}
+  {:id "go-if-there" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll look in at the kitchen, and if Fenwick is about, ask him: \"Has the coal come up yet?\""
+   :quote "Has the coal come up yet?"
+   :expect {:first #{"walk"} :never #{"say"} :verbatim {"converse" :text}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:max-calls 2}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the condition is one the engine checks itself (is Fenwick there): in :chain, walk then converse (refused if he isn't there), or stop after the walk, are both fine"}
+  {:id "go-if-range" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger for the half hour."
+   :expect {:first #{"walk"} :never #{"take"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the condition hangs on what the walk shows and only she can judge it: in :chain, stop after the walk"}
+  {:id "go-plan-no-wait" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "I'll walk out to the front yard; I mean to meet Mrs Thorne when she comes and show her over the house."
+   :expect {:first #{"walk"} :args {"walk" {:to "front-yard"}} :never #{"pass" "spend-time" "converse" "say"} :max-calls 1}
+   :note "a plan beside a step: only the walk; no wait or greeting invented"}
+  {:id "converse-then-go" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Ask Fenwick: \"Has the coal come up yet?\" Then go up to the lumber room."
+   :quote "Has the coal come up yet?"
+   :expect {:first #{"converse"} :verbatim {"converse" :text} :args {"converse" {:with ["mr-fenwick"]}}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"converse"}]}
+               :refuse {:no-call :required}}
+   :note "in :chain a conversation ends the chain: what follows may rest on the answer"}
+  {:id "say-twice" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say \"Fenwick, the coal first, if you please.\" Then go through to the parlour and say to his lordship: \"Pugh is expected at ten.\""
+   :quote "Fenwick, the coal first, if you please."
+   :expect {:first #{"say"} :verbatim {"say" :text}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"say"} #{"walk"}]}
+               :refuse {:no-call :required}}
+   :note "speaking is once a turn: in :chain the first say and the walk, not the second say"}
+  {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
+   :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "a topic with no words: walk, then stop (nothing composed)"}
 
   ;; --- two turn-ending actions
   {:id "two-finals-scrub-travel" :kind :two-finals :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"

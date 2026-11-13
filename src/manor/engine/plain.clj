@@ -182,7 +182,7 @@
   [opts]
   (or (:plain-calls opts) :first))
 
-(defn- own-mistake?
+(defn own-mistake?
   "Is `call` the interpreter's own mistake, which it corrects and the
   character never sees: a tool the agent hasn't, or arguments that don't
   decode? Judged from the call's structure, not the engine's reply."

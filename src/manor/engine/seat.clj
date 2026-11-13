@@ -16,7 +16,7 @@
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
-(defn- turn-actions
+(defn turn-actions
   "The actions `agent-id` has on this turn. A conversation isn't offered
   in a simultaneous group, where the others are in their own turns."
   [run world agent-id {:keys [role simultaneous?]}]

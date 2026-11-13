@@ -25,7 +25,11 @@
 (defn- apply-events [world events] (reduce w/apply-event world events))
 (defn- command [world op args] (apply-events world (c/command-events world op args)))
 (defn- user [messages] (:content (last messages)))
-(defn- prefix [text] (first (str/split text #"## Recent events")))
+(defn- events-part
+  "The start of a user message, up to the time: the recent events, which the
+  provider's prompt cache reuses."
+  [text]
+  (first (str/split text #"\n# Now:")))
 
 (defn- review-llm
   "A scripted GM; nil really means no tool calls, unlike Mock's default pass."
@@ -50,7 +54,9 @@
           conv (user (p/conversation-messages scenario world (e/events run) "ada" {}
                                               {:initiator "ada" :members ["ada" "ben"]}
                                               {:pass 1 :in ["ada" "ben"]}))]
-      (is (str/starts-with? ada "## Your calendar"))
+      (is (str/starts-with? ada "## Recent events"))
+      (is (< (str/index-of ada "## Your view") (str/index-of ada "## Your calendar") (str/index-of ada "## Your records"))
+          "the calendar comes after the events and the view, so a change to it leaves the cached events alone")
       (is (str/includes? ada "15 October 1904 — A holiday."))
       (is (str/includes? ada "15 October 1904, 14:00 — Expected visitor."))
       (is (str/includes? ada "Horizon edge."))
@@ -58,11 +64,12 @@
         (is (not (str/includes? ada hidden)))
         (is (not (str/includes? conv hidden))))
       (is (not (str/includes? ben "Expected visitor.")))
-      (is (= (prefix ada) (prefix conv)))
+      (is (= (events-part ada) (events-part conv)))
       (let [later (-> world (assoc :round 40) (assoc-in [:agents "ada" :notes] [{:round 2 :text "Changing notes"}]))
             changed (command later :update {:id "visit" :description "Corrected arrangement."})]
-        (is (= (prefix ada) (prefix (text later "ada"))))
-        (is (not= (prefix ada) (prefix (text changed "ada")))))
+        (is (str/includes? (text changed "ada") "Corrected arrangement."))
+        (is (= (events-part (text later "ada")) (events-part (text changed "ada")))
+            "a changed calendar entry changes nothing before the time"))
       (is (not (str/includes? (text (assoc world :round 41) "ada") "A holiday.")))
       (is (not (str/includes? (c/character-section (assoc-in world [:calendar :lookahead-days] 0) "ada") "Horizon edge.")))
       (is (= (first (p/agent-messages scenario world [] "ada" {}))

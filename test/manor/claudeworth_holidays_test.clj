@@ -78,7 +78,7 @@
             (doseq [agent (w/active-agents world) :when (not= :gm (:role agent))]
               (let [section (calendar/character-section world (:id agent))
                     messages (prompt/agent-messages (:scenario run) world (e/events run) (:id agent) {})]
-                (is (str/starts-with? (:content (last messages)) section))
+                (is (str/includes? (:content (last messages)) section))
                 (is (= section (calendar/character-section
                                 (assoc-in world [:calendar :entries] (select-keys records expected-visible))
                                 (:id agent))))

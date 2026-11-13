@@ -9,10 +9,9 @@
   longest start a request shares with an earlier one: what rarely changes
   comes first (the system message: one preamble for every kind of call, the
   role, who they are, their situation and the reference), then the tools,
-  then the optional daily calendar and recent events (a window that only
-  grows between jumps), and last what changes every call: the time, the
-  view, their records (journal, goals and notes) and what is asked of them
-  now. The journal is there to keep the three together; it only grows at
+  then the recent events (a window that only grows between jumps), and last
+  what changes every call: the time, the view, the optional calendar, their
+  records (journal, goals and notes) and what is asked of them now. The journal is there to keep the three together; it only grows at
   its end, twice a day, but nothing after the events is reused anyway."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
@@ -247,8 +246,8 @@
 (defn- agent-request
   "An agent's request. The system message: the preamble, their role, who
   they are, their situation and the reference. The user message: the recent
-  events, then the time, their view, their records (journal, goals and
-  notes) and `closing`. Their
+  events, then the time, their view, their calendar, their records (journal,
+  goals and notes) and `closing`. Their
   role's :brief comes from the scenario's :roles, or else its :agent-brief.
   Opts `:goals?` (they have `set-goals`) shows their goals even when empty."
   [scenario world events agent-id {:keys [event-window] :as opts} closing]
@@ -263,13 +262,16 @@
                     (when-not (str/blank? (:situation a)) (str "\n\n## Your situation\n" (:situation a)))
                     (reference-text scenario world agent-id))}
      {:role "user"
-      :content (str (calendar/character-section world agent-id) "## Recent events you witnessed\n"
+      :content (str "## Recent events you witnessed\n"
                     (event-lines world
                                  (visible-events events agent-id (or event-window 30) (some? (:clock world)))
                                  (narrate/names world))
                     "\n\n# Now: " (heading world)
-                    "\n\n## Your view\n```json\n" (->json view) "\n```"
-                    "\n\n## Your records"
+                    "\n\n## Your view\n```json\n" (->json view) "\n```\n\n"
+                    ;; after the events: a calendar that changed before them
+                    ;; would cost the cached events
+                    (calendar/character-section world agent-id)
+                    "## Your records"
                     (journal-section world agent-id)
                     (goals-section world agent-id (:goals? opts))
                     "\n\n### Your notes\n"

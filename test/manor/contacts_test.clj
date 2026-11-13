@@ -352,7 +352,7 @@
             earl "lord-claudeworth"]
         (is (= "carriage-sweep" (space/location-of world id) (space/location-of world earl)))
         (testing "engage is offered and checks as for a candidate, refusing established agents"
-          (is ((:available? (action run :engage)) world earl))
+          (is (nil? (:available? (action run :engage))) "always offered, so the tool list stays the same")
           (is (nil? (check run world earl :engage {:who id :position "footman" :bedroom "blue-room"})))
           (is (= "use a position id from the catalogue" (check run world earl :engage {:who id :position "caller"})))
           (is (str/starts-with? (str (check run world earl :engage {:who id :position "footman" :bedroom "post-office"})) "bedroom must"))
@@ -412,7 +412,7 @@
                 accepted (act run ordered id :accept-work {:id "work-1"})]
             (is (= :accepted (:status (works/work-order accepted "work-1"))))))
         (testing "send-away sends him home, ending his visit"
-          (is ((:available? (action run :send-away)) world earl))
+          (is (nil? (:available? (action run :send-away))))
           (is (= only-sent-for (check run world earl :send-away {:who "hale"})))
           (let [gone (act run world earl :send-away {:who id})
                 [departed] (filter #(= :people/departed (:type %))

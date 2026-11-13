@@ -49,7 +49,7 @@ user explicitly asks.
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
-| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 (the driver, the interpreter, the options, the mock) and 2 (templates looked up by audience, plain variants of the agent templates, journal and goals) built and mock-tested, sections 14 and 15 say how; phases 3–6 not started |
+| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 (the driver, the interpreter, the options, the mock) and 2 (templates looked up by audience, plain variants of the agent templates, journal and goals) built and mock-tested, then one action per message (decision 12), sections 14–16 say how; phases 3–6 not started |
 | `docs/archived/` | finished build briefs and old handoff notes: history, not the present state |
 
 ## Current state
@@ -104,6 +104,17 @@ These came from the design conversation; respect them unless told otherwise.
   checked at all. Code checks only structure (schemas, lengths, ids that exist, values from a
   list). Shape behaviour with instructions, and review generated content at the point it's made
   (`git diff` after `roll-cast!`). Regexes on identifiers and formats are fine.
+- **Three audiences for model-facing text, changed together.** Agents act through `:tools`
+  (tool calls) or `:plain` (plain text, which an interpreter model makes into calls), so text a
+  model reads has three audiences: `:tools`, the templates at their own paths under
+  `resources/prompts/` (and the tool descriptions in `docs/`); `:plain`, under
+  `resources/prompts/plain/`; `:interpreter`, under `resources/prompts/interpreter/`. A template
+  at the same path under `plain/` or `interpreter/` shadows the one at the original path for
+  that audience (`manor.prompts/for-audience`; a setting pack's own variants go under its
+  `prompts/plain/` or `prompts/interpreter/`). So a change to how an action or a rule works is
+  made in the `:tools` text and in its `plain/` counterpart, and the `interpreter/` one where it
+  has one, in the same change; otherwise the audiences drift apart and one of them is told
+  something false. Keep `docs/prompts.md` current with each.
 - **Item identity only where a mechanic needs it.** Code depends on a particular item only for
   written characters (`:contact-id`, which holds the contact id of the person it's for) and goods waiting at
   a shop (`:waiting`): shortcuts that remind agents of timelines and ownership, so they don't

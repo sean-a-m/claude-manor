@@ -76,31 +76,50 @@
   [run n]
   (:content (first (:replies (nth (filter #(= earl (:agent %)) (store/read-llm (:dir run))) n)))))
 
-(deftest several-actions-in-one-message
+(defn- told
+  "`path` (a plain-interface template) as the earl is told it."
+  ([run path] (told run path {}))
+  ([run path params] (prompts/render (e/world run) path params)))
+
+(deftest only-the-first-action-is-done
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I go down to breakfast and wish them good morning.")
-                                          (constantly [["walk" {:to "dining-room"}]
-                                                       ["say" {:text "Good morning."}]
-                                                       ["pass" {}]]))))]
-    (testing "the three calls are made in order, and the turn ends"
+                                          (fn [step]
+                                            (if (zero? step)
+                                              [["walk" {:to "dining-room"}]
+                                               ["say" {:text "Good morning."}]
+                                               ["pass" {}]]
+                                              [["pass" {}]])))))]
+    (testing "one action per message: the first call is made, the rest are not"
       (is (= "dining-room" (:location (w/agent (e/world run) earl))))
-      (is (some #(and (= earl (:actor %)) (= "Good morning." (get-in % [:data :text]))) (of-type run :agent/said)))
-      (is (not (forfeited? run))))
-    (testing "one message, one interpretation: no call is wasted on a finished turn"
-      (is (= 1 (count (earl-calls seen))))
-      (is (= 1 (count (interpreter-calls seen)))))
-    (testing "the character's request has no tools and the plain closing"
-      (let [req (first (earl-calls seen))]
-        (is (empty? (:tools req)))
-        (is (str/includes? (:content (last (:messages req))) "say what you do"))))
-    (testing "the feedback is each action with its arguments beside the engine's reply"
+      (is (not-any? #(= earl (:actor %)) (of-type run :agent/said)))
+      (is (not (forfeited? run)) "the next message's action ends the turn"))
+    (testing "the calls not made are told so, and the interpreter isn't asked again for that message"
+      (let [[_ second-call] (interpreter-calls seen)
+            replies (filter #(= "tool" (:role %)) (:messages second-call))]
+        (is (= 3 (count replies)))
+        (is (every? #(str/starts-with? (:content %) "not done:") (rest replies))))
+      (is (= 2 (count (earl-calls seen))))
+      (is (= 2 (count (interpreter-calls seen)))))
+    (testing "the character's request has no tools"
+      (is (empty? (:tools (first (earl-calls seen))))))
+    (testing "the feedback: the one action with its arguments and reply, that the rest was not done, and what next"
       (let [fb (feedback-after run 0)]
         (is (str/includes? fb "`walk {\"to\":\"dining-room\"}`"))
-        (is (str/includes? fb "`say {\"text\":\"Good morning.\"}`: ok"))
-        (is (str/includes? fb "`pass {}`: done"))))
+        (is (not (str/includes? fb "`say")))
+        (is (str/includes? fb (told run "plain/rest-not-done.md")))
+        (is (str/ends-with? fb (told run "plain/what-next.md")))))
     (e/stop-run run)))
 
-(deftest stops-at-the-first-rejection
+(deftest text-beside-a-call-is-not-shown
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I wait.")
+                                          (constantly {:calls [["pass" {}]] :text "He waits by the window, lost in thought."}))))]
+    (testing "the feedback is the action and its reply only; a finished turn isn't asked what next"
+      (is (= (told run "plain/feedback-action.md" {:action "`pass {}`: done"}) (feedback-after run 0))))
+    (e/stop-run run)))
+
+(deftest stops-at-a-rejection
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I go to the moon and say hello.")
                                           (fn [step]
@@ -110,7 +129,7 @@
     (testing "the rejection goes back to the character, and the later call isn't made"
       (let [fb (feedback-after run 0)]
         (is (str/includes? fb "`walk {\"to\":\"the-moon\"}`: rejected:"))
-        (is (not (str/includes? fb "say"))))
+        (is (str/includes? fb (told run "plain/rest-not-done.md"))))
       (is (not-any? #(= earl (:actor %)) (of-type run :agent/said))))
     (testing "the interpreter isn't called again for that message; the character answers"
       (is (= 2 (count (earl-calls seen))))
@@ -123,7 +142,7 @@
         run (round! (household (scripted seen (constantly "I wait.")
                                           (fn [step] (if (zero? step) [["fly" {}]] [["pass" {}]])))))]
     (is (= 1 (count (earl-calls seen))) "the character is asked once")
-    (is (= 2 (count (interpreter-calls seen))) "the interpreter corrects itself")
+    (is (= 2 (count (interpreter-calls seen))) "the interpreter is asked again only after its own mistake")
     (is (= "error: there is no tool called fly"
            (:content (last (:messages (second (interpreter-calls seen))))))
         "it got the error")
@@ -138,39 +157,51 @@
         run (round! (household (scripted seen (constantly "I speak to her.")
                                           (constantly {:calls [] :text "Whom do you mean?"}))
                                {:max-steps 6}))]
-    (testing "its text goes back, and a turn with no turn-ending action is forfeited"
-      (is (str/includes? (feedback-after run 0) "Whom do you mean?"))
+    (testing "its text goes back when it makes no call, then what next; a turn with no turn-ending action is forfeited"
+      (is (= (str (told run "plain/feedback-note.md" {:text "Whom do you mean?"}) "\n\n" (told run "plain/what-next.md"))
+             (feedback-after run 0)))
       (is (= 3 (count (earl-calls seen))))
       (is (= 3 (count (interpreter-calls seen))))
       (is (forfeited? run)))
     (e/stop-run run)))
 
-(deftest interpreter-calls-are-capped
+(deftest one-interpreter-call-after-an-action
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I make a note.")
                                           (constantly [["note" {:text "A note."}]]))
-                               {:max-steps 7}))]
-    (testing "at most max-calls-per-message for a message, and :max-steps counts every call of the turn"
-      (is (= 2 (count (earl-calls seen))))
-      (is (= (inc plain/max-calls-per-message) (count (interpreter-calls seen))) "4 for the first message, the 1 left for the second")
+                               {:max-steps 8}))
+        plain-world (prompts/for-audience (e/world run) :plain)]
+    (testing "a successful action isn't followed by another interpreter call, and :max-steps counts every call"
+      (is (= 4 (count (earl-calls seen))))
+      (is (= 4 (count (interpreter-calls seen))))
+      (is (= 4 (count (filter #(= earl (:actor %)) (of-type run :agent/noted)))))
       (is (forfeited? run)))
-    (testing "the last reminder, the plain one, comes when only one more message fits"
-      (is (str/includes? (feedback-after run 0)
-                         (turn/turn-reminder (prompts/for-audience (e/world run) :plain) 6 7 ["pass"]))))
+    (testing "the feedback asks what next, unless a reminder does: the early one, then the last"
+      (is (str/ends-with? (feedback-after run 0) (told run "plain/what-next.md")))
+      (is (str/ends-with? (feedback-after run 1) (turn/turn-reminder plain-world 2 8 ["pass"])))
+      (is (not (str/includes? (feedback-after run 1) (told run "plain/what-next.md"))))
+      (is (str/ends-with? (feedback-after run 2) (turn/turn-reminder plain-world 7 8 ["pass"]))))
+    (e/stop-run run)))
+
+(deftest own-mistakes-are-capped
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I fly.") (constantly [["fly" {}]]))))]
+    (testing "at most max-attempts interpreter calls for a message, then the character is told nothing was done"
+      (is (= (* plain/max-attempts (count (earl-calls seen))) (count (interpreter-calls seen))))
+      (is (str/starts-with? (feedback-after run 0) (told run "plain/nothing-done.md")))
+      (is (forfeited? run)))
     (e/stop-run run)))
 
 (deftest a-query-refused-by-the-world-goes-back
   (let [seen (atom [])
-        run (round! (household (scripted seen (constantly "I look for Hale, then wait.")
+        run (round! (household (scripted seen (constantly "I look for Hale.")
                                           (fn [step]
                                             (if (zero? step)
-                                              [["find-person" {:who "Hale"}] ["pass" {}]]
+                                              [["find-person" {:who "Hale"}]]
                                               [["pass" {}]])))
                                {:max-queries 0}))]
-    (testing "the refusal is shown to the character, and the later call isn't made"
-      (let [fb (feedback-after run 0)]
-        (is (str/includes? fb "`find-person {\"who\":\"Hale\"}`: error: query limit reached"))
-        (is (not (str/includes? fb "pass")))))
+    (testing "the refusal is shown to the character"
+      (is (str/includes? (feedback-after run 0) "`find-person {\"who\":\"Hale\"}`: error: query limit reached")))
     (testing "the interpreter isn't asked again for that message"
       (is (= 2 (count (earl-calls seen))))
       (is (= 2 (count (interpreter-calls seen)))))
@@ -206,6 +237,35 @@
       (is (pos? (get-in (e/world run) [:usage "interpreter" :cost]))))
     (testing "replay reproduces the world"
       (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
+    (e/stop-run run)))
+
+(deftest the-interpreter-view-has-no-inner-state-or-feelings
+  (let [seen (atom [])
+        run (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]])))
+        world (e/world run)
+        lady "lady-claudeworth"]
+    @(e/update-agent! run lady {:location (:location (w/agent world earl))})
+    (e/emit! run [{:type :person/inner-changed :visible-to :gm
+                   :data {:person earl :source {:job "job-x"} :changes [{:key :mind :from nil :to "the unpaid bills"}]}}
+                  {:type :person/relations-changed :visible-to :gm
+                   :data {:person earl :source {:start true} :keep 20
+                          :entries [{:toward lady :feeling "fond" :because "she laughed at breakfast"}]}}])
+    (let [world (e/world run)
+          scenario (:scenario run)
+          agent-view (prompt/agent-view scenario world earl)
+          view (plain/interpreter-view scenario world earl)]
+      (testing "the agent's own view has both"
+        (is (contains? (:you agent-view) :inner))
+        (is (contains? (:you agent-view) :feelings-toward)))
+      (testing "the interpreter's view has neither, and the rest is the agent's view"
+        (is (not (contains? (:you view) :inner)))
+        (is (not (contains? (:you view) :feelings-toward)))
+        (is (= (update agent-view :you dissoc :inner :feelings-toward) view))))
+    (round! run)
+    (testing "and the view in the interpreter's context is that one"
+      (let [c (:content (second (:messages (first (interpreter-calls seen)))))]
+        (is (not (str/includes? c "the unpaid bills")))
+        (is (not (str/includes? c "she laughed at breakfast")))))
     (e/stop-run run)))
 
 (deftest choosing-the-interface-and-the-interpreter
@@ -290,9 +350,9 @@
 (deftest a-journal-entry-on-plain
   (let [seen (atom [])
         ;; the household starts at 08:00 with half-hour rounds: an entry falls due in round 2
-        run (household (scripted seen (constantly "I write in my journal: \"A quiet morning.\" Then I wait.")
+        run (household (scripted seen (fn [step] (if (zero? step) "A quiet morning." "I wait."))
                                  (fn [step] (if (zero? step)
-                                              [["journal" {:lines ["A quiet morning."]}] ["pass" {}]]
+                                              [["journal" {:lines ["A quiet morning."]}]]
                                               [["pass" {}]])))
                        {:journal-at ["08:30"] :goals-every 0})
         _ (round! run)
@@ -305,7 +365,11 @@
                                         {:lines-max 2 :since "Saturday 15 October at 08:00"})))
       (is (not (str/includes? user (rendered run :tools "agent/journal-entry.md"
                                              {:lines-max 2 :since "Saturday 15 October at 08:00"})))))
-    (testing "the interpreter is told an entry is due, and its journal call is made"
+    (testing "the interpreter is told an entry is due, and the entry is a message of its own"
       (is (str/includes? i-user (rendered run :interpreter "interpreter/journal.md" {:name "Lord Claudeworth"})))
       (is (= [{:round 2 :lines ["A quiet morning."]}] (get-in (e/world run) [:agents earl :journal]))))
+    (testing "after it the character is asked what they do, and their next message is their action"
+      (is (str/ends-with? (feedback-after run 2) (told run "plain/what-next.md")))
+      (is (= 2 (count (earl-calls seen))))
+      (is (not (forfeited? run))))
     (e/stop-run run)))

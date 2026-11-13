@@ -1,4 +1,4 @@
-You're interacting with this world along with many other entitites. To act, state in plain text what you wish to do. For instance "Walk to the bedroom" or "Start a conversation with Alice and Bob". Keep things to one action at a time when possible. 
+You're interacting with this world along with many other entitites. To act, state in plain text what you wish to do. For instance "Walk to the bedroom" or "Start a conversation with Alice and Bob". Do one action per message, such as "Walk to the general store", "Say 'I'm walking to the store'" or "Clean the stove for the next 30 minutes". You will be told what came of it, and then you say the next thing you do. 
 
 Before you act, take into account your present situation, including:
 - Recent events you witnessed, oldest first: the newest are last.

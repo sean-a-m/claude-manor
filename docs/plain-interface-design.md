@@ -2,8 +2,8 @@
 
 Status: **phases 1 and 2 built and mock-tested** (section 13); phases 3–6 not started. Written on
 2026-11-12 from a design conversation with the user; their decisions are in section 11, the open
-questions in section 12, and what the builds decided or did differently in sections 14 (phase 1)
-and 15 (phase 2).
+questions in section 12, and what the builds decided or did differently in sections 14 (phase 1),
+15 (phase 2) and 16 (one action per message, the user's decision of 2026-11-12).
 
 ## 1. What it is
 
@@ -48,12 +48,16 @@ For a model seat on `:plain`:
 1. The engine builds the character's request as it does now, with the `:plain` documentation
    and no tools. The character answers in text.
 2. The driver gives that text to the interpreter, with the agent's tools.
-3. The interpreter's tool calls go through `turn/handle-call`, one by one, exactly as an
-   agent's do today: decoded, validated, limited per turn, judged, applied.
+3. The interpreter's first tool call goes through `turn/handle-call` exactly as an agent's
+   does today: decoded, validated, limited per turn, judged, applied. One action per message:
+   any further calls in its response are not done.
 4. What goes back to the character, as the next user message:
-   - each accepted or rejected call, as the action and its arguments with the engine's reply,
-     unchanged;
-   - the interpreter's own text, if it wrote any (a question, or what it left undone).
+   - the call, accepted or rejected, as the action and its arguments with the engine's reply,
+     unchanged, and, when the response held more calls, that the rest was not done;
+   - or, when it made no call, the interpreter's own text (a question, or why it can't be
+     done); text beside a call is dropped;
+   - then, while the turn goes on, a question what they do next (or a turn reminder, which
+     asks it already).
 5. Steps 1–4 repeat until a turn-ending action is accepted or the turn's step limit is reached.
    A turn that ends without one is forfeited, as now.
 
@@ -62,14 +66,13 @@ Details:
 - **`error:` replies stay inside.** A bad argument or an unknown tool is the interpreter's
   mistake; it gets the reply and corrects itself, and the character never sees it. `rejected:`
   replies are the world's answer and go back to the character.
-- **Several actions in one message** are made in order. The engine's own rule still holds: any
-  number of free actions and queries, then one turn-ending action. "Take the lamp, then go to
-  the kitchen" is one message. "Go to the kitchen, then scrub the floor" is two turns: the
-  interpreter does the first and says the second must wait. It stops at the first rejection.
-- **The interpreter's calls per message are capped** (say 4), apart from the turn's
-  `:max-steps`, which counts the character's messages.
-- **No call is wasted on a finished turn.** When a response's calls all succeed and the turn is
-  over, the interpreter isn't called again.
+- **One action per message** (decision 12, which reverses decision 6). "Take the lamp, then go
+  to the kitchen" is two messages: the lamp is taken, the character is told so and asked what
+  next, and says they go to the kitchen. The interpreter is called once per message; again only
+  to correct its own mistake (a tool the agent hasn't, arguments that don't decode), up to a
+  small cap (`plain/max-attempts`). After a successful call, a world refusal, or a response
+  with no calls it isn't called again for that message.
+- **`:max-steps` counts the character's and the interpreter's calls together.**
 - **Simultaneous groups, conversations started with `converse`, admission checks and judges**
   need nothing new: they all sit below `handle-call`.
 
@@ -88,7 +91,7 @@ New:
   for a turn, shaped like `turn/run-calls` and `turn/human-calls`, which it sits beside:
   it returns the same turn state (`:finals`, `:used`, `:done?`).
 - Inside it, the step that everything else is built on:
-  `(interpret! run agent-id session text)` => `{:session ... :feedback text :done? bool}`.
+  `(interpret! run agent-id session text)` => `{:session ... :feedback text :understood? bool :done? bool}`.
   This is the "special tool call" of the original idea: text in, feedback out. The harness
   (section 10) calls it directly.
 - Templates under `resources/prompts/plain/` and `resources/prompts/interpreter/`.
@@ -170,8 +173,9 @@ proposes moving this text into templates, which would let it have audience varia
 ## 7. Prompts the engine pushes
 
 - **Journal and goals.** These are text added to the turn closing: "call `journal` with at most
-  two lines … then take your turn". The plain variant says: write your journal lines, then say
-  what you do. The interpreter calls `journal` or `set-goals` as it does any free action.
+  two lines … then take your turn". The plain variant says: your first message this turn is the
+  journal entry, the goals review a message of its own after it; then you're asked what you do.
+  The interpreter calls `journal` or `set-goals` for that message as it does any free action.
   The risk is rewording. Goals must be kept word for word so each keeps its date, so when a
   review is due the interpreter is given the current goals and told to copy.
   If tests show it rewording anyway: the driver asks for the lines in a step of their own and
@@ -293,6 +297,7 @@ real-model run, the results are moved to `old-test-runs/` and kept.
 4. Tool replies go back to the character unchanged for now.
 5. The interpreter's model is easy to change, with its own settings.
 6. Several actions in one message are tried, within the engine's one turn-ending action.
+   *Reversed by decision 12.*
 7. The GM is out of scope.
 8. `:tools` is the original documentation, `:plain` the rewrite for agents; the interpreter has
    its own.
@@ -301,6 +306,14 @@ real-model run, the results are moved to `old-test-runs/` and kept.
 10. The interpreter's session lasts one turn. What it needs from the past comes from the view
     and a few recent events (section 8).
 11. Human seats stay on `:tools`, since humans only use the panel. No text box for now.
+12. (2026-11-12, after the first real comparison run) **One action per message, on both sides.**
+    The character says one thing; the interpreter makes one call; the character is told what
+    came of it and says the next thing. Its text reaches the character only when it made no call.
+    The run (`old-test-runs/plain-compare-2026-11-12-tools` and `-plain`, kept in the main
+    checkout) showed characters writing long narratives with several actions, and the
+    interpreter, called again after each tool result until it answered without calls, inventing
+    actions on those follow-up calls (walking a butler to a second shop and writing his speech,
+    drawn from his inner state in the view) and narrating scenes in its text.
 
 ## 12. Open questions and risks
 
@@ -349,7 +362,7 @@ Where the build fills a gap or differs:
   Later messages of the turn carry the view again only when it changed (`interpreter/next.md`).
   Its tools are the agent's own (`seat`'s `turn-actions`, so `actions/available`'s order), fetched
   from the live world for each call.
-- **What the character is told** (`plain/feedback-actions.md`): a line per call made, the tool and
+- *Superseded by section 16 (one action, `plain/feedback-action.md`):* **What the character is told** (`plain/feedback-actions.md`): a line per call made, the tool and
   its JSON arguments beside the engine's reply, then the interpreter's own text, if any
   (`plain/feedback-note.md`). When the interpreter did nothing and said nothing, or the character's
   answer was empty, they're told nothing was done (`plain/nothing-done.md`); an empty answer cut
@@ -362,11 +375,12 @@ Where the build fills a gap or differs:
   to the interpreter only, and it calls again. Every other refusal is the world's answer and goes
   to the character: a `rejected:` reply, and also the `error:` replies `turn/handle-call` gives a
   query the world refuses (its `:valid?` reason, a failed enquiry, the query limit).
-- **Within one interpreter response,** calls are made in order. After an own mistake or a refusal
+- *Superseded by section 16 (one call per response, one interpreter call per message unless it
+  made its own mistake, no cap of 4):* **Within one interpreter response,** calls are made in order. After an own mistake or a refusal
   the rest are skipped (`ignored: an earlier call in this reply was not done`), and once the turn
   is done they get the engine's `ignored: your turn is already over`. A refusal ends the
   interpretation of that message.
-- **The cap** is 4 interpreter calls per message (`plain/max-calls-per-message`), and `:max-steps`
+- *Superseded by section 16 (`plain/max-attempts`, for its own mistakes only):* **The cap** was 4 interpreter calls per message (`plain/max-calls-per-message`), and `:max-steps`
   counts every model call of the turn, the character's and the interpreter's together, so it is
   the same cost guard as on `:tools`. A message is asked for only while it and one interpreter call
   fit; the last reminder comes when only one more fits.
@@ -388,10 +402,9 @@ Where the build fills a gap or differs:
   interpreter's preamble, at direct paths (`plain/`, `interpreter/`), so the character isn't told
   to call tools; the interpreter is told to copy goals word for word when a review is due. Phase 2
   moved them onto the lookup and wrote the rest (section 15).
-- **The view** given to the interpreter is the agent's whole view (`prompt/agent-view`), which
-  includes their own inner state and feelings toward the people there: their own information, so
-  privacy holds, but more than section 8's "not the private nature". Trimming it is for the cases
-  harness to show whether it's needed.
+- **The view** given to the interpreter was the agent's whole view (`prompt/agent-view`),
+  including their inner state and feelings toward the people there. *Since section 16 they are
+  left out* (`plain/interpreter-view`).
 - **Speaking turns** in conversations are unchanged: a `:plain` agent's lines are still tool calls
   (phase 5).
 
@@ -432,7 +445,7 @@ Where the build fills a gap or differs:
   (`{{actions}}` is passed and unused); they name the kinds of thing that use a turn. The plain
   work-away reminder still carries `works/away-next`'s text, written in code, which names
   `take-hold` and `take-leave` (left alone, like other strings in code).
-- **Journal on `:plain`.** The character is asked to begin their answer with their journal lines
+- *Superseded by section 16 (the entry is a message of its own):* **Journal on `:plain`.** The character is asked to begin their answer with their journal lines
   and say that they are, or that they write nothing. The interpreter's first message, when an
   entry is due, says so (`interpreter/journal.md`): the lines go into `journal` word for word,
   before their other actions, and "nothing" is `journal` with no lines. The seat passes
@@ -457,3 +470,40 @@ Where the build fills a gap or differs:
   agent's turns, and the framing differs between the two. Phase 5 marks them for `:plain`.
 - **Not touched,** as scoped: the rules sections, conversation lines and their "How to answer",
   situations, and strings in code.
+
+## 16. One action per message (decision 12, 2026-11-12)
+
+Built after the first real comparison run (decision 12). Mock-tested; no real-model run.
+
+- **The driver.** `interpret!` makes one interpreter call per message and carries out only its
+  first tool call; the others get the tool reply `not done: one action at a time; ...` and
+  aren't shown as done. It calls again only after its own mistake (`own-mistake?`: a tool the
+  agent hasn't, arguments that don't decode), up to `plain/max-attempts` (3) calls for the
+  message, within what `:max-steps` leaves; past that the character is told nothing was done.
+  After a successful call, a world refusal or a response with no calls, it isn't called again.
+  The per-message cap of 4 and the reply-order skipping (`ignored: an earlier call ...`) are
+  gone.
+- **The feedback** is the one action with its arguments and the engine's reply
+  (`plain/feedback-action.md`, which replaced `feedback-actions.md`), then
+  `plain/rest-not-done.md` when the response held more calls. The interpreter's text goes back
+  (`plain/feedback-note.md`) only from a response with no call. While the turn goes on, the
+  feedback ends with `plain/what-next.md`, or with a turn reminder instead when one is due
+  (both ask the same); the replies that nothing was done and to think briefly ask it already, so
+  they get neither question added.
+- **The interpreter's view** is `plain/interpreter-view`: `prompt/agent-view` without
+  `[:you :inner]` and `[:you :feelings-toward]`. Those drew the invention, and it needs only
+  whom and what the character can mean. `agent-view` itself is unchanged for everyone else.
+- **Journal and goals** are each one message of their own, the first of the turn when due (the
+  journal first); then the character is asked what they do. The plain requests and the
+  interpreter's fragments say the same.
+- **Templates.** The user's wording kept: the interpreter's preamble (one call per message,
+  only the first thing, nothing added, nothing more after the call; the lines about free
+  actions then a turn-ending one and about answering after everything was done removed), the
+  plain preamble and closing (one action per message as the rule, with the user's examples),
+  the journal and goals requests on both sides. `plain/agent/reminder-work.md` says "go
+  there, then describe", so it reads as two messages.
+- **Tests** (`plain-test`): `only-the-first-action-is-done`, `text-beside-a-call-is-not-shown`,
+  `stops-at-a-rejection`, `one-interpreter-call-after-an-action`, `own-mistakes-are-capped`,
+  `the-interpreter-view-has-no-inner-state-or-feelings`, and the answer-back and journal tests
+  updated. The household mock day on `:plain` still runs with no forfeits or pauses and replays
+  exactly: its scripted policy gives one call per interpreter request.

@@ -1,7 +1,8 @@
 ## Your turn
 ### How to take action
 - Simply say what you wish to do, what you wish to spend time on, who you want to talk to, or what you wish to say.
-- Say one action per message, such as "Walk to the general store", "Say 'I'm walking to the store'" or "Clean the stove for the next 30 minutes". Only the first thing you say is done.
+- Say one action per message, such as "Walk to the general store", "Say 'I'm walking to the store'" or "Clean the stove for the next 30 minutes". One action is one thing you do now: going to one place, saying one thing, handling one thing, or one stretch of work where you are. Going somewhere and then doing something there is two messages: first go, and you'll see the place before you say what you do there. If a message holds more than one action, nothing is done and you'll be asked which one you do now.
+- Your reasons, feelings and plans for later can go with the action ("Walk to the kitchen; I mean to ask Fenwick about the larder"); they aren't carried out, so say each planned thing again, as its own message, when its time comes.
 - Be specific and use explict references ("Alice", "the tall school teacher", "the blue vase" when possible. Avoid references to something mentioned earlier (anaphora) in a seperate event or conversation. This makes it easier to understand what you intend to do.
 - You will be told what you did and what resulted from it, and then you say the next thing you do. If you can't carry otu an action, you will be told why, and can try something else.
 - If there's nothing else useful for you to do, you can just wait.

@@ -81,7 +81,7 @@
    :reasoning {:effort "low"}
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
-   :max-steps 20                    ; model calls per agent turn (a cost guard, not game time)
+   :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
    :max-queries 5                   ; bridge/adjudication queries per agent turn
    :gm-max-actions 4
    :event-window 90                 ; recent events shown to each agent

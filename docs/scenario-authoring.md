@@ -292,7 +292,7 @@ world and actor gives a limit that depends on who is acting now (Claudeworth's `
 `physical/walks-per-turn`: 3 with movement impeded, else none); it isn't told in the tool
 description, so say it in the rules.
 
-Every model call in a turn counts towards `:max-steps` (default 10): free and query actions, and
+Every model call in a turn counts towards `:max-steps` (default 40): free and query actions, and
 retries after an error or rejection. A turn with no turn-ending action by then is forfeited. To
 avoid that, the engine reminds an agent with no turn-ending action yet, after its second call and
 again before its last, naming the turn-ending actions it has.

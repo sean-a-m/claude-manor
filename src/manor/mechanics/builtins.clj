@@ -32,13 +32,14 @@
   round. A starting :physical's entries count as set in it as well, and
   :impediments are kept; with :status :dead (and optionally :died {:cause})
   they start dead (manor.mechanics.physical)."
-  [scenario world {:keys [role name persona model controller location situation appearance aspects inner goals
+  [scenario world {:keys [role name persona model interface controller location situation appearance aspects inner goals
                           physical impediments status died] :as spec}]
   (let [id (unique-id world (slug name))
         location (or location (get-in scenario [:roles role :start-location]))
         agent (cond-> (merge {:id id :name name :role role :persona (or persona "")}
                              (select-keys spec trait-keys))
                 model (assoc :model model)
+                interface (assoc :interface interface)
                 controller (assoc :controller controller)
                 location (assoc :location location)
                 situation (assoc :situation situation)

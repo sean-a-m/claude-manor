@@ -33,9 +33,13 @@
     (str (if (or (string? m) (:id m)) model (str "run default (" model ")"))
          (when own (str " " (pr-str own))))))
 
-(defn record-usage! [run agent-id request response]
-  (run/emit! run [{:type :llm/usage :actor agent-id :visible-to :system
-                   :data (assoc (:usage response) :agent agent-id :model (:model request))}]))
+(defn record-usage!
+  "Count a call's usage towards the run's cost, under `agent-id`. `extra` is
+  merged into the event's data (the interpreter's :for)."
+  ([run agent-id request response] (record-usage! run agent-id request response nil))
+  ([run agent-id request response extra]
+   (run/emit! run [{:type :llm/usage :actor agent-id :visible-to :system
+                    :data (merge (assoc (:usage response) :agent agent-id :model (:model request)) extra)}])))
 
 (defn complete!
   "Make `who`'s model call (an agent id, or a judge's name like \"judge\").

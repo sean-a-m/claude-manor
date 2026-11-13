@@ -79,6 +79,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :init          (fn [opts] {...})        ; required, see below
    :roles         {...}                    ; required, see below
    :agent-brief   (fn [world agent-id] "...")  ; optional: the brief of a role :roles doesn't list
+   :rules         (fn [world] "...")        ; optional: the rules alone, for the plain interface's interpreter
    :on-spawn      (fn [world id spec] [events])  ; optional: after every spawn (posts, bedrooms)
    :actions       [...]                    ; scenario actions, see below
    :bridges       {...}                    ; optional, real-world calls
@@ -291,7 +292,7 @@ world and actor gives a limit that depends on who is acting now (Claudeworth's `
 `physical/walks-per-turn`: 3 with movement impeded, else none); it isn't told in the tool
 description, so say it in the rules.
 
-Every model call in a turn counts towards `:max-steps` (default 10): free and query actions, and
+Every model call in a turn counts towards `:max-steps` (default 40): free and query actions, and
 retries after an error or rejection. A turn with no turn-ending action by then is forfeited. To
 avoid that, the engine reminds an agent with no turn-ending action yet, after its second call and
 again before its last, naming the turn-ending actions it has.
@@ -2373,6 +2374,7 @@ in `:init`:
            :relations {"cal" [{:feeling "wary" :because "Cal read your letters"}]}  ; optional (see Relations)
            :away? true                            ; optional: away from the start (below)
            :model {:reasoning {:effort "low"}}     ; optional: their own model or call settings (below)
+           :interface :plain                      ; optional: :tools or :plain, over the run's (below)
            :physical {:grasp {:level :impeded :cause "a sprained wrist"}}}  ; optional (see Physical status),
           {:name "Cal" :role :resident :status :dead :died {:cause "a fall"}}] ; as are :impediments, :status :dead
  :items [{:id "pipe" :name "Pipe" :custodian "Ben" :owner "Ben"   ; optional, see Items
@@ -2406,6 +2408,11 @@ in `:init`:
   shape is checked (`worldfile/ModelSpec`, a closed map); the id and the combination aren't
   (DeepSeek's endpoint rejects `"required"` with reasoning on). Judges, the steward and
   adjudicators keep the run's settings. Each call's settings are in the llm log (`:settings`).
+- An agent's optional `:interface` (`:tools` or `:plain`, checked) overrides the run's
+  `:interface` for them: on `:plain` they act by saying in plain text what they do, and the
+  interpreter makes the tool calls (`manor.engine.plain`, docs/plain-interface-design.md). It's
+  kept on the agent, so `update-agent!` can change it mid-run. A human-controlled agent, and the
+  GM, stay on `:tools` whatever it says.
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
@@ -3825,6 +3832,10 @@ Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
   turn: after a free or query call, return a turn-ending action next. `say` and `whisper` are
   free and once per turn, so guard them with `(not (used "say"))` and pass afterwards.
 - For the GM (`role :gm`) return `{:tool :done}` unless testing GM behaviour.
+- On the plain interface (`:interface :plain`), the character's own request has no tools and the
+  mock answers it with fixed text; the interpreter's request reaches this policy instead, with
+  `:interpreter? true`, the agent's id and role, `step` counting the interpreter's calls this
+  turn and `used` the tools called so far, so a scripted day runs the same on either interface.
 - The judge of work on items (`role :judge`) never reaches the policy: the engine sends it to the
   scenario's `:mock-judge`, or `manor.mechanics.items.judge/mock-judge` (see Items). Nor does the nightly steward
   (`role :steward`): it goes to `:mock-steward`, or `manor.mechanics.items.steward/mock-steward`.

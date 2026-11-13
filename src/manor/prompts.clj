@@ -13,7 +13,17 @@
 
   A file's one final newline is not part of the template (editors add one),
   so a template renders as the text it holds. Templates are read once and
-  kept."
+  kept.
+
+  Templates are looked up by audience (docs/plain-interface-design.md,
+  section 6): :tools (agents acting with tool calls, the default), :plain
+  (agents saying what they do) and :interpreter (the model that makes a
+  :plain agent's calls). A world carries the audience it is rendered for
+  (`for-audience`); a template is looked up under the audience's directory
+  first (`plain/agent/preamble.md`), then at its present path
+  (`agent/preamble.md`), each in the setting pack and then in the shared
+  templates. With no variant written, every audience reads what :tools
+  reads."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.settings :as settings]
@@ -26,16 +36,67 @@
 
 (def ^:private cache (atom {}))
 
-(defn template
-  "The text of the template at `path`, under prompts/ on the classpath,
-  without its final newline. Throws if there's none."
+(defn- shared-template
+  "The text of the shared template at `path`, under prompts/ on the
+  classpath, without its final newline, or nil if there's none. Kept once
+  read, misses included."
   [path]
-  (or (get @cache path)
-      (let [res (or (io/resource (str "prompts/" path))
-                    (throw (ex-info (str "no prompt template " path) {:template path})))
-            text (without-final-newline (slurp res))]
-        (swap! cache assoc path text)
-        text)))
+  (if (contains? @cache path)
+    (get @cache path)
+    (let [text (some-> (io/resource (str "prompts/" path)) slurp without-final-newline)]
+      (swap! cache assoc path text)
+      text)))
+
+(defn template
+  "The text of the shared template at `path`, under prompts/ on the
+  classpath, without its final newline. Throws if there's none."
+  [path]
+  (or (shared-template path)
+      (throw (ex-info (str "no prompt template " path) {:template path}))))
+
+(def audiences
+  "Who a prompt is for: :tools, an agent acting with tool calls; :plain, an
+  agent saying in plain text what they do; :interpreter, the model that
+  makes a :plain agent's tool calls."
+  #{:tools :plain :interpreter})
+
+(defn for-audience
+  "`world` to render prompts for `audience` (one of `audiences`). Only
+  rendering reads it: the world itself is unchanged, and :tools leaves no
+  mark."
+  [world audience]
+  (assert (audiences audience) (str "unknown prompt audience " audience))
+  (if (= :tools audience)
+    (dissoc world ::audience)
+    (assoc world ::audience audience)))
+
+(defn audience
+  "The audience `world` is rendered for: :tools unless `for-audience` said
+  otherwise."
+  [world]
+  (get world ::audience :tools))
+
+(defn- candidate-paths
+  "Where to look for `path` for `audience`: under its directory first,
+  then at the path itself."
+  [audience path]
+  (if (= :tools audience)
+    [path]
+    [(str (name audience) "/" path) path]))
+
+(defn template-for
+  "[found-path text] for `path` in `world`: for each of its audience's
+  candidate paths in turn, the setting pack's override, then the shared
+  template. So an audience's variant wins over a pack's override of the
+  present text, which is written for another audience (the interpreter's
+  preamble is not an agent's, whatever the pack says); a pack that wants
+  its own variant writes it under the audience's directory too. Throws if
+  there's none."
+  [world path]
+  (let [pack-prompts (:prompts (settings/pack world))]
+    (or (some (fn [p] (when-let [text (or (get pack-prompts p) (shared-template p))] [p text]))
+              (candidate-paths (audience world) path))
+        (throw (ex-info (str "no prompt template " path) {:template path})))))
 
 (defn- lookup
   "The value at dotted `key` in `params`, each step a keyword or a string
@@ -61,17 +122,17 @@
                    (str v)))))
 
 (defn render
-  "Render for a world: its snapshotted pack overrides shared templates and
-  supplies setting parameters. Explicit params win. The shorter arities
-  use England, for callers without a run (including old tooling). Only
-  shared templates are cached; pack text is already held in state."
+  "Render for a world: the template for its audience (`for-audience`), its
+  snapshotted pack overriding shared templates, filled with the setting
+  parameters. Explicit params win. The shorter arities use England and
+  :tools, for callers without a run (including old tooling). Only shared
+  templates are cached; pack text is already held in state."
   ([path] (render {} path {}))
   ([path params] (render {} path params))
   ([world path params]
-   (let [pack (settings/pack world)
-         text (or (get-in pack [:prompts path]) (template path))]
-     (fill path text (merge (settings/parameters world)
-                            (into {} (map (fn [[k v]] [(if (string? k) (keyword k) k) v])) params))))))
+   (let [[found text] (template-for world path)]
+     (fill found text (merge (settings/parameters world)
+                             (into {} (map (fn [[k v]] [(if (string? k) (keyword k) k) v])) params))))))
 
 (defn doc
   "An action's per-world description, optionally with explicit parameters."

@@ -146,9 +146,21 @@
 ;; ---------------------------------------------------------------------------
 ;; Mock: a scenario policy picks the tool call. Free to run, deterministic.
 
+(def mock-plain-text
+  "What the mock answers a request without tools (a character on the plain
+  interface, manor.engine.plain): the interpreter's request, which has the
+  tools, is the one the policy answers."
+  "I do what I had in mind.")
+
 (defrecord Mock [policy]
   LLM
-  (complete [_ {:keys [ctx]}]
+  (complete [_ {:keys [ctx tools]}]
+    (if (empty? tools)
+      {:message {:role "assistant" :content mock-plain-text}
+       :content mock-plain-text
+       :tool-calls []
+       :finish-reason "stop"
+       :usage {:prompt-tokens 0 :completion-tokens 0 :cached-tokens 0 :cost 0}}
     (let [{:keys [tool args say]} (or (policy ctx) {:tool "pass"})
           call {:id (str "mock-" (:step ctx) "-" (name tool))
                 :name (name tool)
@@ -159,6 +171,6 @@
                                :function {:name (:name call) :arguments (:arguments call)}}]}
        :content say
        :tool-calls [call]
-       :usage {:prompt-tokens 0 :completion-tokens 0 :cached-tokens 0 :cost 0}})))
+       :usage {:prompt-tokens 0 :completion-tokens 0 :cached-tokens 0 :cost 0}}))))
 
 (defn mock [policy] (->Mock (or policy (constantly nil))))

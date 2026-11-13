@@ -1,0 +1,1 @@
+For goods that are on sale, you should try to search for or find them. Instead you need to ask whoever serves there for what you want and `buy` what they quote. 

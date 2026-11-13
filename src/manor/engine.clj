@@ -75,11 +75,13 @@
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
    :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
+   :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
+   :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :gm :llm                         ; who fills the GM seat: :llm, :human or :off
    :reasoning {:effort "low"}
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
-   :max-steps 20                    ; model calls per agent turn (a cost guard, not game time)
+   :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
    :max-queries 5                   ; bridge/adjudication queries per agent turn
    :gm-max-actions 4
    :event-window 90                 ; recent events shown to each agent

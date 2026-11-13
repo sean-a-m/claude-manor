@@ -1,0 +1,2 @@
+### Sleep and being busy
+Sleep at night in a bedroom or your own assigned sleeping room (just specify that you want to sleep until a given time, e.g. "07:00"). Someone who lives in needs a bed at {{home}}: members of {{household-name}} see the bedrooms, and who sleeps in each, under `household.bedrooms` in their view, and whether to share a room or make do is for you to decide.{{lodging}}  Sleep is interrupted only if someone intentionally rouses you, but you can always choose to carry on with your sleep and ignore them.

@@ -136,3 +136,38 @@
     (testing "an action's own :hint, a string or a function of the world"
       (is (= "Do it. Mine." (tool {:hint "Mine."})))
       (is (= (hint "speaking-turn") (tool {:hint (prompts/doc "docs/hints/speaking-turn.md")}))))))
+
+(deftest templates-are-looked-up-by-audience
+  (let [plain (prompts/for-audience {} :plain)
+        interpreter (prompts/for-audience {} :interpreter)]
+    (testing ":tools is the default and reads the present path"
+      (is (= :tools (prompts/audience {})))
+      (is (= {} (prompts/for-audience plain :tools)) ":tools leaves no mark on the world")
+      (is (= "test/greeting.md" (first (prompts/template-for {} "test/greeting.md")))))
+    (testing "an audience's variant is found under its directory"
+      (is (= "plain/test/greeting.md" (first (prompts/template-for plain "test/greeting.md"))))
+      (is (= "Good morning, Ann: say what you do." (prompts/render plain "test/greeting.md" {:name "Ann"}))))
+    (testing "with no variant written, an audience reads what :tools reads"
+      (is (= "test/greeting.md" (first (prompts/template-for interpreter "test/greeting.md"))))
+      (is (= (prompts/render "test/no-newline.md") (prompts/render plain "test/no-newline.md" {}))))
+    (testing "the bundled variants: :plain and :interpreter each have their own preamble"
+      (is (= ["agent/preamble.md" "plain/agent/preamble.md" "interpreter/agent/preamble.md"]
+             (map #(first (prompts/template-for % "agent/preamble.md")) [{} plain interpreter])))
+      (is (= "agent/nudge-no-tool.md" (first (prompts/template-for plain "agent/nudge-no-tool.md")))))
+    (testing "an unknown audience is refused"
+      (is (thrown? AssertionError (prompts/for-audience {} :speech))))
+    (testing "a template found nowhere throws for every audience"
+      (is (thrown? clojure.lang.ExceptionInfo (prompts/render plain "test/no-such-template.md" {}))))))
+
+(deftest a-setting-pack-override-is-looked-up-by-audience
+  (let [world {:state {:setting-pack (settings/load-pack "settings/test")}}]
+    (testing "the pack's variant for the audience, then its override of the present text"
+      (is (= "An agent in a test setting." (prompts/render world "agent/preamble.md" {})))
+      (is (= "A plain agent in a test setting."
+             (prompts/render (prompts/for-audience world :plain) "agent/preamble.md" {}))))
+    (testing "a shared audience variant wins over the pack's override of the present path"
+      (is (= "interpreter/agent/preamble.md"
+             (first (prompts/template-for (prompts/for-audience world :interpreter) "agent/preamble.md")))))
+    (testing "where the audience has no variant, the pack's override is read"
+      (is (= "Find someone at the test court; at most 80 characters."
+             (prompts/render (prompts/for-audience world :plain) "docs/find-person.md" {:max-who 80}))))))

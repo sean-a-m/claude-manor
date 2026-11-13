@@ -5,6 +5,7 @@
   (:require [manor.actions :as a]
             [manor.engine.run :as run]
             [manor.engine.models :as models]
+            [manor.engine.plain :as plain]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
             [manor.mechanics.builtins :as b]
@@ -12,6 +13,7 @@
             [manor.mechanics.journal :as journal]
             [manor.mechanics.positions :as positions]
             [manor.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.world :as w]))
 
 (defn- turn-actions
@@ -36,31 +38,54 @@
   {:journal-due? (boolean (and (some #(= :journal (:name %)) actions)
                                (journal/due? snapshot agent-id (:journal-at opts))))})
 
-(defn- activate-llm [run snapshot agent-id {:keys [role reasons calendar-due max-finals commit] :as turn}]
+(defn- activate-llm
+  "A model seat's turn: its calls with tools (turn/run-calls), or on the
+  plain interface its text, made into calls by the interpreter
+  (manor.engine.plain/run-turn)."
+  [run snapshot agent-id {:keys [role reasons calendar-due max-finals commit] :as turn}]
   (let [{:keys [scenario opts]} run
         gm? (= role :gm)
         actions (turn-actions run snapshot agent-id turn)
         agent (w/agent snapshot agent-id)
-        max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))]
-    (turn/run-calls run agent-id
-                    {:settings (models/call-settings opts agent)
-                     :messages (if gm?
-                                 (prompt/gm-messages scenario snapshot @(:events run) reasons (assoc opts :calendar-due calendar-due))
-                                 (prompt/agent-messages scenario snapshot @(:events run) agent-id
-                                                        (merge opts (goals-opts opts snapshot agent-id actions) (journal-opts opts snapshot agent-id actions))))
-                     :actions actions
-                     :refresh-actions #(turn-actions run @(:world run) agent-id turn)
-                     :max-steps max-steps
-                     :call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
-                                 :converse (fn [action args] (talk/run-conversation! run agent-id action args))}
-                ;; the GM's turn has no forfeit, so only participants are reminded
-                     :remind (fn [st calls-made next-actions]
-                               (when (and (not gm?) (empty? (:finals st)))
-                                 (let [world @(:world run)]
-                                   (turn/turn-reminder world calls-made max-steps
-                                                       (map (comp name :name) (filter a/ends-turn? next-actions))
-                                                       (when-let [f (:early-reminder scenario)] (f world agent-id))))))
-                     :ctx {:role role :reasons reasons}})))
+        plain? (= :plain (plain/interface opts agent))
+        ;; the world prompts are rendered from, for this agent's audience
+        for-agent #(prompts/for-audience % (if plain? :plain :tools))
+        max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))
+        goals (goals-opts opts snapshot agent-id actions)
+        journal (journal-opts opts snapshot agent-id actions)
+        call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
+                   :converse (fn [action args] (talk/run-conversation! run agent-id action args))}
+        ;; the GM's turn has no forfeit, so only participants are reminded
+        remind (fn [st calls-made next-actions]
+                 (when (and (not gm?) (empty? (:finals st)))
+                   (let [world (for-agent @(:world run))]
+                     (turn/turn-reminder world calls-made max-steps
+                                         (map (comp name :name) (filter a/ends-turn? next-actions))
+                                         (when-let [f (:early-reminder scenario)] (f world agent-id))))))
+        messages (if gm?
+                   (prompt/gm-messages scenario snapshot @(:events run) reasons (assoc opts :calendar-due calendar-due))
+                   (prompt/agent-messages scenario (for-agent snapshot) @(:events run) agent-id
+                                          (merge opts goals journal)))]
+    (if plain?
+      (plain/run-turn run agent-id
+                      {:settings (models/call-settings opts agent)
+                       :messages messages
+                       :actions-fn #(turn-actions run @(:world run) agent-id turn)
+                       :max-steps max-steps
+                       :call-opts call-opts
+                       :remind remind
+                       :goals-due? (:goals-due? goals)
+                       :journal-due? (:journal-due? journal)
+                       :ctx {:role role}})
+      (turn/run-calls run agent-id
+                      {:settings (models/call-settings opts agent)
+                       :messages messages
+                       :actions actions
+                       :refresh-actions #(turn-actions run @(:world run) agent-id turn)
+                       :max-steps max-steps
+                       :call-opts call-opts
+                       :remind remind
+                       :ctx {:role role :reasons reasons}}))))
 
 (defn- activate-human
   "A human holds this seat: wait for `act!` input. Free and query actions

@@ -16,6 +16,23 @@ row here in the same commit. The model-facing text that is still in code is list
   pack's parameters from `setting.edn` (`{{home}}`, `{{era}}`, `{{household-name}}`,
   `{{everyday-things}}`, `{{money...}}` and the rest; see `docs/scenario-authoring.md`, "Setting
   packs and prompt templates") are always available. Explicit `params` win.
+- **Audiences** (docs/plain-interface-design.md, section 6): a template is rendered for one of
+  `:tools` (an agent acting with tool calls: the default), `:plain` (an agent on `:interface
+  :plain`, saying what they do) or `:interpreter` (the model that makes a `:plain` agent's
+  calls). `(prompts/for-audience world :plain)` marks the world rendering reads; then
+  `(prompts/render world "agent/preamble.md" ...)` looks under the audience's directory first
+  (`plain/agent/preamble.md`), then at the path itself, each in the setting pack and then in
+  `resources/prompts/`. So a variant is written by putting a file of the same path under
+  `plain/` or `interpreter/` (in the shared templates or a pack); with none, the audience reads
+  what `:tools` reads. An audience's shared variant wins over a pack's override of the present
+  path; a pack that wants its own variant writes it under the audience's directory too. So when a
+  shared variant is added for a path a bundled pack overrides (its `money.md`, say), the pack
+  needs its own variant as well, or that audience reads the generic text; `settings-test`'s
+  `pack-overrides-have-audience-variants-where-shared-ones-exist` checks this.
+  `(prompts/template-for world path)` says which file was found. `manor.engine.seat` renders a
+  `:plain` agent's request and reminders for `:plain`; `manor.engine.plain` renders the
+  interpreter's preamble, its rules (`ruleset.rules/rules`) and its tool descriptions for
+  `:interpreter`. The rules sections and tool descriptions have no variants yet (phase 4).
 - An action's `:doc` (and its `:hint`) may be a string or a function of the world;
   `(prompts/doc "docs/x.md" params)` makes one.
 - **Fragments** are templates rendered into another template's parameter. They are listed with
@@ -47,6 +64,40 @@ template uses them.
 | `agent/reminder-speaking-last.md` | Reminder before the last call of a speaking turn | `engine.talk/speaking-reminder` | `actions` |
 | `agent/nudge-length.md` | Reply to a response cut off by `:max-tokens` with no tool call | `engine.turn/nudge` | |
 | `agent/nudge-no-tool.md` | Reply to a response with no tool call | ″ | |
+
+## The plain interface (`plain/`, `interpreter/`)
+
+For agents on `:interface :plain` (`manor.engine.plain`, docs/plain-interface-design.md).
+`plain/agent/...` and `interpreter/agent/...` are audience variants of the `agent/` templates
+above, found by the lookup (they're rendered by the same code, under the same path); a template
+of `agent/` with no variant here (`nudge-no-tool.md`, which `:plain` never uses, and
+`reminder-speaking-last.md`, since conversation lines stay on tools) is read as it is. The rest
+are the plain interface's own, addressed directly.
+
+| Template | Used for | Rendered by | Parameters |
+|---|---|---|---|
+| `plain/agent/preamble.md` | `agent/preamble.md` for `:plain`: they act by saying what they do, one action per message, then are told what came of it | `prompt/agent-preamble` | |
+| `plain/agent/turn-closing.md` | `agent/turn-closing.md` for `:plain`: say what you do, one action per message, name what you mean instead of pointing back at what was said | `prompt/turn-closing` | `journal-entry`, `goals-review` |
+| `plain/agent/journal-entry.md` | `agent/journal-entry.md` for `:plain`: the first message of the turn is only the journal lines; then they're asked what they do | `journal/entry-request` | `lines-max`, `since` |
+| `plain/agent/goals-review.md` | `agent/goals-review.md` for `:plain`: say which goals you keep (word for word) and add, in a message of its own after any journal entry; then they're asked what they do | `goals/review-request` | `goals-max` |
+| `plain/agent/reminder-early.md` | `agent/reminder-early.md` for `:plain`: say the one thing you do with your turn | `engine.turn/turn-reminder` | `actions` (unused: tool names), `wait` |
+| `plain/agent/reminder-last.md` | `agent/reminder-last.md` for `:plain` | ″ | ″ |
+| `plain/agent/reminder-pass.md` | `agent/reminder-pass.md` for `:plain`: waiting is fine | ″ | |
+| `plain/agent/reminder-work.md` | `agent/reminder-work.md` for `:plain`: go there, then describe the work | `works/early-reminder` | `id`, `where` |
+| `plain/agent/reminder-work-away.md` | `agent/reminder-work-away.md` for `:plain` (its `next`, written in code, still names tools) | ″ | `id`, `next` |
+| `plain/agent/nudge-length.md` | An empty answer cut off by `:max-tokens` (`:plain` has no no-tool nudge: text is always an answer) | `plain/character-feedback` | |
+| `plain/rules/...` | The rules ("How things work") for `:plain`: every file under `rules/` copied unchanged as a starting point for the rewrite (phase 4), so they still name tools until rewritten. A file deleted here falls back to its `rules/` original | `ruleset.rules/rules` and the mechanics' rules functions | as the originals |
+| `plain/feedback-action.md` | What the character is told after a message: the one action made, with its arguments and the engine's reply | `plain/feedback` | `action` |
+| `plain/rest-not-done.md` | After the action, when the interpreter's response held more calls: the rest was not done, one action at a time | ″ | |
+| `plain/feedback-note.md` | The interpreter's own text (a question, or why it can't be done), only from a response with no call | ″ | `text` |
+| `plain/what-next.md` | Ends the feedback while the turn goes on: what do you do next (left out when a turn reminder is added, which asks it already) | `plain/character-feedback` | |
+| `plain/nothing-done.md` | Nothing was made of the message, or it was empty | `plain/feedback`, `plain/character-feedback` | |
+| `interpreter/agent/preamble.md` | The interpreter's system message, before the rules (the scenario's `:rules`, rendered for `:interpreter`): what it is for, word for word, ask when unsure, one tool call per message (only the first thing said, nothing added, nothing more after the call), a refusal goes back | `plain/system-message` | |
+| `interpreter/context.md` | The interpreter's first user message of a turn: calendar, recent events, journal and goals (when due), the view (without their inner state and feelings toward others: `plain/interpreter-view`), the character's words | `plain/first-message` | `name`, `calendar`, `recent`, `journal`, `goals`, `view`, `text` |
+| `interpreter/journal.md` | Fragment: an entry is due, the first message of the turn and one of its own; their journal lines go into `journal` word for word | `plain/journal-text` | `name` |
+| `interpreter/goals.md` | Fragment: the current goals, to copy those kept word for word into `set-goals`, when a review is due (a message of its own, after any journal entry) | `plain/goals-text` | `name`, `goals` |
+| `interpreter/next.md` | A later message of the turn: the view if it changed, then the character's words | `plain/next-message` | `name`, `view`, `text` |
+| `interpreter/view-changed.md` | Fragment: the fresh view | ″ | `name`, `view` |
 
 ## The rules prompt (`rules/`)
 

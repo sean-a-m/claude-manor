@@ -152,6 +152,7 @@
        :init (if calendar? (comp init/add-holidays init/init) init/init)
        :roles rules/roles
        :agent-brief rules/agent-brief
+       :rules rules/rules
        :on-spawn positions/starting-events
        :actions (vec (concat actions/actions [find-person/action payments/action post/action] custody/actions building/actions
                              shop/actions appointments/actions))

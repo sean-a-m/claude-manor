@@ -326,6 +326,8 @@ defaults for calls outside a run (`roll-cast!`).
 |---|---|---|
 | `:llm` | `:openrouter` | or `:mock` (uses the scenario's mock policy) |
 | `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
+| `:interface` | `:tools` | `:plain`: agents say in plain text what they do, one action per message, and an interpreter model makes the tool call (`manor.engine.plain`, docs/plain-interface-design.md). A world file's agent `:interface` overrides it for them. The GM and human seats always stay on `:tools`, and so do conversation lines for now. Can be changed on `load-run` and `branch-run` |
+| `:interpreter` | the run's `:model` | the interpreter's model, as an agent's `:model`: an id, or a map of call settings (`:id`, `:reasoning`, `:max-tokens`, `:provider`, ...) over the run's. Its calls are in the llm log as agent `"interpreter"` with `:for`, and count towards `:max-cost` |
 | `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, GM, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
 | `:gm` | `:llm` | who holds the GM seat: `:llm`, `:human`, `:off` |
 | `:tool-choice` | `"auto"` | or `"required"` (CLI: `--tool-choice required`) to force a tool call on every reply. Not known to help: in a 4-round real run with `"auto"`, every reply called a tool. DeepSeek's own endpoint rejects `"required"` while reasoning is on. Under `"auto"`, a reply without a tool call is nudged once, then the turn ends |
@@ -338,7 +340,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:leave-out` | | Claudeworth: ids of world-file characters to leave out of the run, e.g. `["pugh" "nellie"]` (REPL option) |
 | `:find-everywhere?` | `true` | Claudeworth: `find` works anywhere; `false` refuses it at shops, the public house and other places of trade (REPL option) |
 | `:addressed-as?` | `true` | positions' forms of address in prompts ("People address you as my lord", and how to address each person present); `false` (CLI: `--no-address`) leaves every form of address out, to compare runs with and without |
-| `:max-steps` / `:max-queries` | 10 / 2 | model calls and bridge/adjudication queries per turn (a cost guard, not game time) |
+| `:max-steps` / `:max-queries` | 40 / 2 | model calls and bridge/adjudication queries per turn (a cost guard, not game time; on `:interface :plain` the interpreter's calls count towards `:max-steps` too) |
 | `:event-window` | 30 | recent events in each prompt: at least this many and fewer than twice as many (the window's start jumps forward every this many events, so the provider's prompt cache can reuse it) |
 | `:gm-check-in-every` | 0 | rounds between GM check-ins (0 = only when triggered) |
 | `:goals-every` | 16 | rounds between asking each agent to review their private goals with `set-goals` (CLI: `--goals-every`; 0 = never) |

@@ -128,14 +128,19 @@
 (defn agent-preamble
   "The system message of every agent request, for turns and conversations
   alike, so the two share it in the provider's cache. What differs between
-  them goes at the end of the request (`turn-closing`, `conversation-closing`)."
+  them goes at the end of the request (`turn-closing`, `conversation-closing`).
+  Rendered for the world's audience (manor.prompts/for-audience): a :plain
+  agent's doesn't speak of tools. A :plain agent's speaking turns are still
+  rendered for :tools (conversation lines are phase 5 of
+  docs/plain-interface-design.md), so for them the two don't share it yet."
   [world]
   (prompts/render world "agent/preamble.md" {}))
 
 (defn turn-closing
   "The closing of an agent's turn request: how to act, and to act now.
   With `:goals-due?`, it first asks them to review their goals, and with
-  `:journal-due?` (and their id, `:agent-id`) for a journal entry."
+  `:journal-due?` (and their id, `:agent-id`) for a journal entry. Rendered
+  for the world's audience (manor.prompts/for-audience), the requests too."
   ([world] (turn-closing world {}))
   ([world {:keys [goals-due? journal-due? agent-id]}]
    (prompts/render world "agent/turn-closing.md"
@@ -277,7 +282,10 @@
 
 (defn agent-messages
   "An agent's turn request. Opts `:goals-due?` asks them to review their
-  goals, and `:journal-due?` for a journal entry."
+  goals, and `:journal-due?` for a journal entry. Every template is
+  rendered for the world's audience (manor.prompts/for-audience): a :plain
+  agent's world gives the plain interface's request (manor.engine.plain),
+  sent without tools."
   [scenario world events agent-id opts]
   (agent-request scenario world events agent-id opts
                  (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due?]) :agent-id agent-id))))

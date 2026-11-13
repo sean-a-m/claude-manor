@@ -1,0 +1,6 @@
+### Speaking
+When you say something normall, you're only heard by people in the same place. You should keep speech to around {{speech-limit}} characters; You can whisper to someone to keep your speech private. You can either speak or whisper once per turn, and it doesn't end your turn. Others will have to answer what you say only on their own turns, after yours ends, so saying something is better for remarks, greetings and orders that need no reply. 
+
+You can start a conversation with someone for longer or more complicated exchanges. You can also do this once per turn in addition to saying or whispering to someone. To talk something over with people around you, start a conversation to draw up to {{max-others}} of them into a conversation within your turn: you each speak in turn, up to {{passes}} times. 
+
+Whenever you need an answer, a decision or someone's agreement before you act, start a conversation and state your question as the opening line. You can also call for or shout if you want to be heard in nearby rooms or to summon or interrupt someone fro mwhat they're doing, even if they're busy (but still awake) they may stop to answer. Whether it's proper for you to shout at or call someone at all depends on who you both are.

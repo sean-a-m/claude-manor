@@ -1,2 +1,4 @@
 ### The post
-Letters and parcels go by post only through the post office: hand the thing to whoever keeps the counter with `give`, and they send it off with `dispatch`. Once it's dispatched it's gone from everyone's keeping, so nobody need carry, check or argue over it again. Writing a letter, or saying it's posted, sends nothing. Posting brings nobody and no answer comes back by itself: to fetch someone, use `send-for` or `invite`.
+Letters and parcels go by post only through the post office. You can simply hand the letter to a post worker and they'll dispatch it. 
+
+To fetch or send for someone, don't use letters, just say explicitly that you want to send for or invite someone and the request will be carried out.

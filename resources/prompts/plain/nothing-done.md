@@ -1,1 +1,1 @@
-Nothing was done: what you said wasn't taken as anything to do. Say plainly what you do.
+You haven't done anything yet, because it wasn't clear what you wanted to do. Try restating it or doing something else.

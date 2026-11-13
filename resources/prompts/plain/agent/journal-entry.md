@@ -1,1 +1,3 @@
-Time to write in your journal. Begin your answer with your journal entry, at most {{lines-max}} short lines on whatever was notable since {{since}}: what happened, what you learned, decided or promised, written as your character would want to remember it weeks from now, when the events themselves are no longer shown to you. Say that they are your journal lines. If nothing notable happened, say that you write nothing. Then say what you do.
+Time to write in your journal. Begin your answer with a new journal entry about interesting or important things that have happened since {{since}}.  Your entry should be at most {{lines-max}} short lines. 
+
+This will help you remember what happened to you days or weeks from now that you would otherwise forget. Note what you want as your new journal lines. If nothing notable happened, you can say that you write nothing. Once you finish with your journal lines, you can also say what you wish to do this turn, as usual.

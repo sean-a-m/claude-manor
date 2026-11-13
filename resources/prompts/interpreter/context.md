@@ -6,5 +6,5 @@
 {{view}}
 ```
 
-## What {{name}} says they do
+## What {{name}} says they want to do
 {{text}}

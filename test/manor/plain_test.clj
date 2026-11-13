@@ -453,3 +453,21 @@
   (is (= :first (plain/calls-mode {})))
   (is (= :first (plain/calls-mode (e/defaults))))
   (is (= :chain (plain/calls-mode {:plain-calls :chain}))))
+
+(deftest calls-not-done-keep-no-arguments
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I go down to breakfast and wish them good morning.")
+                                          (fn [step]
+                                            (if (zero? step)
+                                              [["walk" {:to "dining-room"}] ["say" {:text "Good morning."}]]
+                                              [["pass" {}]])))))]
+    (testing "the session keeps a call that wasn't done without the arguments the interpreter wrote for it"
+      (let [[_ second-call] (interpreter-calls seen)
+            calls (mapcat :tool_calls (filter #(= "assistant" (:role %)) (:messages second-call)))]
+        (is (= ["walk" "say"] (mapv #(get-in % [:function :name]) calls)))
+        (is (str/includes? (get-in (first calls) [:function :arguments]) "dining-room"))
+        (is (= "{}" (get-in (second calls) [:function :arguments])))))
+    (testing "the llm log keeps the response as the interpreter gave it"
+      (let [logged (first (filter #(= plain/interpreter (:agent %)) (store/read-llm (:dir run))))]
+        (is (str/includes? (get-in logged [:response :tool_calls 1 :function :arguments]) "Good morning."))))
+    (e/stop-run run)))

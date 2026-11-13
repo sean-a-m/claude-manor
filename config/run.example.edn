@@ -20,6 +20,16 @@
  ;; :max-cost 1.0
  ;; :reasoning {:effort "low"}
 
+ ;; The plain interface (docs/plain-interface-design.md): agents say in plain
+ ;; text what they do, and a second model, the interpreter, makes the tool
+ ;; calls. :interface is :tools (the default) or :plain. :interpreter is the
+ ;; interpreter's model: an id, or a map of the call settings it replaces
+ ;; (:id, :reasoning, :max-tokens, :tool-choice, :provider, :cache-control),
+ ;; the rest taken from the options above; the run's :model without it.
+ ;; :interface :plain
+ ;; :interpreter {:id "deepseek/deepseek-v4.1-flash-1017"
+ ;;               :reasoning {:effort "high"}}
+
  ;; Per scenario, over the options above.
  ;; :scenarios {:claudeworth-small {:max-cost 10.0}}
  }

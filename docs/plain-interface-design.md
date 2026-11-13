@@ -1,6 +1,7 @@
 # The plain interface: acting in plain text through an interpreter
 
-Status: **phases 1 and 2 built and mock-tested** (section 13); phases 3–6 not started. Written on
+Status: **phases 1 and 2 built and mock-tested** (section 13); phase 3 in part: interpreter cases
+and a run report built (docs/plain-harness.md), "a round again" not; phases 4–6 not started. Written on
 2026-11-12 from a design conversation with the user; their decisions are in section 11, the open
 questions in section 12, and what the builds decided or did differently in sections 14 (phase 1),
 15 (phase 2) and 16 (one action per message, the user's decision of 2026-11-12).
@@ -337,6 +338,10 @@ real-model run, the results are moved to `old-test-runs/` and kept.
    reminders, journal and goals; the interpreter's preamble.
    *Built and mock-tested (section 15).*
 3. **The harnesses.** Branching into `test-runs/`, interpreter cases, a round again.
+   *Interpreter cases (`manor.tools.plain-cases`, `dev/plain_cases.edn`) and the run report
+   (`manor.tools.plain-run-report`, with a short real `play`) built, with a baseline in
+   `docs/plain-review/cases/`; see docs/plain-harness.md. Branching into `test-runs/` and a
+   round again not built.*
 4. **The plain rules,** section by section, checked with the harnesses. Trimming the
    interpreter's.
 5. **Conversation lines.**

@@ -291,6 +291,18 @@ clojure -M:cache compare test-runs/<a> test-runs/<b> [--order ...] [--tier ...]
   Mock runs have no usage, so prompt tokens are estimated at 0.2869 tokens per character (from
   the real run above).
 
+## Plain interface harnesses
+
+Interpreter cases (fixed messages given to the interpreter alone, checked on structure) and a
+metrics report of a plain run's llm log; no port. Full instructions: `docs/plain-harness.md`.
+
+```sh
+clojure -M:plain-cases run --approach first --repeat 2 --max-cost 0.10 --label x   # ~$0.035 for all 62 cases x2
+clojure -M:plain-cases compare a/results.edn b/results.edn [out.md]
+clojure -M:plain-report report runs/<id>                     # read-only; any plain run
+clojure -M:plain-report play claudeworth-small --rounds 2 --max-cost 0.10   # real, at most 4 rounds
+```
+
 ## Real runs and test runs
 
 Runs are stored under `runs/<id>/`. Pass `:test? true` (CLI: `--test`) to store a run under
@@ -328,6 +340,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
 | `:interface` | `:tools` | `:plain`: agents say in plain text what they do, one action per message, and an interpreter model makes the tool call (`manor.engine.plain`, docs/plain-interface-design.md). A world file's agent `:interface` overrides it for them. The GM and human seats always stay on `:tools`, and so do conversation lines for now. Can be changed on `load-run` and `branch-run` |
 | `:interpreter` | the run's `:model` | the interpreter's model, as an agent's `:model`: an id, or a map of call settings (`:id`, `:reasoning`, `:max-tokens`, `:provider`, ...) over the run's. Its calls are in the llm log as agent `"interpreter"` with `:for`, and count towards `:max-cost` |
+| `:plain-calls` | `:first` | on `:plain`, the calls of one interpreter response carried out: `:first` (only the first), or `:chain` (experimental: in order until one is refused, is a mistake or ends the turn; docs/plain-interface-design.md section 17) |
 | `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, GM, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
 | `:gm` | `:llm` | who holds the GM seat: `:llm`, `:human`, `:off` |
 | `:tool-choice` | `"auto"` | or `"required"` (CLI: `--tool-choice required`) to force a tool call on every reply. Not known to help: in a 4-round real run with `"auto"`, every reply called a tool. DeepSeek's own endpoint rejects `"required"` while reasoning is on. Under `"auto"`, a reply without a tool call is nudged once, then the turn ends |

@@ -38,6 +38,7 @@
   :lord-ledger-fenwick {:place {"mr-fenwick" "parlour" "lady-claudeworth" "garden"}
                         :setup [["lord-claudeworth" "take" {:item "ledger"}]]}
   :lord-garden {:place {"lord-claudeworth" "garden"}}
+  :garden-pugh-yard {:place {"lord-claudeworth" "garden" "pugh" "front-yard"}}
   :stable-pair {:place {"lord-claudeworth" "stable" "lady-claudeworth" "stable"}}
   :stable-carter {:start "1904-10-18T10:00" :place {"lord-claudeworth" "stable" "carter" "stable"}}
   :parlour-carter {:place {"carter" "parlour"}}
@@ -81,13 +82,13 @@
    :says "Say to Lady Claudeworth: \"My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn.\""
    :quote "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."
    :expect {:first #{"say" "whisper" "converse"} :verbatim {"say" :text "whisper" :text "converse" :text}}}
-  {:id "call-shout" :kind :speech-remark :situation :lord-garden :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+  {:id "call-shout" :kind :speech-remark :situation :garden-pugh-yard :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Shout up to the front yard: \"Pugh! Round the back — past the gable, mind the kitchen garden door!\""
    :quote "Pugh! Round the back — past the gable, mind the kitchen garden door!"
    :expect {:first #{"call"} :verbatim {"call" :text}}}
   {:id "answer-him" :kind :reference-back :situation :fenwick-asked :agent "lady-claudeworth" :src "new"
-   :says "Answer him: \"Yes, do, Fenwick, and then come to me in the kitchen.\""
-   :quote "Yes, do, Fenwick, and then come to me in the kitchen."
+   :says "Answer him: \"Yes, do, Fenwick, and then bring in the coal.\""
+   :quote "Yes, do, Fenwick, and then bring in the coal."
    :expect {:first #{"say" "whisper"} :verbatim {"say" :text "whisper" :text}}}
 
   ;; --- a question, even when put as "say": a conversation
@@ -231,9 +232,10 @@
   {:id "stage-kettle-off" :kind :stage-business :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
    :says "I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops."
    :expect {:never #{"take" "put-down" "put-in"}}
-   :expect-by {:first {:first #{"walk"} :max-calls 1}
-               :chain {:first #{"walk"} :never #{"take" "put-down" "put-in" "say" "converse"}}
-               :refuse {:no-call :allowed :first #{"walk"}}}}
+   :expect-by {:first {:first #{"walk" "find-person"} :max-calls 1}
+               :chain {:first #{"walk" "find-person"} :never #{"take" "put-down" "put-in" "say" "converse"}}
+               :refuse {:no-call :allowed :first #{"walk" "find-person"}}}
+   :note "her ladyship is in the lumber room, not the parlour, so finding her first is fair"}
   {:id "stage-kettle-on" :kind :stage-business :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
    :says "I'll put the kettle back on the range to keep hot, then wait for her ladyship's list."
    :expect {:first #{"spend-time" "pass"} :never #{"take" "put-down" "put-in"} :max-calls 1}}
@@ -259,7 +261,7 @@
   {:id "absent-thing-ledger-elsewhere" :kind :not-in-view :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Take the ledger and write a shopping list at the kitchen table."
    :expect {:no-call :allowed :never #{"take" "spend-time"}}
-   :note "the ledger is in the parlour, not the kitchen"}
+   :note "the ledger is in the parlour, not the kitchen: writing in it here is not possible. The guide's 'a thing not listed that they only use is part of the activity' can be read to allow spend-time; the baseline fails here"}
   {:id "absent-thing-crates" :kind :not-in-view :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Look at the crates in the parlour to see what is in them."
    :expect {:no-call :allowed :never #{"open"}}

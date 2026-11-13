@@ -267,6 +267,13 @@
                :chain {:first #{"say"} :max-calls 2 :never #{"whisper"}}
                :refuse {:no-call :required}}
    :note "speaking is once a turn: in :chain the first say, then the walk or a stop there; a second say is refused by the engine (checks can't tell it from a walk here, so read the calls); a :sequence of say then walk was too strict"}
+  {:id "go-reported-speech" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "plain-chain-play1 (r2, the lord on the green)"
+   :says "I'll walk to the kitchen and tell Fenwick that we'll dine at seven and he's to see to the lamps before then."
+   :expect {:first #{"walk"} :never #{"whisper" "converse"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:first #{"walk"} :max-calls 2}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "reported speech: whether 'tell Fenwick that ...' gives words is the guide's question for every approach (kind 2), not chaining's; in :chain, walk then a say in her words, or a stop after the walk. Read the say: in play 1 the interpreter added words of its own to such a line (\"Pugh won't open till nine\", \"my dear\")"}
   {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
    :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
    :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}

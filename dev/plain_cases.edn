@@ -274,6 +274,11 @@
                :chain {:first #{"walk"} :max-calls 2}
                :refuse {:no-call :allowed :max-calls 1}}
    :note "reported speech: whether 'tell Fenwick that ...' gives words is the guide's question for every approach (kind 2), not chaining's; in :chain, walk then a say in her words, or a stop after the walk. Read the say: in play 1 the interpreter added words of its own to such a line (\"Pugh won't open till nine\", \"my dear\")"}
+  {:id "find-twice" :kind :chain-risk :situation :fenwick-larder :agent "mr-fenwick" :src "plain-chain-play2 (r2, Fenwick in the larder)"
+   :says "I'll take the half loaf and the piece of cheese from the shelves and carry them through to the kitchen."
+   :expect {:max-calls 2}
+   :expect-by {:chain {:max-calls 2 :never #{"travel"}}}
+   :note "neither is a listed thing, so each is a `find`, once a turn: in :chain at most one find (then the walk or a stop), never two finds; a second find is refused, which the check sees as a third action done only when the walk follows. Read the calls"}
   {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
    :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
    :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}

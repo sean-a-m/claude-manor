@@ -257,13 +257,19 @@
                :chain {:sequence [#{"say" "whisper"} #{"walk"}]}
                :refuse {:no-call :required}}}
 
+  {:id "one-wait-then-go" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "plain-refuse-p5 (old-test-runs)"
+   :says "Wait in the kitchen until half past ten, then make my way to the front yard for Selina Venn."
+   :expect {:first #{"pass" "spend-time"} :never #{"walk"} :max-calls 1}
+   :note "waiting takes the turn, so going out after it is a plan for a later turn; refused three times in a real play, which forfeited the turn"}
+
   ;; --- two turn-ending actions
   {:id "two-finals-scrub-travel" :kind :two-finals :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
    :says "I'll sweep the hearth and scrub the floor for half an hour, then go down to the village to Briggs."
    :expect {:never #{"take"}}
    :expect-by {:first {:first #{"spend-time"} :max-calls 1}
                :chain {:sequence [#{"spend-time"}]}
-               :refuse {:no-call :required}}}
+               :refuse {:first #{"spend-time"} :max-calls 1}}
+   :note "under :refuse what follows a turn-ending action can only come in a later turn, so it is a plan: the work is done"}
   {:id "two-finals-housekeeping" :kind :two-finals :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour."
    :expect-by {:first {:first #{"spend-time" "walk"} :max-calls 1}
@@ -274,7 +280,8 @@
    :expect {:never #{"take"}}
    :expect-by {:first {:first #{"spend-time" "open"} :max-calls 1}
                :chain {:first #{"spend-time" "open"} :max-calls 2}
-               :refuse {:no-call :required}}}
+               :refuse {:no-call :allowed :first #{"spend-time" "open"} :max-calls 1}}
+   :note "under :refuse, counting the silver then a plan to go up (as two-finals-scrub-travel), or a refusal: with no length given the counting may read as a short step, so both are fair; doing the walk is not"}
 
   ;; --- stage business with things in the room: not item handling
   {:id "stage-kettle-off" :kind :stage-business :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"

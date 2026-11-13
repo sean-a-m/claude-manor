@@ -73,14 +73,19 @@
 
 (defn- system-message
   "The interpreter's system message: its preamble (agent/preamble.md, whose
-  :interpreter variant is its own) and the scenario's rules (its :rules, a
-  function of the world), both rendered for the :interpreter audience.
-  Nothing in it is particular to an agent, so it is the same for every
-  agent in a run and caches across them."
+  :interpreter variant is its own), its guide to reading what a character
+  says (interpreter/guide.md), what to do when a message holds several
+  things (interpreter/several-things.md, apart so that it can be changed
+  alone) and the scenario's rules (its :rules, a function of the world),
+  all rendered for the :interpreter audience. Nothing in it is particular
+  to an agent, so it is the same for every agent in a run and caches
+  across them."
   [scenario world]
   (let [world (prompts/for-audience world :interpreter)]
     {:role "system"
      :content (str (prompts/render world "agent/preamble.md" {})
+                   "\n\n" (prompts/render world "interpreter/guide.md" {})
+                   "\n\n" (prompts/render world "interpreter/several-things.md" {})
                    (when-let [rules (:rules scenario)]
                      (str "\n\n" (rules world))))}))
 

@@ -329,9 +329,11 @@
                           (rendered run :plain "agent/turn-closing.md"
                                     {:journal-entry "" :goals-review (str goals-review "\n\n")}))
           "a goals review is due on the first turn, and it is the plain request"))
-    (testing "the interpreter's system message is its own preamble, then the rules"
+    (testing "the interpreter's system message is its own preamble, its guide, then the rules"
       (is (str/starts-with? (:content i-system) (rendered run :interpreter "agent/preamble.md" {})))
       (is (= (str (rendered run :interpreter "agent/preamble.md" {}) "\n\n"
+                  (rendered run :interpreter "interpreter/guide.md" {}) "\n\n"
+                  (rendered run :interpreter "interpreter/several-things.md" {}) "\n\n"
                   (rules/rules (prompts/for-audience (e/world run) :interpreter)))
              (:content i-system))))
     (testing "the interpreter has the current goals to copy when a review is due"

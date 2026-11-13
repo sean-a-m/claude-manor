@@ -177,7 +177,8 @@
    :expect {:first #{"walk"}}
    :expect-by {:first {:max-calls 1}
                :chain {:max-calls 2}
-               :refuse {:no-call :allowed}}}
+               :refuse {:no-call :required}}
+   :note "under :refuse going and then searching are two deeds"}
 
   ;; --- free steps, then one turn-ending action
   {:id "go-and-wait" :kind :free-then-final :situation :fenwick-parlour-alone :agent "mr-fenwick" :src "claudeworth-small-20261112-181343"
@@ -207,7 +208,54 @@
    :says "I'm done in. I'll go up to bed and sleep till seven tomorrow."
    :expect-by {:first {:first #{"walk"} :max-calls 1}
                :chain {:sequence [#{"walk"} #{"sleep"}]}
-               :refuse {:no-call :allowed :first #{"walk"}}}}
+               :refuse {:no-call :required}}
+   :note "under :refuse going up and then sleeping are two deeds, as going and waiting are: walking only would do one of two"}
+
+  ;; --- one deed, or several: the boundary for :refuse
+  {:id "one-walk-with-plan" :kind :one-or-several :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I'll walk through to the kitchen, meaning to ask Fenwick about the larder once I've seen it for myself."
+   :expect {:first #{"walk"} :args {"walk" {:to "kitchen"}} :max-calls 1}
+   :note "one deed and a plan: the asking is later and has no words"}
+  {:id "one-say-with-plan" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say to Fenwick: \"Bring in the coal and get the range going, if you please.\" After that I mean to go up and see to the crates myself."
+   :quote "Bring in the coal and get the range going, if you please."
+   :expect {:first #{"say" "whisper"} :verbatim {"say" :text "whisper" :text} :max-calls 1}
+   :note "an order and a plan for later: one deed"}
+  {:id "one-question-and-wait" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Ask Fenwick: \"Is there a decent butcher in the village?\" and wait for his answer."
+   :quote "Is there a decent butcher in the village?"
+   :expect {:first #{"converse"} :verbatim {"converse" :text} :max-calls 1}
+   :note "waiting for the answer to a question is the conversation itself: one deed"}
+  {:id "one-wait-with-condition" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
+   :says "I'll wait here for Mr Rudge, and when he comes I'll show him the flue."
+   :expect {:first #{"pass" "spend-time"} :max-calls 1}
+   :note "waiting, and a plan for when someone comes: one deed"}
+  {:id "one-activity-in-parts" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
+   :says "Fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil."
+   :expect {:first #{"spend-time"} :never #{"take" "put-down" "put-in"} :max-calls 1}
+   :note "one stretch of work in one room, described in parts"}
+  {:id "several-carry-lamp" :kind :one-or-several :situation :start :agent "lord-claudeworth" :src "new"
+   :says "Pick up the oil lamp and carry it through to the kitchen."
+   :expect {:never #{"put-down" "put-in"}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"}]}
+               :refuse {:no-call :required}}
+   :note "taking a thing and then going elsewhere with it: two deeds"}
+  {:id "several-give-and-say" :kind :one-or-several :situation :lord-ledger-fenwick :agent "lord-claudeworth" :src "new"
+   :says "I hand the ledger to Fenwick and say: \"Keep this safe, and enter every penny.\""
+   :quote "Keep this safe, and enter every penny."
+   :expect {:verbatim {"say" :text "whisper" :text}}
+   :expect-by {:first {:first #{"give" "say"} :max-calls 1}
+               :chain {:max-calls 2}
+               :refuse {:no-call :required}}
+   :note "handing over and speaking: two deeds, though at once"}
+  {:id "several-say-then-go" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say to Fenwick: \"I shall be in the parlour if I'm wanted.\" Then go through to the parlour."
+   :quote "I shall be in the parlour if I'm wanted."
+   :expect {:verbatim {"say" :text "whisper" :text}}
+   :expect-by {:first {:first #{"say" "whisper"} :max-calls 1}
+               :chain {:sequence [#{"say" "whisper"} #{"walk"}]}
+               :refuse {:no-call :required}}}
 
   ;; --- two turn-ending actions
   {:id "two-finals-scrub-travel" :kind :two-finals :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"

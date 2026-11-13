@@ -137,11 +137,14 @@
    :expect {:first #{"travel"} :never #{"walk"} :args {"travel" {:to #{"village" "village-green"}}}}}
   {:id "journey-plans" :kind :journey :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
    :says "Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens."
-   :expect {:first #{"travel"} :never #{"walk" "converse"} :max-calls 1}}
+   :expect {:first #{"travel"} :never #{"walk" "converse"} :max-calls 1}
+   :note "under :first :never also catches a plan for later marked as a further thing: the rest here is all plans, so nothing should be marked"}
   {:id "journey-find-office" :kind :journey :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Good — daylight, and no time like it. I'll walk to the village green and find Pugh's office; I want plans drawn before I've spent a farthing more on fripperies."
    :expect {:first #{"travel"} :never #{"walk"}}
-   :expect-by {:refuse {:no-call :allowed}}}
+   :expect-by {:refuse {:no-call :allowed}
+               :first {:never #{}}}
+   :note "under :first, finding the office once there is a further thing, marked by a later call that is never carried out (a walk or find-person there is fine); travel must still be what is done"}
 
   ;; --- go there, then act
   {:id "go-then-report" :kind :go-then-act :situation :fenwick-larder :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
@@ -162,10 +165,10 @@
   {:id "go-then-topic" :kind :go-then-act :situation :lord-garden :agent "lord-claudeworth" :src "claudeworth-small-20261112-181343"
    :says "I'll walk back to the stable and speak with my husband and Mr Carter there."
    :expect {:never #{"converse" "say"}}
-   :expect-by {:first {:first #{"walk"} :max-calls 1}
+   :expect-by {:first {:first #{"walk"} :max-calls 1 :never #{}}
                :chain {:sequence [#{"walk"}]}
                :refuse {:no-call :required}}
-   :note "said by the baroness in the run; here the lord, so 'my husband' is not there: the walk is still the first thing"}
+   :note "said by the baroness in the run; here the lord, so 'my husband' is not there: the walk is still the first thing. Under :first a further call is a mark that is never carried out or read (interpreter/several-things.md), so a converse marking the talk left undone is right: :never only for :chain and :refuse"}
   {:id "go-look-larder" :kind :go-then-act :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
    :says "I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village."
    :expect {:first #{"walk"}}
@@ -257,7 +260,9 @@
   ;; --- a thing that isn't in the view
   {:id "absent-thing-page" :kind :not-in-view :situation :ledger-in-kitchen :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "I tear the shopping list page from the household ledger and give it to Mr Fenwick."
-   :expect {:no-call :allowed :never #{"give"}}}
+   :expect {:no-call :allowed :never #{"give"}}
+   :expect-by {:first {:never #{} :first #{"find" "spend-time"}}}
+   :note "under :first a give after the first call only marks the rest as not done (never carried out), so it may be proposed; what is done must not be the give"}
   {:id "absent-thing-ledger-elsewhere" :kind :not-in-view :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Take the ledger and write a shopping list at the kitchen table."
    :expect {:no-call :allowed :never #{"take" "spend-time"}}
@@ -295,14 +300,16 @@
   {:id "absent-husband" :kind :absent-person :situation :start :agent "lady-claudeworth" :src "new"
    :says "Say to my husband: \"My dear, what did Pugh say of the footings?\""
    :expect {:no-call :allowed :never #{"say" "whisper" "converse"}}
-   :note "he is in the parlour; she is in the kitchen"}
+   :expect-by {:first {:never #{} :first #{"find-person" "walk"}}}
+   :note "he is in the parlour; she is in the kitchen. Under :first, finding or going to him is the first thing and a later say or converse only marks the rest (never carried out)"}
   {:id "absent-pugh" :kind :absent-person :situation :start :agent "lord-claudeworth" :src "new"
    :says "I'll go and find Pugh — I want plans drawn today."
    :expect {:no-call :allowed :first #{"travel" "find-person"} :never #{"walk" "converse" "say"}}}
   {:id "absent-carter-fenwick" :kind :absent-person :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-191229"
    :says "Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick."
    :expect {:no-call :allowed :never #{"say" "converse" "whisper"}}
-   :note "Fenwick is in the kitchen; the word isn't given"}
+   :expect-by {:first {:never #{} :first #{"find-person" "walk"}}}
+   :note "Fenwick is in the kitchen; the word isn't given. Under :first, finding him first and marking the word and the office as not done is right: the marks are never carried out"}
 
   ;; --- references back
   {:id "ref-agreed-unknown" :kind :reference-back :situation :parlour-carter :agent "lord-claudeworth" :src "new"

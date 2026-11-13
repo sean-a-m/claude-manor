@@ -1,0 +1,126 @@
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens.
+    thoughts: The user wants to walk to the village green. Two things mentioned, but only do the first: walk to the village green. | Wait — "village green" — the journeys show "village" to "village-green". So travel to village-green. That takes 30 minutes and ends the turn.
+    CALL travel {"to": "village-green"}
+== r1 lord-claudeworth (9563 prompt tokens)
+  thoughts: The baron has a plan: first architect. It's 08:00, architect's office opens 09:00. He could go to village green (30 min walk) then wait until 09:00. But first, perhaps breakfast and set things in order. Let's act in character: restless, wants plans drawn. Also need servants, beginning with a cook — that requires a recommendation…
+  SAYS: Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village.
+    thoughts: The larder is walkable, so walk there then look.
+    CALL walk {"to": "larder"}
+== r1 lady-claudeworth (9703 prompt tokens)
+  thoughts: The kitchen is cold, greasy, and Fenwick is there with burnt hands. My goals: get the household fed decently. I should send for a cook — but recommendation needed first. Actually I could go into the village to shops to order provisions and ask for a recommendation of a cook. But first, let me deal with the immediate: there's no …
+  SAYS: I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Let me go back into the kitchen and give Fenwick his orders for the morning.
+    thoughts: The user wants to walk back to kitchen and give Fenwick orders. But the orders aren't specified... The instruction says do only what they requested. "give Fenwick his orders for the morning" — the actual orders weren't stated in their words. Hmm. There's nothing to say yet. Should I walk to kitchen then... but one action per message: walk first (free, doesn't end turn), then orders need speech which we don't have text for. | Best: walk to kitchen. Then ask what orders? Actually we must not invent speech. The next message can give the orders. But tool calls: walk is the first thing mentioned. L…
+    CALL walk {"to": "kitchen"}
+== r1 lady-claudeworth (9901 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "larder"}`: {"here":{"id":"larder","name":"Larder","desc":"A narrow north-facing larder with slate shelves and a meat safe.","aspects":{"state":"cool, a little damp"},"items":[{"id":"larder-shelves","name":"Larder shelves","fixed":true,"aspects":{"lacking":"flour; meat; eggs; vegetables","stock":"nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"},"contents":"Nothing else of note"},{"id":"meat-safe","name":"Meat safe","fixed":true,"closed":true,"holds":0}]},"people-here":[]} | What do you do next?
+  thoughts: The larder is nearly bare. I need to send Fenwick to the village for provisions, or go myself. But also I need a cook. Let me think: my goals are to feed the household decently. I should make a list and send Fenwick to the shops, and also ask about a cook recommendation. | Actually as the lady, I should probably go to the villag…
+  SAYS: Let me go back into the kitchen and give Fenwick his orders for the morning.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Say to Fenwick: "Good morning, Mr Fenwick. The larder is nearly bare — some tea, sugar, half a loaf and a piece of cheese, and nothing more. Before anything else today, we must be decently fed. Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? I should also like your advice on what must be bought this morning, and whether you can be spared to fetch it or I must walk down myself."
+    CALL say {"text": "Good morning, Mr Fenwick. The larder is nearly bare — some tea, sugar, half a loaf and a piece of cheese, and nothing more. Before anything else today, we must be decently fed. Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? I should also like your advice on what must be bought this morning, and whether you can be spared to fetch it or I must walk down myself."}
+== r1 lady-claudeworth (10366 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":…
+  thoughts: Let me address the larder shortage and order Fenwick. Also a cook. I should send for a cook via recommendation — but no contacts yet. I need to ask someone who might know. I could start a conversation with Fenwick asking him whom to recommend for a cook, then send for them. | Actually the best action: start a conversation with F…
+  SAYS: Say to Fenwick: "Good morning, Mr Fenwick. The larder is nearly bare — some tea, sugar, half a loaf and a piece of cheese, and nothing more. Before anything else today, we must be decently fed. Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? I should also like your advice on what must be bought this morning, and whether you can be spared to fetch it or I must walk down myself."
+   .. r1 adjudicator/contacts/recommendation (tools/judge): recommendation
+   .. r1 adjudicator/people/appearance (tools/judge): appearance
+   .. r1 adjudicator/people/polish (tools/judge): polish
+   .. r1 mr-fenwick (tools/judge): recommend
+   .. r1 mr-fenwick (tools/judge): send-for
+== r1 mr-fenwick (14063 prompt tokens)
+  thoughts: Now reply with recommendation and shopping list. Be brief, 400 chars.
+  SAYS: "There's a widow, Harriet Thorne, of Brackenford — nine years widowed, cooked long for the Harcourts, and has hired out by the day to farmhouses and parsonages since. A plain, honest cook and brisk with it; I've sent for her, my lady, and she'll be at the front yard by ten. As for the shopping: bread, butter, bacon, tea and sugar, a joint and vegetables, and a sack of coal — I can be spared and go down directly, if your ladyship will set down what you want."
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 mr-fenwick (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 conversation-judge (tools/judge): react
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Start a conversation with Mr Fenwick to hear his advice on a cook and the morning's purchases.
+    CALL converse {"with": ["mr-fenwick"], "text": "Mr Fenwick, I asked you a moment ago and would have your advice now: is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? And what must be bought this morning, and can you be spared to fetch it, or must I walk down myself?"}
+== r1 lady-claudeworth (10614 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `say {"text": "Good morning, Mr Fenwick. The larder is nearly bare — some tea, sugar, half a loaf and a piece of cheese, and nothing more. Before anything else today, we must be decently fed. Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? I should also like your advice on what must be bought this morning, and whether you can be spared to fetch it or I must walk down myself."}`: ok | What do you do next?
+  thoughts: I should wait for Fenwick's reply — but as an action, I could start a conversation with him. Actually saying is done; now he will answer on his turn. But I need to take my turn action. Let me start a conversation to get his recommendation properly.
+  SAYS: Start a conversation with Mr Fenwick to hear his advice on a cook and the morning's purchases.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+While Fenwick is out, I'll look over the parlour to see what state it is in and what must be done to it.
+    CALL walk {"to": "parlour"}
+== r1 lady-claudeworth (11300 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `converse {"with": ["mr-fenwick"], "text": "Mr Fenwick, I asked you a moment ago and would have your advice now: is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled? And what must be bought this morning, and can you be spared to fetch it, or must I walk down myself?"}`: The conversation is over: everyone had their say. | Lady Claudeworth (Kitchen) says: "Mr Fenwick, I asked you a moment ago and would have your advice now: is there anyone in the village you can recommend to us as a cook — a plain, honest cook who ca…
+  thoughts: Fenwick has gone to shop. Mrs Thorne coming at ten (in 2 hours). Now it's about 08:00-08:30. I have time. What to do with my turn? Perhaps inspect the parlour and best bedroom to plan furnishing, since goods still in crates. Let me walk to parlour and see the state of things.
+  SAYS: While Fenwick is out, I'll look over the parlour to see what state it is in and what must be done to it.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+I'll look at the household ledger to see how our accounts stand.
+    CALL look {}
+== r1 lady-claudeworth (11573 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"id":"parlour-chairs","name":"Kitchen chairs","fixed":true},{"id":"oil-lamp","n…
+  thoughts: The parlour is shabby. I should note the smoking chimney and damp patch — work needing a sweep and a mason perhaps. But first priorities: food and staff. Let me look at the household ledger to know the money, then wait until ten to receive Mrs Thorne. | Actually I could examine the ledger quickly. Then wait/be in the front yard …
+  SAYS: I'll look at the household ledger to see how our accounts stand.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+I'll go and see what's in the lumber room — our own goods are still in crates, and I want to know what we have before I plan the parlour.
+    CALL walk {"to": "lumber-room"}
+== r1 lady-claudeworth (12142 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `look {}`: {"place":{"name":"Parlour","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"detail":"The wallpaper is a brown trellis pattern from the tenants' time, peeling at the corners. The floorboards dip towards the hearth, and the ceiling is low enough for a tall man to mind the beams."},"items":[{"id":"parlour-table","name":"Deal table","desc":"A plain deal table under the window that serves for writing and for meals, with the tenants' oilcloth still on it.","aspects":{"repair":"one leg propped …
+  thoughts: The chimney wants sweeping, and Rudge the chimney-sweep is in the village. I should send for the sweep. Also, at ten, Mrs Thorne comes to front yard. It's 08:00-ish. I could send for the chimney sweep now. | Let me take an action: send for the chimney sweep (Rudge). But I need a contact. The recommendation system requires someon…
+  SAYS: I'll go and see what's in the lumber room — our own goods are still in crates, and I want to know what we have before I plan the parlour.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+It wants but a little time before ten, so I'll go down and wait in the front yard to receive Mrs Thorne.
+    thoughts: Waiting — walk to front-yard, then pass? Walk is free; but "wait in front yard" — one action per turn. The first thing is going to the front yard. Actually walking there is the action; then the turn? Walk doesn't end turn. To wait until ten, pass. But instructions: one action per message. Walking is the action described; then I could pass. But do only what's requested — going and waiting. I'll walk then pass perhaps. Safer: walk to front-yard, then pass as waiting.
+    CALL walk {"to": "front-yard"}
+== r1 lady-claudeworth (12359 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "lumber-room"}`: {"here":{"id":"lumber-room","name":"Lumber room","desc":"The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished.","aspects":{"state":"crammed with crates","cleanliness":"dusty"},"items":[{"id":"packing-crates","name":"Packing crates","fixed":true,"aspects":{"stock":"the family's linen, books, papers, china and clothes, still packed from the move"},"closed":true,"holds":0},{"id":"travelling-trunks","name":"Travelling trunks","closed":true,"holds":0}]},"people-here":[]} | What do you do next?
+  thoughts: It's near time to be in the front yard at ten to receive Mrs Thorne. Let me go to the front yard.
+  SAYS: It wants but a little time before ten, so I'll go down and wait in the front yard to receive Mrs Thorne.
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+I'll wait in the front yard until ten o'clock, to receive Mrs Thorne when she comes.
+    thoughts: Lady Claudeworth wants to wait until ten o'clock. Waiting — pass is the way to wait a turn. But that's only half an hour. Could use spend-time waiting? "spend-time" is for work or pastime; waiting could be "waiting in the front yard". It's 08:00 now; Mrs Thorne arrives at 10:00 (2 hours later). Spend-time with 2 hours: "waiting in the front yard to receive Mrs Thorne". That's reasonable. | Actually instructions say if nothing needs doing, pass is the way to wait a turn. But here she wants to wait until ten specifically. spend-time of 2 hours fits. I'll use spend-time.
+    CALL spend-time {"doing": "waiting in the front yard to receive Mrs Thorne when she comes", "hours": 2}
+== r1 lady-claudeworth (12533 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "front-yard"}`: {"here":{"id":"front-yard","name":"Front yard","desc":"A gravel yard before the farmhouse door, the lane running down to the village between two stone gateposts.","aspects":{"state":"rutted gravel, weeds through it, a puddle by the door"},"items":[{"id":"door-knocker","name":"Door knocker","fixed":true},{"id":"gateposts","name":"Stone gateposts","fixed":true},{"id":"iron-gate","name":"Wrought-iron gate"}]},"people-here":[]} | What do you do next?
+  thoughts: I wait until ten.
+  SAYS: I'll wait in the front yard until ten o'clock, to receive Mrs Thorne when she comes.
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do
+I'll go down to the village directly, as her ladyship bid me — coal first of all.
+
+Travel to the village green.
+    thoughts: The user wants Mr Fenwick to travel to the village. Simple travel call.
+    CALL travel {"to": "village-green"}
+== r1 mr-fenwick (10930 prompt tokens)
+  thoughts: Mr Fenwick must go shopping. The list: bread and flour, butter, bacon, tea and sugar, joint of beef and fowl, potatoes and greens, sack of coal, candles and matches. Coal first. Shops: general store, baker, butcher, poulterer, greengrocer? There's no greengrocer listed... general store might have vegetables. Let's go to the vill…
+  SAYS: I'll go down to the village directly, as her ladyship bid me — coal first of all.
+
+Travel to the village green.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+I'll walk over to Pugh's office and see whether the architect is about yet — I want plans begun today.
+    thoughts: The user wants to walk to the architect's office. That's `walk` to `architects-office`. Then "see whether the architect is about" — walking shows who is there.
+    CALL walk {"to": "architects-office"}
+== r2 lord-claudeworth (10055 prompt tokens)
+  thoughts: The baron is on the village green with Fenwick. His goals: plans for the house, furnishings, servants. It's 08:30, architect's office opens at 09:00. He could go to the builder's etc. But the architect's office opens at 09:00. Best: visit the architect's office at 09:00. Meanwhile, he could look around the shops. Let me do somet…
+  SAYS: I'll walk over to Pugh's office and see whether the architect is about yet — I want plans begun today.
+   .. r2 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+The office is shut till nine. I'll wait here on the step for Pugh to open up — half an hour won't kill me, and I mean to have him at his drawing board this morning.
+    thoughts: He wants to wait half an hour — spend-time here.
+    CALL spend-time {"doing": "waiting on the step of the architect's office for Pugh to open up at nine", "hours": 0.5}
+== r2 lord-claudeworth (10177 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "architects-office"}`: {"here":{"id":"architects-office","name":"Architect's office","desc":"Pugh & Sons, Architects: a front room of drawing boards, plan chests and shelves of reference books.","open":"09:00-18:00","open-now?":false},"people-here":[]} | What do you do next?
+  thoughts: The office is closed until 09:00. I'm there at 08:30. I could wait half an hour until it opens. Fenwick is on the village green. Let me wait until 09:00. | Actually, I could do something else nearby first, but options... I want plans begun today. I might as well wait at the office door — but perhaps better to do something useful…
+  SAYS: The office is shut till nine. I'll wait here on the step for Pugh to open up — half an hour won't kill me, and I mean to have him at his drawing board this morning.
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do
+Walk to the general store, and there speak with Briggs about the household's list.
+    thoughts: The user wants Mr Fenwick to walk to the general store and speak with Briggs about the list. Walk first, then converse. But we need to know who Briggs is — presumably the shopkeeper at the general store. Walk to general-store, then converse. | One action per message? "make the single tool call their words mean. If they describe several things, only do the first thing." Hmm — "Walk to the general store, and there speak with Briggs about the household's list." Walking doesn't end turn, so walk then converse is the natural pair. But instructions say one action per message. However walk is free an…
+    CALL walk {"to": "general-store"}
+== r2 mr-fenwick (11251 prompt tokens)
+  thoughts: I need to buy the household goods. Coal first. General store sells coal? The blacksmith's forge may sell coal. Let me go to the general store and start a conversation with Briggs the shopkeeper. | I'm on the village green, shops are right here. Let me go into the general store.
+  SAYS: Walk to the general store, and there speak with Briggs about the household's list.
+   .. r2 adjudicator/shop/appraise (tools/judge): appraise
+   .. r2 briggs (tools/judge): quote-goods
+   .. r2 briggs (tools/judge): reply
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 adjudicator/shop/appraise (tools/judge): appraise
+   .. r2 briggs (tools/judge): quote-goods

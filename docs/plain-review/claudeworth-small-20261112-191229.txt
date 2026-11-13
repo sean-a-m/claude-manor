@@ -1,0 +1,235 @@
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+Let me see who's about this morning — I'll step through to the kitchen and yard and find Fenwick while I'm at it. First, I mean to go into the village and put the building in Pugh's hands. But before that, let me look over this parlour properly — that damp patch and the smoking chimney want sorting.
+
+Actually, no dawdling. I'll take the ledger and walk down to the village to find Pugh the architect.
+    thoughts: The user wants: look over the parlour (look tool), take the ledger, then travel to village. Order: they said "before that, let me look over this parlour properly" — then "Actually, no dawdling. I'll take the ledger and walk down to the village." | So: look at parlour, take ledger, then travel to village (ends turn). But "walk down to the village" — village is a travel (30 minutes). Actually journeys show village arrives 08:30 within this turn. Travel ends turn. | First take the ledger (free), look (free), then travel. | They also mentioned finding Fenwick "while I'm at it" but then said no daw…
+    CALL take {"item": "ledger"}
+  INTERP[lord-claudeworth] sees: (tool) ok
+    thoughts: Now travel to village (Pugh's architect office). He wants "walk down to the village to find Pugh the architect." Place: village-green via travel. But he wants the architect's office. Let's travel to village.
+    CALL travel {"to": "village"}
+== r1 lord-claudeworth (9436 prompt tokens)
+  SAYS: Let me see who's about this morning — I'll step through to the kitchen and yard and find Fenwick while I'm at it. First, I mean to go into the village and put the building in Pugh's hands. But before that, let me look over this parlour properly — that damp patch and the smoking chimney want sorting.
+
+Actually, no dawdling. I'll take the ledger and walk down to the village to find Pugh the architect.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+I'll inspect the kitchen range before speaking — that smoking chimney wants seeing to, and I'll not have Fenwick poisoning us with soot. Then I'll speak with him.
+
+Look at the kitchen range.
+    thoughts: The user wants to look at the kitchen range, then speak with Fenwick. "Look at the kitchen range" — use `look` examines the place and its things closely. But there's no tool for examining a specific item other than `look`. So use `look`. | Then "speak with him" — converse. But the instruction: "Do only what they requested." They said "Then I'll speak with him." That's a request to converse. But the question content isn't given. Hmm. They said "I'll inspect the kitchen range before speaking — that smoking chimney wants seeing to, and I'll not have Fenwick poisoning us with soot. Then I'll speak…
+    CALL look {}
+   .. r1 mr-fenwick (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 mr-fenwick (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 conversation-judge (tools/judge): react
+  INTERP[lady-claudeworth] sees: (tool) {"place":{"name":"Kitchen","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"detail":"Hooks in the beams where the tenants hung their bacon, a stone floor worn into hollows by the range, and one small window gone green at the edges."},"items":[{"id":"kettle","name":"Kettle","desc…
+    thoughts: Now she wants to speak with him. Use converse? She said "Then I'll speak with him." Only request to act: inspect range, then speak with him. Use converse with an opening line? We don't know what she wants to say. Hmm — she says she wants to speak with him. The opening text should be a question she'd ask. We shouldn't invent content... but the guidance says put question in text. Safer: converse with text reflecting her stated concern about the chimney? That risks adding words. Alternatively use say? But it says when you need an answer use converse. She said she'll speak with him about the smoki…
+    CALL converse {"with": ["mr-fenwick"], "text": "Fenwick, I've had a look at this range. That smoking chimney wants seeing to, and I'll not have you poisoning us with soot."}
+    TEXT: The range is an old open one with a single small oven and a leaking boiler; it draws badly and smokes. Its oven door is warped and the flue half choked.
+
+
+  INTERP[lady-claudeworth] sees: (tool) The conversation is over: everyone had their say.
+Lady Claudeworth (Kitchen) says: "Fenwick, I've had a look at this range. That smoking chimney wants seeing to, and I'll not have you poisoning us with soot."
+Mr Fenwick (Kitchen) says: "My lady, I've had my eye on that range since we came. It's the …
+    thoughts: She said she'll speak with him. Done. Fenwick needs recommendation with `recommend`? She asked him to ask at the shop for a woman who can cook — but he acts on his own turn. I as interpreter completed conversation. Per her stated intent: inspect range, then speak. Done. | But she directed Fenwick to do things. Those are his actions next turn. Nothing more for me. Pass.
+    CALL pass {}
+== r1 lady-claudeworth (9576 prompt tokens)
+  SAYS: I'll inspect the kitchen range before speaking — that smoking chimney wants seeing to, and I'll not have Fenwick poisoning us with soot. Then I'll speak with him.
+
+Look at the kitchen range.
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do
+I'll be off to the village at once — the sweep's cottage first, then the general store to ask after a cook. Walk to the village green.
+    thoughts: The user wants to walk to the village green. But village green is not in walkable; it's a travel destination (journeys). So travel to village-green. | Should I also do the sweep's cottage? They said "Walk to the village green." Do that as the turn-ending action: travel. | Actually they described the plan: sweep's cottage first then store. But the immediate action is to walk to the village green. Travel ends turn.
+    CALL travel {"to": "village-green"}
+== r1 mr-fenwick (10166 prompt tokens)
+  SAYS: I'll be off to the village at once — the sweep's cottage first, then the general store to ask after a cook. Walk to the village green.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick.
+
+"Fenwick, I'm for Pugh's office — the plans won't draw themselves. See if you can get a fire lit in the parlour and the kitchen before we're back, it's perishing."
+
+Then walk to the architect's office and start a conversation with Pugh.
+    thoughts: Let me parse the request. First, say to Fenwick (a quick word). The text is spoken aloud to Fenwick: "Fenwick, I'm for Pugh's office — the plans won't draw themselves. See if you can get a fire lit in the parlour and the kitchen before we're back, it's perishing." | But wait, "See if you can get a fire lit..." — is that a request needing an answer? "a quick word to Fenwick" with instructions. Could use say. But the rules say orders that need no reply use say. He's giving an order. I'll use say. Actually it's directed at Fenwick only; say is heard by everyone in the place - only Fenwick is ther…
+    CALL say {"text": "Fenwick, I'm for Pugh's office — the plans won't draw themselves. See if you can get a fire lit in the parlour and the kitchen before we're back, it's perishing."}
+    CALL walk {"to": "architects-office"}
+  INTERP[lord-claudeworth] sees: (tool) {"here":{"id":"architects-office","name":"Architect's office","desc":"Pugh & Sons, Architects: a front room of drawing boards, plan chests and shelves of reference books.","open":"09:00-18:00","open-now?":false},"people-here":[]}
+    thoughts: The office is not open yet (opens 09:00, now 08:30). Pugh is not here. So I cannot converse with Pugh. Tell him. | Recent events said Pugh joined at 08:00 at the village green... but the office view shows no people. Office closed now. | I should report back: the office isn't open until nine, and Pugh isn't there.
+    TEXT: The architect's office is shut until nine, and Pugh isn't there yet — you'll have to wait for it to open.
+== r2 lord-claudeworth (9974 prompt tokens)
+  SAYS: Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick.
+
+"Fenwick, I'm for Pugh's office — the plans won't draw themselves. See if you can get a fire lit in the parlour and the kitchen before we're back, it's perishing."
+
+Then walk to the architect's office and start a conversation with Pugh.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+It's not yet nine; I'll walk over to the forge and have a word with Carter the blacksmith while I wait — a useful man to know, and I want his opinion on a gate for the stable yard.
+
+Walk to the forge and greet Carter.
+    thoughts: Walk to the forge, then greet Carter. Need to see if Carter is there — walk shows. Then say greeting. Say once per turn is fine (not used yet this turn). But conversation requested? "greet Carter" — just say.
+    CALL walk {"to": "forge"}
+  INTERP[lord-claudeworth] sees: (tool) {"here":{"id":"forge","name":"Blacksmith's forge","desc":"Mr Carter's smithy stands at the edge of the green, its wide doors opening onto a shoeing space. He makes and repairs ironwork, tools and farm fittings as well as shoeing horses.","aspects":{"cleanliness":"coal dust on the floor","state":"hea…
+    CALL say {"text": "Morning, Carter. Before you take up your hammer — I want your opinion on a gate for the stable yard. What would you make of it?"}
+== r2 lord-claudeworth (10244 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `say {"text": "Fenwick, I'm for Pugh's office — the plans won't draw themselves. See if you can get a fire lit in the parlour and the kitchen before we're back, it's perishing."}`: ok | - `walk {"to": "architects-office"}`: {"here":{"id":"architects-office","name":"Architect's office","desc":"Pugh & Sons, Architects: a front room of drawing boards, plan chests and shelves of reference books.","open":"09:00-18:00","open-now?":false},"people-here":[]} | About what you said: The architect's office is shut until nine, and Pugh isn't there yet — you'll have to wait for it to open.
+  SAYS: It's not yet nine; I'll walk over to the forge and have a word with Carter the blacksmith while I wait — a useful man to know, and I want his opinion on a gate for the stable yard.
+
+Walk to the forge and greet Carter.
+   .. r2 carter (tools/judge): reply
+   .. r2 lord-claudeworth (tools/judge): reply
+   .. r2 carter (tools/judge): reply
+   .. r2 lord-claudeworth (tools/judge): reply
+   .. r2 conversation-judge (tools/judge): react
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+Carter's at his hearth and I'd like a word with him anyway; let's have a proper conversation about the stable-yard gate and what ironwork the house will need.
+    thoughts: Converse with Carter.
+    CALL converse {"with": ["carter"], "text": "Carter, good morning. I want your opinion on a gate for the stable yard, and on what other ironwork the house will be needing. What would you make of it?"}
+  INTERP[lord-claudeworth] sees: (tool) The conversation is over: everyone had their say.
+Lord Claudeworth (Blacksmith's forge) says: "Carter, good morning. I want your opinion on a gate for the stable yard, and on what other ironwork the house will be needing. What would you make of it?"
+Carter (Blacksmith's forge) says: "Morning, my lor…
+    thoughts: Carter is coming after dinner; nothing more needed. Maybe note it. Then action? I should record a note and pass? Notes free. He should probably go on to Pugh's office at nine — but it's 08:30, and travel/walk is free... Actually walking is free; conversation didn't end turn. He wanted to see Pugh at nine. He could go to the office now and wait — but office closed. Take turn-ending action: pass, or walk to office and wait? Walking to office doesn't end turn, so still need an action. Best: note Carter coming after dinner and Fenwick's errand, then pass. | Actually he might prefer to wait until n…
+    CALL note {"text": "Carter the blacksmith coming up to the house after dinner to look at the stable-yard opening and the stable hinges; Fenwick to walk the stable with him so he sees hinges as they hang. Then settle gate, hinges, fire-irons. Also asked Fenwick to light fires in parlour and kitchen. Pugh's office opens 09:00."}
+    CALL walk {"to": "architects-office"}
+  INTERP[lord-claudeworth] sees: (tool) {"here":{"id":"architects-office","name":"Architect's office","desc":"Pugh & Sons, Architects: a front room of drawing boards, plan chests and shelves of reference books.","open":"09:00-18:00","open-now?":false},"people-here":[]}
+    thoughts: Still 08:30? The conversation ended. Time may have advanced? View says time 08:30 previously. Office not open. I need to wait — pass? Or spend time? Waiting half an hour. Use pass would end turn and next turn it'd be 09:00. But maybe better spend-time waiting? pass is the way to wait a turn.
+    CALL pass {}
+    TEXT: The office is still shut; I'll wait on the green until it opens.
+
+
+== r2 lord-claudeworth (10763 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `walk {"to": "forge"}`: {"here":{"id":"forge","name":"Blacksmith's forge","desc":"Mr Carter's smithy stands at the edge of the green, its wide doors opening onto a shoeing space. He makes and repairs ironwork, tools and farm fittings as well as shoeing horses.","aspects":{"cleanliness":"coal dust on the floor","state":"hearth banked"},"items":[{"id":"forge-hearth","name":"Forge hearth","fixed":true},{"id":"smiths-tool-rack","name":"Smith's tool rack","fixed":true,"aspects":{"stock":"the usual smith's tools, iron stock and small fittings to hand"},"contents":"Nothing else of note"}],"open":"07:0…
+  SAYS: Carter's at his hearth and I'd like a word with him anyway; let's have a proper conversation about the stable-yard gate and what ironwork the house will need.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+I'll look over the larder — if Fenwick is to make do with bread and boiled egg, I want to know exactly what there is to make do with.
+    thoughts: The user wants to look over the larder. Walk to larder and look. Walking doesn't end turn; look doesn't end turn. Let's walk then look. | Actually "look over the larder" — walk to larder, then `look`.
+    CALL walk {"to": "larder"}
+  INTERP[lady-claudeworth] sees: (tool) {"here":{"id":"larder","name":"Larder","desc":"A narrow north-facing larder with slate shelves and a meat safe.","aspects":{"state":"cool, a little damp"},"items":[{"id":"larder-shelves","name":"Larder shelves","fixed":true,"aspects":{"lacking":"flour; meat; eggs; vegetables","stock":"nearly bare: s…
+    thoughts: She wants to look over the larder. She's now there. Maybe look closely at the meat safe? She said she wants to know exactly what there is. Let me open the meat safe and look.
+    CALL open {"container": "meat-safe"}
+  INTERP[lady-claudeworth] sees: (tool) {"name":"Meat safe","aspects":{"repair":"the gauze torn"},"contents":[]}
+    TEXT: I looked over the larder: the shelves are nearly bare — some tea, a little sugar, half a loaf and a piece of cheese, with no flour, meat, eggs or vegetables — and the meat safe stands empty with its gauze torn.
+== r2 lady-claudeworth (9982 prompt tokens)
+  SAYS: I'll look over the larder — if Fenwick is to make do with bread and boiled egg, I want to know exactly what there is to make do with.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+The larder is a good deal worse than I feared: no flour, no meat, and not an egg in the house. Fenwick cannot conjure a dinner out of tea and half a loaf, whatever he says. I'll go down to the village green myself and see about provisions — the baker, the butcher, the general store — and ask after a woman who can cook. First, though, my bonnet and shawl for this cold; I'll step to the best bedroom for them and then walk to the village green.
+    thoughts: Lady Claudeworth wants to fetch bonnet and shawl from best bedroom, then travel to village green. But she has to walk to best-bedroom and find items. Let's look at the best bedroom. Walk there, then find bonnet and shawl. | Note: walking to best-bedroom is free. Then find bonnet... `find` picks up item; "find" limited once per turn. Let me walk to best-bedroom and look.
+    CALL walk {"to": "best-bedroom"}
+   .. r2 adjudicator/items/find (tools/judge): finder
+  INTERP[lady-claudeworth] sees: (tool) {"here":{"id":"best-bedroom","name":"Best bedroom","desc":"The larger room upstairs, over the parlour, which the baron and baroness share.","aspects":{"state":"cold, the grate empty","repair":"a stain on the ceiling where the slates leak; a crack in the plaster from cornice to floor"},"items":[{"id"…
+    CALL find {"what": "bonnet and shawl"}
+  INTERP[lady-claudeworth] sees: (tool) You find Straw bonnet (straw-bonnet); you now carry it.
+    thoughts: Need a shawl too. Let's find shawl.
+    CALL find {"what": "shawl"}
+== r2 lady-claudeworth (10275 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `walk {"to": "larder"}`: {"here":{"id":"larder","name":"Larder","desc":"A narrow north-facing larder with slate shelves and a meat safe.","aspects":{"state":"cool, a little damp"},"items":[{"id":"larder-shelves","name":"Larder shelves","fixed":true,"aspects":{"lacking":"flour; meat; eggs; vegetables","stock":"nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"},"contents":"Nothing else of note"},{"id":"meat-safe","name":"Meat safe","fixed":true,"closed":true,"holds":0}]},"people-here":[]} | - `open {"container": "meat-safe"}`: {"name":"Meat safe","aspects":{"repair":"the g…
+  SAYS: The larder is a good deal worse than I feared: no flour, no meat, and not an egg in the house. Fenwick cannot conjure a dinner out of tea and half a loaf, whatever he says. I'll go down to the village green myself and see about provisions — the baker, the butcher, the general store — and ask after a woman who can cook. First, though, my bonnet and shawl for this cold; I'll step to the best bedroom for them and then walk to the village green.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+I have my bonnet; the shawl will have to serve from what I have on, for I'll not be kept dawdling here in a cold bedroom. I'll walk to the village green.
+    thoughts: Walk to village green? The village green is not in walkable; it's a travel destination (30 minutes). So travel.
+    CALL travel {"to": "village-green"}
+== r2 lady-claudeworth (10722 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `walk {"to": "best-bedroom"}`: {"here":{"id":"best-bedroom","name":"Best bedroom","desc":"The larger room upstairs, over the parlour, which the baron and baroness share.","aspects":{"state":"cold, the grate empty","repair":"a stain on the ceiling where the slates leak; a crack in the plaster from cornice to floor"},"items":[{"id":"chamber-candlestick","name":"Candlestick"},{"id":"bedroom-chest","name":"Chest of drawers","fixed":true,"aspects":{"stock":"the family's clothes"},"closed":true,"holds":0},{"id":"old-bed","name":"Double bed","fixed":true},{"id":"bedroom-washstand","name":"Washstand","…
+  SAYS: I have my bonnet; the shawl will have to serve from what I have on, for I'll not be kept dawdling here in a cold bedroom. I'll walk to the village green.
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do
+I'll be off to the sweep's cottage at once — no dawdling on the green.
+    thoughts: Mr Fenwick wants to walk to the sweep's cottage.
+    CALL walk {"to": "sweeps-cottage"}
+   .. r2 rudge (tools/judge): reply
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 rudge (tools/judge): reply
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 conversation-judge (tools/judge): react
+  INTERP[mr-fenwick] sees: (tool) {"here":{"id":"sweeps-cottage","name":"Chimney sweep's cottage","desc":"Mr Rudge's cottage has a little front workroom where callers can arrange a chimney sweeping. He works with jointed rods and brushes, not climbing children.","items":[{"id":"sweeps-equipment","name":"Sweep's equipment cupboard","…
+    thoughts: Now converse with Rudge to ask him to come and sweep the flue.
+    CALL converse {"with": ["rudge"], "text": "Mr Rudge — good morning. I'm Fenwick, his lordship's butler at the Abbey house. Our kitchen flue is smoking fit to choke us and the range will not draw; her ladyship bids me bring the sweep himself, not the promise of one. Can you come now, today, and see to it?"}
+  INTERP[mr-fenwick] sees: (tool) The conversation is over: everyone had their say.
+Mr Fenwick (Chimney sweep's cottage) says: "Mr Rudge — good morning. I'm Fenwick, his lordship's butler at the Abbey house. Our kitchen flue is smoking fit to choke us and the range will not draw; her ladyship bids me bring the sweep himself, not the…
+    thoughts: He agreed. Now Mr Fenwick has other errands: ask at the shop for a woman who can cook. Also the fire lit in parlour and kitchen — but that's at the house. Let's go to general-store to ask for a cook recommendation. | He said he'll be two minutes at the shop. Walk to general store.
+    CALL walk {"to": "general-store"}
+  INTERP[mr-fenwick] sees: (tool) {"here":{"id":"general-store","name":"General store","desc":"Groceries, candles, household necessities and gossip, sold over one long counter by Mr Briggs.","items":[{"id":"general-store-counter","name":"General store counter","fixed":true},{"id":"briggs-ledger","name":"Mr Briggs's ledger"}],"open":…
+    CALL converse {"text": "Mr Briggs, good morning. Her ladyship's cook has walked out on us, and the range is in a state besides. Do you know of a woman who can cook — even for a few days only — who might be brought up to the Abbey house?", "with": ["briggs"]}
+== r2 mr-fenwick (10580 prompt tokens)
+  SAYS: I'll be off to the sweep's cottage at once — no dawdling on the green.
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do next
+I'll settle it with Briggs in plain speech — no drawing matters out now that I've reached the counter.
+    thoughts: I can't converse again this turn (already used). I can say something, but that's not a question needing answer. The user says "settle it with Briggs in plain speech — no drawing matters out now that I've reached the counter." | Options: recommend? No, recommend is for someone who knows a person. I'm the butler being asked. I could `recommend`... no, I'm the one asking for a cook. I need Briggs to recommend — that's his turn. | I could use `say` — but that's one-way. Actually since converse is used, I can `say` the request aloud and he answers next turn. That fits "plain speech." | So say: "Mr …
+    CALL say {"text": "Mr Briggs, plain speaking and no beating about it: our cook has walked out, and her ladyship wants a woman who can cook, even for a few days only, sent up to the Abbey house. Do you know of one?"}
+  INTERP[mr-fenwick] sees: (tool) ok
+    thoughts: The turn-ending action? I've said my piece; maybe pass. But better: I should also get the recommendation — but recommend is my tool as a character who might know? No, recommend is used by the person asked (Briggs, not me). I can't recommend for myself. So I say and end turn. Perhaps also buy household necessities? Not requested. End turn with pass.
+    CALL pass {}
+== r2 mr-fenwick (11768 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `walk {"to": "sweeps-cottage"}`: {"here":{"id":"sweeps-cottage","name":"Chimney sweep's cottage","desc":"Mr Rudge's cottage has a little front workroom where callers can arrange a chimney sweeping. He works with jointed rods and brushes, not climbing children.","items":[{"id":"sweeps-equipment","name":"Sweep's equipment cupboard","fixed":true,"aspects":{"stock":"jointed rods, chimney brushes, scrapers, soot sacks and cloths for ordinary sweeping"},"closed":true,"holds":0}],"open":"07:00-18:00","open-now?":true},"people-here":[{"id":"rudge","name":"Rudge","role":"chimney-sweep","appearance":"A b…
+  SAYS: I'll settle it with Briggs in plain speech — no drawing matters out now that I've reached the counter.
+   .. r2 adjudicator/contacts/recommendation (tools/judge): recommendation
+   .. r2 adjudicator/people/appearance (tools/judge): appearance
+   .. r2 adjudicator/people/polish (tools/judge): polish
+  INTERP[briggs] sees: ## What Briggs says they want to do
+Chuckle, wipe my hands on my apron, and lean over the counter to Mr Fenwick.
+
+"Cook walked out on you already, has she? Ha! That's the manor all over — no sooner moved in than the kitchen turns its back on 'em. Well, you've come to the right shop, Mr Fenwick, for I hear everything that passes on this green."
+
+Then I'll come up with a recommendation — a woman who can cook and wants a few days' work at the Abbey house.
+    thoughts: The user is Briggs, the shopkeeper. I need to recommend someone for Mr Fenwick. Use `recommend` with `wanted` describing a woman who can cook for a few days, and `for` mr-fenwick. | First, the speech — `say` with the text. But say and converse? The text is a chuckle and remarks. Then recommend. Both free. Order: says aloud, then recommend before naming. Let me do the say then recommend in same block? recommend is a query that returns info; then I'd speak about it. But say is once per turn, already used for the notice. The recommend result should be conveyed... Hmm, the recommendation content I…
+    CALL say {"text": "Cook walked out on you already, has she? Ha! That's the manor all over — no sooner moved in than the kitchen turns its back on 'em. Well, you've come to the right shop, Mr Fenwick, for I hear everything that passes on this green."}
+    CALL recommend {"wanted": "a woman who can cook, wanting a few days' work at the Abbey house", "for": "mr-fenwick"}
+   .. r2 mr-fenwick (tools/judge): send-for, reply
+   .. r2 briggs (tools/judge): send-for
+   .. r2 briggs (tools/judge): reply
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 briggs (tools/judge): reply
+   .. r2 conversation-judge (tools/judge): react
+  INTERP[briggs] sees: (tool) Briggs has known Ada Tilley these eight years. Conscientiousness: low (self-control, diligence, attention to detail). Extraversion: average (boldness, energy, sociability). Neuroticism: low (irritability, anxiety, low spirits). Feeling: large (touch). Comparison: small (analogy). Your last place end…
+    thoughts: I should tell Fenwick the recommendation. Let me say it — but I already used say once this turn. Hmm, say is once per turn. Actually I used say already. So I can converse instead? The recommendation is information; I need to tell them. Converse is available once per turn; I already used it? No, I used say and recommend. Converse is separate. But converse starts a conversation — that would be how to tell them in own words. Alternatively the recommend tool result is known to both? It says "You and the recipient both learn a contact id". So Fenwick knows. But Briggs should speak. Use converse to …
+    CALL converse {"with": ["mr-fenwick"], "text": "Ada Tilley, that's the woman for you — cook these eight years, most lately at Ravenscroft House until Mrs Ferris shut up and sailed for Canada in the spring. She's lodging with her sister Nell at Nantwich now. Shall I send for her, and she'll be at the Abbey inside two hours?"}
+  INTERP[briggs] sees: (tool) The conversation is over: everyone had their say.
+Briggs (General store) says: "Ada Tilley, that's the woman for you — cook these eight years, most lately at Ravenscroft House until Mrs Ferris shut up and sailed for Canada in the spring. She's lodging with her sister Nell at Nantwich now. Shall I se…
+    thoughts: I said I'd sent word — but I must actually send-for. Do it.
+    CALL send-for {"id": "contact-1", "about": "a few days' work cooking at the Abbey house; ask for Mr Fenwick at the front yard"}
+== r2 briggs (9512 prompt tokens)
+  SAYS: Chuckle, wipe my hands on my apron, and lean over the counter to Mr Fenwick.
+
+"Cook walked out on you already, has she? Ha! That's the manor all over — no sooner moved in than the kitchen turns its back on 'em. Well, you've come to the right shop, Mr Fenwick, for I hear everything that passes on this green."
+
+Then I'll come up with a recommendation — a woman who can cook and wants a few days' work at the Abbey house.
+  INTERP[briggs] sees: ## What Briggs says they want to do next
+I'll wave Mr Fenwick off cheerily and get back to my counter — then set about sending a note to my niece, for it's high time I settled her place.
+
+"Mind how you go, Mr Fenwick! She'll be there!"
+
+Now let me think on my niece. I'll ask after a household that might want a girl — but no, first let me write to the girl herself and tell her to come down, and meanwhile keep my ear to the green for a place. Actually, let me see if Ada's matter is properly in hand and turn to my niece's letter.
+
+Let me sit at the counter and write a letter to my niece, telling her to come down to me.
+    thoughts: The user wants to wave Fenwick off, and write a letter to his niece. But per the rules: "Until `recommend` names someone, your character knows of nobody for it: never make up a name, a relation ('my niece') or where someone lives." So he cannot invent a niece. Also writing a letter that is posted requires the post office — but the user just wants to write it, sitting at the counter. | However, the "niece" is fabricated — there is no such person. Per interpretation rules, when unsure whom they're referring to, I shouldn't guess. I should tell them the niece isn't someone known. | Also the writi…
+    CALL say {"text": "Mind how you go, Mr Fenwick! She'll be there!"}
+== r2 briggs (10450 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `say {"text": "Cook walked out on you already, has she? Ha! That's the manor all over — no sooner moved in than the kitchen turns its back on 'em. Well, you've come to the right shop, Mr Fenwick, for I hear everything that passes on this green."}`: ok | - `recommend {"wanted": "a woman who can cook, wanting a few days' work at the Abbey house", "for": "mr-fenwick"}`: Briggs has known Ada Tilley these eight years. Conscientiousness: low (self-control, diligence, attention to detail). Extraversion: average (boldness, energy, sociability). Neuroticism: low (irritability, anxiety, low spirits). Fee…
+  SAYS: I'll wave Mr Fenwick off cheerily and get back to my counter — then set about sending a note to my niece, for it's high time I settled her place.
+
+"Mind how you go, Mr Fenwick! She'll be there!"
+
+Now let me think on my niece. I'll ask after a household that might want a girl — but no, first let me write to the girl herself and tell her to come down, and meanwhile keep my ear to the green for a place. Actually, let me see if Ada's matter is properly in hand and turn to my niece's letter.
+
+Let me sit at the counter and write a letter to my niece, telling her to come down to me.
+   .. r2 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[briggs] sees: ## What Briggs says they want to do next
+I'll take my turn to sit at the counter and write a letter to my niece, telling her to come down to Claudeworth — and to be ready for a place in service.
+    thoughts: He wants to write a letter. But there's no niece known — he has no contact for a niece. Writing a letter isn't a tool; there's no tool to write letters except perhaps spend-time. But posting goes through the post office. He wants to write a letter — use spend-time? The rules say writing a letter sends nothing; posting requires the post office. We can spend-time writing a letter. But the niece isn't a real person in the world (recommend rule: never invent a relation). He's inventing "my niece". Hmm. The guidance says never make up a name, relation ("my niece"). Should I flag? He asked to write …
+    CALL spend-time {"doing": "sitting at the counter writing a letter to his niece, telling her to come down to Claudeworth and to be ready for a place in service", "hours": 0.5}
+== r2 briggs (10729 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `say {"text": "Mind how you go, Mr Fenwick! She'll be there!"}`: rejected: you can use say or whisper only once per turn; take your turn-ending action now, and use them again next turn | Your turn isn't over: talking, looking, asking and small things don't use it up, and neither does something that couldn't be done. When you're ready, say the one thing you do with your turn, like working or spending time on something or waiting. If you're unsure what to do, waiting to see what happens is fine.
+  SAYS: I'll take my turn to sit at the counter and write a letter to my niece, telling her to come down to Claudeworth — and to be ready for a place in service.
+   .. r2 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[carter] sees: ## What Carter says they want to do
+I'll get the hearth up and see to the banked fire — no sense standing idle with my hands. Then I want to look over what iron stock I've got before I go up to the house after dinner, so I know what I can promise and what I can't.
+    thoughts: Carter wants to: spend time getting the hearth up and seeing to the banked fire, then look over iron stock. Both are tasks at the forge. The second is perhaps a `look`/`find`? Iron stock is under smith's tool rack stock. "look over what iron stock I've got" — that's inspecting stock, could be `look` (detailed examination). But it ends turn? He describes two activities: hearth up (spend-time), then look over stock. spend-time ends turn, so first thing only: spend time getting hearth up. | Actually the rule: "For speech and described activity... If they describe more than one turn-ending action,…
+    CALL spend-time {"doing": "getting the hearth up and seeing to the banked fire", "hours": 0.5, "on": ["forge-hearth"]}
+== r2 carter (9808 prompt tokens)
+  SAYS: I'll get the hearth up and see to the banked fire — no sense standing idle with my hands. Then I want to look over what iron stock I've got before I go up to the house after dinner, so I know what I can promise and what I can't.
+  INTERP[rudge] sees: ## What Rudge says they want to do
+I fetch down rods, brushes, scrapers and a soot sack from the cupboard — I'll not go up to a big house with empty hands — and then travel up to the Abbey house front yard.
+    thoughts: We need to take equipment from cupboard. Cupboard is closed. Open it, then take items? It has stock "jointed rods, chimney brushes, scrapers, soot sacks and cloths" — too ordinary to list one by one. So we can't `take` stock? Hmm. Stock items aren't separate things. We could open it, then... take items requires item ids. Since stock is generic, maybe `spend-time`? But he wants to fetch them and travel. Perhaps take the soot sack? Let's open first. | Then travel to house front-yard: journey to "house" place front-yard, 30 minutes, arrive 09:00. That ends turn. | Let's open the cupboard first (f…
+    CALL open {"container": "sweeps-equipment"}
+  INTERP[rudge] sees: (tool) {"name":"Sweep's equipment cupboard","aspects":{"stock":"jointed rods, chimney brushes, scrapers, soot sacks and cloths for ordinary sweeping"},"contents":"Nothing else of note"}
+    thoughts: The stock is too ordinary to list; taking them individually may not be possible. He's taking his equipment — arguably everyday tools. Then travel to house front-yard. The tools are stock; no item ids to take. I should just travel, describing that he takes his rods. But movement of items isn't by description... however stock items aren't separately listed, so no `take` possible. Just travel. | Journeys show "house" → front-yard, 30 minutes, arrive 09:00.
+    CALL travel {"to": "house"}
+== r2 rudge (9915 prompt tokens)
+  SAYS: I fetch down rods, brushes, scrapers and a soot sack from the cupboard — I'll not go up to a big house with empty hands — and then travel up to the Abbey house front yard.

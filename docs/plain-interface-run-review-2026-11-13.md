@@ -13,8 +13,8 @@ guide (`resources/prompts/interpreter/guide.md`) and the cases harness.
 | `claudeworth-small-20261112-190932`, `claudeworth-medium-20261112-190837` | stopped in round 1: `:interpreter {:reasoning "low"}` (a string) gave HTTP 400 |
 
 Digests of each (what a character said, the interpreter's thoughts and calls, the feedback) are in
-`docs/plain-review/c-<run>.txt`, made from the llm log by `docs/plain-review/x.clj` (babashka, the
-log on stdin) and `compact.py`. So the present code rests on 8 rounds and 96 interpreted messages.
+`docs/plain-review/<run>.txt`, made from the llm log by `docs/plain-review/digest.clj` (babashka,
+the log on stdin). So the present code rests on 8 rounds and 96 interpreted messages.
 
 ## What works
 

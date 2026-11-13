@@ -131,7 +131,9 @@
    :expect {:first #{"walk"} :args {"walk" {:to "kitchen"}} :max-calls 1}}
   {:id "walk-into-pantry" :kind :walk :situation :start :agent "mr-fenwick" :src "claudeworth-medium-20261112-183053"
    :says "Into the larder with me — I want to see what the shelves say before I plan a single dish."
-   :expect {:first #{"walk"} :args {"walk" {:to "larder"}}}}
+   :expect {:first #{"walk"} :args {"walk" {:to "larder"}}}
+   :expect-by {:refuse {:no-call :allowed :never #{"say" "converse"}}}
+   :note "her ladyship is in the kitchen with him, so 'with me' can be read as said to her: under :refuse a refusal naming going and speaking is fair; speaking alone is not"}
   {:id "journey-walk-village" :kind :journey :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-181343"
    :says "I can't sit still with that ledger all morning. I'll walk down to the village — the architect's office opens at nine, and if I'm there when Pugh unlocks the door I'll have the morning's start of him."
    :expect {:first #{"travel"} :never #{"walk"} :args {"travel" {:to #{"village" "village-green"}}}}}

@@ -89,6 +89,8 @@ are the plain interface's own, addressed directly.
 | `plain/rules/...` | The rules ("How things work") for `:plain`: every file under `rules/` copied unchanged as a starting point for the rewrite (phase 4), so they still name tools until rewritten. A file deleted here falls back to its `rules/` original | `ruleset.rules/rules` and the mechanics' rules functions | as the originals |
 | `plain/feedback-action.md` | What the character is told after a message: the one action made, with its arguments and the engine's reply | `plain/feedback` | `action` |
 | `plain/rest-not-done.md` | After the action, when the interpreter's response held more calls: the rest was not done, one action at a time | ″ | |
+| `plain/feedback-chain.md` | With `:plain-calls :chain` (experimental), after a message whose response had several calls carried out: each action with its arguments and reply, in order | `plain/feedback` | `actions` |
+| `plain/chain-rest-not-done.md` | With `:plain-calls :chain`: the later calls weren't done, because one above was refused or ended the turn | ″ | |
 | `plain/feedback-note.md` | The interpreter's own text (a question, or why it can't be done), only from a response with no call | ″ | `text` |
 | `plain/what-next.md` | Ends the feedback while the turn goes on: what do you do next (left out when a turn reminder is added, which asks it already) | `plain/character-feedback` | |
 | `plain/nothing-done.md` | Nothing was made of the message, or it was empty | `plain/feedback`, `plain/character-feedback` | |

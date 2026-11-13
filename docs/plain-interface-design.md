@@ -507,3 +507,23 @@ Built after the first real comparison run (decision 12). Mock-tested; no real-mo
   `the-interpreter-view-has-no-inner-state-or-feelings`, and the answer-back and journal tests
   updated. The household mock day on `:plain` still runs with no forfeits or pauses and replays
   exactly: its scripted policy gives one call per interpreter request.
+
+## 17. Chain mode (experimental, 2026-11-13)
+
+For comparing ways of handling a message with several things in it (the review's three ways),
+the run option `:plain-calls` chooses how many calls of one interpreter response are carried
+out: `:first` (the default, section 16) or `:chain`. Nothing else changes by default.
+
+With `:chain`, `plain/handle-chain` carries out the calls of the one response in order through
+`turn/handle-call`, each on the world the earlier ones left (the agent's tools are fetched again
+before each, so a `converse` after a `walk` finds the people of the new room). It stops after
+the first call that is refused (a `rejected:` or `error:` reply), is the interpreter's own
+mistake, or ends the turn (adds a final); the calls after it get the tool reply `not done: an
+earlier call in this reply was refused, was a mistake, or ended the turn`. The interpreter is
+still never called again after the results; only when the *first* call was its own mistake is
+it asked again, as in `:first`. A later own mistake just stops the chain. The character is told
+every action done with its reply (`plain/feedback-chain.md`, or `plain/feedback-action.md` for
+one), then `plain/chain-rest-not-done.md` when calls were left. The interpreter's guidance
+isn't changed for it: a tester changes `interpreter/several-things.md` to ask for chains.
+Tests: `plain-test`'s `a-chain-carries-out-the-calls-in-order`,
+`a-chain-stops-at-a-refusal-or-a-turn-ending-action`, `the-default-is-the-first-call-only`.

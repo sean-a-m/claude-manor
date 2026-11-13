@@ -172,7 +172,15 @@
         (assoc :view view))))
 
 ;; ---------------------------------------------------------------------------
-;; One response's call
+;; One response's calls
+
+(defn calls-mode
+  "How many calls of one interpreter response are carried out: the run's
+  :plain-calls, :first (the default: only the first, decision 12) or
+  :chain (experimental, for the harness: the calls in order until one is
+  refused, is its own mistake or ends the turn; see `handle-chain`)."
+  [opts]
+  (or (:plain-calls opts) :first))
 
 (defn- own-mistake?
   "Is `call` the interpreter's own mistake, which it corrects and the
@@ -183,42 +191,93 @@
     (or (nil? action) (some? (:error (a/decode-args action arguments))))))
 
 (defn- not-done-reply
-  "The reply to a call after a response's first: only the first is carried
-  out, one action at a time."
-  [{:keys [id]}]
+  "The reply to a call of a response that wasn't carried out: after the
+  first in :first mode, after the call that stopped a chain in :chain."
+  [mode {:keys [id]}]
   {:role "tool" :tool_call_id id
-   :content "not done: one action at a time; only the first call of a reply is carried out"})
+   :content (if (= :chain mode)
+              "not done: an earlier call in this reply was refused, was a mistake, or ended the turn"
+              "not done: one action at a time; only the first call of a reply is carried out")})
+
+(defn- carry-out
+  "Carry out `call` through turn/handle-call. Returns [st reply]."
+  [run agent-id by-name call-opts st call]
+  (let [st' (turn/handle-call run agent-id by-name call-opts (assoc st :replies []) call)]
+    [(dissoc st' :replies) (last (:replies st'))]))
+
+(defn- refused?
+  "Did the engine refuse the call: a `rejected:` reply (the world's answer)
+  or an `error:` one (a query the world refused)? Read from the engine's own
+  reply prefixes (manor.engine.turn/handle-call), not from model text."
+  [{:keys [content]}]
+  (boolean (re-find #"^(rejected|error):" (str content))))
 
 (defn- handle-first-call
-  "Carry out the first of `calls` through turn/handle-call; the rest get
-  `not-done-reply`. Returns {:st :replies :call :reply :mistake?}, with
-  :call and :reply the call carried out and the engine's reply to it."
+  "Carry out the first of `calls`; the rest get `not-done-reply`. Returns
+  {:st :replies :done :mistake? :rest-not-done?}: :done is [[call reply]]
+  unless the call was its own mistake."
   [run agent-id by-name call-opts st [call & more]]
   (let [mistake? (own-mistake? by-name call)
-        st' (turn/handle-call run agent-id by-name call-opts (assoc st :replies []) call)
-        reply (last (:replies st'))]
-    {:st (dissoc st' :replies)
-     :replies (into [reply] (map not-done-reply more))
-     :call call
-     :reply reply
-     :mistake? mistake?}))
+        [st reply] (carry-out run agent-id by-name call-opts st call)]
+    {:st st
+     :replies (into [reply] (map #(not-done-reply :first %)) more)
+     :done (if mistake? [] [[call reply]])
+     :mistake? mistake?
+     :rest-not-done? (boolean more)}))
+
+(defn- handle-chain
+  "Carry out `calls` in order, each through turn/handle-call on the world
+  the earlier ones left, stopping after the first that is refused, is the
+  interpreter's own mistake, or ends the turn; the rest get
+  `not-done-reply`. Returns as `handle-first-call`; :mistake? only when the
+  first call was its own mistake (so nothing was done and it may correct
+  itself), and a later mistake just stops the chain. The agent's tools
+  are fetched again for each call after the first (`actions-fn`), as
+  turn/run-calls does: walking into a shop can offer new ones."
+  [run agent-id by-name actions-fn call-opts st calls]
+  (loop [st st, [call & more] calls, replies [], done [], by-name by-name]
+    (let [mistake? (own-mistake? by-name call)
+          finals (count (:finals st))
+          [st reply] (carry-out run agent-id by-name call-opts st call)
+          replies (conj replies reply)
+          done (if mistake? done (conj done [call reply]))
+          stop? (or mistake? (refused? reply) (:done? st) (> (count (:finals st)) finals))]
+      (if (and more (not stop?))
+        (recur st more replies done (a/by-name (actions-fn)))
+        {:st st
+         :replies (into replies (map #(not-done-reply :chain %)) more)
+         :done done
+         :mistake? (and mistake? (empty? done))
+         :rest-not-done? (boolean more)}))))
+
+(defn- handle-calls
+  "Carry out the calls of one response as the run's `calls-mode` says."
+  [run agent-id by-name actions-fn call-opts st calls]
+  (if (= :chain (calls-mode (:opts run)))
+    (handle-chain run agent-id by-name actions-fn call-opts st calls)
+    (handle-first-call run agent-id by-name call-opts st calls)))
 
 ;; ---------------------------------------------------------------------------
 ;; Feedback
 
-(defn- action-line [{:keys [name arguments]} {:keys [content]}]
+(defn- action-line [[{:keys [name arguments]} {:keys [content]}]]
   (str "`" name " " (if (string? arguments) arguments (prompt/->json arguments)) "`: " content))
 
 (defn- feedback
-  "What the character is told, written by code (decision 9): the action
-  they were taken to mean, with its arguments, beside the engine's reply,
-  and that the rest of what they said was not done when the interpreter
-  made more than one call; or, when it made none, its own text (a
-  question, or why it can't be done). Nil when there is neither."
-  [world {:keys [shown rest-not-done? note]}]
+  "What the character is told, written by code (decision 9): the actions
+  they were taken to mean, with their arguments, beside the engine's
+  replies (one: plain/feedback-action.md; several, in :chain mode:
+  plain/feedback-chain.md), and that the rest of what they said was not
+  done when the interpreter made more calls than were carried out; or,
+  when it made none, its own text (a question, or why it can't be done).
+  Nil when there is neither."
+  [world {:keys [shown rest-not-done? note mode]}]
   (cond
-    shown (cond-> (prompts/render world "plain/feedback-action.md" {:action (apply action-line shown)})
-            rest-not-done? (str "\n\n" (prompts/render world "plain/rest-not-done.md" {})))
+    (seq shown)
+    (cond-> (if (next shown)
+              (prompts/render world "plain/feedback-chain.md" {:actions (str/join "\n" (map action-line shown))})
+              (prompts/render world "plain/feedback-action.md" {:action (action-line (first shown))}))
+      rest-not-done? (str "\n\n" (prompts/render world (if (= :chain mode) "plain/chain-rest-not-done.md" "plain/rest-not-done.md") {})))
     note (prompts/render world "plain/feedback-note.md" {:text note})))
 
 ;; ---------------------------------------------------------------------------
@@ -262,7 +321,11 @@
   tool, bad arguments), which goes back to it only, up to `max-calls`
   interpreter calls (default `max-attempts`). Its text goes back to the
   character only from a response with no call. Returns {:session :feedback
-  :understood? :done?}."
+  :understood? :done?}. With the run's :plain-calls :chain (`calls-mode`)
+  the calls of one response are carried out in order instead, until one is
+  refused, is a mistake or ends the turn (`handle-chain`); it is still not
+  called again after their results, except after its own mistake on the
+  first call."
   ([run agent-id session text] (interpret! run agent-id session text max-attempts))
   ([run agent-id session text max-calls]
    (loop [session (with-message run session text), n 1]
@@ -274,15 +337,16 @@
        (if (empty? calls)
          (do (models/record-call! run interpreter request response [] {:for agent-id})
              (finish run session {:note (some-> (:content response) str/trim not-empty)}))
-         (let [{:keys [st replies call reply mistake?]}
-               (try (handle-first-call run agent-id (a/by-name actions) (:call-opts session) (:st session) calls)
+         (let [{:keys [st replies done mistake? rest-not-done?]}
+               (try (handle-calls run agent-id (a/by-name actions) (:actions-fn session) (:call-opts session) (:st session) calls)
                     (catch Throwable t
                       (models/record-call! run interpreter request response [] {:for agent-id})
                       (throw t)))
                session (-> session (assoc :st st) (update :messages into replies))]
            (models/record-call! run interpreter request response replies {:for agent-id})
            (cond
-             (not mistake?) (finish run session {:shown [call reply] :rest-not-done? (boolean (next calls))})
+             (not mistake?) (finish run session {:shown done :rest-not-done? rest-not-done?
+                                                 :mode (calls-mode (:opts run))})
              (< n max-calls) (recur session (inc n))
              :else (finish run session {}))))))))
 

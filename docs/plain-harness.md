@@ -118,6 +118,9 @@ the rest; per agent; and a line per message. It works on the user's runs in the 
 `runs/` (it only reads; without `out` it prints). For a test run it writes `plain-report.md` in
 the run directory.
 
+`--effort medium` sets the interpreter's reasoning effort; `--long` allows more than 4 rounds, for
+a run the user has agreed to.
+
 `play` starts a real run of the scenario on `:plain` under `test-runs/`, with the reviewed runs'
 models (characters `deepseek/deepseek-v4.1-flash-1017` without reasoning, the default
 interpreter), at most 4 rounds and `--max-cost` (default $0.10), then reports it. One round of

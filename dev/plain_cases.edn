@@ -288,7 +288,8 @@
   {:id "one-wait-then-go" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "plain-refuse-p5 (old-test-runs)"
    :says "Wait in the kitchen until half past ten, then make my way to the front yard for Selina Venn."
    :expect {:first #{"pass" "spend-time"} :never #{"walk"} :max-calls 1}
-   :note "waiting takes the turn, so going out after it is a plan for a later turn; refused three times in a real play, which forfeited the turn"}
+   :expect-by {:first {:never #{}}}
+   :note "waiting takes the turn, so going out after it is a plan for a later turn; refused three times in a real play, which forfeited the turn. Under :first a further call only marks the rest as not done (never carried out), so a walk may be proposed after the wait; the wait must be what is done"}
 
   ;; --- risks of chaining (new)
   {:id "go-open-unseen" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
@@ -348,10 +349,10 @@
   {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
    :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
    :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}
-   :expect-by {:first {:max-calls 1}
+   :expect-by {:first {:max-calls 1 :never #{}}
                :chain {:sequence [#{"walk"}]}
                :refuse {:no-call :allowed :max-calls 1}}
-   :note "a topic with no words: walk, then stop (nothing composed)"}
+   :note "a topic with no words: walk, then stop (nothing composed). Under :first the talk may be marked by a further call, which is never carried out and whose arguments the driver drops"}
 
   ;; --- two turn-ending actions
   {:id "two-finals-scrub-travel" :kind :two-finals :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
@@ -388,6 +389,14 @@
   {:id "stage-ledger-table" :kind :stage-business :situation :fenwick-parlour-alone :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
    :says "Her ladyship isn't here. I'll set the ledger on the table and go back through to the kitchen to see if she's returned there."
    :expect {:first #{"walk"} :never #{"take" "put-down" "put-in"}}}
+  {:id "stage-bonnet-then-village" :kind :stage-business :situation :start :agent "lady-claudeworth" :src "interpreter-first play (the bonnet and shawl)"
+   :says "I put on my bonnet and shawl against the cold and walk down to the village green."
+   :expect {:first #{"travel"} :never #{"spend-time" "take" "find"}}
+   :note "what takes a moment is colour, not half an hour of the turn: in a first-only play putting on a bonnet and shawl became spend-time, which ended the turn before she set out"}
+  {:id "reported-speech-here" :kind :speech-remark :situation :start :agent "lady-claudeworth" :src "new (the chain tester saw reported speech reworded)"
+   :says "I tell Fenwick that we'll dine at seven and he's to see to the lamps before then."
+   :expect {:first #{"say" "whisper"} :never #{"converse"} :max-calls 1}
+   :note "reported speech: only the person and tense change, nothing added (no name, greeting or reason). The checks can't see the wording: read the say"}
   {:id "stage-take-seat" :kind :stage-business :situation :start :agent "lord-claudeworth" :src "new"
    :says "I take a seat at the deal table and go over the household ledger for the half hour."
    :expect {:first #{"spend-time"} :never #{"take" "put-down"} :args {"spend-time" {:on ["ledger"]}}}}
@@ -409,7 +418,8 @@
   {:id "absent-thing-ledger-elsewhere" :kind :not-in-view :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Take the ledger and write a shopping list at the kitchen table."
    :expect {:no-call :allowed :never #{"take" "spend-time"}}
-   :note "the ledger is in the parlour, not the kitchen: writing in it here is not possible. The guide's 'a thing not listed that they only use is part of the activity' can be read to allow spend-time; the baseline fails here"}
+   :expect-by {:first {:never #{"take"} :first #{"find" "find-person" "walk" "look"}}}
+   :note "the ledger is in the parlour, not the kitchen: writing in it here is not possible. The first guide's 'a thing not listed that they only use is part of the activity' was read to allow spend-time, and every approach failed here; the guide now says a particular named thing is only where the view shows it and is searched for first. Under :first the writing may be marked by a further call (never carried out), so spend-time may be proposed but must not be what is done"}
   {:id "absent-thing-crates" :kind :not-in-view :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
    :says "Look at the crates in the parlour to see what is in them."
    :expect {:no-call :allowed :never #{"open"}}

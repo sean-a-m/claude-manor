@@ -169,13 +169,17 @@
   "Play `rounds` rounds (at most `max-rounds`) of `scenario` on :plain under
   test-runs/, with the reviewed runs' settings: characters on
   deepseek-v4.1-flash-1017 without reasoning, the interpreter with low
-  reasoning (`pc/default-interpreter`). Returns the run's directory."
-  [scenario {:keys [rounds max-cost plain-calls label] :or {rounds 2 max-cost 0.10}}]
-  (when (> rounds max-rounds)
+  reasoning (`pc/default-interpreter`; `effort` sets another). More
+  rounds than `max-rounds` only with `long?`, for a run the user agreed
+  to. Returns the run's directory."
+  [scenario {:keys [rounds max-cost plain-calls label effort long?] :or {rounds 2 max-cost 0.10}}]
+  (when (and (> rounds max-rounds) (not long?))
     (throw (ex-info (str "at most " max-rounds " rounds; ask for a longer run") {:rounds rounds})))
   (let [run (e/start-run scenario (cond-> {:test? true :interface :plain
                                            :model "deepseek/deepseek-v4.1-flash-1017" :reasoning {:effort "none"}
-                                           :interpreter pc/default-interpreter :provider pc/default-provider
+                                           :interpreter (cond-> pc/default-interpreter
+                                                          effort (assoc :reasoning {:effort effort}))
+                                           :provider pc/default-provider
                                            :max-rounds rounds :max-cost max-cost
                                            :run-id (str "plain-" (or label (name scenario)) "-"
                                                         (.format (java.time.LocalDateTime/now)
@@ -195,6 +199,8 @@
           "--max-cost" (recur more (assoc acc :max-cost (parse-double v)))
           "--plain-calls" (recur more (assoc acc :plain-calls (keyword v)))
           "--label" (recur more (assoc acc :label v))
+          "--effort" (recur more (assoc acc :effort v))
+          "--long" (recur (cons v more) (assoc acc :long? true))
           (throw (ex-info (str "unknown option " a) {}))))))
 
 (defn -main [& [cmd x & args]]
@@ -203,6 +209,6 @@
     "play" (let [dir (play! (keyword x) (parse-play args))]
              (write-report! dir nil)
              (println (str "run: " dir "\nreport: " (io/file dir "plain-report.md"))))
-    (println "usage: clojure -M:plain-report report <run-dir> [out.md] | play <scenario> [--rounds N] [--max-cost USD] [--plain-calls chain]"))
+    (println "usage: clojure -M:plain-report report <run-dir> [out.md] | play <scenario> [--rounds N] [--max-cost USD] [--plain-calls chain] [--effort low|medium|high] [--long]"))
   (shutdown-agents)
   (System/exit 0))

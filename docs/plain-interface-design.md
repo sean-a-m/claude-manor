@@ -538,7 +538,77 @@ earlier call in this reply was refused, was a mistake, or ended the turn`. The i
 still never called again after the results; only when the *first* call was its own mistake is
 it asked again, as in `:first`. A later own mistake just stops the chain. The character is told
 every action done with its reply (`plain/feedback-chain.md`, or `plain/feedback-action.md` for
-one), then `plain/chain-rest-not-done.md` when calls were left. The interpreter's guidance
-isn't changed for it: a tester changes `interpreter/several-things.md` to ask for chains.
+one), then `plain/chain-rest-not-done.md` when calls were left. The mode has its own guidance
+(section 18): the interpreter reads `interpreter/several-things-chain.md` in place of
+`several-things.md`, and the character `plain/agent/preamble-chain.md` and
+`turn-closing-chain.md`.
 Tests: `plain-test`'s `a-chain-carries-out-the-calls-in-order`,
 `a-chain-stops-at-a-refusal-or-a-turn-ending-action`, `the-default-is-the-first-call-only`.
+
+## 18. The interpreter's guide, and three ways with several things (2026-11-13/14)
+
+After the first real runs (`docs/plain-interface-run-review-2026-11-13.md`) the interpreter got
+a document of its own, and three ways of handling a message that holds several things were
+tested by three agents with the harness (`docs/plain-harness.md`). Results and run reports:
+`docs/plain-review/` (`cases/`, `first/`, `chain/`, `refuse/`, `consolidated/`).
+
+**The interpreter's system message** is now its preamble, `interpreter/guide.md`, one of
+`interpreter/several-things.md` (`:first`) or `several-things-chain.md` (`:chain`), then the
+rules. The guide sorts what a character wrote into kinds and says what each means for the call:
+colour, reasons and plans (no call; what takes a moment is colour); speech (a conversation when
+an answer is needed, whatever verb they used; their words exactly; a topic with no words is
+asked back; reported speech changes only person and tense; narration of their own doings is not
+speech); going somewhere; handling a particular thing (only when a listed thing changes carrier,
+container or room; a named thing is only where the view shows it and is searched for first);
+spending time (one activity in one place is one thing); waiting; the rest. Other people are not
+handled: taking hold of someone is for force. Without the guide the first suite passed 83%, with
+it 98% (`docs/plain-review/cases/control-no-guide.md`).
+
+**Refuse** (nothing is done when a message holds several things; the character must say one)
+was not adopted: the interpreter can do it (97% of the suite), but with the character in the
+loop fewer messages led to an action (73–89% against 95%), characters went back to several
+things at the start of every turn, and one forfeited a turn after three refusals.
+
+**First only** (`:plain-calls :first`, the default). The first thing is the one that must happen
+first in the world. After its one call the interpreter adds a call with no arguments for each
+further thing said to be done now; the driver never carries these out, and their presence is what
+tells the character the rest wasn't done (`plain/rest-not-done.md`). The session keeps undone
+calls without their arguments (`plain/without-undone-arguments`), since what the interpreter
+wrote in them was later read back as the character's words.
+
+**Chain** (`:plain-calls :chain`, experimental). Every call of the chain goes in the one
+response, in the order the steps happen; only steps they said, none added; stop before a step
+that needs what they didn't give or what only an earlier step will show; at most one turn-ending
+action, last; nothing after a conversation; a once-a-turn tool once. At low reasoning effort the
+interpreter sometimes planned a chain and made only its first call; medium effort removed that
+in the suite at no more cost.
+
+**Head to head** (claudeworth-small, 8 rounds each, the consolidated guidance; first-only with
+the interpreter at low effort, chain at medium; `docs/plain-review/consolidated/h2h-*.md`, the
+runs in `old-test-runs/plain-h2h-*` of the interpreter-guidance worktree):
+
+| | first only | chain |
+|---|---|---|
+| turns / messages | 34 / 126 | 40 / 114 |
+| messages per turn | 3.71 | 2.85 |
+| accepted actions per turn | 3.2 | 3.1 |
+| interpreter calls per accepted action | 1.15 | 0.92 |
+| rejections | 9 | 19 |
+| questions back | 7 | 2 |
+| rest reported not done | 45 | 2 |
+| forfeits, own mistakes | 0, 0 | 0, 0 |
+| characters' and interpreter's cost per turn | $0.0027 | $0.0024 |
+
+Chain does the same amount in a turn with about a quarter fewer messages. What it cost: at least 13 of
+its 19 rejections were once-a-turn limits (characters asking to speak or converse again), and three
+followed from one wrong call, a guiding hand on a willing man made into `take-hold`, which put
+him in the baron's charge until he broke free (the guide's "other people are not handled" came
+of this). Chain also wrote or carried out more that the character hadn't: of the 44 spoken lines
+it made, 3 were not their words (a line composed for a purchase, a reported question with a
+clause added, and a plan, "I mean to tell Fenwick ...", said aloud), against 1 of the 34 carried
+out under first only (a reported question, turned into direct speech). Under first only 4 of the
+7 questions back were for a topic given without words. One run of each, and the two runs diverge
+after the first round, so these are indications, not measurements.
+
+**Not decided:** which of the two becomes the default.
+

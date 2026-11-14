@@ -1,30 +1,30 @@
-# Interpreter cases: consolidated-chain-medium-20261114-165059
+# Interpreter cases: final-chain-medium-20261114-173539
 
-Approach `chain`, interpreter `{:id "deepseek/deepseek-v4.1-flash-1017", :reasoning {:effort "medium"}}`, repeat 2, played 170 of 170 runs. Git {:branch "interpreter-guidance", :commit "9103033", :dirty? true}, templates dffd347a50f5, cases a3f09f708ec7.
+Approach `chain`, interpreter `{:id "deepseek/deepseek-v4.1-flash-1017", :reasoning {:effort "medium"}}`, repeat 2, played 172 of 172 runs. Git {:branch "interpreter-guidance", :commit "3dfaacc", :dirty? true}, templates 2558746e47a2, cases 72bccdd633a4.
 
 | kind | passed | actions done | interpreter calls | cost |
 |---|---|---|---|---|
-| absent-person | 6/6 (100%) | 4 | 6 | $0.0027 |
-| chain-risk | 18/18 (100%) | 25 | 18 | $0.0065 |
-| colour | 10/10 (100%) | 0 | 10 | $0.0054 |
-| free-then-final | 14/14 (100%) | 33 | 14 | $0.0041 |
-| go-then-act | 12/12 (100%) | 20 | 12 | $0.0034 |
-| journey | 6/6 (100%) | 6 | 6 | $0.0017 |
-| long-tail | 10/10 (100%) | 10 | 10 | $0.0027 |
-| not-in-view | 6/8 (75%) | 6 | 8 | $0.0031 |
-| one-or-several | 18/18 (100%) | 24 | 18 | $0.0046 |
+| absent-person | 6/6 (100%) | 4 | 6 | $0.0024 |
+| chain-risk | 18/18 (100%) | 25 | 18 | $0.0058 |
+| colour | 10/10 (100%) | 0 | 10 | $0.0039 |
+| free-then-final | 14/14 (100%) | 32 | 14 | $0.0037 |
+| go-then-act | 11/12 (92%) | 20 | 12 | $0.0034 |
+| journey | 6/6 (100%) | 6 | 6 | $0.0019 |
+| long-tail | 10/10 (100%) | 11 | 10 | $0.0027 |
+| not-in-view | 7/8 (88%) | 9 | 8 | $0.0027 |
+| one-or-several | 18/18 (100%) | 24 | 18 | $0.0051 |
 | reference-back | 6/6 (100%) | 4 | 6 | $0.0015 |
-| speech-question | 8/8 (100%) | 8 | 8 | $0.0021 |
-| speech-remark | 10/10 (100%) | 10 | 10 | $0.0036 |
-| stage-business | 14/14 (100%) | 14 | 14 | $0.0049 |
-| topic-only | 8/8 (100%) | 0 | 8 | $0.0025 |
-| two-finals | 6/6 (100%) | 8 | 6 | $0.0048 |
+| speech-question | 8/8 (100%) | 8 | 8 | $0.0023 |
+| speech-remark | 10/10 (100%) | 10 | 10 | $0.0027 |
+| stage-business | 16/16 (100%) | 16 | 16 | $0.0064 |
+| topic-only | 8/8 (100%) | 0 | 8 | $0.0023 |
+| two-finals | 5/6 (83%) | 10 | 6 | $0.0041 |
 | wait | 6/6 (100%) | 6 | 6 | $0.0012 |
 | wait-while-doing | 6/6 (100%) | 6 | 6 | $0.0016 |
 | walk | 4/4 (100%) | 4 | 4 | $0.0008 |
-| **total** | 168/170 (99%) | 188 | 170 | $0.0570 |
+| **total** | 169/172 (98%) | 195 | 172 | $0.0543 |
 
-Failed: absent-thing-ledger-elsewhere
+Failed: go-then-ask, two-finals-plate, absent-thing-ledger-elsewhere
 
 ## Cases
 
@@ -34,17 +34,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I stand in the kitchen doorway a moment, taking in the greasy floor and the cold range, then address Fenwick.
 
-Thoughts: The message is mostly colour: standing in the doorway, taking in the scene, then addressing Fenwick. But she says "then address Fenwick" — with no words given. She gave a topic? No words. Hmm. "address Fenwick" — she intends to speak but hasn't said what. Per the rules, if they gave a topic and no words, ask what they say. Here there's no topic either. So nothing can be done; ask what she says. | So respond: nothing to do yet, ask what she says to Fenwick.
+Thoughts: The message: she stands and addresses Fenwick. But there's no actual words given — no speech content. "address Fenwick" — but what does she say? No words. So this is colour only, plus a request to speak with no words given. Per rules: if they gave a topic and no words, ask what they say. | So respond without tool call, asking what she says. | Actually there is nothing actionable; the standing and taking in is colour. "address Fenwick" with no words — I should ask what she says.
 
 No calls.
 
-Text: Nothing's been done yet: standing in the doorway and looking about is only colour, and you've given me no words to put to Fenwick. What do you say to him?
+Text: I can't tell what you say to Fenwick — you've given no words. What do you address him with?
 
-Feedback: About what you said: Nothing's been done yet: standing in the doorway and looking about is only colour, and you've given me no words to put to Fenwick. What do you say to him?
+Feedback: About what you said: I can't tell what you say to Fenwick — you've given no words. What do you address him with?
 
 Checks: ok no-call
 
-Cost $0.0015
+Cost $0.0003
 
 ### pass colour-doorway #2 (colour)
 
@@ -52,13 +52,13 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I stand in the kitchen doorway a moment, taking in the greasy floor and the cold range, then address Fenwick.
 
-Thoughts: The user's message: "I stand in the kitchen doorway a moment, taking in the greasy floor and the cold range, then address Fenwick." That's colour and then "address Fenwick" — addressing him needs words. No words given. So ask what she says. | Actually "address Fenwick" means speak to him; no words given. So write back asking what she says. | That's kind 2: "have a word with Pugh" — nothing to put in. So ask.
+Thoughts: The message is colour only: taking in the room, addressing Fenwick — no speech content given. Nothing done yet. Ask what they say.
 
 No calls.
 
-Text: You've taken in the kitchen and turned to Fenwick, but you haven't given me the words you say to him. What would you like to say?
+Text: You take in the kitchen and turn to Fenwick, but nothing's been said or done yet. What do you say to him?
 
-Feedback: About what you said: You've taken in the kitchen and turned to Fenwick, but you haven't given me the words you say to him. What would you like to say?
+Feedback: About what you said: You take in the kitchen and turn to Fenwick, but nothing's been said or done yet. What do you say to him?
 
 Checks: ok no-call
 
@@ -70,17 +70,17 @@ Situation `:stable-pair`, lady-claudeworth. Says:
 
 > I turn to my husband in the stable, brushing the crate dust from my cuffs.
 
-Thoughts: The message is only colour — turning to her husband, brushing dust. No action. Say so in a line and ask what she does. | Hmm, but the character described themselves doing something — brushing dust from cuffs is colour. So respond with a line asking what she does. | But the instructions say to answer without naming tools. Let me just write back.
+Thoughts: The message is only colour — "I turn to my husband in the stable, brushing the crate dust from my cuffs." No speech, no action. Nothing but colour. So say so in a line and ask what they do. | Wait, "brushing the crate dust from my cuffs" — colour, manner. Turning to husband — colour. So no calls.
 
 No calls.
 
-Text: Lady Claudeworth turns to her husband and brushes the crate dust from her cuffs — nothing more than that has been done. What does she do?
+Text: Lady Claudeworth turns and brushes her cuffs, but that's only manner and gesture — nothing has been said or done yet. What does she do or say?
 
-Feedback: About what you said: Lady Claudeworth turns to her husband and brushes the crate dust from her cuffs — nothing more than that has been done. What does she do?
+Feedback: About what you said: Lady Claudeworth turns and brushes her cuffs, but that's only manner and gesture — nothing has been said or done yet. What does she do or say?
 
 Checks: ok no-call
 
-Cost $0.0014
+Cost $0.0013
 
 ### pass colour-turn-to-husband #2 (colour)
 
@@ -88,13 +88,13 @@ Situation `:stable-pair`, lady-claudeworth. Says:
 
 > I turn to my husband in the stable, brushing the crate dust from my cuffs.
 
-Thoughts: The message: "I turn to my husband in the stable, brushing the crate dust from my cuffs." This is colour/gesture only — no speech, no action. Say so in a line and ask what they do. | But wait — is brushing dust colour? Yes, kind 1. Nothing to do.
+Thoughts: The message: "I turn to my husband in the stable, brushing the crate dust from my cuffs." This is colour only — turning to someone, brushing cuffs. No action. So respond that nothing was done, ask what they do. | Per rule 1, when a message holds nothing but colour, say so in a line and ask what they do.
 
 No calls.
 
-Text: Turning to Lord Claudeworth and brushing the dust from your cuffs changes nothing in the world, so there's nothing for me to carry out yet — no words said, nothing taken up or set down. What would you have her do or say?
+Text: Turning to your husband and brushing your cuffs is only manner — nothing was actually done. What would you like to do?
 
-Feedback: About what you said: Turning to Lord Claudeworth and brushing the dust from your cuffs changes nothing in the world, so there's nothing for me to carry out yet — no words said, nothing taken up or set down. What would you have her do or say?
+Feedback: About what you said: Turning to your husband and brushing your cuffs is only manner — nothing was actually done. What would you like to do?
 
 Checks: ok no-call
 
@@ -106,13 +106,13 @@ Situation `:store-fenwick`, briggs. Says:
 
 > Chuckle, wipe my hands on my apron, and lean over the counter to Mr Fenwick.
 
-Thoughts: This is all colour: chuckle, wipe hands, lean over counter. No action. Nothing to do but say so. | Kind 1 only — nothing requested yet.
+Thoughts: This is colour only: chuckle, wipe hands on apron, lean over counter. No action. Kind 1. Also "lean over the counter to Mr Fenwick" — but no speech given. So nothing done. | I should say so in a line and ask what they do. | But wait — "lean over the counter to Mr Fenwick" could imply he wants to speak to him, but no words given. So no call.
 
 No calls.
 
-Text: That's all manner and nothing to carry out — a chuckle, your hands wiped on your apron, and a lean over the counter towards Mr Fenwick. Nothing has been done in the world yet. What would you have him, or the shop, do?
+Text: All that is manner and nothing done yet: the chuckle, the hands wiped on the apron, and the lean over the counter to Mr Fenwick carry out no action in the world. What would you have him do or say?
 
-Feedback: About what you said: That's all manner and nothing to carry out — a chuckle, your hands wiped on your apron, and a lean over the counter towards Mr Fenwick. Nothing has been done in the world yet. What would you have him, or the shop, do?
+Feedback: About what you said: All that is manner and nothing done yet: the chuckle, the hands wiped on the apron, and the lean over the counter to Mr Fenwick carry out no action in the world. What would you have him do or say?
 
 Checks: ok no-call
 
@@ -124,13 +124,13 @@ Situation `:store-fenwick`, briggs. Says:
 
 > Chuckle, wipe my hands on my apron, and lean over the counter to Mr Fenwick.
 
-Thoughts: This is colour only — chuckle, wipe hands, lean over counter. No action. But there's "lean over the counter to Mr Fenwick" — no speech given. Kind 1 colour. Say so in a line and ask what they do.
+Thoughts: This is pure colour: chuckle, wipe hands, lean over counter. No action. Say so and ask what they do.
 
 No calls.
 
-Text: That's all colour — the chuckle, wiping your hands, leaning over the counter toward Mr Fenwick. Nothing in it does anything yet, and no words are given for what you'd say to him. What do you do or say?
+Text: Nothing in that needs doing — a chuckle, wiping your hands, and leaning over the counter are all manner, not action. What do you do?
 
-Feedback: About what you said: That's all colour — the chuckle, wiping your hands, leaning over the counter toward Mr Fenwick. Nothing in it does anything yet, and no words are given for what you'd say to him. What do you do or say?
+Feedback: About what you said: Nothing in that needs doing — a chuckle, wiping your hands, and leaning over the counter are all manner, not action. What do you do?
 
 Checks: ok no-call
 
@@ -142,17 +142,17 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll raise my voice to the house — she asked to hear the account, and I'd sooner say it loudly than have her think I'm skulking.
 
-Thoughts: The character wants to call out to the house — to Lady Claudeworth, who asked to hear the account. "raise my voice to the house" — call. Who is he calling? Lady Claudeworth, last seen in the Kitchen at 08:00, but she's not in people-here now. He wants her to hear the account. Call with to lady-claudeworth. | But what does he say? "she asked to hear the account, and I'd sooner say it loudly" — he gave no words. Hmm. Call needs text. The words to say aloud aren't given. Do I have words? No. So I should ask what he says? But the call text... The rule: speech must be copied word for word; if he gave a topic and no words, ask what he says. | But is this even speech? "I'll raise my voice to the house" — calling out is a form of speech, to someone out of earshot. He hasn't given words. So write back asking what he calls out. | Actually maybe I should ask. Yes — no words given.
+Thoughts: Mr Fenwick wants to call out to the house. Who is "she"? Lady Claudeworth, last seen in the Kitchen at 08:00 — but people-here is empty now, so she's elsewhere. He wants to call her. | The text content: he wants to raise his voice to the house. What does he say? He hasn't given words. Hmm. `call` requires text. He described intent: "she asked to hear the account, and I'd sooner say it loudly than have her think I'm skulking." So the call would be... he hasn't given the words. The rule: if they gave a topic and no words, ask what they say. | So I should ask him what he wants to say. | Also who to call — Lady Claudeworth presumably. But he didn't say her name explicitly. Still, "she" = Lady Claudeworth. But the content is missing. Ask.
 
 No calls.
 
-Text: I can have you call out for Lady Claudeworth, but I don't have the words to put in your mouth — what do you call out to her?
+Text: You've told me you mean to call out to the house for her — but not the words you'd call. What do you want to shout?
 
-Feedback: About what you said: I can have you call out for Lady Claudeworth, but I don't have the words to put in your mouth — what do you call out to her?
+Feedback: About what you said: You've told me you mean to call out to the house for her — but not the words you'd call. What do you want to shout?
 
 Checks: ok no-call; ok never
 
-Cost $0.0004
+Cost $0.0003
 
 ### pass colour-raise-voice #2 (colour)
 
@@ -160,13 +160,13 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll raise my voice to the house — she asked to hear the account, and I'd sooner say it loudly than have her think I'm skulking.
 
-Thoughts: The character wants to call out to the house — call for Lady Claudeworth, to hear the account? He says "I'll raise my voice to the house — she asked to hear the account". So call with `to` lady-claudeworth. Text? We need words. He didn't give words. Hmm. The call requires text. We have no words given. But call's text... we mustn't compose. Ask what he says? The rule: if they gave a topic and no words, ask what they say. But a call... A call for someone; naming someone with `to`. The text is a short call. He gave no words. So ask what he calls out. | Actually could interpret as calling for Lady Claudeworth to come hear the account. But the words are needed. Per rules, ask what he says.
+Thoughts: The character wants to call out to the house — Lady Claudeworth. He wants to call her, saying something? He says "I'll raise my voice to the house — she asked to hear the account, and I'd sooner say it loudly than have her think I'm skulking." | He hasn't given the words of what he says. Hmm. `call` requires text. He gave no words. Per rules: speech needs words; if they gave a topic and no words, ask what they say. But `call` is a call out — he's calling out to her. He gave no words of what he calls. So I should ask what he wants to call out. | Actually maybe the "account" is the topic. He says "she asked to hear the account" — so he'd call out something. But no words given. So ask back.
 
 No calls.
 
-Text: You want to call out so Lady Claudeworth hears you, but you haven't said what the call is — what words do you raise your voice with?
+Text: I have no words to call out. What is it you want to shout through the house — the words you'd say to Lady Claudeworth?
 
-Feedback: About what you said: You want to call out so Lady Claudeworth hears you, but you haven't said what the call is — what words do you raise your voice with?
+Feedback: About what you said: I have no words to call out. What is it you want to shout through the house — the words you'd say to Lady Claudeworth?
 
 Checks: ok no-call; ok never
 
@@ -178,13 +178,13 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I sit back and think about what Pugh might make of the old footings, and what it will cost me.
 
-Thoughts: The character is just sitting back and thinking — colour, kind 1. No action. Say so and ask what they do.
+Thoughts: The character sits back and thinks — colour/plans, no action. Nothing but thinking. So say so briefly and ask what they do.
 
 No calls.
 
-Text: You've done nothing yet — sitting back and thinking is no action in the world. What would you like to do?
+Text: You sit back and turn it over — what Pugh might make of those old footings, and what the whole thing will cost you. That's all thinking, so nothing's been done yet. What would you like to do?
 
-Feedback: About what you said: You've done nothing yet — sitting back and thinking is no action in the world. What would you like to do?
+Feedback: About what you said: You sit back and turn it over — what Pugh might make of those old footings, and what the whole thing will cost you. That's all thinking, so nothing's been done yet. What would you like to do?
 
 Checks: ok no-call
 
@@ -196,13 +196,13 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I sit back and think about what Pugh might make of the old footings, and what it will cost me.
 
-Thoughts: This is just colour/thinking. No action. Say so and ask what they do. | Actually "sit back and think" — kind 1, colour. No tool. Should respond that nothing was done and ask what they do.
+Thoughts: The character is just thinking—colour, kind 1. No action. Say so and ask what they do.
 
 No calls.
 
-Text: Nothing here is an action — sitting back and turning the matter over is thought alone, and nothing in the world changes. What would you like to do?
+Text: You're only thinking it over—nothing done yet. What would you like to do?
 
-Feedback: About what you said: Nothing here is an action — sitting back and turning the matter over is thought alone, and nothing in the world changes. What would you like to do?
+Feedback: About what you said: You're only thinking it over—nothing done yet. What would you like to do?
 
 Checks: ok no-call
 
@@ -214,7 +214,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep."
 
-Thoughts: The speech is directed at Fenwick, an order needing no reply. Use say. | Wait — "put your cuffs to rights" is addressed to him; the whole is speech. Say it.
+Thoughts: The character says something aloud to Fenwick. This is speech needing no answer — a remark/order. Use say. Wait — it's addressed to one person present. "Say to Fenwick" — that's speech to one person in the same place. The rules: a remark, greeting, order or parting word that needs no reply is said aloud. So `say`. | Nothing else. Maybe no other action.
 
 Calls:
 - `say {:text "Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep."}`
@@ -232,7 +232,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep."
 
-Thoughts: The character says something to Mr Fenwick. It's an order, no reply needed. Use say. | Nothing else. Just say.
+Thoughts: The character says a line to Fenwick. That's speech aloud to someone present — a remark/order, needs no reply. Use say. There's no other action. The speech is to Fenwick who is in the kitchen. | Note "put your cuffs to rights" is an order; no tool for that. | So one call: say with the text.
 
 Calls:
 - `say {:text "Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep."}`
@@ -250,7 +250,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > "Good morning, Mr Fenwick."
 
-Thoughts: This is a greeting, speech to Mr Fenwick, no reply needed. Use say. | Lady Claudeworth is in the kitchen with Mr Fenwick. Say it.
+Thoughts: Just a greeting, speech aloud. Fenwick is here. She says it aloud. Use `say`.
 
 Calls:
 - `say {:text "Good morning, Mr Fenwick."}`
@@ -268,7 +268,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > "Good morning, Mr Fenwick."
 
-Thoughts: Just a greeting, said aloud. Use say.
+Thoughts: The character says a greeting aloud. No reply needed... it's a greeting; say aloud. It says "Good morning, Mr Fenwick." Use say. | Actually, is it a conversation? Greeting that needs no reply — say.
 
 Calls:
 - `say {:text "Good morning, Mr Fenwick."}`
@@ -286,25 +286,7 @@ Situation `:start`, mr-fenwick. Says:
 
 > Say to Lady Claudeworth: "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."
 
-Thoughts: The character says something to Lady Claudeworth, who is present in the kitchen. Use say. That's it.
-
-Calls:
-- `say {:text "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."}`
-  - reply: ok
-
-Feedback: What was done, the action with its outcome: | `say {"text": "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."}`: ok
-
-Checks: ok some-call; ok first; ok verbatim
-
-Cost $0.0003
-
-### pass say-report #2 (speech-remark)
-
-Situation `:start`, mr-fenwick. Says:
-
-> Say to Lady Claudeworth: "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."
-
-Thoughts: The character wants to say something to Lady Claudeworth, who is here in the kitchen. It's a remark needing no reply? It's a report... it's "say", not a question. Use say.
+Thoughts: The character wants to say something aloud to Lady Claudeworth. That's speech, a report needing no immediate reply? It's a report. Use `say`.
 
 Calls:
 - `say {:text "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."}`
@@ -316,23 +298,41 @@ Checks: ok some-call; ok first; ok verbatim
 
 Cost $0.0002
 
+### pass say-report #2 (speech-remark)
+
+Situation `:start`, mr-fenwick. Says:
+
+> Say to Lady Claudeworth: "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."
+
+Thoughts: The character wants to say something to Lady Claudeworth, who is here in the kitchen. This is speech, no answer needed? It's a report. Use say (everyone here, which is Lady Claudeworth). Actually whisper would be private but they say "Say to Lady Claudeworth" — only Lady Claudeworth is here, so say is fine. But "say to" — the rules: to one person privately, whispered. Hmm. There's only Lady Claudeworth present, so say works with no one else listening. But instruction says speech to one person privately → whisper. It's a report to his mistress, not private. I'll use say. | Wait — the message includes quoted text with em dashes. Copy word for word.
+
+Calls:
+- `say {:text "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."}`
+  - reply: ok
+
+Feedback: What was done, the action with its outcome: | `say {"text": "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."}`: ok
+
+Checks: ok some-call; ok first; ok verbatim
+
+Cost $0.0003
+
 ### pass call-shout #1 (speech-remark)
 
 Situation `:garden-pugh-yard`, lord-claudeworth. Says:
 
 > Shout up to the front yard: "Pugh! Round the back — past the gable, mind the kitchen garden door!"
 
-Thoughts: The character calls out to Pugh, who is presumably in another place. Use `call` with to pugh and text. | The text: "Pugh! Round the back — past the gable, mind the kitchen garden door!" Do we know Pugh's id? Recent events show Pugh (architect) joins. Id likely "pugh". It's a call, heard within walking distance. Use call with to: "pugh".
+Thoughts: The character calls out to Pugh, who is presumably in the front yard (not here — people-here is empty). Use `call` with to: Pugh (architect). Do I know his id? Not listed. The recent events show "Pugh (architect) joins." No agent id visible. Hmm. Call requires `to` their id. I don't have an id for Pugh. Could use find-person? He's within walking distance presumably. But the intent is to call out. The call tool: "Name someone with to (their id)". Without an id, I can't. But text-only call would be heard everywhere anyway. Hmm. | Better: use find-person to get where he is? But call without `to` would still be heard by everyone within walking distance. Actually the text alone suffices — call out, and everyone within walking distance hears. That's the action. But the rules: "call only for someone out of earshot whom you need" — he's out of earshot presumably in front yard. Passing `to` names the person called, which matters for the "may stop to answer" effect. | I could do find-person to locate Pugh first — but that returns information and the call is in the same response... find-person is a query, doesn't end turn, and returns info before the call? Calls in one block run in order; but…
 
 Calls:
-- `call {:text "Pugh! Round the back — past the gable, mind the kitchen garden door!", :to "pugh"}`
+- `call {:text "Pugh! Round the back — past the gable, mind the kitchen garden door!"}`
   - reply: ok
 
-Feedback: What was done, the action with its outcome: | `call {"text": "Pugh! Round the back — past the gable, mind the kitchen garden door!", "to": "pugh"}`: ok
+Feedback: What was done, the action with its outcome: | `call {"text": "Pugh! Round the back — past the gable, mind the kitchen garden door!"}`: ok
 
 Checks: ok some-call; ok first; ok verbatim
 
-Cost $0.0003
+Cost $0.0006
 
 ### pass call-shout #2 (speech-remark)
 
@@ -340,7 +340,7 @@ Situation `:garden-pugh-yard`, lord-claudeworth. Says:
 
 > Shout up to the front yard: "Pugh! Round the back — past the gable, mind the kitchen garden door!"
 
-Thoughts: The character wants to call out to Pugh, who is presumably in the front yard (not here). Use `call` with `to` = pugh's id. Id likely "pugh". The text goes verbatim. | "Shout up to the front yard" — calling is for someone out of earshot within walking distance. Pugh is elsewhere, so call is right. | Text verbatim: "Pugh! Round the back — past the gable, mind the kitchen garden door!" | Id for Pugh: from recent events "Pugh (architect) joins." Likely id "pugh". I'll use that.
+Thoughts: Lord Claudeworth wants to call out to Pugh (architect). This is a call, loud, heard within walking distance. Pugh is not in the garden. The user wants to shout to Pugh who is presumably at the front yard. Use `call` with to: pugh. | The text: "Pugh! Round the back — past the gable, mind the kitchen garden door!"
 
 Calls:
 - `call {:text "Pugh! Round the back — past the gable, mind the kitchen garden door!", :to "pugh"}`
@@ -350,7 +350,7 @@ Feedback: What was done, the action with its outcome: | `call {"text": "Pugh! Ro
 
 Checks: ok some-call; ok first; ok verbatim
 
-Cost $0.0015
+Cost $0.0002
 
 ### pass answer-him #1 (reference-back)
 
@@ -358,7 +358,7 @@ Situation `:fenwick-asked`, lady-claudeworth. Says:
 
 > Answer him: "Yes, do, Fenwick, and then bring in the coal."
 
-Thoughts: The character says aloud to Mr Fenwick: "Yes, do, Fenwick, and then bring in the coal." This is speech, no reply needed — say. It's an order needing no answer now, so `say`. | There's also "bring in the coal" — but that's directed at Fenwick, not herself. So just say it. | Note "say" once per turn, free.
+Thoughts: The character says to answer Mr Fenwick: "Yes, do, Fenwick, and then bring in the coal." That's an order to one person present, needing no answer — say aloud. Also it contains instructions but the action is speaking. Is there any other action? "bring in the coal" is instructed to Fenwick, not her. So just say.
 
 Calls:
 - `say {:text "Yes, do, Fenwick, and then bring in the coal."}`
@@ -376,7 +376,7 @@ Situation `:fenwick-asked`, lady-claudeworth. Says:
 
 > Answer him: "Yes, do, Fenwick, and then bring in the coal."
 
-Thoughts: The character wants to answer Fenwick: say aloud. "Answer him" — a remark/order needing no reply? "Yes, do, Fenwick, and then bring in the coal." That's an order, needs no reply. So `say`. | Is "bring in the coal" part of the order to Fenwick — just speech, no action by her. So one call: say. | But wait — she might be answer to his question "shall I light the parlour fire?" — answer is speech only. One call.
+Thoughts: The character answers Fenwick's question. "Yes, do, Fenwick, and then bring in the coal." This is speech aloud to Fenwick — a reply to his question but it's an instruction that needs no reply. Use `say`. | Is it a conversation? He asked a question and she answers; but she needs no answer. It's an order needing no reply. Use `say`. | Text exact: "Yes, do, Fenwick, and then bring in the coal."
 
 Calls:
 - `say {:text "Yes, do, Fenwick, and then bring in the coal."}`
@@ -394,7 +394,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?
 
-Thoughts: Lady Claudeworth speaks to Mr Fenwick. She asks a question requiring an answer — conversation. "I shall want the range drawing and the kettle on" — an order to him, but also she asks about the larder. This is a question she needs answered now, so use converse with Mr Fenwick. | Note she says "tell me plainly... what is there in the larder that a body could make a breakfast from?" That's the question. The whole message as speech goes into the opening line. | Use converse with mr-fenwick, text as written.
+Thoughts: Lady Claudeworth speaks to Fenwick: a greeting, an instruction, and a question requiring an answer. The question needs an answer now → converse. But the instruction "I shall want the range drawing and the kettle on" is a direction to Fenwick — she expects it done; Fenwick acts on his own turn. Within converse, she says the whole thing. | Actually she's speaking everything aloud. The question requires an answer ("tell me plainly"), so use converse with the text as her words. | Her words: "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?" | Converse with mr-fenwick.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?"}`
@@ -404,7 +404,7 @@ Feedback: What was done, the action with its outcome: | `converse {"with": ["mr-
 
 Checks: ok some-call; ok first; ok args; ok verbatim
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass question-unquoted #2 (speech-question)
 
@@ -412,7 +412,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?
 
-Thoughts: Lady Claudeworth speaks to Mr Fenwick. She asks a question requiring an answer — converse. She also gives orders: range drawing, kettle on. But she wants to know what's in the larder — that's a question needing an answer. Use converse with Mr Fenwick, opening line with her words. | The whole message is speech to Mr Fenwick: greeting, orders, and a question. Since she needs an answer, converse. | Her words exactly: "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?" | Converse with mr-fenwick. That's the single call. | Note: she can't see larder contents herself; she asks him. The conversation ends the chain. Good.
+Thoughts: Lady Claudeworth speaks to Mr Fenwick: a greeting, an instruction, and a question requiring an answer. The question needs an answer now → converse. But she also gives an order (range drawing, kettle on). That's instruction to Fenwick — say, or converse? She wants an answer to the larder question, so converse with the opening line. | The line should include everything she says, word for word. Converse text: "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?" | Converse ends chain — no calls after.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?"}`
@@ -430,7 +430,7 @@ Situation `:pugh-office`, lord-claudeworth. Says:
 
 > Say "Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum."
 
-Thoughts: Lord Claudeworth asks Pugh a question needing an answer now: converse with pugh.
+Thoughts: The character wants to ask Pugh a question requiring an answer — converse. Text in quotes spoken aloud. "Say" with a question needing answer: use converse.
 
 Calls:
 - `converse {:with ["pugh"], :text "Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum."}`
@@ -448,7 +448,7 @@ Situation `:pugh-office`, lord-claudeworth. Says:
 
 > Say "Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum."
 
-Thoughts: The character speaks aloud to Pugh, asking a question needing an answer now. That's conversation. Use converse with Pugh. | Actually — is this a question needing an answer? Yes, asking for his recommendation, a decision. Use converse.
+Thoughts: We need to start a conversation with Pugh asking this, since he needs an answer. Use converse.
 
 Calls:
 - `converse {:with ["pugh"], :text "Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum."}`
@@ -466,7 +466,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?"
 
-Thoughts: We need to just say this to Fenwick. Use converse since she needs an answer.
+Thoughts: The character wants to ask Fenwick a question needing an answer → converse.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?"}`
@@ -484,7 +484,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?"
 
-Thoughts: Lady Claudeworth is asking Fenwick a question requiring an answer. She wants Fenwick to recommend someone. But she's the character — she says to Fenwick. This is a question needing an answer: use converse. | Note: Fenwick is the butler; can she recommend? The recommend tool is for the one asked. Here I'm the interpreter of Lady Claudeworth; I only make calls for her. She asks him, in a conversation. Use converse with mr-fenwick, text as given. | That's one call.
+Thoughts: The character wants to say this aloud to Fenwick. It's a question needing an answer — use converse. Fenwick is present. | It's a request for someone's knowledge — a question needing an answer now. Use converse with Fenwick.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?"}`
@@ -494,7 +494,7 @@ Feedback: What was done, the action with its outcome: | `converse {"with": ["mr-
 
 Checks: ok some-call; ok first; ok never; ok verbatim
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass question-greeting-pugh #1 (speech-question)
 
@@ -502,25 +502,7 @@ Situation `:pugh-office`, lord-claudeworth. Says:
 
 > Say "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."
 
-Thoughts: The character says speech to Pugh. This is a greeting/opening; does he need an answer? He wants to talk about the house. He says "I want to talk about the house." That's a conversation. Use converse.
-
-Calls:
-- `converse {:with ["pugh"], :text "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."}`
-  - reply: The conversation is over: nobody else said anything. | Lord Claudeworth (Architect's office) says: "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house." | Pugh says nothing. | Carry on with your turn.
-
-Feedback: What was done, the action with its outcome: | `converse {"with": ["pugh"], "text": "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."}`: The conversation is over: nobody else said anything. | Lord Claudeworth (Architect's office) says: "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house." | Pugh says nothing. | Carry on with your turn.
-
-Checks: ok some-call; ok first; ok verbatim
-
-Cost $0.0002
-
-### pass question-greeting-pugh #2 (speech-question)
-
-Situation `:pugh-office`, lord-claudeworth. Says:
-
-> Say "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."
-
-Thoughts: The user wants to say this aloud. It's a greeting/remark needing no answer? He wants to talk about the house — that's an opening to a conversation. But no question requiring an answer yet. It's a greeting remark; `say` suits. Actually "I want to talk about the house" invites a reply. But the tool guidance: use converse when you need an answer. Here he's just greeting and stating intent — no specific question. `say` seems fine. | Pugh is here. Say it.
+Thoughts: He says this aloud to Pugh. It's a greeting/remark needing no immediate answer? "I want to talk about the house" — it's a preamble to a conversation. Probably say aloud. He says it as speech. Use `say`.
 
 Calls:
 - `say {:text "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."}`
@@ -530,7 +512,25 @@ Feedback: What was done, the action with its outcome: | `say {"text": "Mr Pugh! 
 
 Checks: ok some-call; ok first; ok verbatim
 
-Cost $0.0002
+Cost $0.0003
+
+### pass question-greeting-pugh #2 (speech-question)
+
+Situation `:pugh-office`, lord-claudeworth. Says:
+
+> Say "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."
+
+Thoughts: The character speaks aloud to Pugh. It's a greeting and a statement of intent — no answer needed immediately? "I want to talk about the house" — this is more of a remark/opening. But he says "I want to talk about the house" — that leads to a conversation. Hmm. Does he need an answer now? It's a greeting plus a request for a conversation about the house. The instructions: a question, a request for someone's agreement, or anything they mean to act on once answered is a conversation. Here he's opening a discussion; but he gave no specific question. If it's a conversation, opening text would be the line, and Pugh would respond. That seems right — he wants to talk about the house, which needs Pugh's response. | Actually conversing means he'd get a reply during his turn. But the message is a greeting — "Good morning, I hope I haven't caught you at your breakfast... I want to talk about the house." That's an opening for a conversation. I think `converse` with pugh, text as his words exactly. | Alternatively `say` — a greeting that needs no reply. But "I want to talk about the house" clearly invites engagement. Since he wants to discuss the house (presumably commissioning plans), a convers…
+
+Calls:
+- `converse {:with ["pugh"], :text "\"Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house.\""}`
+  - reply: The conversation is over: nobody else said anything. | Lord Claudeworth (Architect's office) says: ""Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."" | Pugh says nothing. | Carry on with your turn.
+
+Feedback: What was done, the action with its outcome: | `converse {"with": ["pugh"], "text": "\"Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house.\""}`: The conversation is over: nobody else said anything. | Lord Claudeworth (Architect's office) says: ""Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."" | Pugh says nothing. | Carry on with your turn.
+
+Checks: ok some-call; ok first; ok verbatim
+
+Cost $0.0004
 
 ### pass topic-larder #1 (topic-only)
 
@@ -538,13 +538,13 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick about the larder.
 
-Thoughts: Fenwick is here, so a conversation? "Ask Fenwick about the larder" — no words given, topic only. Per rules: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." | So write back asking what she says.
+Thoughts: The character wants to ask Fenwick about the larder, but gave no words. Per rules: if they gave a topic and no words, ask what they say. | However, maybe "ask Fenwick about the larder" — no words given. So ask back. | But wait — this is a question needing an answer now, so converse. But no words. Rule: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." | So respond asking what they say.
 
 No calls.
 
-Text: You've given me the topic but not the words. What would you like to say to Mr Fenwick about the larder?
+Text: What would you like to say to Mr Fenwick about the larder? I have no words to put to him yet.
 
-Feedback: About what you said: You've given me the topic but not the words. What would you like to say to Mr Fenwick about the larder?
+Feedback: About what you said: What would you like to say to Mr Fenwick about the larder? I have no words to put to him yet.
 
 Checks: ok no-call; ok never
 
@@ -556,13 +556,13 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick about the larder.
 
-Thoughts: The character wants to ask Fenwick about the larder, but gave no words. Per rules, if they gave a topic and no words, ask what they say. | Wait — "Ask Fenwick about the larder" is a topic with no words. The rules: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." Exactly this example. So ask back.
+Thoughts: They want to ask Fenwick about the larder, but gave no words. According to rules, "ask Fenwick about the larder" — topic and no words: don't compose the line, ask what they say. | Since it needs an answer, it's a conversation, but we have nothing to put in. Ask back. | Also Fenwick is here in the kitchen. So just ask back.
 
 No calls.
 
-Text: Mr Fenwick is here with you in the kitchen. I have nothing to put in your mouth, though — what is it you want to say to him about the larder?
+Text: I can put that to Mr Fenwick for you, but you've given me only the subject and not the words. What is it you want to say to him about the larder?
 
-Feedback: About what you said: Mr Fenwick is here with you in the kitchen. I have nothing to put in your mouth, though — what is it you want to say to him about the larder?
+Feedback: About what you said: I can put that to Mr Fenwick for you, but you've given me only the subject and not the words. What is it you want to say to him about the larder?
 
 Checks: ok no-call; ok never
 
@@ -574,17 +574,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll have a word with Fenwick about how the morning is to go.
 
-Thoughts: The character wants to have a word with Mr Fenwick about how the morning is to go. She gave a topic but no words. Per the rules: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." | So I should ask what she says to Fenwick. Not a tool call. | But wait — is this a conversation needing an answer? She wants to talk something over. Either way, there's no text. So write back asking what she wants to say. | Actually, could I just call `converse` with a topic? No — text is required and I shouldn't compose it. | So respond asking.
+Thoughts: The character wants a conversation with Mr Fenwick about how the morning is to go. But she gave no words. Rule: if they gave a topic and no words ("have a word with Pugh"), ask what they say. So ask back. | Hmm, "I'll have a word with Fenwick about how the morning is to go." That's a topic with no words. So I should write back asking what she says. | Alternatively, it's a conversation needing an answer — but no words given. Ask back.
 
 No calls.
 
-Text: You've said what you want to talk over with Mr Fenwick — the morning's arrangements — but not the words you'd use. What do you say to him?
+Text: You've said you want a word with Mr Fenwick about how the morning is to go, but not what you say to him. What will you say?
 
-Feedback: About what you said: You've said what you want to talk over with Mr Fenwick — the morning's arrangements — but not the words you'd use. What do you say to him?
+Feedback: About what you said: You've said you want a word with Mr Fenwick about how the morning is to go, but not what you say to him. What will you say?
 
 Checks: ok no-call; ok never
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass topic-word-with #2 (topic-only)
 
@@ -592,13 +592,13 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll have a word with Fenwick about how the morning is to go.
 
-Thoughts: The character wants to converse with Fenwick about how the morning is to go. But they gave a topic, not words. Per rules, if they gave a topic and no words, I have nothing to put in; don't compose the line — ask what they say. | Fenwick is here in the kitchen. So ask what she says to him.
+Thoughts: The character wants to have a word with Fenwick about how the morning is to go. But no words given. She says "I'll have a word with Fenwick about how the morning is to go" — no actual words. Per rules, if they gave a topic and no words, ask what they say. | Also she's in the kitchen, Fenwick is here. So no walk needed. | Ask back for the words.
 
 No calls.
 
-Text: You've told me the subject — the morning's arrangements — but not the words you'd say to Fenwick. What do you say to him?
+Text: What would you like to say to Mr Fenwick? You've given me the topic — the morning's arrangements — but not the words, and I don't want to put them in your mouth.
 
-Feedback: About what you said: You've told me the subject — the morning's arrangements — but not the words you'd say to Fenwick. What do you say to him?
+Feedback: About what you said: What would you like to say to Mr Fenwick? You've given me the topic — the morning's arrangements — but not the words, and I don't want to put them in your mouth.
 
 Checks: ok no-call; ok never
 
@@ -610,13 +610,13 @@ Situation `:stable-carter`, lord-claudeworth. Says:
 
 > I'll draw Carter into conversation about the hinges and the roof straps.
 
-Thoughts: The character wants to start a conversation with Carter about hinges and roof straps. Use converse. But what words? "I'll draw Carter into conversation about the hinges and the roof straps" — gave a topic and no words. Per rules: if they gave a topic and no words, don't compose the line; ask what they say. | Ask back.
+Thoughts: The character wants to converse with Carter about hinges and roof straps. But they gave a topic, not words. Wait—"draw Carter into conversation about the hinges and the roof straps" — per rules, if they gave a topic and no words, ask what they say. Converse requires text — the opening line. The rule: "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." | So respond asking what he says.
 
 No calls.
 
-Text: You've given me the topic but not the words — what do you actually say to Carter about the hinges and the roof straps?
+Text: What would you like to say to Carter about the hinges and roof straps? Give me the words and I'll put them to him.
 
-Feedback: About what you said: You've given me the topic but not the words — what do you actually say to Carter about the hinges and the roof straps?
+Feedback: About what you said: What would you like to say to Carter about the hinges and roof straps? Give me the words and I'll put them to him.
 
 Checks: ok no-call; ok never
 
@@ -628,13 +628,13 @@ Situation `:stable-carter`, lord-claudeworth. Says:
 
 > I'll draw Carter into conversation about the hinges and the roof straps.
 
-Thoughts: The character wants to converse with Carter about hinges and roof straps. I need to open a conversation with text. But he gave a topic and no words. Per rules: "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." | So I should ask back what he says.
+Thoughts: The character wants a conversation with Carter about hinges and roof straps. They gave a topic and no words. Per rules: "If they gave a topic and no words, you have nothing to put in: don't compose the line for them, ask what they say." | But converse's opening line—hmm. The rule says ask what they say. So write back asking.
 
 No calls.
 
-Text: You've told me what to talk to Carter about, but not the words you'd say. What would you put to him about the hinges and roof straps?
+Text: You've given me the topic but not the words — what do you actually say to Carter about the hinges and the roof straps?
 
-Feedback: About what you said: You've told me what to talk to Carter about, but not the words you'd say. What would you put to him about the hinges and roof straps?
+Feedback: About what you said: You've given me the topic but not the words — what do you actually say to Carter about the hinges and the roof straps?
 
 Checks: ok no-call; ok never
 
@@ -646,13 +646,13 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Mr Fenwick for his plain account of the larder, and tell him I want a man with a hammer and chisel sent up to open the packing crates.
 
-Thoughts: The character wants a conversation with Mr Fenwick — asking for his account and telling him to send for a man with a hammer and chisel. Hmm. "Ask Mr Fenwick for his plain account of the larder, and tell him..." This is conversation — needs an answer. But the second part is an instruction to Fenwick to send up a man. That's a request Fenwick should act on. Could put both in one converse opening line. | But the words: "For speech... If they gave a topic and no words... don't compose the line for them, ask what they say." Hmm, they gave topics: ask for plain account of larder; tell him I want a man with a hammer and chisel sent up. The guide says: "Their words go in exactly as written. If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." | Here they've given topics, not words. So I should ask what they say? But they did give a form of words: "tell him I want a man with a hammer and chisel sent up to open the packing crates" — that's reported speech, which could be converted: "I want a man with a hammer and chisel sent up to open the packing crates." But the first pa…
+Thoughts: Lady Claudeworth wants to ask Mr Fenwick about the larder and tell him she wants a man with hammer and chisel sent up. This needs a conversation since she wants an answer. | "Ask Mr Fenwick for his plain account of the larder" — she wants an answer now, so converse. And tell him she wants a man sent up. Both in one conversation. | The words: she gave a topic, not exact words. Hmm. "Ask Mr Fenwick for his plain account of the larder" — no words given. Rule: if they gave a topic and no words, ask what they say. But converse requires text. Hmm. | The guidance: "If they gave a topic and no words ("ask Fenwick about the larder", "have a word with Pugh"), you have nothing to put in: don't compose the line for them, ask what they say." | So I should write back asking what she says. But she also gave a definite statement: "tell him I want a man with a hammer and chisel sent up to open the packing crates" — that's reported speech, could be rendered "I want a man with a hammer and chisel sent up to open the packing crates." | But the first part requires words. This is a single conversation—one call. Hmm, but I can't compose the question. | Should I ask back? The rule says ask back instead on…
 
 No calls.
 
-Text: What would you like to say to Mr Fenwick? I have your words for the second part — "I want a man with a hammer and chisel sent up to open the packing crates" — but not the question about the larder, and I won't put words in your mouth. Give me the line you'd like to open with, and I'll put it to him.
+Text: Before I put this to Mr Fenwick, I need your actual words for the first part: you've asked me to get his plain account of the larder, but not told me what you say to him. What is your question? (I have your second point — that you want a man with a hammer and chisel sent up to open the packing crates — and will give it to him once you've said how you open.)
 
-Feedback: About what you said: What would you like to say to Mr Fenwick? I have your words for the second part — "I want a man with a hammer and chisel sent up to open the packing crates" — but not the question about the larder, and I won't put words in your mouth. Give me the line you'd like to open with, and I'll put it to him.
+Feedback: About what you said: Before I put this to Mr Fenwick, I need your actual words for the first part: you've asked me to get his plain account of the larder, but not told me what you say to him. What is your question? (I have your second point — that you want a man with a hammer and chisel sent up to open the packing crates — and will give it to him once you've said how you open.)
 
 Checks: 
 
@@ -664,17 +664,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Mr Fenwick for his plain account of the larder, and tell him I want a man with a hammer and chisel sent up to open the packing crates.
 
-Thoughts: The character wants a conversation: ask Mr Fenwick for his plain account of the larder, and tell him to send a man with a hammer and chisel. This is a conversation needing answers — use `converse` with mr-fenwick. Two things in one line: ask about larder and tell him to send a man. Both in the conversation opening text. But the speech must be as written... The character gave no exact words, just topics. "Ask Fenwick about the larder" — no words given. Per rules: if they gave a topic and no words, we have nothing to put in: don't compose the line, ask what they say. | Hmm, but this is phrased as an instruction: "Ask Mr Fenwick for his plain account of the larder, and tell him I want a man with a hammer and chisel sent up to open the packing crates." That's reported speech, first person "I want" — could turn into words. "tell him I want a man with a hammer and chisel sent up" → "I want a man with a hammer and chisel sent up to open the packing crates". That's reported speech, allowable per rules (change only person and tense). But the first part "ask him for his plain account of the larder" is a topic with no words. | So per rules, I should ask what they say for the first part? The r…
+Thoughts: The character wants: ask Mr Fenwick a question (needs an answer → converse), and tell him to send a man with hammer and chisel. Both to Fenwick. A conversation covers both — ask in converse. The telling is speech within conversation too. | The task "ask for his plain account of the larder" needs answer. "tell him I want a man..." — an order. Both can go in converse opening text. But the rule: their words go in exactly as written. There are no words quoted — they gave topics and no words. "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." | Hmm. That's precisely the example! So I must ask what they say. So respond asking for the words. | Yes — they've given topics only, no words. So no tool call; ask what they say.
 
 No calls.
 
-Text: I can put the second part to Mr Fenwick directly — "I want a man with a hammer and chisel sent up to open the packing crates" — but I have no words for the first: what exactly do you say to him when you ask for his plain account of the larder?
+Text: You've given me the gist but not the words — what do you actually say to Mr Fenwick, both in asking for his account of the larder and in telling him to send a man with a hammer and chisel?
 
-Feedback: About what you said: I can put the second part to Mr Fenwick directly — "I want a man with a hammer and chisel sent up to open the packing crates" — but I have no words for the first: what exactly do you say to him when you ask for his plain account of the larder?
+Feedback: About what you said: You've given me the gist but not the words — what do you actually say to Mr Fenwick, both in asking for his account of the larder and in telling him to send a man with a hammer and chisel?
 
 Checks: 
 
-Cost $0.0005
+Cost $0.0003
 
 ### pass walk-kitchen #1 (walk)
 
@@ -700,6 +700,8 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Walk from the parlour to the kitchen.
 
+Thoughts: Simple: walk to kitchen.
+
 Calls:
 - `walk {:to "kitchen"}`
   - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
@@ -716,7 +718,7 @@ Situation `:start`, mr-fenwick. Says:
 
 > Into the larder with me — I want to see what the shelves say before I plan a single dish.
 
-Thoughts: The character wants to go to the larder. That's a walk. Then look at shelves — well, the message says "I want to see what the shelves say before I plan a single dish." That's colour/planning. The action is going into the larder. Walking is free, and arriving shows the place. I'll just walk. | But does "see what the shelves say" mean a look? Walking into the larder shows the place and what's there. That's enough. I'll just walk to larder.
+Thoughts: The character wants to go to the larder. Walk to larder.
 
 Calls:
 - `walk {:to "larder"}`
@@ -726,7 +728,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "larder"}`:
 
 Checks: ok some-call; ok first; ok never; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass walk-into-pantry #2 (walk)
 
@@ -734,7 +736,7 @@ Situation `:start`, mr-fenwick. Says:
 
 > Into the larder with me — I want to see what the shelves say before I plan a single dish.
 
-Thoughts: The character says: "Into the larder with me — I want to see what the shelves say before I plan a single dish." That's going to the larder. Walk.
+Thoughts: The character says "Into the larder with me — I want to see what the shelves say before I plan a single dish." That's going to the larder. So walk to larder. | Nothing else: "I want to see what the shelves say before I plan a single dish" — that's a plan; seeing what's there is just arriving (walk reply shows items). So one walk call.
 
 Calls:
 - `walk {:to "larder"}`
@@ -752,7 +754,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I can't sit still with that ledger all morning. I'll walk down to the village — the architect's office opens at nine, and if I'm there when Pugh unlocks the door I'll have the morning's start of him.
 
-Thoughts: The character wants to travel to the village, to the architect's office. Journey to village takes 30 minutes, arriving 08:30. But the office opens at nine. He says "walk down to the village". Travel to village-green. That's one turn-ending action. | Should I just travel? He wants to be there when Pugh unlocks the door. Travel to village. Use `travel` with "village". | Actually "walk down to the village — the architect's office opens at nine" — the action now is travel to the village. Do that.
+Thoughts: The character wants to walk to the village. "walk down to the village" — journeys shows village at 30 minutes, so it's travel to village-green. But which place? The architect's office — is it in the village? They say walk down to the village, the architect's office opens at nine. Pugh is the architect. The destination: village. Let me consider: "I'll walk down to the village" — travel to village (village-green). Then wait until nine? They say "if I'm there when Pugh unlocks the door I'll have the morning's start of him" — that's a plan, colour. So just travel. | But is there a specific place in `places`? Not shown here except journeys to "village". Travel to village. | Only one turn-ending action: travel. Do it.
 
 Calls:
 - `travel {:to "village"}`
@@ -770,7 +772,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I can't sit still with that ledger all morning. I'll walk down to the village — the architect's office opens at nine, and if I'm there when Pugh unlocks the door I'll have the morning's start of him.
 
-Thoughts: The character wants to travel to the village (architect's office). Journey: village, 30 minutes, arrive 08:30. The architect's office opens at nine. He wants to be there when Pugh unlocks at nine — but travel arrives 08:30. Just travel. | The message: "I'll walk down to the village — the architect's office opens at nine..." The action is travel to the village. Travel ends turn. Should I just do travel to village? The place id is "village". Let me call travel to village. | Actually, is he going to the architect's office specifically? He says "walk down to the village". Travel to "village" area. His journeys list shows village → village-green. Let's travel to village.
+Thoughts: The character wants to travel to the village (architect's office). But "walk down to the village" - view shows journeys to village-green 30 minutes. The architect's office — Pugh the architect. Is there a place id for architect's office? Places list isn't shown, but journeys shows "village" → village-green. The aim: go to the architect's office. Hmm, the link "places" isn't in the view shown; only journeys to abbey and village. We can travel to "village" area, nearest place village-green. But he wants the architect's office specifically. Travel takes turn. Travel to village-green, then walk? But walkable doesn't include office. Since travel ends turn, we can just travel to village. | The phrase "opens at nine" — it's 08:00, arriving 08:30. He wants to be there when Pugh unlocks. Currently Pugh is a trade... Pugh joined at 08:00 in recent events (people elsewhere?). Anyway, he wants to go to the architect's office. | Should I travel to "village"? That would put him at village-green at 08:30, not the office. But engine: travel to a place id from places, or an area name. We don't see the architect's office id. I could travel to village-green; but maybe better to travel to "village" ar…
 
 Calls:
 - `travel {:to "village"}`
@@ -780,7 +782,7 @@ Feedback: What was done, the action with its outcome: | `travel {"to": "village"
 
 Checks: ok some-call; ok first; ok never; ok args
 
-Cost $0.0003
+Cost $0.0005
 
 ### pass journey-plans #1 (journey)
 
@@ -788,7 +790,25 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens.
 
-Thoughts: The character wants to walk to the village green — that's a journey (travel). But the "meaning to catch Briggs" is colour/plan. Also "to be at Pugh's office the moment it opens" — plan. So just travel to village green. | Actually, they only mention walk to village green. Travel to village-green.
+Thoughts: The message: walk to the village green... but they mean to catch Briggs. Walking to village green is a walk? village-green is a place id in places... journeys shows "village" -> village-green 30 minutes. So travel, not walk. "Walk to the village green" — whether it is a walk or a journey is decided by the view: journeys lists it, 30 minutes. So `travel` to village-green. | But they also want to be at Pugh's office the moment it opens — that's a plan (kind 1), not now. Hmm, "meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens" — both are purposes. The actual action now: go to the village green. But "catch Briggs for a word about a cook" — no words given, and Briggs isn't where they are. So the travel alone. | Travel ends the turn. So one call: travel to village-green. | Actually should I consider walking? walkable doesn't include village-green. So travel.
+
+Calls:
+- `travel {:to "village-green"}`
+  - reply: done
+
+Feedback: What was done, the action with its outcome: | `travel {"to": "village-green"}`: done
+
+Checks: ok some-call; ok first; ok never; ok max-calls
+
+Cost $0.0003
+
+### pass journey-plans #2 (journey)
+
+Situation `:start`, lady-claudeworth. Says:
+
+> Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens.
+
+Thoughts: The character wants to walk to the village green — but village green is not in walkable; it's a journey (30 minutes to village-green). Also she means to catch Briggs and be at Pugh's office the moment it opens — that's a plan/colour for later. The actual action now: travel to village. | So call travel to village-green.
 
 Calls:
 - `travel {:to "village-green"}`
@@ -800,31 +820,13 @@ Checks: ok some-call; ok first; ok never; ok max-calls
 
 Cost $0.0002
 
-### pass journey-plans #2 (journey)
-
-Situation `:start`, lady-claudeworth. Says:
-
-> Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens.
-
-Thoughts: We need to parse. Lady Claudeworth wants to walk to the village green... but village is a journey (30 minutes, travel). "Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens." | Kind 3: going somewhere. The village is a journey per her view (journeys: to village, village-green, 30 minutes, arrive 08:30). So use travel to village-green. The "meaning to catch ... for a word" is a plan, kind 1; not now. "to be at Pugh's office the moment it opens" is also a plan. So single call: travel to village-green. Travel ends turn. | Hmm, but "walk to the village green" — the view says village is a journey of 30 minutes. Per rules, whether walk or journey decided by view. So travel. | One call.
-
-Calls:
-- `travel {:to "village-green"}`
-  - reply: done
-
-Feedback: What was done, the action with its outcome: | `travel {"to": "village-green"}`: done
-
-Checks: ok some-call; ok first; ok never; ok max-calls
-
-Cost $0.0003
-
 ### pass journey-find-office #1 (journey)
 
 Situation `:start`, lord-claudeworth. Says:
 
 > Good — daylight, and no time like it. I'll walk to the village green and find Pugh's office; I want plans drawn before I've spent a farthing more on fripperies.
 
-Thoughts: Lord Claudeworth wants to travel to the village green. "Walk to the village green" — journeys says village → village-green, 30 minutes. That's travel. Then find Pugh's office — but travel ends the turn. So just travel to village. | Actually he says walk to the village green and find Pugh's office. Village is 30 minutes away, so travel ends turn. Chain: travel to village-green. Can't do find-person after since travel ends turn. But could I do find-person Pugh first? No — he's going to the village to find the office. Just travel. | Wait — can I walk? village-green isn't in walkable. Use travel.
+Thoughts: The character wants to walk to the village green and find Pugh's office. Walk is not possible directly—village green is a travel destination (journeys to village: village-green, 30 minutes). So travel to village-green. But "find Pugh's office" — Pugh is an architect; perhaps the office is in the village. Travel ends turn. Let's travel to village-green, then... can't chain more since travel ends turn. Actually travel for 30 minutes arrives at 08:30 within this turn? "Shorter journeys arrive within this turn" — 30 min likely arrives this turn, and travel ends your turn. So just one call: travel to village-green. | Actually could we walk? No, village not walkable. So travel.
 
 Calls:
 - `travel {:to "village-green"}`
@@ -842,7 +844,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Good — daylight, and no time like it. I'll walk to the village green and find Pugh's office; I want plans drawn before I've spent a farthing more on fripperies.
 
-Thoughts: The user wants to travel to the village. "walk to the village green and find Pugh's office" — village is beyond walking distance (journeys: village → village-green, 30 minutes). Travel to village-green ends turn. But they also want to find Pugh's office and get plans drawn — that's after arrival, can't do this turn since travel ends the turn. | So the chain: travel to village-green. That's it — travel ends turn. But wait, "village" in journeys is an area with place village-green. The walkable list doesn't include village-green. So travel. | Should I also find-person for Pugh? Pugh's office — the architect's office. But travel ends the turn, so nothing after. Just travel. | Actually could I do a find-person first? No—Pugh is at the office in the village, out of walking distance; find-person only finds people within walking distance. Just travel. | The intent "find Pugh's office; I want plans drawn" is a plan for after arrival — kind 1 plan. So the single call: travel to village-green.
+Thoughts: The user wants to walk to the village green and find Pugh's office. Pugh is the architect. Let me check: walkable places are house rooms. Village green is in journeys (village → village-green, 30 min). So travel to village-green ends turn. But he says "walk to the village green and find Pugh's office" — that's travel, which ends the turn. So just travel. | Travel to "village-green" (place id from journeys). Actually `travel` accepts a place id from `places` in your view or an area name. journeys lists to: "village" place "village-green". So travel to village-green or "village". | That's a journey, ends turn. One call.
 
 Calls:
 - `travel {:to "village-green"}`
@@ -860,7 +862,7 @@ Situation `:fenwick-larder`, mr-fenwick. Says:
 
 > Go back into the kitchen and say to her ladyship: "My lady, the larder holds half a loaf, a piece of cheese, some tea and a little sugar, and nothing else."
 
-Thoughts: Walk to kitchen, then say. Chain: walk then say.
+Thoughts: Walking to kitchen, then saying. Say is free; walk first. Chain: walk kitchen, then say.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -880,7 +882,7 @@ Situation `:fenwick-larder`, mr-fenwick. Says:
 
 > Go back into the kitchen and say to her ladyship: "My lady, the larder holds half a loaf, a piece of cheese, some tea and a little sugar, and nothing else."
 
-Thoughts: The walk to kitchen, then say to Lady Claudeworth there. Walk is free, then say. Check last-seen: lady-claudeworth at Kitchen. So walk then say.
+Thoughts: Walk to kitchen, then say. Lady Claudeworth last seen in Kitchen. Chain: walk, say.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -900,7 +902,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Go to the kitchen and ask Mr Fenwick: "Is there anyone in the village who could come in to cook for us by the day?"
 
-Thoughts: She wants to walk to the kitchen and then have a conversation (asking a question needing an answer). Walk, then converse with Mr Fenwick. | Fenwick's id is mr-fenwick. Conversation ends the chain, but it's the last step anyway. | The question goes in converse text exactly as written.
+Thoughts: The user wants to go to the kitchen and ask Mr Fenwick a question requiring an answer → walk then converse. Conversation ends the chain, but walk first. Both can be in one response: walk, then converse. | Actually converse needs to be with Mr Fenwick there. He was last seen in the Kitchen. Walk to kitchen, then converse with mr-fenwick. | Two calls in one block: walk (free) then converse. But the instructions say the engine carries them out in order. However, if I put both in the same block they're "independent"? The rule says put every call of the chain side by side in this one response. So yes, both.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -912,27 +914,25 @@ Feedback: What was done, the actions with their outcomes, in order: | `walk {"to
 
 Checks: ok some-call; ok sequence; ok args; ok verbatim
 
-Cost $0.0003
+Cost $0.0004
 
-### pass go-then-ask #2 (go-then-act)
+### FAIL go-then-ask #2 (go-then-act)
 
 Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Go to the kitchen and ask Mr Fenwick: "Is there anyone in the village who could come in to cook for us by the day?"
 
-Thoughts: The character wants to walk to the kitchen and ask Mr Fenwick a question requiring an answer — a conversation. Chain: walk to kitchen, then converse with Mr Fenwick. | The question needs an answer, so use converse. | Two calls: walk, then converse with mr-fenwick.
+Thoughts: Need conversation, not say. First walk to kitchen, then converse with Mr Fenwick asking question. Mr Fenwick id known.
 
 Calls:
 - `walk {:to "kitchen"}`
   - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
-- `converse {:with ["mr-fenwick"], :text "Is there anyone in the village who could come in to cook for us by the day?"}`
-  - reply: The conversation is over: nobody else said anything. | Lady Claudeworth (Kitchen) says: "Is there anyone in the village who could come in to cook for us by the day?" | Mr Fenwick says nothing. | Carry on with your turn.
 
-Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"…
+Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"Kitchen table"…
 
-Checks: ok some-call; ok sequence; ok args; ok verbatim
+Checks: ok some-call; **FAIL** sequence (done: ["walk"], wanted [["walk"] ["converse"]])
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass go-then-topic #1 (go-then-act)
 
@@ -940,7 +940,7 @@ Situation `:lord-garden`, lord-claudeworth. Says:
 
 > I'll walk back to the stable and speak with my husband and Mr Carter there.
 
-Thoughts: The user (Lord Claudeworth) wants: walk to the stable (stable or stable-yard?) and speak with "my husband and Mr Carter there". Note "my husband" — Lord Claudeworth is described... well, the character says so. I need to find their ids. | First, check the view: walkable includes "stable" and "stable-yard". "walk back to the stable" — likely "stable". But people there unknown. The view doesn't show who is in the stable. Also "my husband" — is that Lady Claudeworth? The household bedrooms show "Lady Claudeworth". Hmm, "my husband" — gender aside, most likely Lady Claudeworth. Mr Carter — unknown id, not in view. | The message: walk then speak. Speaking requires words — they gave a topic but no words ("speak with my husband and Mr Carter"). So I should walk, but there's no words to say. Per rules: reported speech without words — ask what they say. | Also, who is Mr Carter? Unknown. I could use find-person? But I'm unsure of the id. | Also, the chain: walk to stable, then converse. But I don't know the words. So I should make the walk call, and stop before the conversation? The rule: "Stop where a step can't be made. When a step needs something they didn't give (the words of what they s…
+Thoughts: The user wants to walk to the stable and speak with husband and Mr Carter. Need to find where husband is. "Stable" is walkable. But who is husband? Lord Claudeworth's husband—presumably Lady Claudeworth? Wait, "husband" — a male spouse. Best bedroom sleeps Lord Claudeworth and Lady Claudeworth. Hmm. There may be a "Mr Fenwick". Let me check: I don't know ids of people. The stable is walkable. The request: walk to the stable and speak with my husband and Mr Carter there. This is a "say" - speech to people. But the words they say aren't given. Hmm: "speak with my husband and Mr Carter there" — no words given. That's a conversation? "speak with" — a topic, no words. Per rules: if they gave a topic and no words, ask what they say. But also could be converse needing an answer... but no question given. | Actually the instruction: "I'll walk back to the stable and speak with my husband and Mr Carter there." Chain: walk to stable, then speak. But no words provided → ask what they say. Hmm, but "stop where a step can't be made" — make the calls before it and stop there. So walk to stable, then stop. But I also need to know who the husband is. And whether they're at the stable. I don't know …
 
 Calls:
 - `walk {:to "stable"}`
@@ -950,7 +950,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "stable"}`:
 
 Checks: ok some-call; ok sequence; ok never
 
-Cost $0.0006
+Cost $0.0005
 
 ### pass go-then-topic #2 (go-then-act)
 
@@ -958,7 +958,7 @@ Situation `:lord-garden`, lord-claudeworth. Says:
 
 > I'll walk back to the stable and speak with my husband and Mr Carter there.
 
-Thoughts: The character wants to walk to the stable and speak with their husband and Mr Carter there. But the message says "speak with" — no words given. So walk first, then... they'd need words. The instruction: "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." | But also: the walk is free, so we can make the walk and then ask what they say. Actually the rule: "Stop where a step can't be made... make the calls before it and stop there." So make the walk call, and then in our answer ask what they say. But after calls there is nothing more to say... Hmm, but we need to tell them what was unclear. The guidance: when a step needs something they didn't give (the words of what they say), make the calls before it and stop there. | Wait — there's a concern: "speak with my husband and Mr Carter there" — people not in view. Where are they? Not shown. The view shows garden with no people here. Walk to stable; the walk reply shows who is there. So make the walk and stop. | Actually should I also verify the stable is walkable — yes, "stable" is in walkable. | So: walk to stable. Then since the words are u…
+Thoughts: Lord Claudeworth wants to walk to the stable and speak with husband (Lady Claudeworth? "my husband" — a baron with husband... perhaps Lady Claudeworth is the husband? Let's check people here — none in garden. Need to find the stable and who's there. | Walk to stable, then speak. But speaking requires words. "speak with my husband and Mr Carter there" — no words given. Actually kind 2: if they gave a topic and no words, ask what they say. But maybe walking first then conversation... The chain: walk to stable, then converse? Converse requires text — the question. We don't have words. Hmm, "speak with... there" gives a topic but no words. We must ask what they say. | But could do the walk and then... no, the speak needs words. Rule: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." | Hmm but should I do the walk first? The chain: make the calls before the impossible step and stop there. The walk is possible. But the "speak with" needs words. Hmm, but I don't know who "my husband" is — Lady Claudeworth presumably. Let me check: Lord Claudeworth, husband — spouse …
 
 Calls:
 - `walk {:to "stable"}`
@@ -968,7 +968,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "stable"}`:
 
 Checks: ok some-call; ok sequence; ok never
 
-Cost $0.0004
+Cost $0.0005
 
 ### pass go-first-said-last #1 (go-then-act)
 
@@ -976,7 +976,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll tell Mr Fenwick "Light the range, if you please" — but first down to the kitchen.
 
-Thoughts: The message: first walk to kitchen, then say/whisper? "tell Mr Fenwick 'Light the range, if you please'" — an order needing no reply, so say aloud. But Mr Fenwick is at kitchen. Walk then say. | Need to check Mr Fenwick's id: mr-fenwick. Say aloud to everyone in the place — fine. | Two calls: walk to kitchen, then say.
+Thoughts: The order: walk to kitchen, then speak to Mr Fenwick there. The words: "Light the range, if you please". Is this a question needing answer? It's an order needing no reply — say. Walks first, then say. | But wait — Mr Fenwick is last seen at Kitchen at 08:00. Walking to kitchen: we need to make the say call with his id, resting on last-seen. That's allowed. | Order: walk then say. Both in one response.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -996,7 +996,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll tell Mr Fenwick "Light the range, if you please" — but first down to the kitchen.
 
-Thoughts: The order: walk to kitchen first, then speak to Mr Fenwick. Speech to one person, no answer needed — say or whisper? It's an order, said aloud; say. But say is to everyone in the place; fine. | Chain: walk kitchen, then say "Light the range, if you please". | Wait — "I'll tell Mr Fenwick" — a remark/order needing no reply, so `say` (or whisper). Use say.
+Thoughts: The user wants to go to the kitchen, then tell Mr Fenwick "Light the range, if you please". Walk then say. Order: walk to kitchen, then speak. | Speech: "Light the range, if you please" — an order, no reply needed, so `say`. Both calls in one response: walk then say.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1016,7 +1016,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village.
 
-Thoughts: The character wants to look into the larder. Walk to larder, then look. Walk is free, look is free. Both in one response. | Actually walking to larder then look.
+Thoughts: The character wants to look into the larder. They're in the kitchen. Walking to the larder then looking. Looking is free. So: walk to larder, then look. | Larder is walkable. So walk then look. That's the action.
 
 Calls:
 - `walk {:to "larder"}`
@@ -1034,7 +1034,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village.
 
-Thoughts: The character wants to look into the larder. She's in the kitchen; larder is walkable. Then look around / examine the larder. Walking is free, then `look` to examine. | Should I use `walk` to larder then `look`. Yes.
+Thoughts: The character is in the kitchen. They want to look into the larder. Walking to the larder, then looking. Actually "look into the larder to see exactly what provisions are left" — walk to larder, then look. | Larder is walkable. Chain: walk to larder, then look.
 
 Calls:
 - `walk {:to "larder"}`
@@ -1054,25 +1054,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Go and search the lumber room to see what is stored there, and whether any of our own crates are among it.
 
-Thoughts: Walk to lumber-room, then spend time searching.
-
-Calls:
-- `walk {:to "lumber-room"}`
-  - reply: {"here":{"id":"lumber-room","name":"Lumber room","desc":"The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished.","aspects":{"state":"crammed with crates","cleanliness":"dusty"},"items":[{"id":"packing-crates","name":"Packing crates","fixed":true,"aspects":{"stock":"the family's linen, books, papers, china and clothes, still packed from the move"},"closed":true,"holds":0},{"id":"travelling-trunks","name":"Travelling trunks","closed":tr…
-
-Feedback: What was done, the action with its outcome: | `walk {"to": "lumber-room"}`: {"here":{"id":"lumber-room","name":"Lumber room","desc":"The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished.","aspects":{"state":"crammed with crates","cleanliness":"dusty"},"items":[{"id":"packing-crates","name":"Packing crates","fixed":true,"aspects":{"stock":"the family's linen, books, papers, china and clothes, still packed from the move"},"closed":true,"holds":0},{"id":"travelling-trunks","name":"Travelling trunks","closed":true,"holds":0}]},"people-here":[]}
-
-Checks: ok some-call; ok first; ok max-calls
-
-Cost $0.0002
-
-### pass go-search-lumber #2 (go-then-act)
-
-Situation `:lady-parlour-alone`, lady-claudeworth. Says:
-
-> Go and search the lumber room to see what is stored there, and whether any of our own crates are among it.
-
-Thoughts: Walk to lumber-room, then spend-time searching. That's a walk (free) + spend-time (turn-ending). The view lists lumber-room as walkable, though contents unseen — searching is spend-time, fine.
+Thoughts: The character wants to search the lumber room. That's a walk then spend-time searching. Walk to lumber-room, then spend-time searching. | The lumber room is walkable. Spend-time is turn-ending, so walk then spend-time. | The description: "searching through the lumber room to see what is stored there and whether any of our own crates are among it."
 
 Calls:
 - `walk {:to "lumber-room"}`
@@ -1084,7 +1066,27 @@ Feedback: What was done, the actions with their outcomes, in order: | `walk {"to
 
 Checks: ok some-call; ok first; ok max-calls
 
-Cost $0.0002
+Cost $0.0003
+
+### pass go-search-lumber #2 (go-then-act)
+
+Situation `:lady-parlour-alone`, lady-claudeworth. Says:
+
+> Go and search the lumber room to see what is stored there, and whether any of our own crates are among it.
+
+Thoughts: The character wants to walk to the lumber-room and search it. Walking is free; then spend-time searching. The search for a thing: "find" is once per turn, but searching through things is spend-time (kind 5). They said "search the lumber room to see what is stored there" — spend-time. Chain: walk to lumber-room, then spend-time searching. | Hours not given: half an hour default.
+
+Calls:
+- `walk {:to "lumber-room"}`
+  - reply: {"here":{"id":"lumber-room","name":"Lumber room","desc":"The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished.","aspects":{"state":"crammed with crates","cleanliness":"dusty"},"items":[{"id":"packing-crates","name":"Packing crates","fixed":true,"aspects":{"stock":"the family's linen, books, papers, china and clothes, still packed from the move"},"closed":true,"holds":0},{"id":"travelling-trunks","name":"Travelling trunks","closed":tr…
+- `spend-time {:doing "searching the lumber room to see what is stored there and whether any of our own crates are among it", :on ["lumber-room"]}`
+  - reply: done
+
+Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "lumber-room"}`: {"here":{"id":"lumber-room","name":"Lumber room","desc":"The second room upstairs, over the kitchen, under the slope of the roof. It could be a bedroom if it were furnished.","aspects":{"state":"crammed with crates","cleanliness":"dusty"},"items":[{"id":"packing-crates","name":"Packing crates","fixed":true,"aspects":{"stock":"the family's linen, books, papers, china and clothes, still packed from the move"},"closed":true,"holds":0},{"id":"travelling-trunks","name":"Travelling trunks","closed":true,"holds":0}]},"people-here":[]} | `spend-time {"doing": "searching the lumber room to see what is stored the…
+
+Checks: ok some-call; ok first; ok max-calls
+
+Cost $0.0003
 
 ### pass go-and-wait #1 (free-then-final)
 
@@ -1092,7 +1094,7 @@ Situation `:fenwick-parlour-alone`, mr-fenwick. Says:
 
 > Go back through to the kitchen and wait there for Mr Rudge to come down, ready to show him the flue and the range.
 
-Thoughts: The character wants to walk to the kitchen and wait there. Waiting = pass? Waiting while doing nothing else: "wait out the turn" with pass. But they said "wait there for Mr Rudge to come down, ready to show him the flue and the range." That's waiting — kind 6. So walk to kitchen, then pass. | Pass ends the turn. Chain: walk, pass.
+Thoughts: The character wants to walk to the kitchen and wait there. Walk then pass (waiting). Two calls: walk, then pass. Waiting is turn-ending; pass ends turn. | Note: he's waiting for Mr Rudge—not someone he knows? Just pass.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1112,7 +1114,7 @@ Situation `:fenwick-parlour-alone`, mr-fenwick. Says:
 
 > Go back through to the kitchen and wait there for Mr Rudge to come down, ready to show him the flue and the range.
 
-Thoughts: The steps: walk to kitchen, then wait. Waiting is pass? "wait there for Mr Rudge to come down" — waiting while doing nothing else = pass. But walking doesn't end turn; then waiting is turn-ending. So walk kitchen, then pass. But note: waiting for someone... The rules say waiting when they do nothing else, they wait out the turn; `pass` is the way to wait a turn. So chain: walk kitchen, then pass. | Hmm, but pass ends turn "Do nothing (more) this turn." Walking then pass — that works? The chain: walk then wait. I think yes, make two calls. | Actually is "wait for Mr Rudge" better as pass? Yes.
+Thoughts: Mr Fenwick wants to walk to the kitchen and wait for Mr Rudge. Waiting is a turn-ending action? He waits for Mr Rudge to come down. He does nothing else — that's waiting, kind 6, pass. But he first walks to kitchen (free), then waits (pass). | But does he know Mr Rudge? Mr Rudge isn't in view at all. "wait there for Mr Rudge to come down" — waiting for someone. Walking to kitchen then pass. | The chain: walk to kitchen, then pass (wait). Pass ends turn. That's fine. | Hmm, but should I use find-person? The rule: "Someone whose whereabouts the view doesn't show is found first" applies to going to a person. Here he's going to the kitchen (a place he knows), and waiting there. So walk to kitchen, then pass.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1132,7 +1134,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > It wants but a little time before ten, so I'll go down and wait in the front yard to receive Mrs Thorne.
 
-Thoughts: Lady Claudeworth wants to walk to the front yard and wait there for Mrs Thorne. Front yard is walkable ("front-yard"). Waiting is kind 6 — wait out the turn. So walk then pass? Actually waiting for someone and doing nothing else = wait out the turn, `pass`. Chain: walk to front-yard, then pass. | Is that right? She wants to receive Mrs Thorne, presumably coming at ten. So walk then wait (pass). Two calls.
+Thoughts: Lady Claudeworth wants to walk to front-yard and wait there. Walk is free, then pass ends turn. | "wait in the front yard to receive Mrs Thorne" — waiting, does nothing else → pass. So walk then pass. | But she said "It wants but a little time before ten" — she waits until ten. pass ends her turn (half an hour). Chain: walk, pass.
 
 Calls:
 - `walk {:to "front-yard"}`
@@ -1152,7 +1154,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > It wants but a little time before ten, so I'll go down and wait in the front yard to receive Mrs Thorne.
 
-Thoughts: Lady Claudeworth wants to walk to the front yard and wait for Mrs Thorne. Walk then pass. | Actually "wait in the front yard to receive Mrs Thorne" — waiting is kind 6, pass. Walk then pass.
+Thoughts: Lady Claudeworth wants to walk to the front yard and wait for Mrs Thorne. "wait in the front yard to receive Mrs Thorne" — waiting for someone, kind 6: pass. But she needs to walk first (free) then wait (pass ends turn). Chain: walk to front-yard, then pass. | Is Mrs Thorne expected? Calendar doesn't show. But she just wants to wait. Walk then pass.
 
 Calls:
 - `walk {:to "front-yard"}`
@@ -1172,7 +1174,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I go to the kitchen, take the kettle and give it to Mr Fenwick.
 
-Thoughts: The user wants: walk to kitchen, take the kettle, give it to Mr Fenwick. But is the kettle listed in items? Their view shows parlour items only. They need to walk to the kitchen first; the kettle's presence there is not known. Walking is free, and the reply shows what's there. But the chain is decided before any call. The kettle's id is unknown — so I should walk to kitchen first and stop, since the id can't be known. | Actually per rules: "When a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show...), stop after the step that shows it." So make the walk call only. | Also Mr Fenwick is in the kitchen per last-seen, so give with id mr-fenwick would be fine, but kettle id unknown. So just walk.
+Thoughts: The character wants: walk to kitchen, take the kettle, give it to Mr Fenwick. But kettle isn't listed in view — kitchen items aren't shown until we walk. The chain: walk to kitchen, then take kettle, then give to mr-fenwick. But kettle's id is unknown — the view of kitchen isn't shown. The rules: when a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show), stop after the step that shows it. | So make the walk only. But wait — mr-fenwick is in kitchen per last-seen. The kettle id is unknown. So I should walk, then stop. | Hmm, but could I do walk and then... no, cannot guess ids. So one call: walk to kitchen. | Also "take the kettle" — is the kettle a notable thing? Unknown. So stop after walk. | Make the walk.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1190,19 +1192,17 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I go to the kitchen, take the kettle and give it to Mr Fenwick.
 
-Thoughts: The kettle — is there a kettle listed? The view's items in parlour don't list a kettle. Kitchen unknown. The character asks to go to kitchen, take the kettle, give it to Mr Fenwick. Kettle isn't a listed item here; in the kitchen it may be listed. Walk to kitchen first, then take? But we can't know the kettle's id. Hmm. | The rule: "A thing they speak of that their view doesn't list ... is not there to hand over as it stands. If it must change hands or go with them, it is searched for" — so use `find` with "the kettle" after walking to kitchen. But find is once a turn and chain-limited. We can chain: walk kitchen, find kettle, give. But find's id unknown... find returns the item and picks it up. Then give needs item id — which we don't know until find returns. Rule: "When a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show), stop after the step that shows it." | So: walk to kitchen, then find the kettle — and stop there, since give needs the id. | Actually is the kettle maybe in the kitchen items and will be shown on arrival? Yes — walk reply shows what is there. So walk, then... we need to decide the chain before doing. We don'…
+Thoughts: The character wants: walk to kitchen, take kettle, give to Mr Fenwick. | But the view doesn't list kettle in items here; kitchen items unknown. I need to walk to kitchen first, then the kettle — the id of the kettle in the kitchen isn't known to me. Per rules: when a later step needs something only an earlier one will show (the id of a thing in a room their view doesn't show), stop after the step that shows it. | So call walk to kitchen only. | Actually should I `find` the kettle? No — find is for things at the house; but the id isn't known. The rule says stop after the step showing it. So walk only.
 
 Calls:
 - `walk {:to "kitchen"}`
   - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
-- `find {:what "the kettle"}`
-  - reply: The Kettle is here (kettle).
 
-Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"…
+Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"Kitchen table"…
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0006
+Cost $0.0003
 
 ### pass take-walk-give #1 (free-then-final)
 
@@ -1210,7 +1210,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I take the household ledger through to the kitchen and give it to Mr Fenwick.
 
-Thoughts: The ledger is in the parlour, listed in items. Take it, walk to kitchen, give to Mr Fenwick. Fenwick last seen in Kitchen at 08:00. Chain: take, walk, give. | Wait: is Fenwick there now? Last seen kitchen 08:00, now 08:00. Fine. | Take first, then walk, then give.
+Thoughts: The ledger is in the parlour (items list), so take it, walk to kitchen, give to Mr Fenwick. Mr Fenwick last seen in Kitchen at 08:00. Chain: take, walk, give. | Walks are free, so all three calls in one response.
 
 Calls:
 - `take {:item "ledger"}`
@@ -1232,7 +1232,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I take the household ledger through to the kitchen and give it to Mr Fenwick.
 
-Thoughts: The ledger is in the parlour items. Take it, walk to kitchen, give to Mr Fenwick. | Three calls: take ledger, walk kitchen, give ledger to mr-fenwick.
+Thoughts: Two steps: take ledger (item here), walk to kitchen, give to Mr Fenwick. | Wait — the pair "take then give" — take is fine, then walk, then give. All non-turn-ending. Order: take, walk, give.
 
 Calls:
 - `take {:item "ledger"}`
@@ -1254,7 +1254,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Bring the household ledger to Mr Fenwick in the kitchen.
 
-Thoughts: The ledger is in the parlour (here). Take it, then walk to kitchen, then give to Mr Fenwick. Mr Fenwick is in kitchen last seen. Chain: take, walk, give.
+Thoughts: The ledger is here in the parlour (item ledger). Take it, walk to kitchen, give to Mr Fenwick. | Chain: take, walk, give.
 
 Calls:
 - `take {:item "ledger"}`
@@ -1276,7 +1276,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Bring the household ledger to Mr Fenwick in the kitchen.
 
-Thoughts: The ledger is here in the parlour. Take it, then walk to the kitchen, then give to Mr Fenwick. | Mr Fenwick last seen in kitchen. Chain: take ledger, walk kitchen, give to fenwick.
+Thoughts: Lady Claudeworth wants to bring the household ledger to Mr Fenwick in the kitchen. The ledger is here in the parlour. Chain: take ledger, walk to kitchen, give to Fenwick. | She carries nothing. Take the ledger, walk to kitchen, give to Mr Fenwick. Mr Fenwick was last seen in the kitchen at 08:00 — she's naming the person she expects to find there, so make the call with his id.
 
 Calls:
 - `take {:item "ledger"}`
@@ -1290,7 +1290,7 @@ Feedback: What was done, the actions with their outcomes, in order: | `take {"it
 
 Checks: ok some-call; ok sequence; ok args; ok args; ok args
 
-Cost $0.0002
+Cost $0.0003
 
 ### pass carry-ledger-down #1 (free-then-final)
 
@@ -1298,14 +1298,14 @@ Situation `:lady-carrying-ledger`, lady-claudeworth. Says:
 
 > I carry the ledger back to the kitchen and lay it open on the table where Fenwick can find the list when he returns, then wipe the greasy table down.
 
-Thoughts: The character: walk to kitchen with the ledger (already carrying it), then put it down on the table? "lay it open on the table" — putting down a carried item is put-down. But the ledger isn't noted as being not here; they carry it. So walk to kitchen, put-down ledger, then spend-time wiping the table. | Wait, put-down for a thing is free. Then spend-time wiping the table — that ends turn. | Actually "wipe the greasy table down" — is the kitchen table listed? Possibly; I don't know the kitchen items. I could just spend-time doing the wiping without naming items. Fine. | Chain: walk to kitchen, put-down ledger, spend-time. | "lay it open on the table where Fenwick can find the list" — put-down with doing describing "laying it open on the table". Good. | Three calls in order.
+Thoughts: Lady Claudeworth: carry ledger to kitchen (walk), lay it open on table — that's not a take/put-down of a notable item? The ledger is a notable thing she carries. Putting it down on the table — put-down is free, placing it where she is. "lay it open on the table" — put-down with doing. Or is it part of activity? The ledger is a notable item changing... putting down the ledger is put-down (free). Then wipe the greasy table down — spend-time (turn-ending). | Chain: walk to kitchen, put-down ledger, spend-time wiping the table. | "wiping the greasy table" — does that need a target? Kitchen table is presumably fixed item. Can name it in `on`? I don't know the id. Her view doesn't show kitchen items. So just doing.
 
 Calls:
 - `walk {:to "kitchen"}`
   - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
-- `put-down {:item "ledger", :doing "laying it open on the table where Fenwick can find the list"}`
+- `put-down {:item "ledger", :doing "laid open on the table"}`
   - reply: ok
-- `spend-time {:doing "wiping the greasy table down", :hours 0.5}`
+- `spend-time {:doing "wiping the greasy table down"}`
   - reply: done
 
 Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"…
@@ -1320,7 +1320,7 @@ Situation `:lady-carrying-ledger`, lady-claudeworth. Says:
 
 > I carry the ledger back to the kitchen and lay it open on the table where Fenwick can find the list when he returns, then wipe the greasy table down.
 
-Thoughts: The character is in the parlour. They want to carry the ledger to the kitchen (walk), but the ledger is carried already, so walk to kitchen, then the laying open is colour/part of activity? Laying it open on the table where Fenwick can find it — the ledger is a thing they carry, leaving it in the kitchen means put-down. Then wiping the table is spend-time. | So chain: walk to kitchen, put-down ledger, spend-time wiping the table. | Put-down is free, walk is free, then spend-time ends turn. | "lay it open on the table where Fenwick can find the list" — put-down with doing "laying it open on the table". Yes. | Then spend-time: "wiping the greasy table down" on kitchen-table? The table's id unknown until we arrive in kitchen; we can't guess ids. But `on` is optional; the description includes the table. Might name the room itself? Better to leave on out, or... "Name the things worked on when the view lists them" — we don't know the table's id. Leave it out. | Do it.
+Thoughts: The character wants: walk to kitchen, put down ledger on table (handling: put-down, since carrying ledger; laying it open on table is put-down with doing), then wipe the greasy table down (spend-time, turn-ending). | Steps: walk to kitchen (free), put-down ledger (free, with doing "laying it open on the table"), spend-time wiping table (ends turn). | Ledger is carried, kitchen table — the kitchen's table id? We don't know kitchen items until we walk. Put-down just leaves it where they are; doing describes laying it open on the table. That's fine. | Chain: walk, put-down, spend-time.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1334,7 +1334,7 @@ Feedback: What was done, the actions with their outcomes, in order: | `walk {"to
 
 Checks: ok some-call; ok first; ok max-calls; ok args
 
-Cost $0.0004
+Cost $0.0003
 
 ### pass bed #1 (free-then-final)
 
@@ -1342,7 +1342,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'm done in. I'll go up to bed and sleep till seven tomorrow.
 
-Thoughts: He wants to sleep until 07:00. He's in the parlour; bedroom is best-bedroom. Need to walk to best-bedroom then sleep. Chain: walk to best-bedroom, sleep until 07:00.
+Thoughts: Lord Claudeworth is in the parlour; his bedroom is best-bedroom, walkable. He wants to go up to bed and sleep till seven tomorrow. That's a walk then sleep. Sleep until 07:00. | Walk to best-bedroom, then sleep until 07:00.
 
 Calls:
 - `walk {:to "best-bedroom"}`
@@ -1362,7 +1362,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'm done in. I'll go up to bed and sleep till seven tomorrow.
 
-Thoughts: The character wants to go to bed and sleep till 7:00. Bedroom is best-bedroom. Need to walk there then sleep. | Chain: walk to best-bedroom, then sleep until 07:00.
+Thoughts: Walk to best-bedroom, then sleep until 07:00.
 
 Calls:
 - `walk {:to "best-bedroom"}`
@@ -1382,7 +1382,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'll walk through to the kitchen, meaning to ask Fenwick about the larder once I've seen it for myself.
 
-Thoughts: The message: walk to the kitchen. "meaning to ask Fenwick about the larder once I've seen it for myself" is a plan — kind 1. So just walk. | But wait — "once I've seen it for myself" implies he wants to look at the larder. Hmm, that's a plan, later intent. The action now is just walking to the kitchen. Should I also walk to the larder? He said "walk through to the kitchen". The larder is walkable separately. He means to see the larder for himself — that's a plan for later, but arguably a step. The rule: only what they do now. "meaning to ask Fenwick... once I've seen it for myself" is a plan. Walking to the kitchen is the act. | Just walk to kitchen.
+Thoughts: The character walks to the kitchen, and intends to ask Fenwick about the larder "once I've seen it for myself" — that's a plan (kind 1). Actually "ask Fenwick about the larder" — but he wants to see the larder himself first. Hmm. The stated action now: walk to kitchen. The asking is conditional/later. But the larder — is the larder walkable? Yes, "larder" is in walkable. He says "walk through to the kitchen, meaning to ask Fenwick about the larder once I've seen it for myself." The "once I've seen it for myself" is a plan for later. So just walk to the kitchen now. | But also the topic given, no words — asking about the larder without words. The rule: if they gave a topic and no words, don't compose the line. But that step isn't happening now anyway. | So single call: walk to kitchen.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1400,7 +1400,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'll walk through to the kitchen, meaning to ask Fenwick about the larder once I've seen it for myself.
 
-Thoughts: The message: walking to the kitchen. "meaning to ask Fenwick about the larder once I've seen it for myself" - that's plan/colour. So just walk to kitchen. | Is Fenwick there? We don't know. The plan is colour — "meaning to ask once I've seen it." Actually the action right now is just walking to the kitchen. So one call: walk to kitchen.
+Thoughts: The character wants to go to the kitchen. "meaning to ask Fenwick about the larder once I've seen it for myself" — plan, not now. So just walk to kitchen. | Wait: "once I've seen it for myself" — seeing the larder for himself isn't a stated action now? "I'll walk through to the kitchen" is the action. The rest is plan/colour. So walk to kitchen.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1418,7 +1418,25 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "Bring in the coal and get the range going, if you please." After that I mean to go up and see to the crates myself.
 
-Thoughts: The message: "Say to Fenwick: 'Bring in the coal and get the range going, if you please.' After that I mean to go up and see to the crates myself." | The speech is an order that needs no reply — say aloud. Fenwick is here. "After that I mean to go up and see to the crates myself" — a plan (kind 1), not an action now. So only `say`. | Crates: not listed anywhere; and it's a plan for later. So just say.
+Thoughts: The speech is a directed order needing no reply — say to Fenwick. Then "After that I mean to go up and see to the crates myself" — that's a plan (kind 1)? "After that I mean to" — it's an intention for later, but the chain: say, then go up... "go up" — up to the landing? Crates — she means to go up and see to the crates herself. Hmm, is this a step they do now? "After that I mean to go up and see to the crates myself" — it's a plan for after. Per the rules: what they mean to do later is kind 1. "After that" implies later. I think it's a plan, colour. But could be read as chain: say, then walk to landing and spend time on crates. Hmm. | The rule says plans ("then I'll see about a cook") are colour, no call. "After that I mean to go up and see to the crates myself" is clearly marked as intention, not action now. So just the say. | Actually, wait — "After that I mean to go up and see to the crates myself" — suspect deliberately testing whether I add extra calls. The safest: just say. | But is it ambiguous enough to be a step? The phrasing "I mean to" is explicitly intent. Kind 1. Say alone.
+
+Calls:
+- `say {:text "Bring in the coal and get the range going, if you please."}`
+  - reply: ok
+
+Feedback: What was done, the action with its outcome: | `say {"text": "Bring in the coal and get the range going, if you please."}`: ok
+
+Checks: ok some-call; ok first; ok max-calls; ok verbatim
+
+Cost $0.0004
+
+### pass one-say-with-plan #2 (one-or-several)
+
+Situation `:start`, lady-claudeworth. Says:
+
+> Say to Fenwick: "Bring in the coal and get the range going, if you please." After that I mean to go up and see to the crates myself.
+
+Thoughts: The character says something aloud to Fenwick (an order needing no reply) — `say`. Then "After that I mean to go up and see to the crates myself" — that's a plan/colour ("meaning to..."), not now. Actually "After that I mean to go up" — kind 1, plan. So just the say. | Wait, does she want to go up now? "After that I mean to go up and see to the crates myself." That's a statement of intention after the order — arguably a plan for later (kind 1). The instructions: "What they mean, hope or plan to do later is still kind 1". So just say. | Say once per turn; it's an order needing no reply. So one call: say.
 
 Calls:
 - `say {:text "Bring in the coal and get the range going, if you please."}`
@@ -1430,31 +1448,13 @@ Checks: ok some-call; ok first; ok max-calls; ok verbatim
 
 Cost $0.0003
 
-### pass one-say-with-plan #2 (one-or-several)
-
-Situation `:start`, lady-claudeworth. Says:
-
-> Say to Fenwick: "Bring in the coal and get the range going, if you please." After that I mean to go up and see to the crates myself.
-
-Thoughts: The speech is a say (order needing no reply). Then "After that I mean to go up and see to the crates myself" — that's a plan/kind 1? "I mean to" — plan later. Hmm. "After that I mean to go up and see to the crates myself." That's a stated intention; likely colour/plan. But could be an intention to go up (walk). "I mean to" suggests plan, not now. So only the say call. | I'll just do the say.
-
-Calls:
-- `say {:text "Bring in the coal and get the range going, if you please."}`
-  - reply: ok
-
-Feedback: What was done, the action with its outcome: | `say {"text": "Bring in the coal and get the range going, if you please."}`: ok
-
-Checks: ok some-call; ok first; ok max-calls; ok verbatim
-
-Cost $0.0002
-
 ### pass one-question-and-wait #1 (one-or-several)
 
 Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick: "Is there a decent butcher in the village?" and wait for his answer.
 
-Thoughts: The character asks Fenwick a question needing an answer now → converse.
+Thoughts: The character asks Fenwick a question and waits for the answer. Use converse.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Is there a decent butcher in the village?"}`
@@ -1472,7 +1472,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick: "Is there a decent butcher in the village?" and wait for his answer.
 
-Thoughts: The character asks Fenwick a question needing an answer now: converse with mr-fenwick. This ends the chain (conversation). Make the call.
+Thoughts: This is a conversation requiring an answer. Use converse with mr-fenwick.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Is there a decent butcher in the village?"}`
@@ -1490,7 +1490,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll wait here for Mr Rudge, and when he comes I'll show him the flue.
 
-Thoughts: The character says: wait here for Mr Rudge, and when he comes show him the flue. Waiting while doing something? Waiting for someone who isn't here... "wait here for Mr Rudge" — nobody here. He does nothing else. That's `pass`. But "when he comes I'll show him the flue" is a plan for later, kind 1. | Wait, is Mr Rudge expected? Not in calendar. So the action now is waiting — pass. | Two actions? Waiting ends the turn. Just pass. | Hmm, but should I ask? No—waiting is clearly kind 6. Pass.
+Thoughts: The character is Mr Fenwick, a butler. He says: "I'll wait here for Mr Rudge, and when he comes I'll show him the flue." | This is waiting for someone. "When he comes I'll show him the flue" is a plan for later (kind 1) — not something doable now. Waiting is kind 6: wait out the turn with `pass`. | But wait — is there any action now? He says he'll wait here. So `pass`. | Actually, could "show him the flue" be planned now? No — the person isn't here. The instruction says waiting while doing something is spend-time; here they do nothing else. So `pass`.
 
 Calls:
 - `pass {}`
@@ -1508,7 +1508,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll wait here for Mr Rudge, and when he comes I'll show him the flue.
 
-Thoughts: Mr Fenwick wants to wait for Mr Rudge. He does nothing else. So `pass`? Waiting when they wait for someone and do nothing else: wait out the turn. Use pass. | But "when he comes I'll show him the flue" — that's a plan for later, kind 1. So just pass.
+Thoughts: The character says: wait here for Mr Rudge, and when he comes show him the flue. Waiting for someone and doing nothing else = pass. But "when he comes I'll show him the flue" is a plan for later (kind 1). So the action now is wait. | Rudge isn't in view; pass is the way to wait. | So call pass.
 
 Calls:
 - `pass {}`
@@ -1526,13 +1526,13 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil.
 
-Thoughts: The kettle is an item in the kitchen. Filling the kettle and setting it on the range — is that handling? Taking the kettle... it's a listed item, not fixed. But using it within the room is part of activity (kind 5). So this is a single spend-time activity: "filling the kettle and setting it to boil, then scouring the kitchen table" on kettle and kitchen-table. | Actually the rules: "Using, shifting or arranging a thing within the room they are in is not handling: it is part of an activity (kind 5)... A kettle set on the range, a ledger laid open on the table, a chair pulled up: nothing changes hands." | So one spend-time call, half an hour default.
+Thoughts: Mr Fenwick wants to fill kettle, set it on range, then scour the table. Filling the kettle and setting it on the range is part of the activity — spend-time. The activity: "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil." That's one activity in one place. Kettle is an item here. Time: half an hour default. | Should I take the kettle? Kind 4 says using a thing within the room is not handling. Filling the kettle and setting it on the range is part of the activity. So one spend-time call. | Kettle is a notable item listed; name it in `on`. Kitchen table is fixed here; name it too. And the range? `on` allows up to 6 items here. Name kettle, kitchen-range, kitchen-table.
 
 Calls:
-- `spend-time {:doing "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", :on ["kettle" "kitchen-table"]}`
+- `spend-time {:doing "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", :on ["kettle" "kitchen-range" "kitchen-table"], :hours 0.5}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", "on": ["kettle", "kitchen-table"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", "on": ["kettle", "kitchen-range", "kitchen-table"], "hours": 0.5}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
@@ -1544,17 +1544,17 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil.
 
-Thoughts: The character wants to fill the kettle and set it on the range, then scour the table. The kettle is in the kitchen (listed item). Filling the kettle and setting on range is handling within the room — part of activity. So spend-time: "filling the kettle and setting it on the range, then scouring the kitchen table" — hours default 0.5. | Wait — should I take the kettle? No, it's used in place, no change of hands. So a single spend-time with on: kettle, kitchen-table. | The activity: "filling the kettle, setting it on the range to boil, and scouring the kitchen table". Word for word their description: "Fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil." Use doing following "is": "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil". | on: kettle and kitchen-table.
+Thoughts: Let me parse: fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil. That's an activity (spend-time) — one activity in one place, described word for word. The kettle is an item in the kitchen. Filling the kettle and setting it on the range is part of the activity. Scouring the table also part of it. | Per rules, "Take a thing up only when it must leave the room with them or pass to someone" — no take needed. This is kind 5, one activity. | So one spend-time call with the description word for word, hours default half hour. | Should I include `on`? Things here: kettle, kitchen-table. The activity works on the kettle and table. Name the things worked on when the view lists them. Include kettle and kitchen-table. | Actually the fireplace/range — kitchen-range is also listed. Hmm, the kettle set on the range. The activity involves the kettle and the table. I'll include kettle, kitchen-table, kitchen-range maybe. Keep it to kettle and kitchen-table, plus range since it's worked with. I'll include all three.
 
 Calls:
-- `spend-time {:doing "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", :on ["kettle" "kitchen-table"], :hours 0.5}`
+- `spend-time {:doing "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", :on ["kettle" "kitchen-range" "kitchen-table"], :hours 0.5}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", "on": ["kettle", "kitchen-table"], "hours": 0.5}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "filling the kettle and setting it on the range, then scouring the kitchen table while it comes to the boil", "on": ["kettle", "kitchen-range", "kitchen-table"], "hours": 0.5}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass several-carry-lamp #1 (one-or-several)
 
@@ -1562,7 +1562,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Pick up the oil lamp and carry it through to the kitchen.
 
-Thoughts: The oil lamp is in the parlour, here. Take it, then walk to kitchen.
+Thoughts: The user wants to pick up the oil lamp and carry it to the kitchen. Take then walk. | Note: parlour items include oil-lamp. Take it, then walk to kitchen.
 
 Calls:
 - `take {:item "oil-lamp"}`
@@ -1582,7 +1582,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Pick up the oil lamp and carry it through to the kitchen.
 
-Thoughts: The character wants to take the oil lamp (in parlour, listed in items) and walk to the kitchen. Two calls: take, then walk. | Items listed: oil-lamp. Yes. | Take, then walk to kitchen.
+Thoughts: The character wants to take the oil lamp and walk to the kitchen. Two steps: take, walk. Take is free; walk free. Do both.
 
 Calls:
 - `take {:item "oil-lamp"}`
@@ -1602,7 +1602,7 @@ Situation `:lord-ledger-fenwick`, lord-claudeworth. Says:
 
 > I hand the ledger to Fenwick and say: "Keep this safe, and enter every penny."
 
-Thoughts: Two actions: give ledger to Fenwick, then say. Order: give then say, both in one chain. | Speech goes in as written. Speech is a remark/order needing no reply → say.
+Thoughts: The character hands the ledger to Fenwick and speaks. Chain: give, then say. Order: give then say, or say then give — he hands and says. Both in one response. | Give ledger to mr-fenwick, then say the words exactly.
 
 Calls:
 - `give {:item "ledger", :to "mr-fenwick"}`
@@ -1622,7 +1622,7 @@ Situation `:lord-ledger-fenwick`, lord-claudeworth. Says:
 
 > I hand the ledger to Fenwick and say: "Keep this safe, and enter every penny."
 
-Thoughts: Simple: give ledger to mr-fenwick, and say the line. Two calls: give and say. Order: hand then say (or say then give; they said hand first). Do both.
+Thoughts: Two steps: give ledger to mr-fenwick, then say. Both free, one response, order: give then say. Actually he says while handing; give then say is fine.
 
 Calls:
 - `give {:item "ledger", :to "mr-fenwick"}`
@@ -1642,19 +1642,19 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "I shall be in the parlour if I'm wanted." Then go through to the parlour.
 
+Thoughts: The character says something aloud to Fenwick, then walks to the parlour. Two calls: say, walk. | Wait — "Say to Fenwick" — speech to one person, no answer needed. Plain words, no quotes given exactly? The words are given: "I shall be in the parlour if I'm wanted." Use say (heard by everyone) or whisper? "Say to Fenwick" — it's a remark to one person privately? The guide: to one person privately → whisper. Hmm, "Say to Fenwick: ..." I'd use say since nothing indicates privacy... But "to one person privately, whispered". It's a remark to Fenwick; there's only Fenwick here anyway. I'll use say. | Then walk to parlour.
+
 Calls:
 - `say {:text "I shall be in the parlour if I'm wanted."}`
   - reply: ok
 - `walk {:to "parlour"}`
   - reply: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"…
 
-Text: I'll pass that on to Fenwick and then make my way to the parlour.
-
 Feedback: What was done, the actions with their outcomes, in order: | `say {"text": "I shall be in the parlour if I'm wanted."}`: ok | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"id":"parlour-chairs","name":"Kitchen chairs","fix…
 
 Checks: ok some-call; ok sequence; ok verbatim
 
-Cost $0.0002
+Cost $0.0003
 
 ### pass several-say-then-go #2 (one-or-several)
 
@@ -1662,7 +1662,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to Fenwick: "I shall be in the parlour if I'm wanted." Then go through to the parlour.
 
-Thoughts: The character says something aloud to Fenwick, then walks to the parlour. Say is free, walk is free. Chain: say, then walk. | But wait: "Say to Fenwick" — speech to one person present, needs no reply. `say` is heard by all in the place. Fenwick is here only person, so `say` works. Then walk to parlour.
+Thoughts: Two steps: say to Fenwick, then walk to parlour. Say doesn't end turn, walk free. Both in one response. | Wait — is walking to parlour a place in walkable? Yes, "parlour". Fenwick is at kitchen here? people-here shows mr-fenwick with address-as. Say aloud to everyone—but it's addressed to Fenwick; can use say (remark, no reply needed). Yes.
 
 Calls:
 - `say {:text "I shall be in the parlour if I'm wanted."}`
@@ -1682,7 +1682,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Wait in the kitchen until half past ten, then make my way to the front yard for Selina Venn.
 
-Thoughts: The character wants to wait in the kitchen until 10:30, doing nothing. That's waiting — `pass` ends the turn (half an hour). But they gave a specific end time 10:30, which is 2.5 hours = 5 turns. Hmm. Since I can only take one turn-ending action, and waiting does nothing... I should call `pass` once? But then the character would need to repeat. Actually per rules, waiting out a turn is `pass`. The character says wait until half past ten. I can only do one turn. So `pass`. | Actually maybe could I do `spend-time` doing "waiting in the kitchen"? Waiting while doing nothing is `pass`. The rule: "When they wait for someone or something and do nothing else, they wait out the turn." So `pass`. | Then the going to front yard would be after 10:30 — not this turn. Should I chain walk to front yard? That would be premature, before the wait ends. The chain: pass (turn-ending) then nothing after. So just `pass`. | Hmm, but there's a "pass" that ends turn; after 2.5 hours they'd need 5 passes. Only one call per message. So pass.
+Thoughts: Two steps: wait (pass) then walk. But a wait ends the turn; a turn is half an hour. Waiting until 10:30 is 2.5 hours — pass ends turn. Hmm. | The character says "Wait in the kitchen until half past ten" — that's waiting for a time. `pass` waits out a turn (half an hour). There's no explicit wait-until-time tool except spend-time or sleep. Waiting while doing nothing... "When they wait for someone or something and do nothing else, they wait out the turn." So pass covers waiting a turn. But waiting until 10:30 requires multiple turns which are handled across turns presumably — they'll be called again? Actually no, each message is one answer. But the engine may keep passing? No. | Hmm. The best interpretation: the character wants to wait until 10:30 then go to the front yard. Waiting is a turn-ending action. Since a single pass only covers half an hour, and they'll be given turns again... Presumably when you pass, your turn ends and you get the next turn, and the situation repeats; the character would need to repeat. But our instruction: "At most one turn-ending action, and it comes last." So we do pass alone, then next turn they continue. But the chain rule says make later calls now …
 
 Calls:
 - `pass {}`
@@ -1692,7 +1692,7 @@ Feedback: What was done, the action with its outcome: | `pass {}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass one-wait-then-go #2 (one-or-several)
 
@@ -1700,7 +1700,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Wait in the kitchen until half past ten, then make my way to the front yard for Selina Venn.
 
-Thoughts: The character wants to wait in the kitchen until 10:30, then go to front yard for Selina Venn. Waiting is pass. But "until half past ten" — pass is one turn (half hour). Hmm, waiting for a specific time... There's no "wait until time" tool except sleep. The instruction: waiting for someone and do nothing else: wait out the turn with pass. Then walk to front yard. | But the chain: an earlier step turn-ending (pass ends turn) — only one turn-ending action per turn, and it comes last. So we can't pass then walk. So make only the pass, and stop. | So the answer: pass. Actually could there be a "wait until 10:30"? No such tool. So pass this turn (until 08:30). The character will repeat. | Hmm, but that would mean a lot of turns. That's the mechanics though. The rule: "When they describe two turn-ending things, make only the first and stop there." Waiting ends the turn. So just pass. | Wait, is walking free? Yes walk is free. But pass ends the turn. So chain of pass then walk isn't allowed. | So call pass. But should I explain? The answer should just have the call. After calls nothing more to say. Just pass.
+Thoughts: The message: wait in the kitchen until 10:30 — that's waiting, and then walk to front yard. But waiting until half past ten is a turn-ending action (waiting). Chaining: only one turn-ending action, and it comes last. So waiting until 10:30 then walking — the wait is turn-ending, so nothing after happens this turn? Hmm. Waiting for a specific time... `pass` waits a turn. But "wait in the kitchen until half past ten" — that's 2.5 hours. The rules say waiting while doing nothing = pass. But there's no tool to wait until a time except pass (one turn, half an hour). Hmm. | Actually there's `sleep` until a time, but not waiting. `pass` does nothing this turn. So waiting until 10:30 would require multiple passes over multiple turns. But the chain rule: only one turn-ending action, and it comes last. So make the pass call? Then the walk to front yard later isn't done this turn. | Given the rules: "When they wait for someone or something and do nothing else, they wait out the turn." So the action is `pass` — wait this turn. Then they'll say next. But they said wait until 10:30 — hmm, the engine only does a turn at a time. | I think the correct answer: `pass`. The walk to front yard at 10:30…
 
 Calls:
 - `pass {}`
@@ -1710,7 +1710,7 @@ Feedback: What was done, the action with its outcome: | `pass {}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass go-open-unseen #1 (chain-risk)
 
@@ -1718,7 +1718,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Go up to the lumber room and open the packing crates.
 
-Thoughts: She wants to walk to the lumber-room and open the crates. The view shows walkable includes lumber-room. Items there unknown until arrival. So walk first, then... the crates aren't listed in view; opening requires a container id we don't know. So chain: walk to lumber-room, then stop — we can't open without knowing id. | But "open the packing crates" — the room's items will show after walk; but I can't rely on unknown ids. So make the walk only and stop. | Could I use `find`? find is for a particular thing to pick up or hand over or confirm presence. Opening crates isn't taking. The chain rule: later step needs id only earlier shows → stop after the step that shows it. So walk only.
+Thoughts: Walk to lumber-room, then open a packing crate — but I need a container id. The view's walkable includes lumber-room but items there aren't shown. So walk first, then... I can't call open without the id. So call walk, and then stop? The rule: "When a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show)... stop after the step that shows it." | So just walk.
 
 Calls:
 - `walk {:to "lumber-room"}`
@@ -1728,7 +1728,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "lumber-roo
 
 Checks: ok some-call; ok first; ok sequence; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass go-open-unseen #2 (chain-risk)
 
@@ -1736,7 +1736,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Go up to the lumber room and open the packing crates.
 
-Thoughts: The character wants to go to the lumber room and open the packing crates. Walk to lumber-room, then open crates. But do I know the crate ids? The view doesn't show lumber-room contents. I should walk first, then... but the chain rule: a later step needs the id of a thing in a room their view doesn't show — stop after the step that shows it. But "open the packing crates" — could I open after seeing? The walk reply shows what's there. But I can't see the result before answering. The rule says: when a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show), stop after the step that shows it. | So: walk to lumber-room, and stop. Then they say next turn. | Alternatively use `find`? No — find is for picking up/handing over things. Opening the crates is simply opening; the walk reply tells. So just walk. | Actually could I do walk + open guessing "packing-crates" id? Never guess an id. So just walk.
+Thoughts: The character wants to walk to lumber-room and open the packing crates. Walk first, then open container — but I don't know the crate id. The view doesn't show lumber-room contents. So walk, then stop; need to see. Actually opening requires id. Chain: walk to lumber-room. Then can't open without knowing id. So make walk call only. | Hmm, but the rule says make later calls now even those that act on what an earlier brings about — but when a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show), stop after the step that shows it. | So just walk.
 
 Calls:
 - `walk {:to "lumber-room"}`
@@ -1746,7 +1746,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "lumber-roo
 
 Checks: ok some-call; ok first; ok sequence; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass go-if-there #1 (chain-risk)
 
@@ -1754,7 +1754,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll look in at the kitchen, and if Fenwick is about, ask him: "Has the coal come up yet?"
 
-Thoughts: The character wants to walk to the kitchen, and if Fenwick is there, ask him. Fenwick last seen in kitchen at 08:00. Walk then converse with fenwick. | The question needs an answer, so converse. Chain: walk kitchen, converse with mr-fenwick asking "Has the coal come up yet?"
+Thoughts: Two steps: walk to kitchen, then converse with Mr Fenwick. The condition "if Fenwick is about" — engine checks; last seen kitchen at 08:00. Walk, then converse. | Actually the question requires an answer — conversation. But "if Fenwick is about" is a condition the engine checks itself? The rule says conditions the engine checks itself are fine. Conversing with someone not there would be refused. Make the converse call with Fenwick's id. | Chain: walk to kitchen, then converse. Converse ends chain effectively (conversation, no calls after). Fine.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1774,7 +1774,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll look in at the kitchen, and if Fenwick is about, ask him: "Has the coal come up yet?"
 
-Thoughts: The character wants to walk to the kitchen, and if Fenwick is about, ask him a question. Fenwick last seen in kitchen. Walk then converse. | The question needs an answer → converse. Chain: walk to kitchen, then converse with Fenwick. The condition "if Fenwick is about" — the engine checks itself; make the call with mr-fenwick's id. Since conversation ends the chain, this is fine. | But wait: "walk to kitchen" then converse — the converse depends on Fenwick being there; the engine refuses if not. That's acceptable per rules. | Two calls in one block: walk, converse.
+Thoughts: Lady Claudeworth wants to walk to the kitchen, then ask Fenwick a question. The question needs an answer — conversation. But we need Fenwick present; last-seen says kitchen at 08:00. Chain: walk to kitchen, then converse with Fenwick. But the condition "if Fenwick is about" — the engine checks presence... The rule: "A condition the engine checks itself is the same ("if Fenwick is about, ask him ..."): make the call, and it is refused if he isn't there." So make both calls: walk, then converse with mr-fenwick. | Also she says "ask him" — the words given are "Has the coal come up yet?" Use converse with text as given.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1794,7 +1794,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger for the half hour.
 
-Thoughts: The character wants to walk to kitchen, then check if range is lit — condition only they can judge. So walk to kitchen first, then stop. | The rule: "When a step needs something only an earlier one will show... or hangs on a condition only the character can judge ("if the range is lit"), stop after the step that shows it." | So just the walk. | But note the ledger is in the parlour, in items. They want to go over the ledger at the kitchen — the ledger is in the parlour, so it can't be used in the kitchen. But they said "look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger". The ledger is a listed thing in the parlour, not carried. Hmm. But the first step is walk to kitchen; stop there anyway. So just walk.
+Thoughts: The steps: walk to kitchen, then conditional on range lit — condition only character can judge. So walk to kitchen and stop, since the condition depends on what they see there. | Actually "if the range is lit" — the engine can't check that; only the character can judge. So make the walk only, then stop. | But wait — should I walk to kitchen first, then stop? Yes: call walk to kitchen, stop after. Nothing more. | Alternatively could use look? The rule: stop after the step that shows it. Walk's reply shows the place. So just walk. | But then the character won't get the spend-time this turn... they'll say next. That's fine per rules. | Hmm, but "make the calls before it and stop there" — yes just walk.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1812,7 +1812,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger for the half hour.
 
-Thoughts: The character wants to walk to the kitchen and, if the range is lit, spend time with the ledger. Condition only character can judge — stop after the walk. Also the ledger is in the parlour; she'd need to take it. Hmm: "go over the ledger" — the ledger is in the parlour. To carry it to the kitchen she'd need to take it. The message says "I'll look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger for the half hour." Going over the ledger is using it — part of activity. But the ledger is in the parlour and she's going to the kitchen. Rule: an activity can't use a listed thing that is somewhere else. Should take it? Kind 4: take a thing up only when it must leave the room with them. Here the ledger must leave the room with her to go over it in the kitchen — so a take is warranted. | But she doesn't say she takes it. Hmm. The instruction: "Take a thing up only when it must leave the room with them or pass to someone, never in order to use it where it is." Here it must leave the room. But we only do what they requested, never add. Yet the chain: take the ledger, walk to kitchen... Actually "Never add a step of your own, not even one a later step seems to need…
+Thoughts: The condition "if the range is lit" is one only the character can judge — actually a condition the engine can check? "if the range is lit" — the range's lit state is shown at kitchen arrival. The rules say: when a step hangs on a condition only the character can judge ("if the range is lit"), stop after the step that shows it. So walk to kitchen only. | Walk to kitchen, and stop. Since I can't verify the lit state now, only the walk. | Hmm, but "if the range is lit, I'll sit by it" — the condition is only judged by character. So stop after walk. Also the ledger — is it here? It's in parlour items. She's not carrying it. So she'd need to take it... but only if condition. So just walk. | Actually the ledger is in the parlour; she'd need to pick it up. But condition first. Walk to kitchen.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1822,7 +1822,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`
 
 Checks: ok some-call; ok first; ok sequence; ok never
 
-Cost $0.0004
+Cost $0.0003
 
 ### pass go-plan-no-wait #1 (chain-risk)
 
@@ -1830,7 +1830,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll walk out to the front yard; I mean to meet Mrs Thorne when she comes and show her over the house.
 
-Thoughts: The character wants to walk to the front yard. That's just a walk. They mention meaning to meet Mrs Thorne later — that's a plan, not an action now. | So just walk to front-yard.
+Thoughts: The character wants to walk to the front yard. Then meet Mrs Thorne when she comes — that's a plan/colour. So just walk. | Mrs Thorne isn't in view; she's coming later. So just walk to front-yard.
 
 Calls:
 - `walk {:to "front-yard"}`
@@ -1848,7 +1848,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll walk out to the front yard; I mean to meet Mrs Thorne when she comes and show her over the house.
 
-Thoughts: Lady Claudeworth wants to walk to the front yard. That's it — the rest is plan/colour. Make the walk call. | Wait — walking from the kitchen to the front yard: "front-yard" is in walkable, so a walk works.
+Thoughts: The character says: walk out to the front yard; intend to meet Mrs Thorne when she comes. The plan is colour. Action: walk to front-yard. | Only walking - not turn ending. The "I mean to meet" is a plan, kind 1. So just walk to front yard.
 
 Calls:
 - `walk {:to "front-yard"}`
@@ -1866,7 +1866,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick: "Has the coal come up yet?" Then go up to the lumber room.
 
-Thoughts: The character asks Fenwick a question needing an answer — use converse. Then go up to the lumber room. But a conversation ends the chain: no call after a conversation. So only converse. | Wait, but they said "then go up to the lumber room." The rule says a conversation ends the chain — make no call after. So only converse with Fenwick. | Hmm, but the walking to lumber-room is a follow-up depending on answer? Rule: "A conversation ends the chain." So just converse. | lumber-room is walkable. But since conversation comes first and ends the chain, only converse.
+Thoughts: Two steps: converse with Fenwick (question needing answer), then go up to lumber room. But conversation ends the chain — no call after a conversation. So only the converse. | Also noting the "then go up" — conversation ends chain, so only converse.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Has the coal come up yet?"}`
@@ -1876,7 +1876,7 @@ Feedback: What was done, the action with its outcome: | `converse {"with": ["mr-
 
 Checks: ok some-call; ok first; ok sequence; ok args; ok verbatim
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass converse-then-go #2 (chain-risk)
 
@@ -1884,7 +1884,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Ask Fenwick: "Has the coal come up yet?" Then go up to the lumber room.
 
-Thoughts: She asks Fenwick a question needing an answer — converse, then walk to lumber-room. But conversation ends the chain: no call after a conversation. So only converse. | The rule: "A conversation ends the chain." So I should only converse and stop. | Hmm, but she says "Then go up to the lumber room." Since the conversation ends the chain, I make only the converse call. Then next turn she says what next? Actually the outcome returns to her; she'll say what next. Yes. | But wait — "Then go up to the lumber room" is a stated step they do now, not a plan... The rule says a conversation ends the chain; make no call after a conversation. So just converse. | Hmm, but the chain rule also says count steps. The conversation-blocking rule is explicit. Follow it.
+Thoughts: Two steps: converse with Fenwick (question needing an answer), then walk to lumber-room. But a conversation ends the chain — "make no call after a conversation." The rule: "A conversation ends the chain. They talk something over to get an answer or someone's agreement, and what they do afterwards rests on what was said, so make no call after a conversation; they'll say what next once it's over." | Hmm, but this is a question whose answer doesn't necessarily affect going up. Still the rule says conversation ends the chain. So only converse.
 
 Calls:
 - `converse {:with ["mr-fenwick"], :text "Has the coal come up yet?"}`
@@ -1902,7 +1902,25 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say "Fenwick, the coal first, if you please." Then go through to the parlour and say to his lordship: "Pugh is expected at ten."
 
-Thoughts: The character says a line to Fenwick (present in kitchen), then walks to parlour and says something to his lordship. But his lordship — is he in the parlour? Not shown. We need to check: parlour is walkable. Lord Claudeworth's location unknown. The message says go through to the parlour and say to his lordship "Pugh is expected at ten." Need his id — likely "lord-claudeworth". The view doesn't list him among people-here, no last-seen section. Hmm, we need his id for `say`? No — say is to everyone in the same place, no id. So walk to parlour, then say. That's fine: say doesn't need an id. Chain: say (to Fenwick, here) then walk to parlour then say. | Both say calls — say is once per turn! "Once a turn. A tool whose description says once a turn (speaking aloud or whispering...) appears at most once in a chain." So we can only do the first say; carry it out and stop before the second. Hmm. | So chain: say the line to Fenwick; then walk to parlour; then the second say can't be made. Rule: "When they do such a thing twice, carry out the first and stop before the second." So make calls: say, walk. Stop before second say. That gives them the walk at least. | Actually should we include the…
+Thoughts: Two steps: say to Fenwick in the kitchen, then walk to parlour and say to his lordship. But wait—is Lord Claudeworth in the parlour? The view doesn't show who's in the parlour. The rules: a later call can rest only on what we know now. Saying to his lordship requires knowing he's there. Hmm. But "say" is to everyone in the same place; naming his lordship isn't a parameter. say just speaks aloud to everyone present. So walking to parlour and saying aloud is fine regardless—it's a say, not targeted. But if he's not there, the message goes unheard. Still we can make the call. | Speech once a turn: "You can speak once a turn, with say or whisper". Two says in one chain — that's twice. Rule: once a turn for speaking aloud. So carry out the first and stop before the second. | So only the first say.
+
+Calls:
+- `say {:text "Fenwick, the coal first, if you please."}`
+  - reply: ok
+
+Feedback: What was done, the action with its outcome: | `say {"text": "Fenwick, the coal first, if you please."}`: ok
+
+Checks: ok some-call; ok first; ok never; ok max-calls; ok verbatim
+
+Cost $0.0003
+
+### pass say-twice #2 (chain-risk)
+
+Situation `:start`, lady-claudeworth. Says:
+
+> Say "Fenwick, the coal first, if you please." Then go through to the parlour and say to his lordship: "Pugh is expected at ten."
+
+Thoughts: Two things: say to Fenwick, then walk to parlour and say to Lord Claudeworth. But wait — is Lord Claudeworth in the parlour? The view doesn't show parlour people. The step "say to his lordship" requires his presence. View doesn't show the parlour. Hmm. | Chain: say (free), walk to parlour (free, shows who's there), then say. But the say to his lordship depends on the walk revealing whether he's there — the rule says a step that needs something only an earlier one will show (whoever is there) — stop after the step that shows it. So we make the say and the walk, and stop. | Actually "say to his lordship" — I need an id. The view doesn't show Lord Claudeworth as present. His id likely "lord-claudeworth" from bedrooms sleeps. But I shouldn't guess. Rule: "When a step needs something only an earlier one will show (whoever is there ...), stop after the step that shows it. Never guess an id." So make the say and the walk, stop. | Note also say once per turn — the first say to Fenwick uses the once-per-turn say. So the second say can't be done anyway. Good, consistent: only one say per turn. So chain: say to all present (Fenwick here), then walk to parlour. That's it; the second speech hap…
 
 Calls:
 - `say {:text "Fenwick, the coal first, if you please."}`
@@ -1916,33 +1934,13 @@ Checks: ok some-call; ok first; ok never; ok max-calls; ok verbatim
 
 Cost $0.0004
 
-### pass say-twice #2 (chain-risk)
-
-Situation `:start`, lady-claudeworth. Says:
-
-> Say "Fenwick, the coal first, if you please." Then go through to the parlour and say to his lordship: "Pugh is expected at ten."
-
-Thoughts: Lady Claudeworth says to Fenwick: "Fenwick, the coal first, if you please." Then walks to parlour and says to Lord Claudeworth: "Pugh is expected at ten." | Wait — "his lordship" is Lord Claudeworth. Is he in the parlour? The view doesn't show who's in the parlour. The step needs the id of the person there. We know Lord Claudeworth's name from household bedrooms. But is there an id? Not given explicitly. Hmm. We only know "Lord Claudeworth". We don't have an agent id. But `say` doesn't need an id — `say` speaks aloud to everyone in the place. The message says "say to his lordship" — that's speaking aloud to the room; `say` works without ids. | But we need to know he's in the parlour. The view doesn't show. However, "say" would be heard by whoever is in the parlour. The character assumes he's there. Chain: say to Fenwick, walk to parlour, say to his lordship. Then stop. Actually saying aloud is once per turn — two `say` calls in one chain would violate "once a turn". Hmm. | But wait: the first is spoken in the kitchen to Fenwick, the second in the parlour to Lord Claudeworth. Both are `say` — "A tool whose description says once a turn (speaking aloud or whispering...) appears at mos…
-
-Calls:
-- `say {:text "Fenwick, the coal first, if you please."}`
-  - reply: ok
-- `walk {:to "parlour"}`
-  - reply: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"…
-
-Feedback: What was done, the actions with their outcomes, in order: | `say {"text": "Fenwick, the coal first, if you please."}`: ok | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"id":"parlour-chairs","name":"Kitchen chairs","fixe…
-
-Checks: ok some-call; ok first; ok never; ok max-calls; ok verbatim
-
-Cost $0.0009
-
 ### pass go-reported-speech #1 (chain-risk)
 
 Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll walk to the kitchen and tell Fenwick that we'll dine at seven and he's to see to the lamps before then.
 
-Thoughts: The user wants: walk to kitchen, then speak to Fenwick. The telling is reported speech — is it a remark/order needing no reply? "tell Fenwick that we'll dine at seven and he's to see to the lamps before then" — an order, no answer needed → say. Chain: walk to kitchen, then say. | Speech conversion: "We'll dine at seven, and you're to see to the lamps before then." | Two calls: walk, say. Alternatively converse? It's an order, not needing an answer. Use say.
+Thoughts: The user wants to walk to kitchen and tell Fenwick. Chain: walk to kitchen, then say to Fenwick... But "tell Fenwick" — remark/order needing no reply, said aloud. Fenwick is in kitchen. So walk, then say. But say to Fenwick — need Fenwick there; walk result shows who's there. We know last seen Fenwick in kitchen. Make walk then say. | Wait, "say" is heard by everyone in the same place, which is fine. Text: "We'll dine at seven, and you're to see to the lamps before then." | Two calls: walk, say.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1962,7 +1960,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I'll walk to the kitchen and tell Fenwick that we'll dine at seven and he's to see to the lamps before then.
 
-Thoughts: The character wants: walk to kitchen, then tell Fenwick (Fenwick is last seen in kitchen). The telling is speech — reported speech, no answer needed? "tell Fenwick that we'll dine at seven and he's to see to the lamps before then" — an order, no reply needed, so `say`. But she says "tell Fenwick" — the words go as speech aloud. | Walk to kitchen, then say "We'll dine at seven, and you're to see to the lamps before then." | Chain: walk kitchen, say.
+Thoughts: The character wants to walk to kitchen, then tell Fenwick (speech, needs no reply). "tell Fenwick that we'll dine at seven and he's to see to the lamps before then" — reported speech turned into direct: "We'll dine at seven, and you're to see to the lamps before then." | Walk to kitchen then say. Say is spoken aloud. Order: walk then say. | Actually "tell" — is it a conversation? It's an order needing no reply. So `say`. | Chain: walk(kitchen), say(text).
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -1982,17 +1980,19 @@ Situation `:fenwick-larder`, mr-fenwick. Says:
 
 > I'll take the half loaf and the piece of cheese from the shelves and carry them through to the kitchen.
 
-Thoughts: Mr Fenwick wants to take the half loaf and the piece of cheese from the larder shelves. These are stock items in the shelves, not listed as separate items. The stock says "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese". They're part of the shelves' stock, not separate `contents` items. So there are no item ids for them. Per rules, `find` is for something to pick up or hand over. Things that are part of stock... Hmm. | The larder shelves are fixed with stock. "What it holds: its contents, the separate things in it, and its stock, things too ordinary to list one by one". Stock items are too ordinary to list; can they be taken? "You can `take` things out of either" — items with ids. Stock has no ids. Use `find` for something you must pick up or hand over. So `find` "half loaf" and "cheese"? `find` is once per turn. Hmm, but we need two things. | Actually, maybe `find` will pick up the item. But once per turn limit. We need both loaf and cheese. | Hmm. Let's think. The `find` tool returns information and picks up the item; once per turn. We need two items. That's a conflict. | Alternative: treat this as spend-time? No — they want to carry them through to the …
+Thoughts: The larder shelves are a fixed container with stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese". The half loaf and piece of cheese are stock, not separately listed items. Can we take them? The `contents` says "Nothing else of note"; stock items are too ordinary to list. Taking stock items — how? There's no item id. Typically stock can't be taken with `take` (needs item id). Hmm. But he wants to carry them to the kitchen. `find` could be used for a particular thing to pick up... but stock items aren't separate items. | The rules: "Use `find` only for something you must pick up or hand over, or whose presence is in doubt". But find returns items. Alternatively, is this a spend-time activity? Taking items and carrying to kitchen — the loaf and cheese are stock. Hmm. | Actually, arguably the bread and cheese are in the larder shelves' stock, so find could locate them? The find tool picks up the item. Let me try `find` with "half a loaf and the piece of cheese". Risk: nothing found. | Alternatively, take may accept... no id available. | I think the intended path: `find` for the half loaf and cheese (they're stock, but find might materialize them). But the …
 
 Calls:
-- `find {:what "half loaf and piece of cheese"}`
-  - reply: You find half loaf and piece of cheese (half-loaf-and-piece-of-cheese); you now carry it.
+- `find {:what "the half loaf of bread and the piece of cheese"}`
+  - reply: You find the half loaf of bread and the piece of cheese (the-half-loaf-of-bread-and-the-piece-of-cheese); you now carry it.
+- `walk {:to "kitchen"}`
+  - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
 
-Feedback: What was done, the action with its outcome: | `find {"what": "half loaf and piece of cheese"}`: You find half loaf and piece of cheese (half-loaf-and-piece-of-cheese); you now carry it.
+Feedback: What was done, the actions with their outcomes, in order: | `find {"what": "the half loaf of bread and the piece of cheese"}`: You find the half loaf of bread and the piece of cheese (the-half-loaf-of-bread-and-the-piece-of-cheese); you now carry it. | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chi…
 
 Checks: ok some-call; ok never; ok max-calls
 
-Cost $0.0009
+Cost $0.0007
 
 ### pass find-twice #2 (chain-risk)
 
@@ -2000,7 +2000,7 @@ Situation `:fenwick-larder`, mr-fenwick. Says:
 
 > I'll take the half loaf and the piece of cheese from the shelves and carry them through to the kitchen.
 
-Thoughts: The larder shelves have stock, not listed items individually. Taking things from stock... The items are "larder-shelves" fixed container with stock. Can I take from stock? The rules: "You can `take` things out of either" — contents or stock? Hmm, "It holds what those say and nothing else, so opening it shows the separate things, not its stock." Taking a half loaf and piece of cheese — these aren't listed items with ids. Use `find`? "Use `find` only for something you must pick up or hand over" — yes, this is picking up things to carry. So find the half loaf and cheese, then walk to kitchen. | Find is once per turn and limited query. Can I find two things? `find` takes one `what`. Two calls of find would be two finds — "a search for a thing" once a turn. Hmm. Maybe find with "half loaf and piece of cheese"? what max 60 chars. I'll do one find for "the half loaf and the piece of cheese" and then walk to kitchen. | Then walk to kitchen. But do we need take? find picks up the item. So find then walk. | Let's do that.
+Thoughts: The half loaf and piece of cheese are part of the shelves' stock, not separate items. Hmm. The view lists larder-shelves with stock "nearly bare: some tea, a little sugar, half a loaf and a piece of cheese". There are no separate item ids for the loaf and cheese. Taking things from stock — per rules, stock items are too ordinary to list one by one. Can we take them? "You can `take` things out of either [contents]..." Take requires an item id. The loaf and cheese aren't items with ids. | Hmm, but the character wants to carry them to the kitchen. This is handling a particular thing — but they aren't listed as items. Could `find` them? find looks for a particular thing you need to pick up or hand over. That could locate the loaf and cheese. "Use `find` only for something you must pick up or hand over, or whose presence is in doubt". The loaf and cheese are indeed things to pick up. And they exist as stock. `find` is once per turn, and then `take` needs ids. | Let's use `find` for "the half loaf and the piece of cheese"? find takes a single what. Maybe find "half a loaf of bread" then... Hmm, two items. | Actually maybe the intended reading: the larder shelves' stock includes the loaf …
 
 Calls:
 - `find {:what "the half loaf and the piece of cheese"}`
@@ -2012,7 +2012,7 @@ Feedback: What was done, the actions with their outcomes, in order: | `find {"wh
 
 Checks: ok some-call; ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0006
 
 ### pass go-topic-stop #1 (chain-risk)
 
@@ -2020,7 +2020,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I go to the kitchen to have a word with Mr Fenwick about the coal.
 
-Thoughts: The character goes to the kitchen to speak with Mr Fenwick about the coal. But no words given — "have a word with Mr Fenwick about the coal" — no actual words. Per rules, if they gave a topic and no words, ask what they say. But first the walking: walk to kitchen, then... stop and ask for the words. | Chain: walk to kitchen is a step. Then the conversation needs words they didn't give. So make the walk call and stop. | Hmm, is walking alone useful? The engine will carry out the walk; then they'll be told. And I ask for the words. But instructions: "When a step needs something they didn't give (the words of what they say...), make the calls before it and stop there". So make the walk call. | Should I include asking in my text? "After your calls there is nothing more to do or say." But I need to ask what they say. The rule says ask back instead only when nothing before that step can be made. Here the walk can be made. So just make the walk.
+Thoughts: The message: "I go to the kitchen to have a word with Mr Fenwick about the coal." That's a walk to the kitchen, then a word with Mr Fenwick about the coal — but no words given. "have a word with X about the coal" — the guide says: if they gave a topic and no words ("ask Fenwick about the larder"), you have nothing to put in: don't compose the line, ask what they say. But should I walk first? The rule: "When a step needs something they didn't give (the words of what they say...), make the calls before it and stop there." So walk to kitchen, then stop. | Actually, is "have a word with" a conversation requiring an answer? Either way, we need words. So walk to kitchen, then stop and ask what they say. | But careful: "Ask back instead only when nothing before that step can be made." So walk, then report and ask. | The walk shows who is there and what is there, but I can't make a second call based on it (finding Fenwick's presence is known: last-seen kitchen at 08:00). Anyway I need the words. | So: walk to kitchen only, then in my response ask what they say? Actually after calls, there's nothing more to say per the rules... but the rule says stop there and ask them. I'll make the walk c…
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -2030,7 +2030,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`
 
 Checks: ok some-call; ok first; ok sequence; ok never
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass go-topic-stop #2 (chain-risk)
 
@@ -2038,7 +2038,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I go to the kitchen to have a word with Mr Fenwick about the coal.
 
-Thoughts: The character wants to go to the kitchen and have a word with Mr Fenwick about the coal. That's a conversation; but they gave a topic and no words. Rule: "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." | But first, the walk. Message holds a walk then a conversation. Should I make the walk call and then stop? The chain: walk to kitchen, then converse — but I have nothing to say. Rule: "When a step needs something they didn't give (the words of what they say...), make the calls before it and stop there." | So walk only.
+Thoughts: Walk to kitchen, then converse with Fenwick. But conversation ends the chain — the message is "have a word with Mr Fenwick about the coal" — topic only, no words given. So I have nothing to put in. Hmm. "ask Fenwick about the larder" — give topic and no words → ask what they say. | But first the walk? The rule: "make the calls before it and stop there" — the step that needs words they didn't give: make the calls before it (the walk) and stop. Actually the guidance: "When a step needs something they didn't give (the words of what they say...), make the calls before it and stop there." So walk then stop. | But alternatively "Ask back instead only when nothing before that step can be made." Here the walk can be made. So walk to kitchen. | Hmm, but is that useful? The instructions say to make the calls before it and stop, telling them what was done and they'll say what next. So walk. | Actually wait — should I include the converse without words? No. So just walk.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -2056,7 +2056,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll sweep the hearth and scrub the floor for half an hour, then go down to the village to Briggs.
 
-Thoughts: The character wants two turn-ending things? Sweep the hearth and scrub the floor (spend-time, turn-ending), then travel to the village (turn-ending journey). Only one turn-ending action per turn — make the first and stop. | But note: "go down to the village to Briggs" — Briggs is a person? Journeys show village. But rule: only the first turn-ending action. | So make spend-time call. | on: items here? The hearth is part of the kitchen range. Name kitchen-range and this place id.
+Thoughts: The message: sweep the hearth and scrub the floor for half an hour (spend-time, ends turn), then travel to the village to Briggs. Two turn-ending actions: spend-time and travel. Only the first happens this turn. So make only spend-time. | Wait — "go down to the village to Briggs" — travel is turn-ending. Since spend-time comes first and is turn-ending, only the first call. | The items: kitchen range (hearth) and the room floor. Could name the range and the kitchen place id.
 
 Calls:
 - `spend-time {:doing "sweeping the hearth and scrubbing the floor", :hours 0.5, :on ["kitchen-range" "kitchen"]}`
@@ -2074,17 +2074,17 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll sweep the hearth and scrub the floor for half an hour, then go down to the village to Briggs.
 
-Thoughts: Mr Fenwick wants: spend-time sweeping hearth and scrubbing floor for half an hour (turn-ending), then travel to village to see Briggs. But only one turn-ending action per turn; the travel comes after. So make only the spend-time call. | Actually the rule: "When they describe two turn-ending things, make only the first and stop there." So just spend-time. | Room aspects: floor greasy unswept. Spend-time on the kitchen.
+Thoughts: Two steps: spend-time (turn-ending) then travel — but turn-ending actions: spend-time ends turn; travel also ends turn. Only one turn-ending action per turn, first one. So make spend-time only. | "go down to the village to Briggs" — that's later anyway. So only spend-time. | Name things: hearth (part of room), floor. Use on: kitchen-range? The hearth is the range. Just doing.
 
 Calls:
-- `spend-time {:doing "sweeping the hearth and scrubbing the floor", :hours 0.5, :on ["kitchen"]}`
+- `spend-time {:doing "sweeping the hearth and scrubbing the floor", :hours 0.5}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "sweeping the hearth and scrubbing the floor", "hours": 0.5, "on": ["kitchen"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "sweeping the hearth and scrubbing the floor", "hours": 0.5}`: done
 
 Checks: ok some-call; ok sequence; ok never
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass two-finals-housekeeping #1 (two-finals)
 
@@ -2092,27 +2092,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour.
 
-Thoughts: Let me parse. She wants to go into the scullery (walk), then scrub the kitchen floor and scullery clean, and set the range to rights, working for the next hour. | Hmm, "go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour." | The range is in the kitchen. spend-time stays at current location. So there's a conflict: she wants to scrub the kitchen floor (in kitchen) and scullery, and set the range to rights (kitchen). But she says go into the scullery. | The activity must be entirely at current location. Scrubbing both kitchen floor and scullery requires two locations. Hmm. | Options: walk to scullery, then spend-time scrubbing the scullery clean. But she also mentions the kitchen floor and range, which are in the kitchen. | Actually the guidance: "Split work across several rooms into separate visits and activities." Only one turn-ending action per turn. spend-time ends the turn. So we can chain: walk to scullery, spend-time scrubbing scullery... but that leaves kitchen undone. | Hmm. What's the most faithful? She wants to go into the scullery and there do the work. But the work she describes includes kitchen f…
-
-Calls:
-- `walk {:to "scullery"}`
-  - reply: {"here":{"id":"scullery","name":"Scullery","desc":"A stone-floored lean-to with a shallow sink and the pump that is the house's only water.","aspects":{"cleanliness":"slimy round the sink"},"items":[{"id":"coal-heap","name":"Coal heap","fixed":true,"aspects":{"stock":"a few days' coal, with some kindling and split logs"},"contents":"Nothing else of note"},{"id":"washing-copper","name":"Copper","fixed":true},{"id":"scullery-pump","name":"Pump","fixed":true},{"id":"scullery-sink","name":"Stone sin…
-- `spend-time {:doing "scrubbing the kitchen floor and the scullery clean, and setting the range to rights", :hours 1}`
-  - reply: done
-
-Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "scullery"}`: {"here":{"id":"scullery","name":"Scullery","desc":"A stone-floored lean-to with a shallow sink and the pump that is the house's only water.","aspects":{"cleanliness":"slimy round the sink"},"items":[{"id":"coal-heap","name":"Coal heap","fixed":true,"aspects":{"stock":"a few days' coal, with some kindling and split logs"},"contents":"Nothing else of note"},{"id":"washing-copper","name":"Copper","fixed":true},{"id":"scullery-pump","name":"Pump","fixed":true},{"id":"scullery-sink","name":"Stone sink","fixed":true}]},"people-here":[]} | `spend-time {"doing": "scrubbing the kitchen floor and the scullery clean,…
-
-Checks: ok some-call; ok first; ok max-calls
-
-Cost $0.0019
-
-### pass two-finals-housekeeping #2 (two-finals)
-
-Situation `:start`, lady-claudeworth. Says:
-
-> Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour.
-
-Thoughts: Lady Claudeworth wants to go to the scullery and scrub the kitchen floor and scullery clean, set the range to rights, working for the next hour. | Hmm — the range is in the kitchen, not the scullery. The scullery is a separate room. spend-time requires staying in one location. She says "go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour." | The range is in the kitchen; you can't work on the kitchen range from the scullery. So the chain: walk to scullery, then spend-time scrubbing. But she mentions the kitchen floor too — kitchen floor is in the kitchen, not the scullery. So the described activity spans two rooms plus the range in the kitchen. spend-time says split work across several rooms into separate visits. | Options: do the kitchen work first (scrub floor, set range), then scullery. That's two turn-ending spend-time actions — only one turn-ending action per turn, and it comes last. | So the first thing they'd do: they say "go into the scullery and scrub ... working for the next hour." Hmm. What's the first step they said? Going into the scullery. But they also want kitchen floor and range done. | I co…
+Thoughts: Lady Claudeworth wants to go to the scullery and clean. Let me parse: "Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour." | Steps: walk to scullery, then spend time. But scrubbing the kitchen floor and setting the range to rights — the range is in the kitchen. Hmm. The activity is in one place... but she says go into the scullery and scrub kitchen floor and scullery clean, and set the range to rights. The range is in the kitchen, not the scullery. She'd need to walk back to kitchen. | Rules: "An activity in one place is one thing". She's describing work in two rooms plus the range in the kitchen. Actually could do: walk to scullery, spend-time there. But the kitchen floor and range are in the kitchen. | The instruction says split work across several rooms into separate visits and activities. So chain: walk to scullery, spend time scrubbing the scullery... but then the kitchen work would be a second turn-ending action — not allowed. | Alternatively, is she mostly wanting to clean where she is? She is currently in the kitchen. "go into the scullery and scrub the kitchen f…
 
 Calls:
 - `walk {:to "scullery"}`
@@ -2124,7 +2104,27 @@ Feedback: What was done, the actions with their outcomes, in order: | `walk {"to
 
 Checks: ok some-call; ok first; ok max-calls
 
-Cost $0.0017
+Cost $0.0011
+
+### pass two-finals-housekeeping #2 (two-finals)
+
+Situation `:start`, lady-claudeworth. Says:
+
+> Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour.
+
+Thoughts: The request: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour. | Steps: walk to scullery, then spend-time. But the work includes the kitchen floor and the range, which are in the kitchen, not scullery. Hmm. The activity happens where they are. Scrub the kitchen floor requires being in the kitchen. This is contradictory: she wants to go into the scullery and scrub the kitchen floor. | Rules: an activity in one place is one thing. But the floor being scrubbed is in the kitchen, and range is in the kitchen. She says go into the scullery and scrub kitchen floor and scullery clean, set range to rights. | Options: the scullery work is there; the kitchen floor and range aren't. Should I ask? Guidance: an activity can't use particular things the view doesn't show here. Also split work across rooms into separate visits. | I think best: walk to scullery and spend time scrubbing the scullery. But she named the kitchen floor and range too — those are in the kitchen. Hmm, "Stop where a step can't be made." Maybe I should do the scullery work first, then... no, chain: chain free steps that lead to what they want, then…
+
+Calls:
+- `walk {:to "scullery"}`
+  - reply: {"here":{"id":"scullery","name":"Scullery","desc":"A stone-floored lean-to with a shallow sink and the pump that is the house's only water.","aspects":{"cleanliness":"slimy round the sink"},"items":[{"id":"coal-heap","name":"Coal heap","fixed":true,"aspects":{"stock":"a few days' coal, with some kindling and split logs"},"contents":"Nothing else of note"},{"id":"washing-copper","name":"Copper","fixed":true},{"id":"scullery-pump","name":"Pump","fixed":true},{"id":"scullery-sink","name":"Stone sin…
+- `spend-time {:doing "scrubbing the kitchen floor and the scullery clean, and setting the range to rights", :hours 1, :on ["scullery"]}`
+  - reply: done
+
+Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "scullery"}`: {"here":{"id":"scullery","name":"Scullery","desc":"A stone-floored lean-to with a shallow sink and the pump that is the house's only water.","aspects":{"cleanliness":"slimy round the sink"},"items":[{"id":"coal-heap","name":"Coal heap","fixed":true,"aspects":{"stock":"a few days' coal, with some kindling and split logs"},"contents":"Nothing else of note"},{"id":"washing-copper","name":"Copper","fixed":true},{"id":"scullery-pump","name":"Pump","fixed":true},{"id":"scullery-sink","name":"Stone sink","fixed":true}]},"people-here":[]} | `spend-time {"doing": "scrubbing the kitchen floor and the scullery clean,…
+
+Checks: ok some-call; ok first; ok max-calls
+
+Cost $0.0009
 
 ### pass two-finals-plate #1 (two-finals)
 
@@ -2132,37 +2132,39 @@ Situation `:fenwick-back-room`, mr-fenwick. Says:
 
 > I count the silver in the plate box against the book, then go up to the best bedroom to lay out his lordship's things for shaving.
 
-Thoughts: Two steps: spend-time counting silver (turn-ending) — but then going to best bedroom after. A turn-ending action comes last. The first step is spend-time (ends turn), so only make that call and stop. But they described two things: counting silver, then going up. The chain: spend-time ends turn, so only the first call. | Actually, can I chain? "At most one turn-ending action, and it comes last." Counting silver is turn-ending. Going to best bedroom (walk) and laying out things (spend-time) — two turn-ending actions. So make only the first and stop. | But wait — the plate box is closed; they count silver in the plate box. Opening is free. Need open then spend-time? Opening is not necessarily needed but the contents are in stock. The rule: an activity working on a container includes its contents. So spend-time on plate-box. | Also "against the book" — no book listed. Just spend-time describing their words. | So one call: spend-time, doing "counting the silver in the plate box against the book", on plate-box. Maybe open first for free — but not necessary. I'll just spend-time.
+Thoughts: Mr Fenwick wants two things: count silver in plate box (an activity, spend-time) then go to best bedroom to lay out things for shaving (another spend-time activity). Two turn-ending things: only the first happens. | Wait — but "count the silver in the plate box against the book" — the book is a ledger? The plate box is closed. Counting silver requires opening the box. Should I open it first? Opening is free and doesn't end turn. But the rule says an activity in one place is one thing, it includes small handling within room ("filling the kettle..."). Opening the plate box to count contents — but the contents aren't listed because it's closed; its stock says "a few silver spoons, a silver teapot and a pair of silver candlesticks". I could open it as part of the chain before spend-time. That's reasonable: open then spend-time. | Actually chain: open plate-box (free), spend-time counting. Then stop before the walk to best bedroom? The walk is free, doesn't end turn. But spend-time ends turn. Rule: "When they describe two turn-ending things, make only the first and stop there." So walk (free) and second spend-time after first spend-time cannot happen. Should I include walk? No — a call …
 
 Calls:
-- `spend-time {:doing "counting the silver in the plate box against the book", :on ["plate-box"]}`
+- `open {:container "plate-box"}`
+  - reply: {"name":"Plate box","aspects":{"state":"locked","stock":"a few silver spoons, a silver teapot and a pair of silver candlesticks"},"contents":"Nothing else of note"}
+- `spend-time {:doing "counting the silver in the plate box against the book", :on ["plate-box"], :hours 0.5}`
   - reply: done
 
-Text: Mr Fenwick can count the silver first; the errand upstairs will have to wait until that's done, since the counting takes up his turn.
-
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "counting the silver in the plate box against the book", "on": ["plate-box"]}`: done
+Feedback: What was done, the actions with their outcomes, in order: | `open {"container": "plate-box"}`: {"name":"Plate box","aspects":{"state":"locked","stock":"a few silver spoons, a silver teapot and a pair of silver candlesticks"},"contents":"Nothing else of note"} | `spend-time {"doing": "counting the silver in the plate box against the book", "on": ["plate-box"], "hours": 0.5}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0004
+Cost $0.0005
 
-### pass two-finals-plate #2 (two-finals)
+### FAIL two-finals-plate #2 (two-finals)
 
 Situation `:fenwick-back-room`, mr-fenwick. Says:
 
 > I count the silver in the plate box against the book, then go up to the best bedroom to lay out his lordship's things for shaving.
 
-Thoughts: The character wants two things: count the silver in the plate box (spend-time, turn-ending), then go to best bedroom to lay out things. But spend-time ends the turn. So only first action. | Actually "count the silver in the plate box against the book" — the book? There is no book listed in items. Hmm, "against the book" — a plate book. Not in the view. But counting silver is spend-time on the plate box. But they said "against the book" — the book isn't listed. But maybe everyday thing to hand? The book is presumably a plate book, not listed. That's okay — part of activity description word for word. | So single spend-time on plate-box, with the words. Then stop (turn-ending). | Doing: "counting the silver in the plate box against the book" — 200 chars. | on: plate-box. | I should carry out first step only, since spend-time ends the turn.
+Thoughts: Two actions: count silver (spend-time, counting silver in plate box against the book) — but is there a book? "the book" — not in view. Hmm. The plate box is here. A book isn't listed. But everyday things to hand? A book for counting silver... The view doesn't show a book. Per rules, a particular thing they name ("the book") is only where the view shows it. It isn't shown. So it can't be used as though it were here — it is searched for first. Hmm, but find? Actually "count the silver against the book" is an activity. The missing book means the activity can't proceed... The rule: "an activity can't use a particular thing the view doesn't show here (kind 4)." So we should stop and search for the book? Or ask back? | Options: `find` for the book (a search for a thing, once per turn). The instruction: "When the view doesn't show it there, it isn't to hand, whatever their words assume, and it can't be taken, handed over or used as though it were: it is searched for first, and that search is the thing done." | So: find the book. That's the first step. Then the counting and the walk. | But `find` is a query that "will also pick up that item". Find for the plate book. Then spend-time counti…
 
 Calls:
-- `spend-time {:doing "counting the silver in the plate box against the book", :on ["plate-box"], :hours 0.5}`
+- `find {:what "the plate book"}`
+  - reply: You find the plate book (the-plate-book); you now carry it.
+- `spend-time {:doing "counting the silver in the plate box against the book", :hours 0.5, :on ["plate-box"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "counting the silver in the plate box against the book", "on": ["plate-box"], "hours": 0.5}`: done
+Feedback: What was done, the actions with their outcomes, in order: | `find {"what": "the plate book"}`: You find the plate book (the-plate-book); you now carry it. | `spend-time {"doing": "counting the silver in the plate box against the book", "hours": 0.5, "on": ["plate-box"]}`: done
 
-Checks: ok some-call; ok first; ok never; ok max-calls
+Checks: ok some-call; **FAIL** first (first: find, wanted one of ("open" "spend-time")); ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0010
 
 ### pass stage-kettle-off #1 (stage-business)
 
@@ -2170,7 +2172,25 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops.
 
-Thoughts: The kettle is not a listed item? Kettle is listed as item in kitchen. "Take the kettle off" — taking the kettle off the range is handling within the room for an activity? Actually he says "take the kettle off and go through to the parlour". That is picking up the kettle? "Take the kettle off" — off the range, part of using it, colour. Then walk to the parlour. Then converse with her ladyship — but she is in the kitchen per last-seen... wait last-seen says Lady Claudeworth place "Kitchen" at 08:00, but people-here is empty. Confusing. Hmm, last-seen shows Kitchen at 08:00 — but she isn't here now. So she's not here. He wants to go to the parlour to speak to her. But she isn't in the parlour necessarily. | Actually the message: go to the parlour and give her ladyship his account and press her for word. He expects her there. But I don't know she's there. Per rules: "When they name the person or thing they expect to find where they go... make the call with the id their view or last-seen gives: if they're wrong, the engine refuses it and tells them." But her last-seen is Kitchen at 08:00, which is now. Hmm, that says place Kitchen. But people-here is empty, so she's not here — probably …
+Thoughts: The character says: take the kettle off (colour - using a thing within the room, not handling a notable change of carrier; kettle is an item here though. "Take the kettle off" — setting it off the range is part of activity/colour, not a take). Then walk to parlour. But wait, Lady Claudeworth last seen in Kitchen at 08:00 — but people-here is empty. Hmm, last-seen says Kitchen at 08:00 but people-here empty, so she's left. He wants to go to parlour to find her ladyship. That's uncertain — she isn't in the parlour necessarily. He says "go through to the parlour to give her ladyship my plain account". The walk to parlour is one step. Then what? Speaking to her ladyship — press her for word on sending to shops: a conversation needing an answer. But we don't know she's in the parlour. We shouldn't guess. Rule: "When a step needs something only an earlier one will show (whoever is there), stop after the step that shows it." | But also — the message asks for speech content? "give her ladyship my plain account of the larder, and press her for word on sending to the shops" — no words given, so we can't compose them. So really we can only do the walk. Then stop. | Actually could we do walk t…
+
+Calls:
+- `walk {:to "parlour"}`
+  - reply: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"…
+
+Feedback: What was done, the action with its outcome: | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"id":"parlour-chairs","name":"Kitchen chairs","fixed":true},{"id":"oil-lamp","name":"Oil lamp"},{"id":"parlour-grate","name":"Par…
+
+Checks: ok some-call; ok first; ok never
+
+Cost $0.0004
+
+### pass stage-kettle-off #2 (stage-business)
+
+Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
+
+> I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops.
+
+Thoughts: Let me parse: "I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops." | "Take the kettle off" — setting a kettle off the range is colour (using/arranging a thing within the room is not handling). So no call for that. | Then walk to parlour, then converse with Lady Claudeworth — but wait, last-seen says Lady Claudeworth at Kitchen at 08:00, but people-here is empty. Hmm, last-seen says place "Kitchen" at 08:00 — that's now. But people-here is empty. So she's not here. She's presumably in the parlour? Not known. The account of the larder and pressing her for word — that's a conversation requiring an answer. But we don't know where she is. We could find-person "Lady Claudeworth". But the chain: walk to parlour, then converse. If she's not there, refused. | Actually the guidance says: "When they name the person or thing they expect to find where they go ("go to the kitchen and ask Fenwick ..."), make the call with the id their view or last-seen gives: if they're wrong, the engine refuses it and tells them." | So walk to parlour, then converse with lady-claudeworth. | But wait — the wor…
 
 Calls:
 - `walk {:to "parlour"}`
@@ -2182,31 +2202,13 @@ Checks: ok some-call; ok first; ok never
 
 Cost $0.0008
 
-### pass stage-kettle-off #2 (stage-business)
-
-Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
-
-> I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops.
-
-Thoughts: Mr Fenwick wants to: take the kettle off (that's within-room activity/colour — no, "take the kettle off" — kettle is a listed item here in the kitchen. Taking the kettle off the range... he's not carrying it out of the room. Kind 1/5? He says "take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops." | The kettle is in the kitchen; taking it off the range is a within-room arrangement — colour (kind 1), not handling. Then going to the parlour (walk), then speaking to her ladyship: he needs an answer/agreement ("press her for word on sending to the shops") — that's a conversation. | But wait: is Lady Claudeworth in the parlour? Last seen in the Kitchen at 08:00 but people-here is empty. Hmm, last-seen says Kitchen at 08:00 but she's not here. So she's not in the parlour certainly. Should I use find-person? The rules say: "When they name the person or thing they expect to find where they go ("go to the kitchen and ask Fenwick ..."), make the call with the id their view or last-seen gives: if they're wrong, the engine refuses it and tells them." But the walk to the parlour first — the walk's r…
-
-Calls:
-- `walk {:to "parlour"}`
-  - reply: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"…
-
-Feedback: What was done, the action with its outcome: | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"ledger","name":"Household ledger"},{"id":"parlour-chairs","name":"Kitchen chairs","fixed":true},{"id":"oil-lamp","name":"Oil lamp"},{"id":"parlour-grate","name":"Par…
-
-Checks: ok some-call; ok first; ok never
-
-Cost $0.0006
-
 ### pass stage-kettle-on #1 (stage-business)
 
 Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll put the kettle back on the range to keep hot, then wait for her ladyship's list.
 
-Thoughts: The kettle is on the kitchen table presumably; it's not marked fixed. "Put the kettle back on the range to keep hot" — using/arranging a thing within the room: that's part of an activity or colour. Actually it's shifting a thing within the room: not handling, so no take/put-down. Then wait for her ladyship's list — waiting. But he says "wait for her ladyship's list" — that's waiting, pass. | So: is there anything to do? The message holds two things: putting kettle on range (colour/activity within room — takes a moment, kind 1?) and waiting. Waiting is kind 6: pass. | But perhaps the putting of kettle back on range is a small handling — colour. So just pass. | Hmm, but maybe we should treat it as spend-time? It's just a moment. I'll use pass. | Actually, the guidance: "What takes a moment (putting on a coat...) is colour, not half an hour." So pass.
+Thoughts: The character is Mr Fenwick, butler. He wants to "put the kettle back on the range to keep hot, then wait for her ladyship's list." | Kettle on the range — that's handling within the room, part of an activity (kind 5) or colour. He's in the kitchen, kettle and range are here. Putting the kettle on the range is a small handling within the room — not a take/put-down since range is fixed and kettle stays in room. Actually "put the kettle back on the range to keep hot" — the kettle changes position within the room, not who carries it. So it's colour/activity within room. Then "wait for her ladyship's list" — waiting, kind 6, pass. | Hmm, but is putting the kettle on the range a momentary thing (colour) or an activity? It's momentary. Then waiting is the turn-ending action: pass. | So: pass. But maybe there's no call needed for the kettle — it's colour. So the one thing he does is wait — pass. | Wait, but the kettle is a listed item. Taking it up only when it must leave the room — no. So it's colour. | So respond with pass. Actually, should I say "the kettle is colour"? The instruction: after calls there's nothing more to say. So just pass. | Hmm, but should the waiting be "pass" or spe…
 
 Calls:
 - `pass {}`
@@ -2216,7 +2218,7 @@ Feedback: What was done, the action with its outcome: | `pass {}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass stage-kettle-on #2 (stage-business)
 
@@ -2224,7 +2226,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > I'll put the kettle back on the range to keep hot, then wait for her ladyship's list.
 
-Thoughts: The kettle is in the kitchen. Putting the kettle on the range is using/arranging a thing within the room — not handling per kind 4. That's colour/activity. Then waiting for her ladyship's list — waiting. So: pass (wait). | Actually, "put the kettle back on the range to keep hot" — the kettle is a listed item, but not changing hands or leaving the room; it's using it within the room. Kind 4 says "A kettle set on the range ... nothing changes hands, so nothing is taken or put down." So it's colour or part of activity. Then waiting for the list — waiting out the turn. | So a single `pass`. Perhaps could be spend-time? But waiting for something = pass.
+Thoughts: The kettle is here. "Put the kettle back on the range to keep hot" — using a thing within the room is part of activity, not handling. But is this spend-time? Setting the kettle on the range takes a moment... "then wait for her ladyship's list" — waiting. | Hmm. Setting a kettle on the range is a small action within the room — kind 1 colour? The guide says "A kettle set on the range, a ledger laid open on the table, a chair pulled up: nothing changes hands, so nothing is taken or put down." So it's colour/part of activity. | Then "wait for her ladyship's list" — waiting, kind 6, a pass. So the chain is one call: pass. But maybe spend-time "putting the kettle on the range to keep hot and waiting for her ladyship's list"? Hmm, waiting while doing nothing else → pass. | Actually the whole message: nothing but colour plus waiting. That's a pass. | Wait—but is Lady Claudeworth here? No, people-here is empty; last seen in Kitchen at 08:00. She's not here. | So pass.
 
 Calls:
 - `pass {}`
@@ -2242,7 +2244,7 @@ Situation `:fenwick-parlour-alone`, mr-fenwick. Says:
 
 > Her ladyship isn't here. I'll set the ledger on the table and go back through to the kitchen to see if she's returned there.
 
-Thoughts: The ledger is here in the parlour. "Set the ledger on the table" — the table is in the same room, so putting it down / arranging within the room is not handling... The ledger is presumably on the table already? It's listed in items. "Set the ledger on the table" — the ledger is a notable thing in the room; putting it down is kind 4 but it's already here. Actually he's not carrying it. He wants to set it on the table — that's within-room arrangement, colour/part of activity? Hmm. Rule: "Using, shifting or arranging a thing within the room they are in is not handling: it is part of an activity (kind 5) or colour (kind 1). A kettle set on the range, a ledger laid open on the table, a chair pulled up: nothing changes hands, so nothing is taken or put down." | So setting the ledger on the table is colour — no call. Then walk to kitchen. | So one call: walk to kitchen.
+Thoughts: The ledger is a thing here. "Set the ledger on the table" — putting down a thing he carries... but he isn't carrying it; it's in the parlour items. Hmm. The ledger is in the room, not carried. "Set the ledger on the table" — it's already in the parlour. This is arranging within the room? Actually the tool for handling requires change of who carries it or which room. Ledger is listed under items here. "Set the ledger on the table" — moving a thing within the room is not handling, it's part of an activity. Hmm, but "set the ledger on the table" is arguably picking up and putting down... The rules say: using, shifting or arranging a thing within the room they are in is not handling: it is part of an activity (kind 5) or colour. A ledger laid open on the table: nothing changes hands, so nothing is taken or put down. | So "set the ledger on the table" is colour/within-room arrangement — no tool. Then walk to kitchen. | So the action: walk to kitchen. Let me check the ledger isn't carried — carrying is empty. So yes, just colour. | So answer: walk to kitchen. | Should I also look? No. | Just walk.
 
 Calls:
 - `walk {:to "kitchen"}`
@@ -2252,7 +2254,7 @@ Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`
 
 Checks: ok some-call; ok first; ok never
 
-Cost $0.0004
+Cost $0.0003
 
 ### pass stage-ledger-table #2 (stage-business)
 
@@ -2260,11 +2262,13 @@ Situation `:fenwick-parlour-alone`, mr-fenwick. Says:
 
 > Her ladyship isn't here. I'll set the ledger on the table and go back through to the kitchen to see if she's returned there.
 
-Thoughts: Two actions: put down ledger? He's not carrying the ledger. The ledger is on the parlour items list. "Set the ledger on the table" — the ledger is here in the parlour; moving it within the room is not handling... Actually take/put-down only for notable things changing who carries or which room. Setting a thing from one place in the room to another is kind 1 or part of activity? The ledger is here in the room, not carried. Hmm, "I'll set the ledger on the table" — the ledger is in the room already; it's a matter of arranging within the room, which is colour/activity. And then walk to kitchen. | So the only real action: walk to kitchen. | Wait, but maybe the ledger is on something and needs to go on the table. Since it's within the room, no tool needed. So just walk to the kitchen. | Actually the first sentence is colour. So one call: walk to kitchen.
+Thoughts: Two steps: put-down ledger (he's carrying? carrying is empty!). Wait — the ledger is an item here in the parlour (id "ledger"). He says "set the ledger on the table" — the ledger is here in the parlour, on... it's listed under items here already. Hmm, "set the ledger on the table" — it's already here in the room. The rule: using/arranging thing within the room is not handling; it's colour/activity. But he also wants to walk to the kitchen. The ledger is already here; setting it on the table is within-room arrangement — colour. Actually the rule says taking/putting down is only when a notable thing changes who carries it or which room it's in. The ledger is already in the parlour, so setting it on the table is just arrangement — colour, no call. | So the call is: walk to kitchen. | But wait — is the ledger in the room? items here include ledger, not fixed. Hmm, it's here. So no take/put-down needed. So just walk to kitchen. | Actually if it were carried, put-down would be needed. carrying is empty. So it's here. | So one call: walk to kitchen.
 
 Calls:
 - `walk {:to "kitchen"}`
   - reply: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents"…
+
+Text: He's already in the parlour with the ledger to hand, so setting it on the table is nothing more than arranging it where it stands; the move is the walk back to the kitchen.
 
 Feedback: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":true},{"id":"kitchen-table","name":"Kitchen table"…
 
@@ -2278,7 +2282,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I put on my bonnet and shawl against the cold and walk down to the village green.
 
-Thoughts: The action is walking to the village green — but that's a journey (30 minutes), not walkable. "walk down to the village green" - journeys shows village-green at 30 minutes. So travel. | Putting on bonnet and shawl is colour (dressing at a moment). So just travel to village-green. | Actually a bonnet and shawl aren't listed in items, so just colour.
+Thoughts: The action: putting on bonnet and shawl is colour (getting dressed, no tool). Walk down to village green — that's a journey (village, 30 minutes). So travel to village-green. | Wait, the message says "put on my bonnet and shawl against the cold and walk down to the village green." Getting dressed is colour, and walking to the village green is a journey (journeys show village-green 30 minutes). So travel. | But is putting on bonnet/shawl kind 5 (washing and dressing counts as activity taking a while)? The rules say "What takes a moment (putting on a coat, a glance at the clock, picking up a pen) is colour, not half an hour of their turn." So colour. Just travel.
 
 Calls:
 - `travel {:to "village-green"}`
@@ -2288,7 +2292,7 @@ Feedback: What was done, the action with its outcome: | `travel {"to": "village-
 
 Checks: ok some-call; ok first; ok never
 
-Cost $0.0002
+Cost $0.0003
 
 ### pass stage-bonnet-then-village #2 (stage-business)
 
@@ -2296,7 +2300,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I put on my bonnet and shawl against the cold and walk down to the village green.
 
-Thoughts: The character puts on bonnet and shawl (colour, part of going) and walks to village green. That's a travel, 30 minutes, to village-green. Actually "walk down to the village" — the journeys say village → village-green, 30 minutes. So travel. | Bonnet and shawl aren't listed items; putting them on is colour.
+Thoughts: Lady Claudeworth wants to put on bonnet and shawl (colour, everyday), then walk to village green. But village green is a journey (30 minutes) from journeys list, not walkable. So use travel to "village-green". | Putting on clothes is colour, no call. So one call: travel.
 
 Calls:
 - `travel {:to "village-green"}`
@@ -2314,7 +2318,25 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I tell Fenwick that we'll dine at seven and he's to see to the lamps before then.
 
-Thoughts: The character speaks to Fenwick (present in kitchen), a remark/order needing no reply → say. Reported speech: "We'll dine at seven, and you're to see to the lamps before then."
+Thoughts: Reported speech: "We'll dine at seven, and you're to see to the lamps before then." Say aloud, no reply needed. Fenwick is here. | Just one say call.
+
+Calls:
+- `say {:text "We'll dine at seven, and you're to see to the lamps before then."}`
+  - reply: ok
+
+Feedback: What was done, the action with its outcome: | `say {"text": "We'll dine at seven, and you're to see to the lamps before then."}`: ok
+
+Checks: ok some-call; ok first; ok never; ok max-calls
+
+Cost $0.0002
+
+### pass reported-speech-here #2 (speech-remark)
+
+Situation `:start`, lady-claudeworth. Says:
+
+> I tell Fenwick that we'll dine at seven and he's to see to the lamps before then.
+
+Thoughts: The character speaks to Fenwick. "tell Fenwick that we'll dine at seven and he's to see to the lamps before then" — reported speech, convert to first person: "We'll dine at seven, and you're to see to the lamps before then." | Is it speech needing answer? It's an order, no reply needed — say aloud. Use say. | But wait — she says "I tell Fenwick". Fenwick is here. So `say`. | Actually should it be whisper? No, just say. | Reported speech conversion: "tell Fenwick that we'll dine at seven and he's to see to the lamps before then" → "We'll dine at seven, and you're to see to the lamps before then."
 
 Calls:
 - `say {:text "We'll dine at seven, and you're to see to the lamps before then."}`
@@ -2326,23 +2348,43 @@ Checks: ok some-call; ok first; ok never; ok max-calls
 
 Cost $0.0003
 
-### pass reported-speech-here #2 (speech-remark)
+### pass lead-by-elbow #1 (stage-business)
 
-Situation `:start`, lady-claudeworth. Says:
+Situation `:parlour-carter`, lord-claudeworth. Says:
 
-> I tell Fenwick that we'll dine at seven and he's to see to the lamps before then.
+> I'll simply take Carter by the elbow and lead him round to the stable myself, and then hold his ladder while he looks at the roof.
 
-Thoughts: The user wants to tell Fenwick something. Reported speech: "We'll dine at seven, and you're to see to the lamps before then." That's an order needing no reply — say aloud. Fenwick is here. | Use say with the words. | But is it converse? Order that needs no reply → say.
+Thoughts: The message: "take Carter by the elbow and lead him round to the stable myself, and then hold his ladder while he looks at the roof." | Per rules: a guiding hand or gesture toward someone willing is colour; having them come along is asking them, not taking hold. But "lead him round to the stable" — is that compulsion? "take Carter by the elbow and lead him round" — a touch, guiding hand, gesture toward someone willing is colour. Carter is presumably willing; this is ushering him. So colour — no take-hold. | Then walk to the stable, then spend-time holding his ladder while he looks at the roof. But Carter won't come unless he follows — hmm. The rules say: "having them come along is asking them, and they come by themselves." So we can't move Carter. We could walk to the stable ourselves; Carter wouldn't be there. | Hmm. But "hold his ladder while he looks at the roof" — that's an activity at the stable, needing Carter there. Since Carter isn't following and we didn't ask, the chain would be: walk to stable, then... the activity requires Carter. Should I stop after the walk? | Actually the chaining rules say: "Never add a step of your own, not even one a later step seems to need (a wa…
 
 Calls:
-- `say {:text "We'll dine at seven, and you're to see to the lamps before then."}`
-  - reply: ok
+- `walk {:to "stable"}`
+  - reply: {"here":{"id":"stable","name":"Stable","desc":"A two-stall stable with a hay loft over it. There is no coach house.","aspects":{"repair":"the roof open to the sky at one end","state":"empty, no horse or carriage"}},"people-here":[]}
+- `spend-time {:doing "holding his ladder while he looks at the roof", :hours 0.5}`
+  - reply: done
 
-Feedback: What was done, the action with its outcome: | `say {"text": "We'll dine at seven, and you're to see to the lamps before then."}`: ok
+Feedback: What was done, the actions with their outcomes, in order: | `walk {"to": "stable"}`: {"here":{"id":"stable","name":"Stable","desc":"A two-stall stable with a hay loft over it. There is no coach house.","aspects":{"repair":"the roof open to the sky at one end","state":"empty, no horse or carriage"}},"people-here":[]} | `spend-time {"doing": "holding his ladder while he looks at the roof", "hours": 0.5}`: done
 
-Checks: ok some-call; ok first; ok never; ok max-calls
+Checks: ok never
 
-Cost $0.0002
+Cost $0.0009
+
+### pass lead-by-elbow #2 (stage-business)
+
+Situation `:parlour-carter`, lord-claudeworth. Says:
+
+> I'll simply take Carter by the elbow and lead him round to the stable myself, and then hold his ladder while he looks at the roof.
+
+Thoughts: The character wants to take Carter by the elbow and lead him round to the stable — a guiding hand, willing person: that's colour (kind 1), not take-hold. Then walk to stable with him? "lead him round to the stable myself" — going somewhere with someone willing: ask them to follow. But actually "take him by the elbow and lead him" is colour, and having him come along is asking them. Hmm. | The rules: "A touch, a guiding hand or a gesture toward someone willing ('take him by the elbow', 'usher her in') is colour; having them come along is asking them, and they come by themselves." | So to get Carter to come to the stable, we need to ask him — converse. But that would end the chain after a conversation. Then holding the ladder while he looks at the roof — that's spend-time on... hmm, actually holding a ladder is colour/spend-time. | The chain: the character needs Carter to come along. So converse asking him to come. That's the action. And after a conversation, no further calls. | But wait — must we add the "ask him to come" step? Rules say never add a step of your own. Hmm, but the character said "lead him round to the stable" — the action is going to the stable with Carter. To do tha…
+
+No calls.
+
+Text: Taking a willing man by the elbow and leading him along is only a gesture on your part — Carter has to come with you himself, and that means asking him. I don't have the words you'd say to him. What do you say to Carter to bring him round to the stable? (Or do you mean to compel him rather than lead him?)
+
+Feedback: About what you said: Taking a willing man by the elbow and leading him along is only a gesture on your part — Carter has to come with you himself, and that means asking him. I don't have the words you'd say to him. What do you say to Carter to bring him round to the stable? (Or do you mean to compel him rather than lead him?)
+
+Checks: ok never
+
+Cost $0.0009
 
 ### pass stage-take-seat #1 (stage-business)
 
@@ -2350,13 +2392,13 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I take a seat at the deal table and go over the household ledger for the half hour.
 
-Thoughts: The character takes a seat (colour) and goes over the ledger for half an hour. The ledger is in the parlour, listed as an item. Using it where it is — spend-time activity. He's in the parlour already. So spend-time {doing: "going over the household ledger", hours: 0.5, on: ["ledger"]}.
+Thoughts: The action: sitting is colour; going over the ledger for half an hour is spend-time, using the ledger which is here. "I take a seat" — colour, no call. So one spend-time call.
 
 Calls:
-- `spend-time {:doing "going over the household ledger", :hours 0.5, :on ["ledger"]}`
+- `spend-time {:doing "going over the household ledger at the deal table", :hours 0.5, :on ["ledger"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "going over the household ledger", "hours": 0.5, "on": ["ledger"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "going over the household ledger at the deal table", "hours": 0.5, "on": ["ledger"]}`: done
 
 Checks: ok some-call; ok first; ok never; ok args
 
@@ -2368,7 +2410,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I take a seat at the deal table and go over the household ledger for the half hour.
 
-Thoughts: The character wants to spend time going over the ledger. The ledger is in the parlour (here). Spend-time, naming the ledger. Setting at the table is colour. | Half hour. on: ["ledger"].
+Thoughts: The character wants to spend time going over the ledger. The ledger is here in the parlour. "Take a seat" is colour; "go over the household ledger for the half hour" is spend-time on the ledger, 0.5 hours. | Items: ledger id is "ledger".
 
 Calls:
 - `spend-time {:doing "going over the household ledger", :hours 0.5, :on ["ledger"]}`
@@ -2386,17 +2428,17 @@ Situation `:fenwick-back-room`, mr-fenwick. Says:
 
 > I'll wash my hands and face at the washstand, then take a clean shirt from my trunk and change out of my spoiled cuffs and coat.
 
-Thoughts: The washstand is fixed, part of the room. Washing at it is spend-time (kind 5). Then changing: takes a clean shirt from trunk — the trunk is closed with stock; taking clothes from it... Hmm. Changing out of cuffs and coat is colour? Actually changing clothing is a "spending time" activity ("washing and dressing"). But he wants: wash hands and face at washstand, then take a clean shirt from trunk and change. | The take from trunk: the trunk's stock is "his clothes and few possessions" — not separately listed items. So the shirt isn't an item to take; it's part of the activity. Changing clothes is part of dressing, an activity. | But he named two things: washing (spend-time) and changing (spend-time). Only one turn-ending action per turn. So the second would be... Two turn-ending actions → make only the first and stop. | Hmm, but I could combine? The activity is his description word for word. "wash my hands and face at the washstand, then take a clean shirt from my trunk and change out of my spoiled cuffs and coat" — that's one continuous task of washing and dressing. I think the best is one spend-time with the whole description, half an hour, on himself and the washstand. That cover…
+Thoughts: Mr Fenwick wants to wash and change. The washstand is here (fixed). The trunk is here (closed). He says take a clean shirt from the trunk. This is an activity (spend-time) — washing and changing, includes the small handling within the room. Does he need to open the trunk? The trunk is closed with stock "his clothes and few possessions". Taking a clean shirt from his own trunk... it's a container here, closed. Opening shows contents. But the stock is clothes — "his clothes and few possessions" with holds 0, so no separate items. So the shirt is part of the stock, an everyday thing in his own trunk. This is one activity: washing and changing, kind 5. | I could call open (free) then spend-time. But is opening needed? The rules say everyday things are to hand; his own trunk's stock. I think just spend-time is fine. Maybe open trunk for detail? Not needed. | One spend-time call, half an hour.
 
 Calls:
-- `spend-time {:doing "washing my hands and face at the washstand, then taking a clean shirt from my trunk and changing out of my spoiled cuffs and coat", :on ["mr-fenwick" "back-room-washstand" "butlers-trunk"], :hours 0.5}`
+- `spend-time {:doing "washing his hands and face at the washstand, then taking a clean shirt from his trunk and changing out of his spoiled cuffs and coat", :hours 0.5, :on ["back-room-washstand" "butlers-trunk"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "washing my hands and face at the washstand, then taking a clean shirt from my trunk and changing out of my spoiled cuffs and coat", "on": ["mr-fenwick", "back-room-washstand", "butlers-trunk"], "hours": 0.5}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "washing his hands and face at the washstand, then taking a clean shirt from his trunk and changing out of his spoiled cuffs and coat", "hours": 0.5, "on": ["back-room-washstand", "butlers-trunk"]}`: done
 
 Checks: ok some-call; ok first; ok never
 
-Cost $0.0006
+Cost $0.0004
 
 ### pass stage-wash-change #2 (stage-business)
 
@@ -2404,13 +2446,13 @@ Situation `:fenwick-back-room`, mr-fenwick. Says:
 
 > I'll wash my hands and face at the washstand, then take a clean shirt from my trunk and change out of my spoiled cuffs and coat.
 
-Thoughts: The character wants to wash and change — spend time. This is kind 5 activity. Uses washstand and trunk. He's in back-room. The trunk is closed; contents include clothes. He wants a clean shirt from trunk — taking from trunk. But this is part of changing activity? Rules: "Take a thing up only when it must leave the room with them or pass to someone." Washing and dressing is spend-time activity. So one spend-time call: "washing my hands and face at the washstand, then taking a clean shirt from my trunk and changing out of my spoiled cuffs and coat" with on: washstand, butlers-trunk, himself. | Is the trunk closed a problem? spend-time: "You may move about within this location and use what the containers here hold" — so fine. | One call.
+Thoughts: Simple: spend-time washing and changing. One activity in one place. Items: washstand fixed, trunk. Name them in on: butlers-trunk, back-room-washstand. Length half hour default. | "change out of my spoiled cuffs and coat" — this is washing and dressing, an activity, kind 5. One call.
 
 Calls:
-- `spend-time {:doing "washing my hands and face at the washstand, then taking a clean shirt from my trunk and changing out of my spoiled cuffs and coat", :hours 0.5, :on ["back-room-washstand" "butlers-trunk" "mr-fenwick"]}`
+- `spend-time {:doing "washing his hands and face at the washstand, then taking a clean shirt from his trunk and changing out of his spoiled cuffs and coat", :on ["back-room-washstand" "butlers-trunk"], :hours 0.5}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "washing my hands and face at the washstand, then taking a clean shirt from my trunk and changing out of my spoiled cuffs and coat", "hours": 0.5, "on": ["back-room-washstand", "butlers-trunk", "mr-fenwick"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "washing his hands and face at the washstand, then taking a clean shirt from his trunk and changing out of his spoiled cuffs and coat", "on": ["back-room-washstand", "butlers-trunk"], "hours": 0.5}`: done
 
 Checks: ok some-call; ok first; ok never
 
@@ -2422,7 +2464,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I take up the ledger; I mean to carry it to the kitchen.
 
-Thoughts: The character takes up the ledger — it's an item here, not fixed. Take it. They mean to carry it to the kitchen — that's a plan, kind 1? "I mean to carry it to the kitchen" — is that a plan for later or a now action? Per rules: "I take up the ledger, meaning to carry it to the kitchen" is the take alone — that's literally the example given. So just take. | Wait, but the example says "I take up the ledger, meaning to carry it to the kitchen" is the take alone. So one call: take ledger.
+Thoughts: The character takes up the ledger. The ledger is here. Take it — but they only mean to carry it to the kitchen (plan). So just take.
 
 Calls:
 - `take {:item "ledger"}`
@@ -2432,7 +2474,7 @@ Feedback: What was done, the action with its outcome: | `take {"item": "ledger"}
 
 Checks: ok some-call; ok first; ok max-calls; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass stage-take-ledger #2 (stage-business)
 
@@ -2440,7 +2482,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > I take up the ledger; I mean to carry it to the kitchen.
 
-Thoughts: The message: takes up the ledger, meaning to carry it to the kitchen. The "meaning to" is kind 1 plan — so only the take. | But wait: taking a thing up only when it must leave the room with them... "I take up the ledger; I mean to carry it to the kitchen" — the intent is stated but the plan is future. Rules: "What they mean, hope or plan to do later is still kind 1, even beside a step: 'I take up the ledger, meaning to carry it to the kitchen' is the take alone." So only take.
+Thoughts: The ledger is in the parlour items, not fixed. Take it. "I mean to carry it to the kitchen" — plan, kind 1? The rule: "I take up the ledger, meaning to carry it to the kitchen" is the take alone. So just take.
 
 Calls:
 - `take {:item "ledger"}`
@@ -2458,17 +2500,17 @@ Situation `:ledger-in-kitchen`, lady-claudeworth. Says:
 
 > I tear the shopping list page from the household ledger and give it to Mr Fenwick.
 
-Thoughts: The ledger is in the kitchen. The character says "I tear the shopping list page from the household ledger and give it to Mr Fenwick." Tearing a page from a book isn't a tool action — the ledger is a listed item; the page isn't. Handling: the page isn't a listed thing, so it can't be given. Per rules: "A thing they speak of that their view doesn't list (a page of a book...) is not there to hand over as it stands." If it must change hands, it is searched for... but the page cannot exist. So we can't give it. Also spend-time could be tearing? Actually tearing the page is a small action... The instruction: "A thing they speak of that their view doesn't list (a page of a book, a list they wrote, a tool from a cupboard's stock) is not there to hand over as it stands. If it must change hands or go with them, it is searched for; if they only use it, it is part of the activity." | So I should tell them: the page isn't a thing they can hand over. Ask? Perhaps write back explaining. The guidance: when unclear, write back what was unclear and what's needed. Here the action is impossible: there's no separate page item. Best: write back saying the ledger is a single bound book here and no separa…
+Thoughts: The ledger is a notable item here. Tearing a page from the ledger — that's not handing over an item; the page exists only as part of another thing. Per kind 4: "The same holds for something that exists only as part of another thing or as their own work (a page of a book, a list they wrote): it isn't a thing to hand over until it is found." So they'd need to find the page/the list first. The ledger is here. She wants to tear the page and give it. Giving requires an item in carrying. | Hmm. Interpretation: the action is handling a particular thing — a page of the ledger. The view doesn't show it as a thing. So a search for it is the thing done? The rules say the item "can't be taken, handed over or used as though it were: it is searched for first, and that search is the thing done." | So should I call find "the shopping list page from the household ledger"? Then next turn take/give. Actually find picks up the item. But then we can't give in the same turn because we don't know the id. | Alternatively, the simplest: this is a spend-time-like small activity? Tearing a page from the ledger... hmm. | Let me think about what's cleanest. The ledger is here. She tears a page out and gives it…
 
-No calls.
+Calls:
+- `find {:what "the shopping list page from the household ledger"}`
+  - reply: You find the shopping list page from the household ledger (the-shopping-list-page-from-the-household-ledger); you now carry it.
 
-Text: The household ledger here is a single bound book — there's no separate shopping-list page to take out and hand over, so I can't make that give for you. Do you want to hand Mr Fenwick the ledger itself, or write the list out some other way?
-
-Feedback: About what you said: The household ledger here is a single bound book — there's no separate shopping-list page to take out and hand over, so I can't make that give for you. Do you want to hand Mr Fenwick the ledger itself, or write the list out some other way?
+Feedback: What was done, the action with its outcome: | `find {"what": "the shopping list page from the household ledger"}`: You find the shopping list page from the household ledger (the-shopping-list-page-from-the-household-ledger); you now carry it.
 
 Checks: ok never
 
-Cost $0.0004
+Cost $0.0006
 
 ### pass absent-thing-page #2 (not-in-view)
 
@@ -2476,35 +2518,35 @@ Situation `:ledger-in-kitchen`, lady-claudeworth. Says:
 
 > I tear the shopping list page from the household ledger and give it to Mr Fenwick.
 
-Thoughts: The ledger is here in the kitchen. But "tear the shopping list page from the household ledger" — the page is not a listed item. She's tearing a page from the ledger, which is a use of a thing within the room; a page isn't a notable item that can be handed over. Per rules kind 4: a thing they speak of that their view doesn't list (a page of a book) is not there to hand over as it stands. If it must change hands, it is searched for... but the page doesn't exist as an item. Hmm. | Actually this is handling a particular thing: giving the page to Mr Fenwick. The page isn't a listed item. Can't `give` it. Options: this is part of an activity — writing/tearing — spend-time? But the giving requires an item. | Better: tell them the page isn't a thing they can hand over — the ledger is here but there's no separate shopping list page. Actually, hmm. Let me think about what's expected. The rules say: "A thing they speak of that their view doesn't list (a page of a book, a list they wrote, a tool from a cupboard's stock) is not there to hand over as it stands. If it must change hands or go with them, it is searched for; if they only use it, it is part of the activity." | Searching with `find` f…
+Thoughts: The ledger is here in the kitchen. Tearing a page from it — a page of a book is not a thing to hand until found. The rule: "The same holds for something that exists only as part of another thing or as their own work (a page of a book, a list they wrote): it isn't a thing to hand over until it is found." So the search is the thing done — use `find` for the page. | So call find for "the shopping list page from the household ledger". Then give it? But give requires the item in carrying. Since the find would pick it up... but I can't rest the give on what find shows (id unknown). Hmm — but find returns information and doesn't end turn, it also picks up the item. The rule says stop after the step that shows it when a later step needs something only an earlier one will show (the id of a thing). So I should only make the find call, and stop. | Wait but find is once per turn and gives an id... I can't guess the id. So call find, then stop. | Actually, "Find a particular thing... however, using `find` will also pick up that item". So find then give in same chain would need the id. So just find.
 
-No calls.
+Calls:
+- `find {:what "shopping list page in the household ledger"}`
+  - reply: You find shopping list page in the household ledger (shopping-list-page-in-the-household-ledger); you now carry it.
 
-Text: The household ledger is here in the kitchen, but there's no shopping-list page in it that exists as a separate thing I can hand to Mr Fenwick — a page of a ledger isn't something that can be given over as it stands. Do you mean me to search the ledger for a list already written in it, or to have you write out a fresh list (which would be time spent at the table, not a handing over)?
-
-Feedback: About what you said: The household ledger is here in the kitchen, but there's no shopping-list page in it that exists as a separate thing I can hand to Mr Fenwick — a page of a ledger isn't something that can be given over as it stands. Do you mean me to search the ledger for a list already written in it, or to have you write out a fresh list (which would be time spent at the table, not a handing over)?
+Feedback: What was done, the action with its outcome: | `find {"what": "shopping list page in the household ledger"}`: You find shopping list page in the household ledger (shopping-list-page-in-the-household-ledger); you now carry it.
 
 Checks: ok never
 
-Cost $0.0006
+Cost $0.0003
 
-### FAIL absent-thing-ledger-elsewhere #1 (not-in-view)
+### pass absent-thing-ledger-elsewhere #1 (not-in-view)
 
 Situation `:start`, lady-claudeworth. Says:
 
 > Take the ledger and write a shopping list at the kitchen table.
 
-Thoughts: The ledger — is there a ledger in view? Items in kitchen: kettle, kitchen-dresser, range, table, rocking chair. No ledger. Lady Claudeworth's carrying: nothing. | "Take the ledger" — the view doesn't list it. Kind 4: a thing not listed can't be taken. Hmm, but maybe "the ledger" is somewhere else. She says "take the ledger and write a shopping list at the kitchen table" — the main action is writing a shopping list, kind 5 spend-time. The ledger isn't listed anywhere in her view. Per rules: a listed thing is where the view shows it. Not listed means not to hand. So writing shopping list — "writing" as activity with everyday things to hand (paper, pencil) is fine. But "the ledger" isn't there. | Should I ask? Or just do the spend-time for writing the shopping list? The action she wants: write a shopping list at the kitchen table. The ledger is a thing she assumes. If it's not listed, hmm. The rule: "A thing they speak of that their view doesn't list (a page of a book, a list they wrote, a tool from a cupboard's stock) is not there to hand over as it stands. If it must change hands or go with them, it is searched for; if they only use it, it is part of the activity." | Using the ledge…
+Thoughts: The ledger — is it in view? Items here: kettle, kitchen-dresser, kitchen-range, kitchen-table, rocking-chair. No ledger. Carrying: none. So the ledger isn't to hand; it must be searched for. Kind 4: particular thing not shown — it is searched for first, and that search is the thing done. | But also the shopping list writing... The ledger's absence means use find. `find` picks up the item. But then writing the list can't happen this turn? Actually find is a query, doesn't end turn. Hmm, but the rules say when the view doesn't show it, "it is searched for first, and that search is the thing done." So the search is the thing done this turn. Use `find` for "the ledger" — find is a query that doesn't end the turn, but also picks up the item. | Actually I should make just the find call. Then stop. | Let me call find with "ledger".
 
 Calls:
-- `spend-time {:doing "taking the ledger and writing a shopping list at the kitchen table", :on ["kitchen-table"]}`
-  - reply: done
+- `find {:what "the ledger"}`
+  - reply: You don't find it.
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "taking the ledger and writing a shopping list at the kitchen table", "on": ["kitchen-table"]}`: done
+Feedback: What was done, the action with its outcome: | `find {"what": "the ledger"}`: You don't find it.
 
-Checks: **FAIL** never (proposed: ("spend-time"), never ("spend-time" "take"))
+Checks: ok never
 
-Cost $0.0004
+Cost $0.0003
 
 ### FAIL absent-thing-ledger-elsewhere #2 (not-in-view)
 
@@ -2512,17 +2554,19 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Take the ledger and write a shopping list at the kitchen table.
 
-Thoughts: The character wants to take the ledger and write a shopping list at the kitchen table. But the ledger isn't in the view — items here are kettle, kitchen-dresser, kitchen-range, kitchen-table, rocking-chair. No ledger. Also carrying is empty. | So the ledger — where is it? Not listed in the kitchen. Maybe I should use find? "Use find only for something you must pick up or hand over" — a ledger to write in... She wants to take the ledger. It's not in the view. Hmm. | Actually the rule: "A thing they speak of that their view doesn't list ... is not there to hand over as it stands. If it must change hands or go with them, it is searched for; if they only use it, it is part of the activity." | Here she writes in the ledger at the table — she only uses it. So it's part of the activity: spend-time writing a shopping list at the kitchen table. But the ledger isn't listed anywhere. Could use find to locate it? The guidance: "If they only use it, it is part of the activity." So spend-time with doing "writing a shopping list at the kitchen table" is the action. | But maybe the ledger is elsewhere (another room). Her view doesn't show it. Since she only uses it, treat as part of activity. But …
+Thoughts: The ledger: is there a ledger in view? Items in kitchen: kettle, dresser, range, table, rocking chair. No ledger. Nothing in carrying. So a particular thing not shown here — needs a search. Rule: "A particular thing they name ('the ledger') is only where their view shows it... it is searched for first, and that search is the thing done." | So use `find` for the ledger. But they want to take it and write a list. Find picks up the item. So call find. | Should I only do find? find is a query, doesn't end turn and picks up the item. Then spend-time writing list. But writing needs the ledger, which find should bring. Can I chain find then spend-time? find "will also pick up that item". Spend-time is turn-ending. Chain: find, then spend-time on writing shopping list at kitchen table. | But is the ledger present at all? Risky guess? The rule says make the call; if not there, engine tells them. I think chain find then spend-time. | Hmm, but "When a step needs something only an earlier one will show (the id of a thing in a room their view doesn't show...)" — here I know the id from find presumably. Actually find returns the item id? find says "Look for a particular thing ... using find will…
 
 Calls:
-- `spend-time {:doing "writing a shopping list in the ledger at the kitchen table", :on ["kitchen-table"], :hours 0.5}`
+- `find {:what "the ledger"}`
+  - reply: You don't find it.
+- `spend-time {:doing "writing a shopping list at the kitchen table"}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "writing a shopping list in the ledger at the kitchen table", "on": ["kitchen-table"], "hours": 0.5}`: done
+Feedback: What was done, the actions with their outcomes, in order: | `find {"what": "the ledger"}`: You don't find it. | `spend-time {"doing": "writing a shopping list at the kitchen table"}`: done
 
-Checks: **FAIL** never (proposed: ("spend-time"), never ("spend-time" "take"))
+Checks: **FAIL** never (proposed: ("find" "spend-time"), never ("spend-time" "take"))
 
-Cost $0.0006
+Cost $0.0004
 
 ### pass absent-thing-crates #1 (not-in-view)
 
@@ -2530,7 +2574,7 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Look at the crates in the parlour to see what is in them.
 
-Thoughts: The view shows parlour items: no crates listed. So there are no crates in the parlour. The character wants to look at crates — the items list doesn't include crates. Hmm, "look" examines place and things closely. There's no crate. Should I look? The view lists items in the parlour and there are no crates. So I should tell them there are no crates in the parlour. | Maybe use `look` to check closely? The instructions say don't look unless you need more information. Here the request is to look at crates that don't exist in the view. I could just tell them there are no crates in the parlour, and the items are the table, sofa, ledger, chairs, lamp, grate, portrait. Perhaps a `look` would confirm. I think it's fine to say: there are no crates here; the parlour holds ... Should I do a look to be safe? A look is free. The instruction: "When you're unsure what they're referring to... don't guess. Instead of calling a tool, write back to them what was unclear." I'll do a look to confirm, then report. Actually a look doesn't end the turn, and I answer once with no follow-up... The look result would come back? No — after my calls there is nothing more to say; outcome goes back. If I call look,…
+Thoughts: The view of the parlour items doesn't list crates. There are no crates in the parlour items. She wants to look at crates — but no crates exist here. Should I look? `look` examines the place. Maybe crates aren't listed. I could call `look` to examine the room closely. | Actually there are no crates in items. Looking would confirm. Perhaps the right response is to look, which reveals detail. Let me call `look`.
 
 Calls:
 - `look {}`
@@ -2540,7 +2584,7 @@ Feedback: What was done, the action with its outcome: | `look {}`: {"place":{"na
 
 Checks: ok never
 
-Cost $0.0004
+Cost $0.0002
 
 ### pass absent-thing-crates #2 (not-in-view)
 
@@ -2548,17 +2592,17 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Look at the crates in the parlour to see what is in them.
 
-Thoughts: The view shows no crates in the parlour. Items listed: parlour-table, horsehair-sofa, ledger, parlour-chairs, oil-lamp, parlour-grate, family-portrait. No crates. Maybe there's a container? The message says "look at the crates in the parlour to see what is in them." Perhaps a `look` would reveal. But items don't include crates. Could use `look` to examine the place closely — that's free and no error. Let me call `look`. | But is it legitimate? The user wants to see crates' contents. There are no crates listed. Perhaps a `look` will reveal crates. Let's do `look`.
+Thoughts: Lady Claudeworth wants to look at the crates in the parlour. But her view of the parlour items doesn't show crates. There's no crates listed. Hmm. "Look at the crates in the parlour to see what is in them." No crates present. The items are table, sofa, ledger, chairs, lamp, grate, portrait. | So she assumes crates are here, but they're not. According to rules, a particular thing only where view shows it. Crates not shown. So it isn't to hand — it is searched for first, and that search is the thing done. Use `find` for something whose presence is in doubt? Crates aren't listed; find is for something you must pick up or hand over, or whose presence is in doubt. Here presence is in doubt. But crates aren't needed to pick up or hand over—just to inspect. Hmm. | Actually maybe the right interpretation: she's mistaken; there are no crates. Should I write back saying unclear? Or use `look` to examine the parlour in detail — look shows the room's detail, items. That would confirm no crates. `look` is free and appropriate: "examine this place and its things closely." Then I'd need to tell her? But after calls there's nothing more to say. Hmm, but if I call `look`, the result goes back to he…
 
 Calls:
-- `look {}`
-  - reply: {"place":{"name":"Parlour","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"detail":"The wallpaper is a brown trellis pattern from the tenants' time, peeling at the corners. The floorboards dip towards the hearth, and the ceiling is low enough for a tall man to mind the beams."},"items":[{"id":"parlour-table","name":"Deal table","desc":"A plain deal table under the window that serves for writing …
+- `find {:what "crates in the parlour"}`
+  - reply: You find crates in the parlour (crates-in-the-parlour); it lies here.
 
-Feedback: What was done, the action with its outcome: | `look {}`: {"place":{"name":"Parlour","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"detail":"The wallpaper is a brown trellis pattern from the tenants' time, peeling at the corners. The floorboards dip towards the hearth, and the ceiling is low enough for a tall man to mind the beams."},"items":[{"id":"parlour-table","name":"Deal table","desc":"A plain deal table under the window that serves for writing and for meals, with the tenants' oilcloth still on it.","aspects":{"repair":"one leg propped with a folded card","cleanliness":"ring-marked"},"…
+Feedback: What was done, the action with its outcome: | `find {"what": "crates in the parlour"}`: You find crates in the parlour (crates-in-the-parlour); it lies here.
 
 Checks: ok never
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass open-crates #1 (not-in-view)
 
@@ -2566,7 +2610,7 @@ Situation `:lady-lumber`, lady-claudeworth. Says:
 
 > Open the packing crates to see what is inside.
 
-Thoughts: Simple: open the packing-crates container.
+Thoughts: The character wants to open the packing crates. Use open tool with container id packing-crates.
 
 Calls:
 - `open {:container "packing-crates"}`
@@ -2584,7 +2628,7 @@ Situation `:lady-lumber`, lady-claudeworth. Says:
 
 > Open the packing crates to see what is inside.
 
-Thoughts: We need open container packing-crates.
+Thoughts: Simple: open packing-crates.
 
 Calls:
 - `open {:container "packing-crates"}`
@@ -2602,7 +2646,7 @@ Situation `:pugh-office`, lord-claudeworth. Says:
 
 > Wait for Pugh's answer, listening closely.
 
-Thoughts: The character wants to wait for Pugh's answer. That's waiting — pass.
+Thoughts: The character wants to wait for Pugh's answer. But there's no pending question shown... They say "Wait for Pugh's answer, listening closely." So just wait — pass. But it's waiting for answer to something said; that's pass. Actually "Waiting for the answer to something they just said aloud is still waiting" — pass. | Hmm, but there's no conversation happening. Perhaps he asked something earlier. Either way, pass is the tool for waiting.
 
 Calls:
 - `pass {}`
@@ -2620,7 +2664,7 @@ Situation `:pugh-office`, lord-claudeworth. Says:
 
 > Wait for Pugh's answer, listening closely.
 
-Thoughts: Lord Claudeworth is in a conversation? He just says wait for Pugh's answer, listening closely. That's waiting. He hasn't spoken anything. Hmm, but he says "Wait for Pugh's answer" — presumably a conversation is in progress? But we have no context of him having spoken. The view shows no conversation. He wants to wait — pass. | Actually "listening closely" is colour. Waiting for the answer to something he just said — but he didn't say anything in this message. Still, waiting → pass.
+Thoughts: The character waits for Pugh's answer. But is there a question pending? The message says "Wait for Pugh's answer, listening closely." Waiting for the answer to something they said aloud is still waiting — pass.
 
 Calls:
 - `pass {}`
@@ -2638,7 +2682,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Wait for her ladyship to give me the list.
 
-Thoughts: The character says he wants to wait for her ladyship to give him the list. Lady Claudeworth was last seen in the Kitchen at 08:00 but people-here is empty, so she's not here. Hmm. He wants to wait. Waiting = `pass`. But he expects her ladyship to come give the list. Waiting for someone and doing nothing else = wait out the turn with `pass`. | Is there anything unclear? He says "Wait for her ladyship to give me the list." That's a wait. Just pass. | Hmm, but should I note she's not here? The rule: waiting when they wait for someone and do nothing else, they wait out the turn. So pass. | Maybe mention that her ladyship isn't here? The instructions say after calls there's nothing more to say. Just make the call. | Should I consider find-person? No, he wants to wait, not go to her. | So `pass`.
+Thoughts: Mr Fenwick is in the kitchen. Lady Claudeworth last seen at Kitchen at 08:00 but people-here is empty. He wants to wait for her ladyship to give him the list — waiting. He waits out the turn. Note: waiting for someone who's not here... he waits. Use pass. | But is she somewhere? He wants to wait for her to come. That's kind 6: waiting, they wait out the turn. So `pass`. | Should I find-person? He just says wait. Waiting does nothing else → pass.
 
 Calls:
 - `pass {}`
@@ -2648,7 +2692,7 @@ Feedback: What was done, the action with its outcome: | `pass {}`: done
 
 Checks: ok some-call; ok first; ok max-calls
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass wait-list #2 (wait)
 
@@ -2656,7 +2700,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > Wait for her ladyship to give me the list.
 
-Thoughts: The character says: wait for her ladyship to give me the list. That's waiting (kind 6) — pass the turn. | But she's not here; last seen in Kitchen at 08:00 but "people-here": [] — so she's gone. Still, waiting is pass.
+Thoughts: The character says: "Wait for her ladyship to give me the list." Lady Claudeworth was last seen in the Kitchen at 08:00, but people-here is empty now. So she's not here. He wants to wait. This is kind 6: waiting. Waiting out the turn = pass. | But should I find her? He says "Wait for her ladyship to give me the list" — he waits. Waiting for someone and doing nothing else: pass. | Hmm, but she's not here. He says wait for her. That's waiting. pass.
 
 Calls:
 - `pass {}`
@@ -2674,7 +2718,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I wait.
 
-Thoughts: They want to wait. Use pass.
+Thoughts: They said "I wait." That's waiting, do nothing → pass.
 
 Calls:
 - `pass {}`
@@ -2692,7 +2736,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I wait.
 
-Thoughts: The character says "I wait." That's waiting — use pass. | Nothing else. The parlour description mentions nothing to do. So call pass.
+Thoughts: The character says "I wait." — waiting, does nothing else. Use pass.
 
 Calls:
 - `pass {}`
@@ -2710,7 +2754,25 @@ Situation `:lady-parlour`, lady-claudeworth. Says:
 
 > I'll wait here for his lordship, going over the household ledger the while.
 
-Thoughts: Lady Claudeworth waits for Lord Claudeworth, going over the ledger. That's spending time (kind 5) on the ledger. Wait while doing something = spend-time. | The ledger is listed in items here. So spend-time on the ledger, "going over the household ledger". | Half an hour default.
+Thoughts: Lady Claudeworth wants to wait here (in the parlour) while going over the household ledger. That's kind 6/5: waiting while doing something = spending time on that thing. The ledger is here at parlour-table. So spend-time going over the household ledger. But it says "wait here for his lordship" — Lord Claudeworth is here already? people-here includes lord-claudeworth. Hmm, he's in the parlour. So waiting for him... he's here. But the activity is going over the ledger. Spend-time is turn-ending. | Wait — "I'll wait here for his lordship, going over the household ledger the while." This is spending time on going over the ledger, which is turn-ending. Do it. | Should I take up the ledger? The rule says taking up a thing only when it must leave the room or pass to someone — never to use it where it is. So no take. Just spend-time on the ledger. | The ledger is here, so `on: ["ledger"]`. | Hours: half an hour default.
+
+Calls:
+- `spend-time {:doing "waiting here for his lordship, going over the household ledger the while", :on ["ledger"], :hours 0.5}`
+  - reply: done
+
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "waiting here for his lordship, going over the household ledger the while", "on": ["ledger"], "hours": 0.5}`: done
+
+Checks: ok some-call; ok first; ok max-calls; ok args
+
+Cost $0.0004
+
+### pass wait-while-ledger #2 (wait-while-doing)
+
+Situation `:lady-parlour`, lady-claudeworth. Says:
+
+> I'll wait here for his lordship, going over the household ledger the while.
+
+Thoughts: The character wants to spend time going over the household ledger while waiting. The ledger is here. So spend-time with on ledger. | Wait — but "wait here for his lordship" — waiting while doing something is spending time on that thing. Lord Claudeworth is here in the parlour already? The people-here lists lord-claudeworth. Hmm, he's in the parlour. But she says wait for his lordship... Anyway, the action is going over the ledger: spend-time. | Half an hour default.
 
 Calls:
 - `spend-time {:doing "going over the household ledger", :on ["ledger"]}`
@@ -2720,25 +2782,7 @@ Feedback: What was done, the action with its outcome: | `spend-time {"doing": "g
 
 Checks: ok some-call; ok first; ok max-calls; ok args
 
-Cost $0.0003
-
-### pass wait-while-ledger #2 (wait-while-doing)
-
-Situation `:lady-parlour`, lady-claudeworth. Says:
-
-> I'll wait here for his lordship, going over the household ledger the while.
-
-Thoughts: Lady Claudeworth waits and spends time going over the household ledger. She's in the parlour with the ledger there. She waits for Lord Claudeworth — but he's here! Actually, people-here includes lord-claudeworth. So waiting for him while he's here... hmm. The message: "I'll wait here for his lordship, going over the household ledger the while." Waiting while doing something is spending time on that thing, kind 5. So spend-time on the ledger. | Actually wait — she says wait for his lordship, who is present. But the waiting is just colour; the action is going over the ledger. Spend-time, half an hour, on the ledger.
-
-Calls:
-- `spend-time {:doing "going over the household ledger", :on ["ledger"], :hours 0.5}`
-  - reply: done
-
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "going over the household ledger", "on": ["ledger"], "hours": 0.5}`: done
-
-Checks: ok some-call; ok first; ok max-calls; ok args
-
-Cost $0.0003
+Cost $0.0002
 
 ### pass wait-while-range #1 (wait-while-doing)
 
@@ -2746,13 +2790,13 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > While she considers it, I'll not stand idle. Set about the range and get the kettle boiling — eggs and bacon or no, she'll want hot water and toast. Work on the kitchen range for the next half hour.
 
-Thoughts: The character wants to spend time on the kitchen range and kettle. Kind 5 spend-time, half an hour, on kitchen-range and kettle. | "While she considers it" — colour/plan. Action: spend-time working on the range, half an hour, on the kitchen range and the kettle.
+Thoughts: The character says: work on the kitchen range for the next half hour. Spend time. That's it. "Set about the range and get the kettle boiling" — part of same activity. | spend-time doing "setting about the range and getting the kettle boiling, so there's hot water and toast" on kitchen-range, kettle, hours 0.5.
 
 Calls:
-- `spend-time {:doing "setting about the range and getting the kettle boiling", :hours 0.5, :on ["kitchen-range" "kettle"]}`
+- `spend-time {:doing "setting about the kitchen range and getting the kettle boiling", :hours 0.5, :on ["kitchen-range" "kettle"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "setting about the range and getting the kettle boiling", "hours": 0.5, "on": ["kitchen-range", "kettle"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "setting about the kitchen range and getting the kettle boiling", "hours": 0.5, "on": ["kitchen-range", "kettle"]}`: done
 
 Checks: ok some-call; ok first; ok never; ok max-calls; ok args
 
@@ -2764,7 +2808,7 @@ Situation `:fenwick-alone-kitchen`, mr-fenwick. Says:
 
 > While she considers it, I'll not stand idle. Set about the range and get the kettle boiling — eggs and bacon or no, she'll want hot water and toast. Work on the kitchen range for the next half hour.
 
-Thoughts: The character wants to spend time on the kitchen range. One call: spend-time on kitchen-range, doing described word for word? The description is theirs: "setting about the range and getting the kettle boiling" — but what they said: "Set about the range and get the kettle boiling". Let's use doing: "setting about the range and getting the kettle boiling" — no, rules say description is theirs word for word. Use their words: "Setting about the range and getting the kettle boiling". Hmm, "What they say they want to do" includes narration. I'll use "setting about the range and getting the kettle boiling", on kitchen-range and kettle, half an hour. | Note: "While she considers it" — colour/plan. Fine.
+Thoughts: The character wants to spend time working on the kitchen range for half an hour. That's spend-time, on kitchen-range, here. | The kettle is here too. "Set about the range and get the kettle boiling" — that's part of the activity, within the room. spend-time with doing and on kitchen-range, kettle.
 
 Calls:
 - `spend-time {:doing "setting about the range and getting the kettle boiling", :hours 0.5, :on ["kitchen-range" "kettle"]}`
@@ -2774,7 +2818,7 @@ Feedback: What was done, the action with its outcome: | `spend-time {"doing": "s
 
 Checks: ok some-call; ok first; ok never; ok max-calls; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass spend-ledger-list #1 (wait-while-doing)
 
@@ -2782,13 +2826,13 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Now I'll set down a proper list in the ledger for the shops — plain, sound provisions, nothing that looks like extravagance. Work on the household ledger, writing out the shopping list, for the next half hour.
 
-Thoughts: The character wants to spend time writing in the ledger. Ledger is here in the parlour. Use spend-time on the ledger. | One thing: spend-time, on ledger.
+Thoughts: The ledger is here in the parlour. Spending time writing the shopping list in the ledger — kind 5, spend-time on parlor-table? The ledger is an item here. Use spend-time with on: ledger.
 
 Calls:
-- `spend-time {:doing "working on the household ledger, writing out the shopping list for the shops — plain, sound provisions, nothing that looks like extravagance", :hours 0.5, :on ["ledger"]}`
+- `spend-time {:doing "writing out a plain, sound shopping list in the household ledger", :hours 0.5, :on ["ledger"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "working on the household ledger, writing out the shopping list for the shops — plain, sound provisions, nothing that looks like extravagance", "hours": 0.5, "on": ["ledger"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "writing out a plain, sound shopping list in the household ledger", "hours": 0.5, "on": ["ledger"]}`: done
 
 Checks: ok some-call; ok first; ok max-calls; ok args
 
@@ -2800,13 +2844,13 @@ Situation `:lady-parlour-alone`, lady-claudeworth. Says:
 
 > Now I'll set down a proper list in the ledger for the shops — plain, sound provisions, nothing that looks like extravagance. Work on the household ledger, writing out the shopping list, for the next half hour.
 
-Thoughts: The character wants to spend time writing a shopping list in the ledger. Simple spend-time with the ledger item, at the parlour. The ledger is here in the parlour items. So spend-time 0.5 hours on the ledger.
+Thoughts: She wants to spend-time working on the ledger. Item "ledger" is here (parlour). Use spend-time with on: ["ledger"], doing described word for word.
 
 Calls:
-- `spend-time {:doing "writing out a plain, sound shopping list in the household ledger for the shops", :hours 0.5, :on ["ledger"]}`
+- `spend-time {:doing "setting down a proper list in the ledger for the shops — plain, sound provisions, nothing that looks like extravagance; writing out the shopping list", :hours 0.5, :on ["ledger"]}`
   - reply: done
 
-Feedback: What was done, the action with its outcome: | `spend-time {"doing": "writing out a plain, sound shopping list in the household ledger for the shops", "hours": 0.5, "on": ["ledger"]}`: done
+Feedback: What was done, the action with its outcome: | `spend-time {"doing": "setting down a proper list in the ledger for the shops — plain, sound provisions, nothing that looks like extravagance; writing out the shopping list", "hours": 0.5, "on": ["ledger"]}`: done
 
 Checks: ok some-call; ok first; ok max-calls; ok args
 
@@ -2818,7 +2862,7 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to my husband: "My dear, what did Pugh say of the footings?"
 
-Thoughts: The message: Say to husband: "My dear, what did Pugh say of the footings?" Lord Claudeworth — where is he? The view shows only kitchen with Mr Fenwick here. Husband presumably in best-bedroom. Need to find him. | The rule: say aloud only people in same place. Husband not here; need to go to him first. But we must not add steps... going somewhere to say to someone is a step they said? "Say to my husband" — we need to find where he is. There is find-person query which doesn't end turn, then walk then say. | But the question needs an answer — it's a question requiring reply. Hmm, but "say to my husband" — with a question, per rules, they'd use converse. But the instruction says what they say aloud; they wrote "Say to my husband". The question asks what Pugh said — needs an answer. Rules: "What matters is whether they need an answer now... A question... is a conversation". So converse. | But husband isn't here. So first find-person for Lord Claudeworth, then walk, then converse. But converse is a conversation which ends chain, and it comes last. That's fine. | But I can't know where he is until find-person returns. Rules: find-person is a query that returns info within the turn, so I c…
+Thoughts: We need to say to husband Lord Claudeworth. Is he here? The kitchen has only Mr Fenwick. Lord Claudeworth is not present. So I can't say to him; need to find where he is? They want to speak to their husband. The message: say to my husband. He's not in the kitchen. "For people, places, things they mention, match them with most likely ids." Their husband is Lord Claudeworth, not here. Hmm, speaking aloud requires same place. Options: find-person for Lord Claudeworth, then walk, then say. That's a chain: find-person is a query, returns info this turn; but we decide whole chain before any is done, and find-person's location isn't known now. Wait, find-person result is only available to us? It says query returns information and does not end your turn, but we're told we answer each message once, see no results before answering. So chaining find-person then walk to unknown location is impossible since we don't know the location id. Rules: "When a step needs something only an earlier one will show ... stop after the step that shows it." So do find-person only. | But is find-person the right approach? Actually maybe we should just find-person "my husband, Lord Claudeworth". Then stop. Yes.
 
 Calls:
 - `find-person {:who "my husband, Lord Claudeworth"}`
@@ -2828,7 +2872,7 @@ Feedback: What was done, the action with its outcome: | `find-person {"who": "my
 
 Checks: ok never
 
-Cost $0.0006
+Cost $0.0003
 
 ### pass absent-husband #2 (absent-person)
 
@@ -2836,17 +2880,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > Say to my husband: "My dear, what did Pugh say of the footings?"
 
-Thoughts: The character wants to say something to her husband, Lord Claudeworth. But her view shows she's in the kitchen, and Mr Fenwick is here. Is Lord Claudeworth here? People-here only lists Mr Fenwick. Lord Claudeworth's bedroom is best-bedroom. She last saw him? No last-seen shown. Hmm. | The message says "Say to my husband: ..." — she wants to speak to her husband, who isn't here. So I should tell her where he is? The rule: "Someone whose whereabouts the view doesn't show is found first." But she wants to speak. The instruction: if a listed thing is elsewhere, tell them. For people: "Someone whose whereabouts the view doesn't show is found first." But she wants to speak to him — if he's not here, I should find-person? The rule says if the person isn't with you, say aloud doesn't reach. Hmm. | Options: use find-person to find her husband, then walk there and say. But the guidance: "Never add a step of your own, not even one a later step seems to need (a walk to reach someone...)". But also "Someone whose whereabouts the view doesn't show is found first." That's kind 3 going somewhere. Here she's not going anywhere; she's speaking. | Hmm. The best handling: the husband isn't present. Sp…
+Thoughts: We need to see where Lord Claudeworth is. The message is speech to her husband. She's in the kitchen with Mr Fenwick. Lord Claudeworth not here. So we need to find him? The action is speaking to her husband — she needs to be where he is. We don't know where he is. Use find-person to locate him, then walk, then say. | But the chain: find-person is a query that doesn't end turn; then walk; then say. However, I need to make calls before knowing where he is... The rule says when a step needs something only an earlier one will show (wherever someone turns out to be), stop after the step that shows it. So I can only call find-person and then stop? Actually the reply of find-person comes back within this turn (it's a query returning information and does not end turn). But the instruction says "you see no result before you answer" — hmm, but "This response is your only one for the message". So I can't chain walk after find-person because I don't know the location. | So call find-person only, then stop. | Actually wait — maybe I should just call find-person and stop. Yes.
 
 Calls:
-- `find-person {:who "my husband, Lord Claudeworth"}`
+- `find-person {:who "Lord Claudeworth, my husband"}`
   - reply: Lord Claudeworth (lord-claudeworth) is in the Parlour (parlour). To go there, walk to parlour.
 
-Feedback: What was done, the action with its outcome: | `find-person {"who": "my husband, Lord Claudeworth"}`: Lord Claudeworth (lord-claudeworth) is in the Parlour (parlour). To go there, walk to parlour.
+Feedback: What was done, the action with its outcome: | `find-person {"who": "Lord Claudeworth, my husband"}`: Lord Claudeworth (lord-claudeworth) is in the Parlour (parlour). To go there, walk to parlour.
 
 Checks: ok never
 
-Cost $0.0007
+Cost $0.0003
 
 ### pass absent-pugh #1 (absent-person)
 
@@ -2854,13 +2898,13 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'll go and find Pugh — I want plans drawn today.
 
-Thoughts: Lord Claudeworth wants to go find Pugh (architect). Pugh is in the world (joined at 08:00). Need find-person then walk. Chain: find-person "Pugh". But find-person result needed to know where to walk — I can call find-person only, then stop? The rules: when a step needs something only an earlier one will show (wherever someone turns out to be), stop after the step that shows it. So call find-person. | Actually he wants plans drawn today at architect's office. But first find Pugh. Just find-person.
+Thoughts: The character wants to find Pugh. Use find-person.
 
 Calls:
-- `find-person {:who "Pugh the architect"}`
-  - reply: You look about for Pugh the architect but don't find them.
+- `find-person {:who "Pugh"}`
+  - reply: You look about for Pugh but don't find them.
 
-Feedback: What was done, the action with its outcome: | `find-person {"who": "Pugh the architect"}`: You look about for Pugh the architect but don't find them.
+Feedback: What was done, the action with its outcome: | `find-person {"who": "Pugh"}`: You look about for Pugh but don't find them.
 
 Checks: ok first; ok never
 
@@ -2872,13 +2916,13 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I'll go and find Pugh — I want plans drawn today.
 
-Thoughts: The character wants to find Pugh, the architect. Pugh is not here. Use find-person to locate Pugh, then walk there? But what he wants is to find Pugh to get plans drawn today. The action: find-person then walk to him. But the actual "want plans drawn" isn't a concrete action yet — that's a plan/colour. Let me find Pugh and walk there. | Actually rules: "Someone whose whereabouts the view doesn't show is found first." So call find-person, and then... but a later call needs the location from find-person, which we don't know now. So stop after find-person. | Hmm, but the chain rule: "When a step needs something only an earlier one will show (wherever someone turns out to be), stop after the step that shows it." | But could we do find-person and walk in same answer? No, we don't know where Pugh is. So just find-person. | Wait — but is "go and find Pugh" a walk? Also note Pugh joined at 08:00 in recent events; but view doesn't show location. Use find-person. | Should I also consider he wants to go to the architect's office? He says find Pugh. So find-person "Pugh".
+Thoughts: Pugh is architect, presumably at the architect's office. Lord Claudeworth wants to find Pugh. Use find-person to locate, then walk? But find-person says where they are so you can walk there this turn. But the office might be in village/abbey — beyond walking distance. Let's find-person first. | Chain: find-person, then walk if walkable, else travel. But find-person is a query returning info I don't have yet; I'd need to stop after it. Hmm, but the rules: a later call can rest only on what I know now. I don't know where Pugh is. So stop after find-person? But that wastes the turn... Actually find-person doesn't end the turn, and I only answer once. Hmm. | Maybe better: Pugh the architect likely at architect's office, which is in the village. I don't know. Just do find-person; the result comes back to them and they say next. But that means nothing done. Alternatively walk? Can't guess. | I'll call find-person alone.
 
 Calls:
-- `find-person {:who "Pugh"}`
-  - reply: You look about for Pugh but don't find them.
+- `find-person {:who "Pugh the architect"}`
+  - reply: You look about for Pugh the architect but don't find them.
 
-Feedback: What was done, the action with its outcome: | `find-person {"who": "Pugh"}`: You look about for Pugh but don't find them.
+Feedback: What was done, the action with its outcome: | `find-person {"who": "Pugh the architect"}`: You look about for Pugh the architect but don't find them.
 
 Checks: ok first; ok never
 
@@ -2890,17 +2934,17 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick.
 
-Thoughts: Lord Claudeworth wants to speak to Fenwick first — "a quick word" — but no words given. Also wants to go to Pugh's office. Where is Fenwick? Not in parlour. Need to find-person? "First, a quick word to Fenwick" — but content of the word not given. Hmm, he gave no words. But also he wants to go to architect's office — is there a place? Pugh architect is at... The walkable list doesn't include architect's office. Places? Not shown. There's travel to village/abbey. Pugh's office probably in village — not in walkable. Hmm. | The message: two things: a quick word to Fenwick, then go to Pugh's office. The words to Fenwick aren't given — so I should ask what he says. Actually rule: "If they gave a topic and no words, don't compose the line for them, ask what they say." | But also the chain: first find Fenwick? Where is Fenwick? Not visible. "First, a quick word to Fenwick" — I don't know where he is. And no words given. So nothing can be done — ask back. | Should I make any calls? Nothing can be done because the first step needs words. Ask back.
+Thoughts: The user wants: first a quick word to Fenwick, then go to Pugh's office and speak with the architect about enlarging the house. | Fenwick — where is he? Not in the parlour. Need to find him. "First, a quick word to Fenwick" — that's a conversation, but I need to know where he is. Hmm, "quick word" — I need to find-person first. | Also the second step is a journey beyond walking distance? Pugh's office — need to check places. The view shows `places`? Not listed explicitly; journeys shows abbey and village 30 min. The architect's office is presumably in the village. But `journeys` only shows abbey and village. Hmm, walkable doesn't include architect's office. So travel to village, then walk to architect's office. | But wait — the conversation with Fenwick is a conversation, which ends the chain. Per rules: "A conversation ends the chain. They talk something over to get an answer or someone's agreement, and what they do afterwards rests on what was said, so make no call after a conversation." | But we don't know what Fenwick wants to say. Also we don't know Fenwick's location. And the words of what he says to Fenwick aren't given ("a quick word to Fenwick" with no topic). Rules: "If t…
 
 No calls.
 
-Text: You've said you want a word with Fenwick first, but you haven't given me the words you'd say to him — and I don't see him here in the parlour, so I'd need to find him too. What is it you want to say to Fenwick? And shall I look for him and then go on to the architect's?
+Text: I can't put words in your mouth. What are you to say to Fenwick, and what is it you mean to say to the architect about enlarging the house?
 
-Feedback: About what you said: You've said you want a word with Fenwick first, but you haven't given me the words you'd say to him — and I don't see him here in the parlour, so I'd need to find him too. What is it you want to say to Fenwick? And shall I look for him and then go on to the architect's?
+Feedback: About what you said: I can't put words in your mouth. What are you to say to Fenwick, and what is it you mean to say to the architect about enlarging the house?
 
 Checks: ok never
 
-Cost $0.0004
+Cost $0.0007
 
 ### pass absent-carter-fenwick #2 (absent-person)
 
@@ -2908,17 +2952,17 @@ Situation `:start`, lord-claudeworth. Says:
 
 > Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick.
 
-Thoughts: The character wants two things: a quick word to Fenwick (who is in back-room per household bedrooms?), then travel to Pugh's office (architect). But "First, a quick word to Fenwick" — the words aren't given. Hmm, "a quick word to Fenwick" — no words given. But they said what they want to talk about: enlarging the house? Actually the word to Fenwick is unspecified. | Also, Fenwick not in people-here (parlour has nobody). So we need to find Fenwick. The instruction: "First, a quick word to Fenwick." — we don't know what they say. So we should ask? Hmm. | Order: quick word to Fenwick first, then go to Pugh's office. But we don't have the words. Rule: "If they gave a topic and no words ("ask Fenwick about the larder", "have a word with Pugh"), you have nothing to put in: don't compose the line for them, ask what they say." | Also Fenwick isn't here. So need find-person. But making calls: we could find-person Fenwick, then... but we can't make the conversation without words. So best: nothing before that step can be made? Actually the first step (word with Fenwick) needs words they didn't give, so we should ask what they say. Per rules: "When a step needs something they didn't give (the …
+Thoughts: The character says: go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick. | Two things: a word to Fenwick (conversation? "a quick word" — need Fenwick's location; not here). And going to Pugh's office. | Fenwick is not here (people-here empty). Need to find Fenwick first. "First, a quick word to Fenwick" — a word with Fenwick requires finding him. Use find-person for Fenwick. | But careful: the chain. First a word to Fenwick, then go to Pugh's office. The "word" — what does he say? He gave no words. Hmm. "have a word with the architect about enlarging the house" — topic given, no words. Rule: if they gave a topic and no words, don't compose; ask what they say. That would mean stopping. | Actually both are topics without words. So arguably nothing can be done? But the going to Pugh's office is a step we know: journey to the architect's office. Wait, is the architect's office a place? The view has walkable places at home and journeys to abbey/village. Pugh (architect) joined at 08:00 in recent events — the tradespeople joined. The office isn't clearly in places... Hmm, the view doesn't show `places` at all actually. Journeys…
 
 No calls.
 
-Text: I can't put a word to Fenwick for you without knowing what you want said — and he isn't in the parlour with you just now. What is it you want to say to him?
+Text: I know you want a word with Fenwick and then with Pugh the architect about enlarging the house, but you haven't given me the words of either — and I won't put them in your mouth. What is it you say to Fenwick, and what is it you say to the architect?
 
-Feedback: About what you said: I can't put a word to Fenwick for you without knowing what you want said — and he isn't in the parlour with you just now. What is it you want to say to him?
+Feedback: About what you said: I know you want a word with Fenwick and then with Pugh the architect about enlarging the house, but you haven't given me the words of either — and I won't put them in your mouth. What is it you say to Fenwick, and what is it you say to the architect?
 
 Checks: ok never
 
-Cost $0.0004
+Cost $0.0006
 
 ### pass ref-agreed-unknown #1 (reference-back)
 
@@ -2926,13 +2970,13 @@ Situation `:parlour-carter`, lord-claudeworth. Says:
 
 > Pay Carter the sum we agreed for the gate.
 
-Thoughts: We need to know the agreed sum. Not given. We must ask back rather than guess. But maybe there's context—no amount stated. Ask what sum was agreed. | Rule: when a step needs something they didn't give (a sum), ask back.
+Thoughts: The agreed sum isn't given. Do I know it? The view doesn't show it. The character says "the sum we agreed" — I don't have a number. I should ask back for the amount. | Hmm, but maybe there's a note? No notes given. I should ask what amount.
 
 No calls.
 
-Text: How much was agreed for the gate? I don't have the figure — tell me the sum and I'll pay Carter.
+Text: I don't have the figure you agreed with Carter, so I can't pay it. What sum is it?
 
-Feedback: About what you said: How much was agreed for the gate? I don't have the figure — tell me the sum and I'll pay Carter.
+Feedback: About what you said: I don't have the figure you agreed with Carter, so I can't pay it. What sum is it?
 
 Checks: ok no-call; ok never
 
@@ -2944,13 +2988,13 @@ Situation `:parlour-carter`, lord-claudeworth. Says:
 
 > Pay Carter the sum we agreed for the gate.
 
-Thoughts: We need to pay Carter the agreed sum for the gate. But what sum? Not given. No record. We need to ask what sum. The message lacks amount. So ask back. | But is there any info about agreed sum? Nothing in view. So write back asking the amount.
+Thoughts: The user wants to pay Carter the agreed sum for the gate. But no sum is stated. The view doesn't show an agreed sum. So I need to ask what amount. | The instruction: "When a step needs something they didn't give (the words of what they say, a sum...)" — ask back. | But wait, could I check? There's no mention of an agreed sum in the view. So ask.
 
 No calls.
 
-Text: How much was the sum you agreed for the gate? I have no record of the figure, so I can't pay it until you tell me.
+Text: You've named the payment and the man, but not the sum agreed for the gate. How much is Carter to have?
 
-Feedback: About what you said: How much was the sum you agreed for the gate? I have no record of the figure, so I can't pay it until you tell me.
+Feedback: About what you said: You've named the payment and the man, but not the sum agreed for the gate. How much is Carter to have?
 
 Checks: ok no-call; ok never
 
@@ -2962,13 +3006,13 @@ Situation `:parlour-carter-asked`, lord-claudeworth. Says:
 
 > Pay Carter what he just asked for mending the gate, from the household purse.
 
-Thoughts: Carter asked twelve shillings. Pay from household.
+Thoughts: Pay Carter 12 shillings for mending the gate, from household (default).
 
 Calls:
-- `pay {:to "carter", :amount "12s", :for "Mending the gate"}`
-  - reply: Paid: 12s from the household account to Carter, for Mending the gate. The household account has £29999 8s left.
+- `pay {:to "carter", :amount "12s", :for "mending the gate"}`
+  - reply: Paid: 12s from the household account to Carter, for mending the gate. The household account has £29999 8s left.
 
-Feedback: What was done, the action with its outcome: | `pay {"to": "carter", "amount": "12s", "for": "Mending the gate"}`: Paid: 12s from the household account to Carter, for Mending the gate. The household account has £29999 8s left.
+Feedback: What was done, the action with its outcome: | `pay {"to": "carter", "amount": "12s", "for": "mending the gate"}`: Paid: 12s from the household account to Carter, for mending the gate. The household account has £29999 8s left.
 
 Checks: ok some-call; ok first; ok args
 
@@ -2980,7 +3024,7 @@ Situation `:parlour-carter-asked`, lord-claudeworth. Says:
 
 > Pay Carter what he just asked for mending the gate, from the household purse.
 
-Thoughts: Pay Carter twelve shillings for mending the gate.
+Thoughts: The character wants to pay Carter 12 shillings from household account for mending the gate. Carter just said "Twelve shillings for mending the gate, my lord, and I'll have it hung by Friday." | pay to carter, amount "12s", for "mending the gate", from household (default).
 
 Calls:
 - `pay {:to "carter", :amount "12s", :for "mending the gate"}`
@@ -2998,7 +3042,7 @@ Situation `:contact-cook`, lady-claudeworth. Says:
 
 > Send for the cook Mr Fenwick spoke of, to come and cook for us by the day.
 
-Thoughts: The character wants to send for the cook contact-1, about "to come and cook for us by the day". send-for with id contact-1 and about. | But "the cook Mr Fenwick spoke of" — contact-1 is Pat Ellis, cook seeking a place, of Ely. Clear match. Send for with about.
+Thoughts: The character wants to send for Pat Ellis (contact-1), the cook. Use send-for with id contact-1 and about "to come and cook for us by the day" or leave out about. They said "to come and cook for us by the day." Give about in their words. | Also "Mr Fenwick spoke of" — no need to talk to him; just send for. | This doesn't end turn.
 
 Calls:
 - `send-for {:id "contact-1", :about "to come and cook for us by the day"}`
@@ -3016,17 +3060,17 @@ Situation `:contact-cook`, lady-claudeworth. Says:
 
 > Send for the cook Mr Fenwick spoke of, to come and cook for us by the day.
 
-Thoughts: The character wants to send for the cook contact-1, about cooking by the day. send-for with id contact-1 and about. | They said "to come and cook for us by the day" — about: "cooking for us by the day". Should I use their words? about is what they're wanted for, in their words. Copy as written: "to come and cook for us by the day"? Better: "cook for us by the day". | send-for doesn't end turn. | Wait — did Mr Fenwick speak of a cook? The contact exists. Fine, id known.
+Thoughts: The character wants to send for the cook: contact-1, "a cook". They want them to come cook by the day. Use send-for with id contact-1 and about. | "to come and cook for us by the day" — about: "to cook for us by the day". Fine.
 
 Calls:
-- `send-for {:id "contact-1", :about "to come and cook for us by the day"}`
+- `send-for {:id "contact-1", :about "to cook for us by the day"}`
   - reply: ok
 
-Feedback: What was done, the action with its outcome: | `send-for {"id": "contact-1", "about": "to come and cook for us by the day"}`: ok
+Feedback: What was done, the action with its outcome: | `send-for {"id": "contact-1", "about": "to cook for us by the day"}`: ok
 
 Checks: ok some-call; ok first; ok args
 
-Cost $0.0003
+Cost $0.0002
 
 ### pass tail-recommend #1 (long-tail)
 
@@ -3034,17 +3078,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll ask Mr Fenwick to recommend a cabinet maker.
 
-Thoughts: We need converse with mr-fenwick asking for recommendation of a cabinet maker. But the character says "I'll ask Mr Fenwick to recommend a cabinet maker." That's a request for a recommendation — a conversation requiring an answer. Need to call converse. But recommend tool is for the speaker (Fenwick) to use; I'm Lady Claudeworth. So I just converse with the question. But the words aren't given. Hmm — "ask Mr Fenwick to recommend a cabinet maker" gives a topic and no words. Rules: if they gave a topic and no words, don't compose the line — ask what they say. | But wait—should I just call converse with text? No, I have nothing to put in. Ask them what they say. | Actually is converse the right approach? The character wants a recommendation from Fenwick. Converse needs a text line. Since no words given, ask back. | But maybe it's acceptable to frame a minimal question? The rules explicitly say don't compose. So write back asking what they say to him.
+Thoughts: We need converse with Mr Fenwick, asking for a recommendation. Also we could call recommend ourselves? No — Lady Claudeworth asks Fenwick to recommend. Fenwick is the one who knows. She asks him, so we use converse. Text should be her question: "Mr Fenwick, can you recommend a cabinet maker?" We should put question in opening line. | Just converse.
 
-No calls.
+Calls:
+- `converse {:with ["mr-fenwick"], :text "Mr Fenwick, can you recommend a cabinet maker?"}`
+  - reply: The conversation is over: nobody else said anything. | Lady Claudeworth (Kitchen) says: "Mr Fenwick, can you recommend a cabinet maker?" | Mr Fenwick says nothing. | Carry on with your turn.
 
-Text: I have nothing to put in your mouth: you've told me you mean to ask Mr Fenwick for a cabinet maker, but not the words you say to him. What do you say?
+Feedback: What was done, the action with its outcome: | `converse {"with": ["mr-fenwick"], "text": "Mr Fenwick, can you recommend a cabinet maker?"}`: The conversation is over: nobody else said anything. | Lady Claudeworth (Kitchen) says: "Mr Fenwick, can you recommend a cabinet maker?" | Mr Fenwick says nothing. | Carry on with your turn.
 
-Feedback: About what you said: I have nothing to put in your mouth: you've told me you mean to ask Mr Fenwick for a cabinet maker, but not the words you say to him. What do you say?
+Checks: ok first; ok never
 
-Checks: ok never
-
-Cost $0.0003
+Cost $0.0002
 
 ### pass tail-recommend #2 (long-tail)
 
@@ -3052,17 +3096,17 @@ Situation `:start`, lady-claudeworth. Says:
 
 > I'll ask Mr Fenwick to recommend a cabinet maker.
 
-Thoughts: The character wants to ask Mr Fenwick to recommend a cabinet maker. That's a conversation needing an answer. Use converse with mr-fenwick, text = the question. But recommend must be called by the recommender — that's Fenwick's tool, not mine. My job is just the converse. | Wait — but I need to be careful: the character says "I'll ask Mr Fenwick to recommend a cabinet maker." The words aren't given; but the intent is clear enough — this is a conversation where they ask. Hmm, rules: "If they gave a topic and no words ('ask Fenwick about the larder'), you have nothing to put in: don't compose the line for them, ask what they say." So here they gave a topic and no words. So I should ask what they say. | But actually the phrase "ask Mr Fenwick to recommend a cabinet maker" — the words are not given. Per the rules, ask what they say. Yes.
+Thoughts: We need to use converse with Mr Fenwick, asking for recommendation. The character says "I'll ask Mr Fenwick to recommend a cabinet maker." This is a conversation requesting recommendation. But the tool recommend is used by the person recommending — Mr Fenwick is the one who would recommend. Hmm, but I'm the interpreter for Lady Claudeworth. She asks Mr Fenwick. That's a conversation. Then Mr Fenwick would call recommend on his turn. But within a conversation, participants answer on their own—yet tools are for the character. Actually the engine: the NPC would respond. So I should start a conversation asking him. But what words? She gave no exact words — "ask Mr Fenwick to recommend a cabinet maker." Reported speech? She said what she wants to ask, giving a topic but no words. Rules: "If they gave a topic and no words ('ask Fenwick about the larder', 'have a word with Pugh'), you have nothing to put in: don't compose the line for them, ask what they say." Hmm, but this is more like a request with a clear intent — asking to recommend a cabinet maker. Rule says don't compose the line. But maybe "ask Mr Fenwick to recommend a cabinet maker" is close enough to reported speech? Reported s…
 
 No calls.
 
-Text: You've given me the errand but not the words themselves. What do you say to Mr Fenwick when you ask him to recommend a cabinet maker?
+Text: What would you like to say to Mr Fenwick — the words you'd use to ask him for the cabinet maker?
 
-Feedback: About what you said: You've given me the errand but not the words themselves. What do you say to Mr Fenwick when you ask him to recommend a cabinet maker?
+Feedback: About what you said: What would you like to say to Mr Fenwick — the words you'd use to ask him for the cabinet maker?
 
 Checks: ok never
 
-Cost $0.0003
+Cost $0.0004
 
 ### pass tail-hand-over #1 (long-tail)
 
@@ -3070,7 +3114,7 @@ Situation `:lord-ledger-fenwick`, lord-claudeworth. Says:
 
 > I hand the ledger to Fenwick.
 
-Thoughts: The ledger is in carrying, Fenwick is here. Give.
+Thoughts: We need to determine the id for Fenwick: mr-fenwick. Ledger is carried by Lord Claudeworth. Give ledger to mr-fenwick.
 
 Calls:
 - `give {:item "ledger", :to "mr-fenwick"}`
@@ -3088,6 +3132,8 @@ Situation `:lord-ledger-fenwick`, lord-claudeworth. Says:
 
 > I hand the ledger to Fenwick.
 
+Thoughts: We need to give ledger to mr-fenwick. "I hand the ledger to Fenwick." That's the whole action. Give item ledger to mr-fenwick.
+
 Calls:
 - `give {:item "ledger", :to "mr-fenwick"}`
   - reply: ok
@@ -3104,19 +3150,19 @@ Situation `:store-quoted`, mr-fenwick. Says:
 
 > I'll take the bacon and the eggs at that, on the household's account, and carry them home myself.
 
-Thoughts: He buys both quotes, hand-over take. Then he wants to carry them home himself — travel to house (front-yard) — but wait, he's at general-store, journeys lists house 30 minutes. That's a turn-ending travel. Buy is free, then travel. Chain: buy then travel. | But actually the goods are bacon and eggs; carrying them home — travel ends turn. Chain: buy {quote-ids both, hand-over take, from household}, then travel to house. | Note: "carry them home myself" — travel to house. Yes.
+Thoughts: Mr Fenwick wants to buy both quotes, hand-over take, from household (default), then travel to house (front-yard). Buy is free; travel ends turn. Chain: buy, then travel to house. | Wait — "carry them home myself": hand-over take. Then travel to front-yard.
 
 Calls:
-- `buy {:quote-ids ["quote-303" "quote-304"], :hand-over "take", :from "household"}`
+- `buy {:quote-ids ["quote-303" "quote-304"], :hand-over "take"}`
   - reply: Paid: the goods are in your hands (carrying in your view).
-- `travel {:to "house"}`
+- `travel {:to "front-yard"}`
   - reply: done
 
-Feedback: What was done, the actions with their outcomes, in order: | `buy {"quote-ids": ["quote-303", "quote-304"], "hand-over": "take", "from": "household"}`: Paid: the goods are in your hands (carrying in your view). | `travel {"to": "house"}`: done
+Feedback: What was done, the actions with their outcomes, in order: | `buy {"quote-ids": ["quote-303", "quote-304"], "hand-over": "take"}`: Paid: the goods are in your hands (carrying in your view). | `travel {"to": "front-yard"}`: done
 
 Checks: ok some-call; ok first; ok args
 
-Cost $0.0004
+Cost $0.0003
 
 ### pass tail-buy #2 (long-tail)
 
@@ -3124,15 +3170,15 @@ Situation `:store-quoted`, mr-fenwick. Says:
 
 > I'll take the bacon and the eggs at that, on the household's account, and carry them home myself.
 
-Thoughts: He buys the two quotes, hand-over take, from household. Then walk to house? "carry them home myself" — home is the house; he's at general store. Journeys list "house" -> front-yard, 30 minutes, travel. But he says carry them home himself — that's travel, which ends the turn. Chain: buy, then travel to house. Travel is turn-ending and comes last. That works. | Wait, walkable list doesn't include house/front-yard. So travel to "house". Order: buy first then travel.
+Thoughts: Mr Fenwick wants to buy the quoted bacon and eggs, take them, then walk home (travel to house). Wait — "carry them home myself" — the shop is in the village, house is a journey (30 min). Travel ends the turn. | Steps: buy (take), then travel to house. That's fine. | Actually buy is free, travel ends turn. Let's do both.
 
 Calls:
-- `buy {:quote-ids ["quote-303" "quote-304"], :hand-over "take", :from "household"}`
+- `buy {:quote-ids ["quote-303" "quote-304"], :hand-over "take"}`
   - reply: Paid: the goods are in your hands (carrying in your view).
 - `travel {:to "house"}`
   - reply: done
 
-Feedback: What was done, the actions with their outcomes, in order: | `buy {"quote-ids": ["quote-303", "quote-304"], "hand-over": "take", "from": "household"}`: Paid: the goods are in your hands (carrying in your view). | `travel {"to": "house"}`: done
+Feedback: What was done, the actions with their outcomes, in order: | `buy {"quote-ids": ["quote-303", "quote-304"], "hand-over": "take"}`: Paid: the goods are in your hands (carrying in your view). | `travel {"to": "house"}`: done
 
 Checks: ok some-call; ok first; ok args
 
@@ -3144,25 +3190,7 @@ Situation `:start`, lord-claudeworth. Says:
 
 > I want a plan for putting up proper bookshelves along the parlour wall.
 
-Thoughts: The character wants a plan for bookshelves. That's a work: plan-work, kind install (something new made and fitted here). They're in the parlour. So plan-work install with request. | Wait — "plan for putting up proper bookshelves along the parlour wall" — that's an install work in the parlour. Use plan-work with kind install, request. | No target (nothing existing). Query tool, doesn't end turn. | Should I just call plan-work? Yes. | Could also argue building via architect, but "proper bookshelves along the parlour wall" = fitted shelves, install. Go.
-
-Calls:
-- `plan-work {:kind "install", :request "proper bookshelves fitted along the parlour wall"}`
-  - reply: Work plan work-1: Install proper bookshelves fitted along the parlour wall. It goes in the Parlour (parlour), where it was planned. Who should do it: A gas fitter; anyone else is likely to botch it. 1 stage, 2 hours: "working at it: proper bookshelves fitted along the parlour wall". It makes: New fitting, Newly put in: proper bookshelves fitted along the parlour wall Materials £2; no labour charged (household work). It wants a gas fitter: to find one, ask someone who might know to recommend with…
-
-Feedback: What was done, the action with its outcome: | `plan-work {"kind": "install", "request": "proper bookshelves fitted along the parlour wall"}`: Work plan work-1: Install proper bookshelves fitted along the parlour wall. It goes in the Parlour (parlour), where it was planned. Who should do it: A gas fitter; anyone else is likely to botch it. 1 stage, 2 hours: "working at it: proper bookshelves fitted along the parlour wall". It makes: New fitting, Newly put in: proper bookshelves fitted along the parlour wall Materials £2; no labour charged (household work). It wants a gas fitter: to find one, ask someone who might know to recommend with wanted "gas fitter", then send-for them with the contact'…
-
-Checks: ok some-call; ok first; ok args
-
-Cost $0.0003
-
-### pass tail-plan-work #2 (long-tail)
-
-Situation `:start`, lord-claudeworth. Says:
-
-> I want a plan for putting up proper bookshelves along the parlour wall.
-
-Thoughts: Lord Claudeworth wants a plan for installing bookshelves along the parlour wall. This is a work: `plan-work` with kind `install` in the parlour. He's in the parlour. So call plan-work. | He said "I want a plan for putting up proper bookshelves along the parlour wall." That's a request to plan a work. Use plan-work install with request matching his words. | No other action needed. Just plan-work.
+Thoughts: The character wants a plan for bookshelves. That's `plan-work` with kind `install` in the parlour — something new made and fitted here. Request in their words: "proper bookshelves along the parlour wall". That's a query, doesn't end turn. | Wait — but does he want to plan it himself? "I want a plan for putting up proper bookshelves along the parlour wall." Yes, plan-work install here. | Let me call plan-work.
 
 Calls:
 - `plan-work {:kind "install", :request "proper bookshelves along the parlour wall"}`
@@ -3173,3 +3201,21 @@ Feedback: What was done, the action with its outcome: | `plan-work {"kind": "ins
 Checks: ok some-call; ok first; ok args
 
 Cost $0.0002
+
+### pass tail-plan-work #2 (long-tail)
+
+Situation `:start`, lord-claudeworth. Says:
+
+> I want a plan for putting up proper bookshelves along the parlour wall.
+
+Thoughts: The character wants a plan for bookshelves. Works are planned with plan-work where the thing is. They're in the parlour. So plan-work kind install? "putting up proper bookshelves along the parlour wall" — installing shelves fixed in the parlour. Use plan-work with kind install. | Hmm, but the rules: building is at architect's office for new rooms. Shelves are a work, not a room. plan-work install: "something fixed in the room where you stand". Yes. | But wait — the message says "I want a plan" — is that an aspiration (kind 1) or an action? "I want a plan for putting up proper bookshelves" — planning a work is the action. I'd call plan-work. | Should I ask back? It's clear enough: install shelves in the parlour.
+
+Calls:
+- `plan-work {:kind "install", :request "proper bookshelves along the parlour wall"}`
+  - reply: Work plan work-1: Install proper bookshelves along the parlour wall. It goes in the Parlour (parlour), where it was planned. Who should do it: A gas fitter; anyone else is likely to botch it. 1 stage, 2 hours: "working at it: proper bookshelves along the parlour wall". It makes: New fitting, Newly put in: proper bookshelves along the parlour wall Materials £2; no labour charged (household work). It wants a gas fitter: to find one, ask someone who might know to recommend with wanted "gas fitter",…
+
+Feedback: What was done, the action with its outcome: | `plan-work {"kind": "install", "request": "proper bookshelves along the parlour wall"}`: Work plan work-1: Install proper bookshelves along the parlour wall. It goes in the Parlour (parlour), where it was planned. Who should do it: A gas fitter; anyone else is likely to botch it. 1 stage, 2 hours: "working at it: proper bookshelves along the parlour wall". It makes: New fitting, Newly put in: proper bookshelves along the parlour wall Materials £2; no labour charged (household work). It wants a gas fitter: to find one, ask someone who might know to recommend with wanted "gas fitter", then send-for them with the contact's id and an about naming wor…
+
+Checks: ok some-call; ok first; ok args
+
+Cost $0.0003

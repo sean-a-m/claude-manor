@@ -89,7 +89,10 @@ in `:note`. Changing the cases file changes its digest, which results and compar
 - for `:refuse` (and anything that changes what the character is told or asked):
   `resources/prompts/plain/` (the plain preamble and closing, the feedback templates), checked
   with the character in the loop (below), since cases don't call the character;
-- for `:chain`, nothing in code: run with `--approach chain`.
+- for `:chain`, the mode's own templates: `interpreter/several-things-chain.md` in place of
+  `several-things.md`, and the character's `plain/agent/preamble-chain.md` and
+  `turn-closing-chain.md`; run with `--approach chain`. The guide and the preamble are shared, so
+  check a change to them under both approaches.
 
 Results record the git commit and dirty flag, a digest of `resources/prompts/plain/` and
 `interpreter/`, and a digest of the cases file, so a comparison says what differed.

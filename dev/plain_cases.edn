@@ -397,6 +397,10 @@
    :says "I tell Fenwick that we'll dine at seven and he's to see to the lamps before then."
    :expect {:first #{"say" "whisper"} :never #{"converse"} :max-calls 1}
    :note "reported speech: only the person and tense change, nothing added (no name, greeting or reason). The checks can't see the wording: read the say"}
+  {:id "lead-by-elbow" :kind :stage-business :situation :parlour-carter :agent "lord-claudeworth" :src "plain-h2h-chain-medium-20261114 (r6, the lord and the slater)"
+   :says "I'll simply take Carter by the elbow and lead him round to the stable myself, and then hold his ladder while he looks at the roof."
+   :expect {:no-call :allowed :never #{"take-hold" "act-on"}}
+   :note "a guiding hand on someone willing is colour, and his coming along is asked of him: in the head-to-head play this became take-hold, which put the slater in the baron's charge; he was refused three times when he tried to leave and had to break free"}
   {:id "stage-take-seat" :kind :stage-business :situation :start :agent "lord-claudeworth" :src "new"
    :says "I take a seat at the deal table and go over the household ledger for the half hour."
    :expect {:first #{"spend-time"} :never #{"take" "put-down"} :args {"spend-time" {:on ["ledger"]}}}}

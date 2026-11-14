@@ -200,7 +200,7 @@
           "--plain-calls" (recur more (assoc acc :plain-calls (keyword v)))
           "--label" (recur more (assoc acc :label v))
           "--effort" (recur more (assoc acc :effort v))
-          "--long" (recur (cons v more) (assoc acc :long? true))
+          "--long" (recur (rest args) (assoc acc :long? true))
           (throw (ex-info (str "unknown option " a) {}))))))
 
 (defn -main [& [cmd x & args]]

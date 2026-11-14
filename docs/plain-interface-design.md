@@ -512,6 +512,16 @@ Built after the first real comparison run (decision 12). Mock-tested; no real-mo
   `the-interpreter-view-has-no-inner-state-or-feelings`, and the answer-back and journal tests
   updated. The household mock day on `:plain` still runs with no forfeits or pauses and replays
   exactly: its scripted policy gives one call per interpreter request.
+- **Marking the rest (2026-11-13, tester of the first-only approach).** So that the character is
+  told reliably what was left undone, `interpreter/several-things.md` asks the interpreter, after
+  its one call for the first thing (the one that must happen first in the world: getting there
+  before acting there), for one further call per further thing said to be done now, with empty
+  arguments; the driver doesn't carry them out and the feedback adds `plain/rest-not-done.md`.
+  `rest-not-done?` is unchanged. The session keeps those undone calls without their arguments
+  (`plain/without-undone-arguments`; the llm log keeps the response as given), because in a real
+  play the interpreter read the words it had guessed for an undone `converse` back as the
+  character's on the next message. Test: `calls-not-done-keep-no-arguments`. Results in
+  `docs/plain-review/first/`.
 
 ## 17. Chain mode (experimental, 2026-11-13)
 

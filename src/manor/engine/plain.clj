@@ -250,6 +250,23 @@
          :mistake? (and mistake? (empty? done))
          :rest-not-done? (boolean more)}))))
 
+(defn- not-done?
+  "Is `reply` the driver's own `not-done-reply`?"
+  [{:keys [content]}]
+  (str/starts-with? (str content) "not done:"))
+
+(defn- without-undone-arguments
+  "The interpreter's `message` as its session keeps it: the calls that
+  weren't carried out (their reply in `replies` is `not-done-reply`) with
+  empty arguments. They only mark that the rest of the message wasn't done;
+  arguments it wrote for them are not the character's words, and kept they
+  would be read back later as if they were (\"start a conversation with
+  her\" taking the words it once guessed)."
+  [message replies]
+  (let [undone (into #{} (comp (filter not-done?) (map :tool_call_id)) replies)]
+    (cond-> message
+      (seq undone) (update :tool_calls (partial mapv #(cond-> % (undone (:id %)) (assoc-in [:function :arguments] "{}")))))))
+
 (defn- handle-calls
   "Carry out the calls of one response as the run's `calls-mode` says."
   [run agent-id by-name actions-fn call-opts st calls]
@@ -331,18 +348,20 @@
    (loop [session (with-message run session text), n 1]
      (let [[request response actions] (ask-interpreter! run agent-id session)
            calls (:tool-calls response)
-           session (-> session
-                       (update :messages models/conj-reply (:message response))
-                       (update :calls inc))]
+           session (update session :calls inc)]
        (if (empty? calls)
          (do (models/record-call! run interpreter request response [] {:for agent-id})
-             (finish run session {:note (some-> (:content response) str/trim not-empty)}))
+             (finish run (update session :messages models/conj-reply (:message response))
+                     {:note (some-> (:content response) str/trim not-empty)}))
          (let [{:keys [st replies done mistake? rest-not-done?]}
                (try (handle-calls run agent-id (a/by-name actions) (:actions-fn session) (:call-opts session) (:st session) calls)
                     (catch Throwable t
                       (models/record-call! run interpreter request response [] {:for agent-id})
                       (throw t)))
-               session (-> session (assoc :st st) (update :messages into replies))]
+               session (-> session
+                           (assoc :st st)
+                           (update :messages models/conj-reply (without-undone-arguments (:message response) replies))
+                           (update :messages into replies))]
            (models/record-call! run interpreter request response replies {:for agent-id})
            (cond
              (not mistake?) (finish run session {:shown done :rest-not-done? rest-not-done?

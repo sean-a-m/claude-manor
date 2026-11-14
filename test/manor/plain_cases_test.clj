@@ -38,7 +38,7 @@
 
 (deftest the-cases-file-is-well-formed
   (let [{:keys [situations cases]} cases-data]
-    (is (<= 40 (count cases) 70))
+    (is (<= 40 (count cases) 90))
     (is (apply distinct? (map :id cases)) "ids are unique")
     (doseq [{:keys [id situation agent says kind expect-by]} cases]
       (is (contains? situations situation) id)

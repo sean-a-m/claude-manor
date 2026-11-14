@@ -49,7 +49,8 @@
         agent (w/agent snapshot agent-id)
         plain? (= :plain (plain/interface opts agent))
         ;; the world prompts are rendered from, for this agent's audience
-        for-agent #(prompts/for-audience % (if plain? :plain :tools))
+        for-agent #(-> (prompts/for-audience % (if plain? :plain :tools))
+                       (prompt/with-calls-mode (when plain? (plain/calls-mode opts))))
         max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)

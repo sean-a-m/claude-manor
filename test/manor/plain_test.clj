@@ -315,6 +315,20 @@
   [run audience path params]
   (prompts/render (prompts/for-audience (e/world run) audience) path params))
 
+(deftest chain-mode-has-its-own-templates
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))
+                               {:plain-calls :chain}))
+        [system user] (:messages (first (earl-calls seen)))
+        [i-system] (:messages (first (interpreter-calls seen)))]
+    (testing "the character reads the chain preamble and closing"
+      (is (str/starts-with? (:content system) (prompts/render (prompts/for-audience (e/world run) :plain) "agent/preamble-chain.md" {})))
+      (is (str/includes? (:content user) "a few steps in order")))
+    (testing "the interpreter reads the chain's several-things"
+      (is (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things-chain.md" {})))
+      (is (not (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things.md" {})))))
+    (e/stop-run run)))
+
 (deftest a-plain-agent-reads-the-plain-templates
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))))

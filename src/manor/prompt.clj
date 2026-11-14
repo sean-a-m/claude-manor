@@ -125,6 +125,22 @@
     (clock/world-label world (:round world))
     (str "Round " (:round world))))
 
+(defn with-calls-mode
+  "`world` marked, for rendering only, with how a :plain agent's messages
+  are carried out (the run's :plain-calls, manor.engine.plain/calls-mode):
+  :chain marks it, anything else leaves no mark."
+  [world mode]
+  (if (= :chain mode) (assoc world ::calls-mode :chain) (dissoc world ::calls-mode)))
+
+(defn- for-calls-mode
+  "The template path for the world's calls mode (`with-calls-mode`): under
+  :chain (experimental) a :plain agent is told a message may hold a few
+  steps, in `<name>-chain.md` beside the template; otherwise `path`."
+  [world path]
+  (if (= :chain (::calls-mode world))
+    (str/replace path #"\.md$" "-chain.md")
+    path))
+
 (defn agent-preamble
   "The system message of every agent request, for turns and conversations
   alike, so the two share it in the provider's cache. What differs between
@@ -134,7 +150,7 @@
   rendered for :tools (conversation lines are phase 5 of
   docs/plain-interface-design.md), so for them the two don't share it yet."
   [world]
-  (prompts/render world "agent/preamble.md" {}))
+  (prompts/render world (for-calls-mode world "agent/preamble.md") {}))
 
 (defn turn-closing
   "The closing of an agent's turn request: how to act, and to act now.
@@ -143,7 +159,7 @@
   for the world's audience (manor.prompts/for-audience), the requests too."
   ([world] (turn-closing world {}))
   ([world {:keys [goals-due? journal-due? agent-id]}]
-   (prompts/render world "agent/turn-closing.md"
+   (prompts/render world (for-calls-mode world "agent/turn-closing.md")
                    {:journal-entry (if journal-due? (str (journal/entry-request world agent-id) "\n\n") "")
                     :goals-review (if goals-due? (str (goals/review-request world) "\n\n") "")})))
 

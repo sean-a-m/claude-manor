@@ -75,17 +75,21 @@
   "The interpreter's system message: its preamble (agent/preamble.md, whose
   :interpreter variant is its own), its guide to reading what a character
   says (interpreter/guide.md), what to do when a message holds several
-  things (interpreter/several-things.md, apart so that it can be changed
-  alone) and the scenario's rules (its :rules, a function of the world),
-  all rendered for the :interpreter audience. Nothing in it is particular
+  things (interpreter/several-things.md, or several-things-chain.md when
+  `mode`, the run's :plain-calls, is :chain) and the scenario's rules (its
+  :rules, a function of the world), all rendered for the :interpreter
+  audience. Nothing in it is particular
   to an agent, so it is the same for every agent in a run and caches
   across them."
-  [scenario world]
+  [scenario world mode]
   (let [world (prompts/for-audience world :interpreter)]
     {:role "system"
      :content (str (prompts/render world "agent/preamble.md" {})
                    "\n\n" (prompts/render world "interpreter/guide.md" {})
-                   "\n\n" (prompts/render world "interpreter/several-things.md" {})
+                   "\n\n" (prompts/render world (if (= :chain mode)
+                                                   "interpreter/several-things-chain.md"
+                                                   "interpreter/several-things.md")
+                                           {})
                    (when-let [rules (:rules scenario)]
                      (str "\n\n" (rules world))))}))
 
@@ -147,7 +151,7 @@
   asks them to review their goals and to write in their journal."
   [run agent-id {:keys [actions-fn call-opts goals-due? journal-due?]}]
   {:agent-id agent-id
-   :messages [(system-message (:scenario run) @(:world run))]
+   :messages [(system-message (:scenario run) @(:world run) (:plain-calls (:opts run)))]
    :actions-fn actions-fn
    :call-opts call-opts
    :goals-due? goals-due?

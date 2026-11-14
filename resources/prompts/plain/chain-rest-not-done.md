@@ -1,1 +1,1 @@
-The rest of what you said was not done: an action above was refused or ended your turn.
+The rest of what you said was not done: it came after a step that was refused or ended your turn, or it needed what you have only now been told. Say it again if you still want it.

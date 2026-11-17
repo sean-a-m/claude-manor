@@ -216,6 +216,10 @@ caching is always on (a top-level `cache_control`, `{:type "ephemeral"}` unless 
 replies were made with (a tool came or went mid-turn): Anthropic ties thinking to the tools, so
 that call gets the replies without their thinking. Switching an agent's model between Anthropic
 and another API isn't supported. `:tool-choice "required"` is refused on Claude's 5.5 models.
+The provider is hard-coded to Anthropic (`manor.io.anthropic/provider`): the run's or an agent's
+`:provider` (OpenRouter's routing object) is ignored for `anthropic-direct/` models, and the llm
+log's `:provider` for their calls is `"anthropic"` (its `:settings` still show the `:provider`
+as configured, not sent).
 
 ```sh
 clojure -M:run claudeworth --model anthropic-direct/claude-haiku-5-5 --max-cost 0.20

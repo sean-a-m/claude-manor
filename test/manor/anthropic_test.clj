@@ -61,6 +61,7 @@
     (is (= "Very well." (:content r)))
     (is (= "Where is everyone?" (:thoughts r)))
     (is (= "tool_calls" (:finish-reason r)))
+    (is (= "anthropic" (:provider r)) "the provider is always Anthropic")
     (is (= [{:id "toolu_1" :name "walk" :arguments "{\"to\":\"study\"}"}] (:tool-calls r)))
     (is (= "walk" (get-in r [:message :tool_calls 0 :function :name])))
     (is (= {:prompt-tokens 10100 :completion-tokens 50 :thought-tokens 20

@@ -29,6 +29,9 @@
     resources/pricing.edn's entry for the model id as the run names it.
     A model without one costs 0, which `:max-cost` then doesn't see.
 
+  The run's :provider is OpenRouter's and is ignored here: the provider is
+  always Anthropic (`provider`, the response's :provider).
+
   A forced tool call (:tool-choice \"required\", Anthropic's `any`) is
   refused by the API on models that think, as the 5.5 models always do."
   (:require [clojure.string :as str]
@@ -38,6 +41,11 @@
 (def route "anthropic-direct")
 
 (def ^:private api-version "2023-06-01")
+
+(def provider
+  "Who serves these calls, always: the request's :provider (OpenRouter's
+  routing object) is not read, and every response names this instead."
+  "anthropic")
 
 (defn api-key
   "MANOR_ANTHROPIC_API_KEY: manor's own Anthropic key. As with OpenRouter's,
@@ -197,6 +205,7 @@
              :cached-tokens (n cache_read_input_tokens)
              :cache-write-tokens (n cache_creation_input_tokens)
              :cost (cost price usage)}
+     :provider provider
      :generation-id (:id resp)}))
 
 ;; ---------------------------------------------------------------------------

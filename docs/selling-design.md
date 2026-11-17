@@ -186,3 +186,26 @@ choices made while building:
   purse of one authored unit. A mock's substring rule, not a reading of prose.
 - **No mock day file:** the mock day is a test's day (`contacts-test/seller-day`) on the visits test
   world, as the other sending-for tests are; no bundled scenario's mock day was changed.
+
+## 11. Review fixes
+
+After an independent review of phases 1 and 2:
+
+- **`for-sale` in the view.** `items.views/here-item` shows a thing's `for-sale` aspect on anything
+  lying here (beside a container's `stock` and `lacking`), and each of `people-here`'s `carrying`
+  shows a thing with `for-sale` as `{id name aspects {for-sale}}`, everything else by name as
+  before; nothing else of what others carry (its other aspects, its contents) is shown
+  (`items-test/things-for-sale-in-the-view`).
+- **The plain `things-find-everywhere.md`** has the seller's half again: someone selling quotes their
+  goods rather than finding them, and finding is for the things at home.
+- **Docs:** `ruleset/speaking-actions`'s docstring, a row for this design in `AGENTS.md`'s table,
+  and `shop.clj`'s line in its Layout.
+- **Tests** in `shop_test.clj`: a line whose supply went during the appraisal is refused; a
+  `deliver` line with only a thing to sell from is refused; the appraisal of a thing supply has
+  neither what's inside it, its other aspects, nor the seller's notes, goals or purse.
+- **The scripted mock clerk** (`ruleset.mock/scripted-policy`) serves for anyone with the
+  `:shop-clerk` capability, as before, or carrying a thing with `for-sale`, not for everyone who
+  could sell (`shop/supplies`): that would make customers at an open counter, or beside a seller's
+  basket, quote instead of following their own scripts. The phase 2 mock day
+  (`contacts-test/seller-day`) now has the earl ask with `:request-goods` and nothing scripted for
+  the seller.

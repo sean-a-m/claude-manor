@@ -77,19 +77,33 @@
       (seq lying) (assoc :items (mapv #(as-seen world (partial look-item world) %) lying))
       (seq people) (assoc :people (mapv #(look-person world %) people)))))
 
-(defn- carrying-names [world id] (mapv :name (carried-by world id)))
+(defn- viewed-aspects
+  "The aspects of `it` the view shows without looking: a container's `stock`
+  and `lacking` (items/container-aspects), and anything's `for-sale`, so a
+  buyer sees what goods can be bought from (docs/selling-design.md)."
+  [it]
+  (select-keys (:aspects it) (cond-> [:for-sale] (:container it) (into items/container-aspects))))
+
+(defn- carried-seen-by-others
+  "Something another person here carries, as the view lists it: its name,
+  or for a thing with goods for sale, its id, name and `for-sale`."
+  [it]
+  (if-let [for-sale (get-in it [:aspects :for-sale])]
+    {:id (:id it) :name (:name it) :aspects {:for-sale for-sale}}
+    (:name it)))
+
+(defn- carrying-seen [world id] (mapv carried-seen-by-others (carried-by world id)))
 
 (defn- here-item
   "An item here as the view lists it: its id and name, marked fixed if it
-  is (so nobody tries to `take` it), a container's `stock` and `lacking`
-  (items/container-aspects), and whom it's waiting for while it's shown as
-  waiting (see items/waiting?)."
+  is (so nobody tries to `take` it), the aspects `viewed-aspects` shows,
+  and whom it's waiting for while it's shown as waiting (see items/waiting?)."
   [world it]
-  (cond-> (select-keys it [:id :name])
-    (:fixed? it) (assoc :fixed true)
-    (and (:container it) (seq (select-keys (:aspects it) items/container-aspects)))
-    (assoc :aspects (select-keys (:aspects it) items/container-aspects))
-    (items/waiting? world it) (assoc :waiting-for (owner-name world (get-in it [:waiting :for])))))
+  (let [aspects (viewed-aspects it)]
+    (cond-> (select-keys it [:id :name])
+      (:fixed? it) (assoc :fixed true)
+      (seq aspects) (assoc :aspects aspects)
+      (items/waiting? world it) (assoc :waiting-for (owner-name world (get-in it [:waiting :for]))))))
 
 (defn- carried-seen
   "Something `it` an agent carries, as their own view shows it: its id, name
@@ -105,8 +119,10 @@
   "The item parts of an agent's view: what they carry (with its aspects, and
   what's inside any container of it, closed ones too),
   the items in their place, one list (names only, a container with its
-  stock and lacking, what's in open ones and how many things closed ones
-  hold, and whom goods are waiting for), and what the people here carry. The agent's own
+  stock and lacking, anything with goods for sale with its for-sale, what's
+  in open ones and how many things closed ones hold, and whom goods are
+  waiting for), and what the people here carry (names, and a thing with
+  goods for sale with its for-sale). The agent's own
   :carrying is always there, empty when they hold nothing, so a claim to have
   handed them something can be checked against it; the rest is left out
   when empty."
@@ -119,7 +135,7 @@
       (get-in view [:location :people-here])
       (update-in [:location :people-here]
                  (fn [people]
-                   (mapv #(let [c (carrying-names world (:id %))] (cond-> % (seq c) (assoc :carrying c)))
+                   (mapv #(let [c (carrying-seen world (:id %))] (cond-> % (seq c) (assoc :carrying c)))
                          people))))))
 
 (defn gm-view

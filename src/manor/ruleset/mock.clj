@@ -5,6 +5,7 @@
   an EDN file such as resources/worlds/claudeworth-day.edn, or a map."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
+            [manor.mechanics.items :as items]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.shop :as shop]
             [manor.mechanics.space :as space]
@@ -56,15 +57,24 @@
                   :else [tool args]))
           script)))
 
+(defn- seller?
+  "Whether the scripted clerk serves for `id`: a shop's keeper, or someone
+  carrying a thing with a `for-sale` aspect (a seller's basket). Not anyone
+  who could sell (shop/supplies), so a customer at an open counter or beside
+  a seller's basket stays on their own script."
+  [world id]
+  (or (positions/capable? world id :shop-clerk)
+      (some #(= id (:custodian %)) (items/items-where world #(get-in % [:aspects :for-sale])))))
+
 (defn scripted-policy
   "The next call of `day` (agent id -> time -> tool calls) for this turn.
   A scripted `sleep` away from your bedroom goes there first, e.g. after a
-  late :start. A shop's clerk with nothing scripted serves the customers
-  scripted to ask there (manor.mechanics.shop/scripted-clerk)."
+  late :start. A seller with nothing scripted (see `seller?`) serves the
+  customers scripted to ask where they are (manor.mechanics.shop/scripted-clerk)."
   [day {:keys [world agent-id role used]}]
   (cond
     (= role :gm) {:tool :done}
-    (and (positions/capable? world agent-id :shop-clerk)
+    (and (seller? world agent-id)
          (nil? (get-in day [agent-id (str (places/now world))]))) (shop/scripted-clerk day (str (places/now world)) world agent-id used)
     :else
     (let [time (str (places/now world))

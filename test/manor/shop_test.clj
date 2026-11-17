@@ -1035,3 +1035,52 @@
           (let [one (:check (shop/request (assoc world :round 17) "clerk" args))]
             (is (= "basket" (get-in (one (response {:lines [potatoes]})) [:verdict :lines 0 :from]))))))
       (finally (e/stop-run run)))))
+
+(deftest a-line-whose-supply-went-during-the-appraisal-is-refused
+  (let [run (start {:cast seller-cast :overrides (market-overrides [(assoc basket :place "counter")])})]
+    (try
+      (let [world (e/world run)
+            args {:for "customer" :goods [{:item "new potatoes" :amount "2"}]}
+            ;; The basket is carried out to the yard while the appraiser answers.
+            gone (w/apply-event world {:type :item/put-down :actor "clerk" :data {:item "basket" :place "yard"}})
+            [ev] (shop/offer-events gone "clerk" args {:lines [(assoc potatoes :from "basket")]})]
+        (is (= ["counter"] (map :id (shop/supplies gone "clerk"))) "the shop is still a supply, so the call goes on")
+        (is (= :shop/goods-refused (:type ev)))
+        (is (= {:buyer "customer" :item "new potatoes" :reason "what it was to come from is no longer here"} (:data ev)))
+        (is (empty? (get-in (reduce w/apply-event gone (map #(assoc % :actor "clerk") [ev])) [:state :quotes]))))
+      (finally (e/stop-run run)))))
+
+(deftest a-thing-alone-can-t-quote-for-delivery
+  (let [run (start-market "take")]
+    (try
+      (let [world (e/world run)
+            args {:for "customer" :goods [{:item "new potatoes" :amount "2" :deliver true}]}]
+        (is (= ["basket"] (map :id (shop/supplies world "parsons"))))
+        (is (= "nothing here doesn't send goods out; quote those lines without deliver"
+               (shop/quote-reason world "parsons" args)))
+        (is (= "nothing here doesn't send goods out; quote those lines without deliver"
+               (a/check (action :quote-goods) world "parsons" args)))
+        (is (nil? (shop/quote-reason world "parsons" (update-in args [:goods 0] dissoc :deliver)))))
+      (finally (e/stop-run run)))))
+
+(deftest appraisal-of-a-thing-receives-its-supply-not-its-contents-or-the-seller-s-private-state
+  (let [box (assoc basket :custodian "parsons" :container :closed
+                   :aspects (assoc (:aspects basket) :stock "stock sentinel" :state "state sentinel"))
+        hidden {:id "letter" :name "Hidden letter sentinel" :desc "contents sentinel" :in "basket"}
+        run (start {:cast seller-cast :overrides (market-overrides [box hidden])})]
+    (try
+      @(e/place! run "customer" "yard")
+      (let [world (-> (e/world run)
+                      (assoc-in [:agents "parsons" :notes] ["seller note sentinel"])
+                      (assoc-in [:agents "parsons" :goals] ["seller goal sentinel"])
+                      (assoc-in [:state :accounts "parsons"] 98765))
+            req (shop/request world "parsons" {:for "customer" :goods [{:item "new potatoes" :amount "2"}]})
+            text (pr-str (:messages req))
+            data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
+        (is (= [{:kind "thing" :id "basket" :name "Wicker basket" :profile (get-in basket [:aspects :for-sale])
+                 :desc "A deep wicker basket with a cloth over it."}]
+               (:supplies data)))
+        (is (not-any? #(str/includes? text %)
+                      ["Hidden letter sentinel" "contents sentinel" "stock sentinel" "state sentinel"
+                       "seller note sentinel" "seller goal sentinel" "98765"])))
+      (finally (e/stop-run run)))))

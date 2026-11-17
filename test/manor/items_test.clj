@@ -239,6 +239,29 @@
         (is (= "Ben gives the character from the servant's box to Ada." (n/describe e (n/names given))))))
     (e/stop-run run)))
 
+(deftest things-for-sale-in-the-view
+  (let [run (start)
+        _ (e/emit! run (items/init-events
+                        [{:id "stall" :name "Stall" :desc "A trestle." :place "hall" :fixed? true
+                          :aspects {:for-sale "apples and pears" :repair "one leg short"}}
+                         {:id "crate" :name "Crate" :desc "An open crate." :place "hall" :container :open
+                          :aspects {:for-sale "eggs" :stock "straw"}}
+                         {:id "cart" :name "Barrow" :desc "A barrow." :custodian "ben" :container :closed
+                          :aspects {:for-sale "cabbages" :state "SECRET-STATE" :stock "SECRET-STOCK"}}
+                         {:id "note" :name "Note" :desc "SECRET-NOTE" :in "cart"}]))
+        world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall
+        ada (prompt/agent-view (:scenario run) world "ada")]
+    (testing "a thing here shows its for-sale beside a container's stock, and nothing else of its aspects"
+      (is (= {:id "stall" :name "Stall" :fixed true :aspects {:for-sale "apples and pears"}}
+             (first (filter #(= "stall" (:id %)) (get-in ada [:location :here :items])))))
+      (is (= {:for-sale "eggs" :stock "straw"}
+             (:aspects (first (filter #(= "crate" (:id %)) (get-in ada [:location :here :items])))))))
+    (testing "a thing someone here carries shows its id, name and for-sale; others by name only"
+      (is (= [{:id "cart" :name "Barrow" :aspects {:for-sale "cabbages"}} "Pipe"]
+             (:carrying (first (filter #(= "ben" (:id %)) (get-in ada [:location :people-here]))))))
+      (is (not (str/includes? (pr-str ada) "SECRET")) "nothing of what's in it, its stock or its other aspects"))
+    (e/stop-run run)))
+
 ;; ---------------------------------------------------------------------------
 ;; Goods waiting for someone: Ada keeps a goose in the hall for Ben
 

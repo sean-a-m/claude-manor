@@ -65,10 +65,12 @@
 (defn speaking-actions
   "Tools for a line, before speaking: anyone can recommend someone to
   someone in the conversation, send for someone recommended to them, offer
-  someone sent for in it a place, or accept or decline a place offered; an open
-  counter's clerk can check goods; the keeper of a shop that sends goods out
-  can send goods up from it, open or not; a customer with quotes made for
-  them at this shop can buy; whoever keeps the post can dispatch what they
+  someone sent for in it a place, or accept or decline a place offered;
+  anyone with a supply where they are (an open shop, a thing with a
+  `for-sale` aspect; shop/supplies) can quote goods; the keeper of a shop
+  that sends goods out can send goods up from it, open or not; a customer
+  with quotes they can buy now (the seller with them and still able to sell
+  from the quote's supply; shop/quotes-here) can buy; whoever keeps the post can dispatch what they
   were just handed; anyone can order a work to someone in it, or
   accept or decline one offered. The contacts tools are taken from `actions`,
   the scenario's installed actions (so `recommend` and `send-for` are the

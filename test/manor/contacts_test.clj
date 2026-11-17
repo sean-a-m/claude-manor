@@ -430,25 +430,19 @@
 
 (def seller-day
   "Hale recommends a market gardener to the earl, who sends for him and goes
-  home to meet him; he arrives at 23:00 with his basket and quotes the earl
-  potatoes from it, and the earl buys them. \"@caller\" is his person."
+  home to meet him; he arrives at 23:00 with his basket, the earl asks for
+  potatoes, the scripted clerk (anyone carrying a for-sale thing) quotes them
+  from it, and the earl buys them. Nothing is scripted for the gardener."
   {"hale" {"20:00" [[:travel {:to "post-office"}]]
            "20:30" [[:recommend {:wanted "a market gardener to sell vegetables" :for "lord-claudeworth"}] [:pass {}]]}
    "lord-claudeworth" {"20:00" [[:pass {}]]
                        "20:30" [[:pass {}]]
                        "21:00" [[:send-for {:id "contact-1"}]]
                        "21:30" [[:travel {:to "carriage-sweep"}]]
-                       "23:30" [[:accept-offer {:item "new potatoes"}]]}
-   "@caller" {"23:00" [[:quote-goods {:for "lord-claudeworth" :goods [{:item "new potatoes" :amount "2"}]}]]}})
+                       "23:00" [[:request-goods {:item "new potatoes" :amount "2"}]]
+                       "23:30" [[:accept-offer {:item "new potatoes"}]]}})
 
-(defn- start-seller []
-  (let [policy (fn [{:keys [world] :as ctx}]
-                 (let [id (:agent-id (contacts/contact world "contact-1"))
-                       day (cond-> (dissoc seller-day "@caller") id (assoc id (get seller-day "@caller")))]
-                   (mock/scripted-policy day ctx)))]
-    (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy policy))]
-      (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
-                                 :world-file world-file :run-id (str (gensym "contacts-seller-"))}))))
+(defn- start-seller [] (start-with cw/scenario seller-day))
 
 (deftest someone-sent-for-to-sell-arrives-with-a-purse-and-a-basket-and-sells-from-it
   (let [run (start-seller)]

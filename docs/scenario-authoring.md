@@ -34,6 +34,10 @@ nothing of building; without a post office `invite` has no post. `:calendar? fal
 calendar out (and so the setting pack's holidays): Lodge does this. The world file must name its
 `:meta :meeting-place` (see World files). The scripted mock policy is
 `manor.ruleset.mock/scripted-policy`: Lodge's `mock-policy` wraps it to fill in its first contact (`"@contact"`, `"@caller"`).
+A seller with nothing scripted for the turn (someone with the `:shop-clerk` capability, or carrying
+a thing with a `for-sale` aspect) is the scripted clerk (`shop/scripted-clerk`): they quote what
+customers where they are ask for with the mock-only `:request-goods` marker, which
+`:accept-offer` then buys.
 `src/manor/scenarios/lodge.clj` is the small example: its own world (`resources/worlds/lodge.edn`)
 and mock day (`lodge-day.edn`). Its missing maid is each character's `:situation`, not starting
 notes. The shared catalogue includes `:mistress` (of a small house) and `:cook-general` for this
@@ -1164,9 +1168,11 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   (a carried container adds `:contents`, everything inside it, open or closed, nested the same
   way: people know what's in their own things),
   `:location :here :items [{:id :name}]` (names only, every item lying here in one list;
-  containers as in Containers, with their stock and lacking; goods shown
+  containers as in Containers, with their stock and lacking; anything with a `:for-sale` aspect
+  with that aspect, so a buyer sees what goods are sold from; goods shown
   as waiting add `waiting-for`, the person's name) and
-  `:carrying ["Umbrella" ...]` on each of `:people-here`. The agent's own `:carrying` is always
+  `:carrying ["Umbrella" ...]` on each of `:people-here` (names only, except a thing with
+  `:for-sale`, shown as `{:id :name :aspects {:for-sale ..}}`; nothing else of what others carry). The agent's own `:carrying` is always
   there, `[]` when they hold nothing, so a character told "here, take these" can see whether
   anything was handed over; the others are left out when empty. The default GM view gets
   `:items`.

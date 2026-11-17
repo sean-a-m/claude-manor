@@ -1051,6 +1051,27 @@ harnesses are built (docs/plain-interface-design.md, section 18; docs/plain-harn
   character is still the raw call and JSON reply (the presentation layer, phase 6); "a round
   again" isn't built; cases use only claudeworth-small and stop after one message.
 
+### B27. Selling from anywhere: phases 1 and 2 built, a first real run reviewed (2026-11-17)
+
+Design, the user's decisions and the run: [selling-design.md](selling-design.md). Anyone sells
+with `quote-goods` from a supply where they are: an open shop's `:store-profile`, or a thing with
+a `for-sale` aspect (a basket in its seller's custody). The appraiser reads either as a profile
+and sets the price; a thing's sales go to the seller's purse, a shop's still vanish. Someone sent
+for to sell arrives with a `for-sale` thing (the belongings writer) and may have a purse (the
+recommendation judge). First real run: `old-test-runs/selling-check-gardener-first-run`, staged by
+`dev/selling_check/check.clj`; a market gardener quoted from his basket and the household bought
+with `buy`, nobody using `pay` for goods. After it, a quote states its unit price and its total,
+and `quote-goods` says it is for whoever is selling.
+
+Left, none started:
+- **A real-model check of the new quote wording** (design section 13): whether seller and buyer
+  now read the same price.
+- **Not yet seen in a run:** a seller coming back, a sale from a thing lying somewhere, two
+  supplies at once, `leave`, someone from off the map who comes to buy.
+- **Left out on purpose** (design section 6), to revisit with the user: orders for later from a
+  person (a standing order is still talk), the seller naming a price, `for-sale` running down
+  after sales, vehicles (a seller speaks of a cart and has a basket), shop tills.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

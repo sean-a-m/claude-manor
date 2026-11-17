@@ -26,6 +26,7 @@
             [manor.engine.seat :as seat]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
+            [manor.io.clients :as clients]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.prompt :as prompt]
@@ -143,13 +144,14 @@
   "Play `case` once in a fresh run with id `run-id`: its situation, then
   the character's words through `plain/interpret!`. `opts`: :interpreter
   (call settings, as the run option), :provider, :plain-calls, and
-  :interpreter-llm (an LLM for the interpreter's requests; the
-  OpenRouter client when absent). Returns what happened, unchecked."
+  :interpreter-llm (an LLM for the interpreter's requests; when absent
+  the run's real client, manor.io.clients/for-run, so a model on a route
+  manor calls directly works too). Returns what happened, unchecked."
   [{:keys [scenario situations]} {:keys [situation agent says] :as case} run-id opts]
   (let [run (start-situation scenario (get situations situation) run-id)
         run (-> run
                 (update :opts merge (select-keys opts [:interpreter :provider :plain-calls]))
-                (assoc :llm (routed-llm (or (:interpreter-llm opts) (llm/openrouter)) (:llm run))))
+                (assoc :llm (routed-llm (or (:interpreter-llm opts) (clients/for-run :openrouter {})) (:llm run))))
         session (plain/session run agent {:actions-fn #(actions-of run agent) :call-opts (turn-opts run agent)})
         by-name (a/by-name (:actions run))
         before (count (filter #(= plain/interpreter (:agent %)) (store/read-llm (:dir run))))

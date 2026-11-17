@@ -315,6 +315,20 @@
   [run audience path params]
   (prompts/render (prompts/for-audience (e/world run) audience) path params))
 
+(deftest chain-mode-has-its-own-templates
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))
+                               {:plain-calls :chain}))
+        [system user] (:messages (first (earl-calls seen)))
+        [i-system] (:messages (first (interpreter-calls seen)))]
+    (testing "the character reads the chain preamble and closing"
+      (is (str/starts-with? (:content system) (prompts/render (prompts/for-audience (e/world run) :plain) "agent/preamble-chain.md" {})))
+      (is (str/includes? (:content user) "a few steps in order")))
+    (testing "the interpreter reads the chain's several-things"
+      (is (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things-chain.md" {})))
+      (is (not (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things.md" {})))))
+    (e/stop-run run)))
+
 (deftest a-plain-agent-reads-the-plain-templates
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))))
@@ -329,9 +343,11 @@
                           (rendered run :plain "agent/turn-closing.md"
                                     {:journal-entry "" :goals-review (str goals-review "\n\n")}))
           "a goals review is due on the first turn, and it is the plain request"))
-    (testing "the interpreter's system message is its own preamble, then the rules"
+    (testing "the interpreter's system message is its own preamble, its guide, then the rules"
       (is (str/starts-with? (:content i-system) (rendered run :interpreter "agent/preamble.md" {})))
       (is (= (str (rendered run :interpreter "agent/preamble.md" {}) "\n\n"
+                  (rendered run :interpreter "interpreter/guide.md" {}) "\n\n"
+                  (rendered run :interpreter "interpreter/several-things.md" {}) "\n\n"
                   (rules/rules (prompts/for-audience (e/world run) :interpreter)))
              (:content i-system))))
     (testing "the interpreter has the current goals to copy when a review is due"
@@ -372,4 +388,100 @@
       (is (str/ends-with? (feedback-after run 2) (told run "plain/what-next.md")))
       (is (= 2 (count (earl-calls seen))))
       (is (not (forfeited? run))))
+    (e/stop-run run)))
+
+;; ---------------------------------------------------------------------------
+;; :plain-calls :chain (experimental): the calls of one response in order
+
+(deftest a-chain-carries-out-the-calls-in-order
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I go down to the dining room and wish them good morning, then wait.")
+                                          (fn [step]
+                                            (if (zero? step)
+                                              [["walk" {:to "dining-room"}]
+                                               ["say" {:text "Good morning."}]
+                                               ["pass" {}]]
+                                              [["pass" {}]])))
+                               {:plain-calls :chain}))]
+    (testing "every call is made, each on the world the earlier ones left: he speaks in the dining room"
+      (is (= "dining-room" (:location (w/agent (e/world run) earl))))
+      (is (= ["dining-room"] (map #(get-in % [:data :at]) (filter #(= earl (:actor %)) (of-type run :agent/said))))))
+    (testing "the turn-ending pass ends the turn: one message, one interpreter call"
+      (is (= 1 (count (earl-calls seen))))
+      (is (= 1 (count (interpreter-calls seen))))
+      (is (not (forfeited? run))))
+    (testing "the feedback lists each action with its outcome"
+      (let [fb (feedback-after run 0)]
+        (is (str/starts-with? fb (str/trim (first (str/split (told run "plain/feedback-chain.md" {:actions ""}) #"\n")))))
+        (is (str/includes? fb "`walk {\"to\":\"dining-room\"}`"))
+        (is (str/includes? fb "`say {\"text\":\"Good morning.\"}`: "))
+        (is (str/includes? fb "`pass {}`: done"))
+        (is (not (str/includes? fb (told run "plain/chain-rest-not-done.md"))))))
+    (e/stop-run run)))
+
+(deftest a-chain-stops-at-a-refusal-or-a-turn-ending-action
+  (testing "a refusal stops it; the rest are not done, and the character answers"
+    (let [seen (atom [])
+          run (round! (household (scripted seen (constantly "I go to the moon and say hello.")
+                                            (fn [step]
+                                              (if (zero? step)
+                                                [["walk" {:to "the-moon"}] ["say" {:text "Hello."}]]
+                                                [["pass" {}]])))
+                                 {:plain-calls :chain}))
+          fb (feedback-after run 0)
+          replies (filter #(= "tool" (:role %)) (:messages (second (interpreter-calls seen))))]
+      (is (not-any? #(= earl (:actor %)) (of-type run :agent/said)))
+      (is (str/includes? fb "`walk {\"to\":\"the-moon\"}`: rejected:"))
+      (is (str/includes? fb (told run "plain/chain-rest-not-done.md")))
+      (is (str/starts-with? (:content (second replies)) "not done:"))
+      (is (= 2 (count (earl-calls seen))))
+      (is (= 2 (count (interpreter-calls seen))) "not called again after the results")
+      (e/stop-run run)))
+  (testing "nothing after an accepted turn-ending action is done"
+    (let [seen (atom [])
+          run (round! (household (scripted seen (constantly "I wait, then go to the dining room.")
+                                            (constantly [["pass" {}] ["walk" {:to "dining-room"}]]))
+                                 {:plain-calls :chain}))]
+      (is (not= "dining-room" (:location (w/agent (e/world run) earl))))
+      (is (str/includes? (feedback-after run 0) (told run "plain/chain-rest-not-done.md")))
+      (is (= 1 (count (interpreter-calls seen))))
+      (e/stop-run run)))
+  (testing "a first call that is its own mistake is corrected as in :first; a later one stops the chain"
+    (let [seen (atom [])
+          run (round! (household (scripted seen (constantly "I go to the dining room and wait.")
+                                            (fn [step] (case step
+                                                         0 [["fly" {}]]
+                                                         1 [["walk" {:to "dining-room"}] ["fly" {}] ["pass" {}]]
+                                                         [["pass" {}]])))
+                                 {:plain-calls :chain}))
+          fb (feedback-after run 0)]
+      (is (= "dining-room" (:location (w/agent (e/world run) earl))))
+      (is (not (str/includes? fb "fly")) "its mistake isn't shown")
+      (is (str/includes? fb (told run "plain/chain-rest-not-done.md")))
+      (is (= 2 (count (earl-calls seen))))
+      (is (= 3 (count (interpreter-calls seen))))
+      (is (not (forfeited? run)))
+      (e/stop-run run))))
+
+(deftest the-default-is-the-first-call-only
+  (is (= :first (plain/calls-mode {})))
+  (is (= :first (plain/calls-mode (e/defaults))))
+  (is (= :chain (plain/calls-mode {:plain-calls :chain}))))
+
+(deftest calls-not-done-keep-no-arguments
+  (let [seen (atom [])
+        run (round! (household (scripted seen (constantly "I go down to breakfast and wish them good morning.")
+                                          (fn [step]
+                                            (if (zero? step)
+                                              [["walk" {:to "dining-room"}] ["say" {:text "Good morning."}]]
+                                              [["pass" {}]])))))]
+    (testing "the session keeps a call that wasn't done without the arguments the interpreter wrote for it"
+      (let [[_ second-call] (interpreter-calls seen)
+            calls (mapcat :tool_calls (filter #(= "assistant" (:role %)) (:messages second-call)))]
+        (is (= ["walk" "say"] (mapv #(get-in % [:function :name]) calls)))
+        (is (str/includes? (get-in (first calls) [:function :arguments]) "dining-room"))
+        (is (= "{}" (get-in (second calls) [:function :arguments])))))
+    (testing "the llm log keeps the response as the interpreter gave it"
+      (let [logged (first (filter #(= plain/interpreter (:agent %)) (store/read-llm (:dir run))))]
+        (is (str/includes? (get-in logged [:response :tool_calls 1 :function :arguments]) "Good morning."))))
     (e/stop-run run)))

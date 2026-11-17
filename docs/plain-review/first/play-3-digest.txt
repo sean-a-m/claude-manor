@@ -1,0 +1,337 @@
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+I'll take up the ledger and see where we stand, then go to Pugh's office the moment it opens.
+
+Take the household ledger from the parlour table.
+    thoughts: Two things: take ledger, then go to Pugh's office. First call take ledger; then mark the walk/travel. Pugh's office — architect's office. Not in walkable; likely in village (travel). The view shows journeys to village. So second call: travel {} with no args. | Take is free, doesn't end turn. Then travel is the second thing — mark with empty args. | Actually the guide says first thing that must happen first: taking the ledger before going. So take ledger first, then mark travel with {}.
+    CALL take {"item": "ledger"}
+    CALL travel {"to": "village"}
+== r1 lord-claudeworth (9538 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: I'll take up the ledger and see where we stand, then go to Pugh's office the moment it opens.
+
+Take the household ledger from the parlour table.
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+Look through the ledger to see the household's accounts.
+    thoughts: Spend time reading the ledger. Half an hour.
+    CALL spend-time {"doing": "looking through the ledger to see the household's accounts", "hours": 0.5, "on": ["ledger"]}
+== r1 lord-claudeworth (9638 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `take {"item": "ledger"}`: ok | Only that first thing was done. The rest of what you said was not done; if you still want it, say the next part now, on its own. | What do you do next?
+  SAYS: Look through the ledger to see the household's accounts.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+Good morning, Mr Fenwick. Let me see the larder before we speak of anything else.
+    thoughts: The character speaks aloud to Mr Fenwick: "Good morning, Mr Fenwick. Let me see the larder before we speak of anything else." This is speech needing no reply... Actually "Let me see the larder" — she says she wants to go see the larder. This is both speech and going somewhere. First thing in the world: the walk to the larder comes before... hmm. The speech is addressed to him. The guide: "go to the kitchen and tell her X" — walk first. Here she says "Good morning, Mr Fenwick. Let me see the larder before we speak of anything else." | This is a remark/greeting needing no reply → say aloud. And …
+    CALL say {"text": "Good morning, Mr Fenwick. Let me see the larder before we speak of anything else."}
+    CALL walk {"to": "larder"}
+== r1 lady-claudeworth (9678 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: Good morning, Mr Fenwick. Let me see the larder before we speak of anything else.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Walk to the larder and look it over.
+    CALL walk {"to": "larder"}
+== r1 lady-claudeworth (9781 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `say {"text": "Good morning, Mr Fenwick. Let me see the larder before we speak of anything else."}`: ok | Only that first thing was done. The rest of what you said was not done; if you still want it, say the next part now, on its own. | What do you do next?
+  SAYS: Walk to the larder and look it over.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Open the meat safe and look inside.
+    CALL open {"container": "meat-safe"}
+== r1 lady-claudeworth (10028 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "larder"}`: {"here":{"id":"larder","name":"Larder","desc":"A narrow north-facing larder with slate shelves and a meat safe.","aspects":{"state":"cool, a little damp"},"items":[{"id":"larder-shelves","name":"Larder shelves","fixed":true,"aspects":{"lacking":"flour; meat; eggs; vegetables","stock":"nearly bare: some tea, a little sugar, half a loaf and a piece of cheese"},"contents":"Nothing else of note"},{"id":"meat-safe","name":"Meat safe","fixed":true,"closed":true,"holds":0}]},"people-here":[]} | Your turn isn't over: talking, looking, asking and small things don't use it up, and n…
+  SAYS: Open the meat safe and look inside.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Go back to the kitchen and speak to Mr Fenwick.
+    thoughts: Walk to kitchen, then speak — but only one thing per message; walk comes first, the speech is later. The message: "Go back to the kitchen and speak to Mr Fenwick." Speech has no content given — "speak to Mr Fenwick" gives a topic and no words. So walk first, then a marker call for the speech? The speech can't be composed; but per rules, if it can't be done without composing, make no call at all and ask. But then no call at all? "if it can't be done without guessing or composing, make no call at all and ask, as above." So make the walk call, then... Hmm, the rule says make no call at all and as…
+    CALL walk {"to": "kitchen"}
+== r1 lady-claudeworth (10091 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `open {"container": "meat-safe"}`: {"name":"Meat safe","aspects":{"repair":"the gauze torn"},"contents":[]} | What do you do next?
+  SAYS: Go back to the kitchen and speak to Mr Fenwick.
+   .. r1 adjudicator/contacts/recommendation (tools/judge): recommendation
+   .. r1 adjudicator/people/appearance (tools/judge): appearance
+   .. r1 adjudicator/people/polish (tools/judge): polish
+   .. r1 adjudicator/people/polish (tools/judge): polish
+   .. r1 mr-fenwick (tools/judge): recommend
+== r1 mr-fenwick (14133 prompt tokens)
+  SAYS: Quite right, my lady — the larder shan't be bare another day if I can help it.
+
+There's a cook worth sending for: Dorothy Day, of Ely, fifteen years in a large house there until the master died and the household broke up. She comes well spoken of — the cook at the Mitre can vouch for her kitchen ways. She'll not be gentle-tempered, mind, and she wants her place secure; but a plain dinner she'd not scorch. Shall I send for her to come at ten, my lady?
+   .. r1 lady-claudeworth (tools/judge): send-for
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 mr-fenwick (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 conversation-judge (tools/judge): react
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Say to Mr Fenwick: "The larder is nearly bare and the safe's gauze is torn. We cannot go on with you doing the cooking as well as everything else, and doing it badly. We must have a cook, and a proper one. Do you know of anyone in the village who could be sent for?"
+    thoughts: The character asks a question needing an answer — use converse. And Mr Fenwick might recommend. But I only do the character's action; the answer comes from Fenwick's turn. Use converse with the question.
+    CALL converse {"with": ["mr-fenwick"], "text": "The larder is nearly bare and the safe's gauze is torn. We cannot go on with you doing the cooking as well as everything else, and doing it badly. We must have a cook, and a proper one. Do you know of anyone in the village who could be sent for?"}
+== r1 lady-claudeworth (10486 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":…
+  SAYS: Say to Mr Fenwick: "The larder is nearly bare and the safe's gauze is torn. We cannot go on with you doing the cooking as well as everything else, and doing it badly. We must have a cook, and a proper one. Do you know of anyone in the village who could be sent for?"
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Go up to the best bedroom and see about the crates there.
+    thoughts: Walk to best-bedroom? Walkable doesn't list best-bedroom directly — walkable lists back-room, best-bedroom? Let me check: "walkable":["back-room","best-bedroom","entrance-passage",...]. Yes best-bedroom is walkable. | Then look over crates — that's a second thing; add empty call? The instruction: walk, then look. But look is free... The rules: first call is walk; further things marked with {} call. The character says "go up to the best bedroom and see about the crates there." That is one action arguably: going and seeing. But per rules, the first thing is the walk; then a later thing gets a {}…
+    CALL walk {"to": "best-bedroom"}
+    CALL look {}
+== r1 lady-claudeworth (11197 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `converse {"with": ["mr-fenwick"], "text": "The larder is nearly bare and the safe's gauze is torn. We cannot go on with you doing the cooking as well as everything else, and doing it badly. We must have a cook, and a proper one. Do you know of anyone in the village who could be sent for?"}`: The conversation is over: everyone had their say. | Lady Claudeworth (Kitchen) says: "The larder is nearly bare and the safe's gauze is torn. We cannot go on with you doing the cooking as well as everything else, and doing it badly. We must have a cook, and a proper one. Do you know of anyone in the village w…
+  SAYS: Go up to the best bedroom and see about the crates there.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Look over the room: the bed, the washstand and the state of the grate.
+    CALL look {}
+== r1 lady-claudeworth (11447 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "best-bedroom"}`: {"here":{"id":"best-bedroom","name":"Best bedroom","desc":"The larger room upstairs, over the parlour, which the baron and baroness share.","aspects":{"state":"cold, the grate empty","repair":"a stain on the ceiling where the slates leak; a crack in the plaster from cornice to floor"},"items":[{"id":"chamber-candlestick","name":"Candlestick"},{"id":"bedroom-chest","name":"Chest of drawers","fixed":true,"aspects":{"stock":"the family's clothes"},"closed":true,"holds":0},{"id":"old-bed","name":"Double bed","fixed":true},{"id":"bedroom-washstand","name":"Washstand","fix…
+  SAYS: Look over the room: the bed, the washstand and the state of the grate.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Make the bed and set the room in order, and note what must be mended — the leak, the plaster, the mattress and the basin — for later.
+    thoughts: She wants to spend time making the bed and setting the room in order, and note things. Let's do spend-time; the note is separate but free. Perhaps make a note first then spend-time. Only one action per message; but note is free. The instruction says "and note what must be mended ... for later". I can call note then spend-time.
+    CALL note {"text": "Best bedroom needs mending: slates leak (stain on ceiling), crack in plaster cornice to floor, mattress lumpy and one castor gone, washstand basin chipped, bottom drawer of chest sticks."}
+    CALL spend-time {"doing": "making the bed and setting the room in order", "hours": 1, "on": ["old-bed", "bedroom-washstand", "best-bedroom"]}
+== r1 lady-claudeworth (11790 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `look {}`: {"place":{"name":"Best bedroom","aspects":{"state":"cold, the grate empty","repair":"a stain on the ceiling where the slates leak; a crack in the plaster from cornice to floor"},"detail":"A window over the yard and the lane, a small grate, and plastered walls under a sloping ceiling."},"items":[{"id":"chamber-candlestick","name":"Candlestick","desc":"A brass chamber candlestick with a stub of candle.","owner":"household"},{"id":"bedroom-chest","name":"Chest of drawers","desc":"A battered chest of drawers with a spotted looking-glass propped on top.","aspects":{"repair":"the bottom drawe…
+  SAYS: Make the bed and set the room in order, and note what must be mended — the leak, the plaster, the mattress and the basin — for later.
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Make the bed and set the room in order.
+    thoughts: Need to spend time making the bed. on: old-bed. | Also note was already saved. Now spend-time.
+    CALL spend-time {"doing": "making the bed and setting the room in order", "hours": 0.5, "on": ["old-bed"]}
+== r1 lady-claudeworth (11930 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `note {"text": "Best bedroom needs mending: slates leak (stain on ceiling), crack in plaster cornice to floor, mattress lumpy and one castor gone, washstand basin chipped, bottom drawer of chest sticks."}`: ok | Only that first thing was done. The rest of what you said was not done; if you still want it, say the next part now, on its own. | What do you do next?
+  SAYS: Make the bed and set the room in order.
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[mr-fenwick] sees: ## What Mr Fenwick says they want to do
+Set to at once on the kitchen: sweep the floor, black the range and set a pot of water on to heat the range, and mend the safe's gauze in the larder — working briskly through the morning until the kitchen is fit for Dorothy Day at ten.
+    thoughts: We need to parse: multiple things. The larder gauze mending is in a different room — must happen there. Order: "Set to at once on the kitchen: sweep the floor, black the range and set a pot of water on to heat the range, and mend the safe's gauze in the larder — working briskly through the morning until the kitchen is fit for Dorothy Day at ten." | First thing in the world: he's in the kitchen. The tasks in the kitchen: sweep, black range, pot on. The safe's gauze is in the larder. Which comes first? The order given is kitchen tasks first, then larder. So spend-time on kitchen work, then mark …
+    CALL spend-time {"doing": "sweeping the floor, blacking the range and setting a pot of water on to heat the range, working briskly through the morning until the kitchen is fit for Dorothy Day at ten", "hours": 2, "on": ["kitchen"]}
+    CALL spend-time {"doing": "mending the safe's gauze in the larder"}
+== r1 mr-fenwick (10703 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: Set to at once on the kitchen: sweep the floor, black the range and set a pot of water on to heat the range, and mend the safe's gauze in the larder — working briskly through the morning until the kitchen is fit for Dorothy Day at ten.
+   .. r2 judge (tools/judge): judge
+   .. r2 judge (tools/judge): judge
+   .. r2 judge (tools/judge): judge
+   .. r2 judge (tools/judge): judge
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+The ledger's plain figures vex me and there's no use staring at them longer. I'll walk down to the village to Pugh's office and set him to drawing plans — the house must grow, and today.
+    thoughts: The character wants to travel to the village to the architect's office (Pugh is the architect). Journey to village takes 30 minutes, arrives 09:00. So use travel to village-green? The destination is Pugh's office. Let me check places — the view has journeys: village -> village-green. But the office may be a place in the village. Travel takes the turn. So first call: travel to village (or architect's office). | Only one thing per message; the rest is the plan of what he'll do there (plan, kind 1). Actually "set him to drawing plans" is what he means to do after arriving — a plan. So just the tr…
+    CALL travel {"to": "village"}
+== r2 lord-claudeworth (9757 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: The ledger's plain figures vex me and there's no use staring at them longer. I'll walk down to the village to Pugh's office and set him to drawing plans — the house must grow, and today.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+Walk down to the kitchen to see how Fenwick is getting on, and look the place over before Dorothy Day comes.
+    thoughts: The action: walk to kitchen, then look the place over. First thing is the walk. Then a further thing: looking over the place. "look the place over" — that's examining, which could be `look` (free, doesn't end turn). But per the rules, after the first call, add marker calls for further things with no arguments. However, `look` doesn't end turn — and it's a free action. Hmm. Walking to kitchen then look. The first call is walk. Then the look... "look the place over before Dorothy Day comes" — examining the kitchen closely is `look`, which doesn't end turn. But should I include it as a second cal…
+    CALL walk {"to": "kitchen"}
+    CALL look {}
+== r2 lady-claudeworth (10576 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: Walk down to the kitchen to see how Fenwick is getting on, and look the place over before Dorothy Day comes.
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 lady-claudeworth (tools/judge): reply
+   .. r2 mr-fenwick (tools/judge): reply
+   .. r2 lady-claudeworth (tools/judge): reply
+   .. r2 conversation-judge (tools/judge): react
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Say to Mr Fenwick: "The range is smoking still, and there's no fire in the parlour. The cook will not be impressed by a cold house. Have we any coal and wood enough for both?"
+    thoughts: A question requiring an answer — use converse. But he's busy... converse works with someone busy.
+    CALL converse {"with": ["mr-fenwick"], "text": "The range is smoking still, and there's no fire in the parlour. The cook will not be impressed by a cold house. Have we any coal and wood enough for both?"}
+== r2 lady-claudeworth (11057 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":…
+  SAYS: Say to Mr Fenwick: "The range is smoking still, and there's no fire in the parlour. The cook will not be impressed by a cold house. Have we any coal and wood enough for both?"
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+I'll go to the parlour and see to it myself — the grate, the furniture, and what we still have in crates — before ten.
+    thoughts: She wants to go to the parlour and spend time seeing to it. Walk first, then spend-time. But only first call carried out; the rest marked with {}. | Actually the guide: multiple things — go to parlour (walk), then see to it (spend-time). Walk is free and doesn't end turn, so I should walk then spend-time. But "one call holds one thing" — walk first then spend-time as second call? The rule says after first call only carry out first; subsequent calls with {} mark not done. Hmm, but walk doesn't end turn so I could act. However the instruction says only first call is carried out. So I should call…
+    CALL walk {"to": "parlour"}
+    CALL spend-time {"doing": "seeing to the parlour: the grate, the furniture, and what is still in crates", "hours": 1.5}
+== r2 lady-claudeworth (11604 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `converse {"with": ["mr-fenwick"], "text": "The range is smoking still, and there's no fire in the parlour. The cook will not be impressed by a cold house. Have we any coal and wood enough for both?"}`: The conversation is over: everyone had their say. | Lady Claudeworth (Kitchen) says: "The range is smoking still, and there's no fire in the parlour. The cook will not be impressed by a cold house. Have we any coal and wood enough for both?" | Mr Fenwick (Kitchen) says: "There's coal in the scullery, my lady, and wood in the yard — enough for the parlour fire and the range both, though at the rate …
+  SAYS: I'll go to the parlour and see to it myself — the grate, the furniture, and what we still have in crates — before ten.
+   .. r2 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Lay and light the parlour fire, then sweep the hearth and set the room to rights.
+    thoughts: Lay and light the fire, sweep hearth, set room to rights — spend-time. | "what we still have in crates" — not listed, no crates here. Fine. | Time: 08:30; before ten. Half an hour default; maybe 1 hour. She said "before ten" — give about an hour? Use spend-time with hours maybe 1. I'll say 1 hour.
+    CALL spend-time {"doing": "laying and lighting the parlour fire, then sweeping the hearth and setting the room to rights", "hours": 1, "on": ["parlour-grate"]}
+== r2 lady-claudeworth (11901 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "parlour"}`: {"here":{"id":"parlour","name":"Parlour","desc":"The one sitting room, low-beamed, with a small window on the yard. The family sit, write and dine here, for there is nowhere else.","aspects":{"cleanliness":"dusty, soot on the hearth","state":"the chimney smokes when the wind is west","repair":"a damp patch on the outside wall"},"items":[{"id":"parlour-table","name":"Deal table","fixed":true},{"id":"horsehair-sofa","name":"Horsehair sofa","fixed":true},{"id":"parlour-chairs","name":"Kitchen chairs","fixed":true},{"id":"oil-lamp","name":"Oil lamp"},{"id":"parlour-grate","na…
+  SAYS: Lay and light the parlour fire, then sweep the hearth and set the room to rights.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+I've seen the ledger, and it tells me plainly enough that money is no longer the thing standing between us and a manor — the house is. Let me go and put the case to Pugh at his office while it's open.
+
+Walk to the Architect's office.
+    thoughts: Simple: walk to architects-office. | But the message has more? "Let me go and put the case to Pugh at his office" — that's his plan/reason. The action requested is walk. So just walk. | One thing only. Should I add {} marks? The message says walk to architect's office. The phrases before are colour/plans. So single call.
+    CALL walk {"to": "architects-office"}
+== r3 lord-claudeworth (10100 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: I've seen the ledger, and it tells me plainly enough that money is no longer the thing standing between us and a manor — the house is. Let me go and put the case to Pugh at his office while it's open.
+
+Walk to the Architect's office.
+   .. r3 pugh (tools/judge): reply
+   .. r3 lord-claudeworth (tools/judge): reply
+   .. r3 pugh (tools/judge): reply
+== r3 lord-claudeworth (14196 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: I'll be at the footings at ten, Mr Pugh, and you'll have the truth of my purse and my folly both. Bring your tape and a sharp pencil — I mean to be building before the frost.
+   .. r3 conversation-judge (tools/judge): react
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+A word with Pugh, and straight to business.
+
+Start a conversation with Pugh. "Mr Pugh — good morning. Claudeworth. I've been pacing the footings of the old hall all week and I've had enough of it. Four rooms down and two up is no house for a peer, and it never will be. I want to build. Show me what you can do for a house like mine — what sort of rooms would you put first, and what would they cost me?"
+    thoughts: The character wants a conversation with Pugh, asking about building. Use converse.
+    CALL converse {"with": ["pugh"], "text": "Mr Pugh — good morning. Claudeworth. I've been pacing the footings of the old hall all week and I've had enough of it. Four rooms down and two up is no house for a peer, and it never will be. I want to build. Show me what you can do for a house like mine — what sort of rooms would you put first, and what would they cost me?"}
+== r3 lord-claudeworth (10345 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "architects-office"}`: {"here":{"id":"architects-office","name":"Architect's office","desc":"Pugh & Sons, Architects: a front room of drawing boards, plan chests and shelves of reference books.","open":"09:00-18:00","open-now?":true},"people-here":[{"id":"pugh","name":"Pugh","role":"architect","appearance":"A spare, upright man of thirty-eight, with a long clean-shaven face, thinning dark hair combed flat, and heavy brows drawn together over pale eyes. He is usually in a sober dark coat and a high collar, with a tape and pencil at his waistcoat and a bowler kept scrupulously brushed."…
+  SAYS: A word with Pugh, and straight to business.
+
+Start a conversation with Pugh. "Mr Pugh — good morning. Claudeworth. I've been pacing the footings of the old hall all week and I've had enough of it. Four rooms down and two up is no house for a peer, and it never will be. I want to build. Show me what you can do for a house like mine — what sort of rooms would you put first, and what would they cost me?"
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I've half an hour before Pugh comes up. I'll put it to use: walk back up to the house and get a proper look at the footings and the ground by the garden, so I know what I'm showing him.
+
+Walk to the front yard.
+    thoughts: Walk to front-yard.
+    CALL walk {"to": "front-yard"}
+== r3 lord-claudeworth (11063 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `converse {"with": ["pugh"], "text": "Mr Pugh — good morning. Claudeworth. I've been pacing the footings of the old hall all week and I've had enough of it. Four rooms down and two up is no house for a peer, and it never will be. I want to build. Show me what you can do for a house like mine — what sort of rooms would you put first, and what would they cost me?"}`: The conversation is over: everyone had their say. | Lord Claudeworth (Architect's office) says: "Mr Pugh — good morning. Claudeworth. I've been pacing the footings of the old hall all week and I've had enough of it. Four rooms down and …
+  SAYS: I've half an hour before Pugh comes up. I'll put it to use: walk back up to the house and get a proper look at the footings and the ground by the garden, so I know what I'm showing him.
+
+Walk to the front yard.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+The village is a half-hour from the house — I'll walk it.
+
+Travel to the house, front yard.
+    thoughts: Travel to front-yard.
+    CALL travel {"to": "front-yard"}
+== r3 lord-claudeworth (11164 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "front-yard"}`: rejected: Front yard is not within walking distance of here; use travel | What do you do next?
+  SAYS: The village is a half-hour from the house — I'll walk it.
+
+Travel to the house, front yard.
+  INTERP[pugh] sees: ## What Pugh says they want to do
+I'll take up my tape and pencil, lock the office, and walk up to the house for the ten o'clock survey with Lord Claudeworth.
+    thoughts: The character wants to: take up tape and pencil (everyday tools, not listed items — described in activity/colour? "take up my tape and pencil" — everyday things, part of going). Lock the office — that's not a tool either. Then walk up to house for ten o'clock survey. | Main action: travel to house (front-yard, 30 min). Then the survey at ten o'clock is after that — mark with {} calls. | But "take up my tape and pencil" and "lock the office" — everyday things, no item ids, can't take. The travel is the first thing in the world. Actually order: taking up tape and pencil, locking office come firs…
+    CALL travel {"to": "house"}
+== r3 pugh (9888 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: I'll take up my tape and pencil, lock the office, and walk up to the house for the ten o'clock survey with Lord Claudeworth.
+   .. r4 judge (tools/judge): judge
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+The front gate stands open and the gravel is rutted with my own pacing. I clap Pugh on the shoulder and say, "Come on, man — the footings are round the back, past the stable yard. Walk with me and tell me what you see."
+    thoughts: They say: clap Pugh on the shoulder (colour/gesture) and say aloud "Come on, man — the footings are round the back, past the stable yard. Walk with me and tell me what you see." | Actually this involves going to the footings round the back, past the stable yard. But the footings — is there a place? Walkable includes stable-yard. Hmm, the footings of the burnt hall — not a listed place. The speech is said aloud (no reply needed). Also walking — but where? "the footings are round the back, past the stable yard" — there's no place id for the footings. | The message holds speech plus going somewhe…
+    CALL say {"text": "Come on, man — the footings are round the back, past the stable yard. Walk with me and tell me what you see."}
+    CALL walk {"to": "stable-yard"}
+== r4 lord-claudeworth (10479 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: The front gate stands open and the gravel is rutted with my own pacing. I clap Pugh on the shoulder and say, "Come on, man — the footings are round the back, past the stable yard. Walk with me and tell me what you see."
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I'll walk with Pugh across the garden to the footings of the old hall and begin inspecting the ground with him.
+    thoughts: The footings — where? The garden? He says across the garden to the footings. Walkable includes garden. Pugh needs to come along — he should follow, but Lord Claudeworth can't decide Pugh's action. Hmm, but the character says "walk with Pugh across the garden" — Pugh's following is Pugh's own action. I can only walk to the garden. But then Pugh wouldn't come. Perhaps that's fine — that's how it works; he asked Pugh to walk with him. Actually the guide: "To go somewhere with someone, the one coming along uses `follow`". So I just walk; Pugh decides. | But the message has two things: walk to gard…
+    CALL walk {"to": "garden"}
+    CALL spend-time {"doing": "inspecting the footings of the old hall"}
+== r4 lord-claudeworth (10626 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `say {"text": "Come on, man — the footings are round the back, past the stable yard. Walk with me and tell me what you see."}`: ok | Only that first thing was done. The rest of what you said was not done; if you still want it, say the next part now, on its own. | What do you do next?
+  SAYS: I'll walk with Pugh across the garden to the footings of the old hall and begin inspecting the ground with him.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I'll start a conversation with Pugh over the footings, asking him plainly what the old walls will carry.
+    thoughts: Pugh is in the front yard, not here. Not with him. He walked off alone (my earlier walk). Should I find him and walk? The user says "start a conversation with Pugh over the footings" — but Pugh isn't here. Pugh was in the front yard at 09:30. Perhaps Pugh will follow? No. So I must go to him first? The rule: getting somewhere/finding someone comes before. So first walk to front-yard, then mark the conversation with a placeholder call.
+    CALL walk {"to": "front-yard"}
+    CALL converse {"text": "placeholder"}
+== r4 lord-claudeworth (10906 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "garden"}`: {"here":{"id":"garden","name":"Garden","desc":"What was the hall's garden: a long slope behind the house, with the footings of the old hall at the top, where the land would take a much larger house.","aspects":{"state":"overgrown, brambles and long grass","repair":"the walled garden's door off its hinges"},"items":[{"id":"apple-trees","name":"Apple trees","fixed":true},{"id":"hall-footings","name":"Footings of the old hall","fixed":true}]},"people-here":[]} | Only that first thing was done. The rest of what you said was not done; if you still want it, say the next part now…
+  SAYS: I'll start a conversation with Pugh over the footings, asking him plainly what the old walls will carry.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I'll head through the entrance passage and out to the garden, to stand on the footings where Pugh can find me.
+    thoughts: He wants to walk to the garden. But Pugh is in front yard; he's asked Pugh to walk with him earlier but Pugh hasn't followed. He says head to garden to stand on the footings where Pugh can find him. Just walk to garden. | Maybe also Pugh needs to come. But he only said walk. He said "where Pugh can find me" — that's intent, no call. Just walk. | Hmm, but should I converse? No — he doesn't ask anything now. Just walk to garden.
+    CALL walk {"to": "garden"}
+== r4 lord-claudeworth (11202 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "front-yard"}`: {"here":{"id":"front-yard","name":"Front yard","desc":"A gravel yard before the farmhouse door, the lane running down to the village between two stone gateposts.","aspects":{"state":"rutted gravel, weeds through it, a puddle by the door"},"items":[{"id":"door-knocker","name":"Door knocker","fixed":true},{"id":"gateposts","name":"Stone gateposts","fixed":true},{"id":"iron-gate","name":"Wrought-iron gate"}]},"people-here":[{"id":"pugh","name":"Pugh","role":"architect","appearance":"A spare, upright man of thirty-eight, with a long clean-shaven face, thinning dark hair co…
+  SAYS: I'll head through the entrance passage and out to the garden, to stand on the footings where Pugh can find me.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I'll look closely at the hall footings, to see what stone and what state they're in.
+    CALL look {}
+== r4 lord-claudeworth (11385 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "garden"}`: {"here":{"id":"garden","name":"Garden","desc":"What was the hall's garden: a long slope behind the house, with the footings of the old hall at the top, where the land would take a much larger house.","aspects":{"state":"overgrown, brambles and long grass","repair":"the walled garden's door off its hinges"},"items":[{"id":"apple-trees","name":"Apple trees","fixed":true},{"id":"hall-footings","name":"Footings of the old hall","fixed":true}]},"people-here":[]} | What do you do next?
+  SAYS: I'll look closely at the hall footings, to see what stone and what state they're in.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I'll wait on the footings a moment for Pugh to come round, and call out to him over the garden wall.
+    thoughts: The character waits and calls out. Call tool with text. But "wait on the footings a moment for Pugh" — calling is the action. Call is free, doesn't end turn. But they also wait... "call out" plus waiting. Let's do the call, then a pass? Only one thing per message: the call first, then pass marking the wait. | Actually call is free and doesn't end turn; the waiting would be pass. Order: call first, then pass. | Wait — but Pugh is out of earshot? Pugh is in front yard, within walking distance, so call works. Need to name him with to. | Text: they didn't give words. "call out to him over the gard…
+    TEXT: I can't put words in your mouth — what is it you call out to Pugh over the garden wall?
+== r4 lord-claudeworth (11640 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `look {}`: {"place":{"name":"Garden","aspects":{"state":"overgrown, brambles and long grass","repair":"the walled garden's door off its hinges"},"detail":"An old walled kitchen garden lies to one side, with a door in its wall; a few apple trees stand in it. From the footings you can see the village roofs and the abbey tower."},"items":[{"id":"apple-trees","name":"Apple trees","desc":"A few old apple trees in the ruined kitchen garden.","aspects":{"state":"unpruned, windfalls in the grass"},"owner":"household","fixed?":true},{"id":"hall-footings","name":"Footings of the old hall","desc":"The low st…
+  SAYS: I'll wait on the footings a moment for Pugh to come round, and call out to him over the garden wall.
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+I call out: "Pugh! Round here, man — follow the wall past the stable. Mind the brambles."
+    thoughts: Call out, naming pugh.
+    CALL call {"text": "Pugh! Round here, man — follow the wall past the stable. Mind the brambles.", "to": "pugh"}
+== r4 lord-claudeworth (11704 prompt tokens)
+  FEEDBACK: About what you said: I can't put words in your mouth — what is it you call out to Pugh over the garden wall? | What do you do next?
+  SAYS: I call out: "Pugh! Round here, man — follow the wall past the stable. Mind the brambles."
+   .. r4 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do next
+While Pugh makes his way round, I'll spend the time pulling brambles off the footings with my own hands, so we can see the stone properly.
+    CALL spend-time {"doing": "pulling brambles off the footings with his own hands, so the stone can be seen properly", "hours": 0.5, "on": ["hall-footings"]}
+== r4 lord-claudeworth (11788 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `call {"text": "Pugh! Round here, man — follow the wall past the stable. Mind the brambles.", "to": "pugh"}`: ok | What do you do next?
+  SAYS: While Pugh makes his way round, I'll spend the time pulling brambles off the footings with my own hands, so we can see the stone properly.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+I'll go down to the kitchen and see how Fenwick is getting on before the cook arrives — and be sure the kitchen is fit to be judged.
+
+Walk to the kitchen.
+    thoughts: The message: go down to the kitchen, see how Fenwick is getting on. Walk to kitchen. That's one action: walk. The "see how Fenwick is getting on" is a plan... "and be sure the kitchen is fit to be judged" — that's on arrival. First thing: walk. Then mark remaining with {} call. | Should I add a follow-up call marking the rest? The remaining things: seeing how Fenwick is getting on (that's just being there / talking), and "be sure the kitchen is fit to be judged" — vague. Probably a walk only, then a marking call. Let me just do walk plus one {} marking call. | Actually the marking call: choose…
+    CALL walk {"to": "kitchen"}
+    CALL spend-time {"doing": "seeing how Fenwick is getting on and that the kitchen is fit to be judged"}
+== r4 lady-claudeworth (11334 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: I'll go down to the kitchen and see how Fenwick is getting on before the cook arrives — and be sure the kitchen is fit to be judged.
+
+Walk to the kitchen.
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Say: "Fenwick, you look as though you've been down the pit. Never mind — the floor's the better for it. Is the pot on, and is there anything at all in the larder to put in it? For if that cook comes at ten and I cannot show her a dinner in the making, she'll think we keep a beggar's kitchen."
+    CALL say {"text": "Fenwick, you look as though you've been down the pit. Never mind — the floor's the better for it. Is the pot on, and is there anything at all in the larder to put in it? For if that cook comes at ten and I cannot show her a dinner in the making, she'll think we keep a beggar's kitchen."}
+== r4 lady-claudeworth (11827 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "kitchen"}`: {"here":{"id":"kitchen","name":"Kitchen","desc":"A farmhouse kitchen with an old range, a deal table and a back door to the yard. The scullery, the larder and the back room open off it.","aspects":{"cleanliness":"greasy, the floor unswept","state":"cold"},"items":[{"id":"kettle","name":"Kettle"},{"id":"kitchen-dresser","name":"Kitchen dresser","fixed":true,"aspects":{"lacking":"a proper set of pans","stock":"a few chipped plates, two pans, odd cutlery, cloths and a few kitchen tools"},"contents":"Nothing else of note"},{"id":"kitchen-range","name":"Kitchen range","fixed":…
+  SAYS: Say: "Fenwick, you look as though you've been down the pit. Never mind — the floor's the better for it. Is the pot on, and is there anything at all in the larder to put in it? For if that cook comes at ten and I cannot show her a dinner in the making, she'll think we keep a beggar's kitchen."
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do next
+Wait to hear Fenwick's answer, and see the kitchen put in order before ten.
+    thoughts: She waits. pass.
+    CALL pass {}
+== r4 lady-claudeworth (12075 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `say {"text": "Fenwick, you look as though you've been down the pit. Never mind — the floor's the better for it. Is the pot on, and is there anything at all in the larder to put in it? For if that cook comes at ten and I cannot show her a dinner in the making, she'll think we keep a beggar's kitchen."}`: ok | Your turn isn't over: talking, looking, asking and small things don't use it up, and neither does something that couldn't be done. When you're ready, say the one thing you do with your turn, like working or spending time on something or waiting. If you're unsure what to do, waiting to see wha…
+  SAYS: Wait to hear Fenwick's answer, and see the kitchen put in order before ten.
+  INTERP[pugh] sees: ## What Pugh says they want to do
+Walk to the garden and find Lord Claudeworth.
+    thoughts: Simple: walk to garden.
+    CALL walk {"to": "garden"}
+== r4 pugh (10002 prompt tokens)
+  FEEDBACK: ## Recent events you witnessed | [08:00] GM (gm) joins. | [08:00] Lord Claudeworth (baron) joins. | [08:00] Lady Claudeworth (baroness) joins. | [08:00] Mr Fenwick (butler) joins. | [08:00] Hobbs (butcher) joins. | [08:00] Briggs (shopkeeper) joins. | [08:00] Miss Ellis (draper) joins. | [08:00] Turner (publican) joins. | [08:00] Polly (barmaid) joins. | [08:00] Mrs Bell (postmistress) joins. | [08:00] Carter (blacksmith) joins. | [08:00] Rudge (chimney-sweep) joins. | [08:00] Webb (barber) joins. | [08:00] Mrs Dobbins (laundress) joins. | [08:00] Pocock (baker) joins. | [08:00] Mrs Garland (poulterer) joins. | [08:00] Jessop (fishmonger) joi…
+  SAYS: Walk to the garden and find Lord Claudeworth.
+  INTERP[pugh] sees: ## What Pugh says they want to do next
+Look at the footings of the old hall.
+    thoughts: Looking at the footings — examine. `look` is free and examines place and its things. Use look.
+    CALL look {}
+== r4 pugh (10358 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `walk {"to": "garden"}`: {"here":{"id":"garden","name":"Garden","desc":"What was the hall's garden: a long slope behind the house, with the footings of the old hall at the top, where the land would take a much larger house.","aspects":{"state":"overgrown, brambles and long grass","repair":"the walled garden's door off its hinges"},"items":[{"id":"apple-trees","name":"Apple trees","fixed":true},{"id":"hall-footings","name":"Footings of the old hall","fixed":true}]},"people-here":[{"id":"lord-claudeworth","name":"Lord Claudeworth","role":"baron","appearance":"A stocky, broad-shouldered man of fifty …
+  SAYS: Look at the footings of the old hall.
+  INTERP[pugh] sees: ## What Pugh says they want to do next
+Start a conversation with Lord Claudeworth about the footings.
+    thoughts: They want a conversation about the footings but gave no words. Per rules, ask what they say.
+    TEXT: You've not told me what you say to him — what's the line you open with?
+== r4 pugh (10905 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `look {}`: {"place":{"name":"Garden","aspects":{"state":"overgrown, brambles and long grass","repair":"the walled garden's door off its hinges"},"detail":"An old walled kitchen garden lies to one side, with a door in its wall; a few apple trees stand in it. From the footings you can see the village roofs and the abbey tower."},"items":[{"id":"apple-trees","name":"Apple trees","desc":"A few old apple trees in the ruined kitchen garden.","aspects":{"state":"unpruned, windfalls in the grass"},"owner":"household","fixed?":true},{"id":"hall-footings","name":"Footings of the old hall","desc":"The low st…
+  SAYS: Start a conversation with Lord Claudeworth about the footings.
+   .. r4 lord-claudeworth (tools/judge): reply
+   .. r4 pugh (tools/judge): reply
+   .. r4 lord-claudeworth (tools/judge): reply
+   .. r4 pugh (tools/judge): reply
+   .. r4 conversation-judge (tools/judge): react
+  INTERP[pugh] sees: ## What Pugh says they want to do next
+Say "My lord, put down the brambles a moment. I've walked the footings with my eye, and I'll give you the truth of it: the old walls are sound enough where they stand, but the cellars are rubble and the burn's left the line crooked past the second footing. What you build will stand on new footings beside the old, not on the old. Now, your kitchen and your dining room — where do you reckon them, and have you spoke to anyone else about drawing plans for this house?"
+    thoughts: They want to converse with Lord Claudeworth, needing answers. Use converse with their words exactly.
+    CALL converse {"with": ["lord-claudeworth"], "text": "My lord, put down the brambles a moment. I've walked the footings with my eye, and I'll give you the truth of it: the old walls are sound enough where they stand, but the cellars are rubble and the burn's left the line crooked past the second footing. What you build will stand on new footings beside the old, not on the old. Now, your kitchen and your dining room — where do you reckon them, and have you spoke to anyone else about drawing plans for this house?"}
+== r4 pugh (10952 prompt tokens)
+  FEEDBACK: About what you said: You've not told me what you say to him — what's the line you open with? | What do you do next?
+  SAYS: Say "My lord, put down the brambles a moment. I've walked the footings with my eye, and I'll give you the truth of it: the old walls are sound enough where they stand, but the cellars are rubble and the burn's left the line crooked past the second footing. What you build will stand on new footings beside the old, not on the old. Now, your kitchen and your dining room — where do you reckon them, and have you spoke to anyone else about drawing plans for this house?"
+   .. r4 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[pugh] sees: ## What Pugh says they want to do next
+Measure the footings with my tape.
+    thoughts: Use spend-time measuring footings, 2 hours? They said "measure the footings with my tape" — no duration given, half an hour default.
+    CALL spend-time {"doing": "running my tape over the footings, measuring the old walls and the ground where the new footings will go", "on": ["hall-footings"], "hours": 2}
+== r4 pugh (11659 prompt tokens)
+  FEEDBACK: What was done, the action with its outcome: | `converse {"with": ["lord-claudeworth"], "text": "My lord, put down the brambles a moment. I've walked the footings with my eye, and I'll give you the truth of it: the old walls are sound enough where they stand, but the cellars are rubble and the burn's left the line crooked past the second footing. What you build will stand on new footings beside the old, not on the old. Now, your kitchen and your dining room — where do you reckon them, and have you spoke to anyone else about drawing plans for this house?"}`: The conversation is over: everyone had their say. | Pugh (Garden) says: "My lord, put d…
+  SAYS: Measure the footings with my tape.

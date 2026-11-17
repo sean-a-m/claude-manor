@@ -1013,6 +1013,44 @@ converts a stopped old run. `zstdcat runs/<id>/llm/*.zst` gives the plain log.
 Not done: the transcript and cache report still read the whole log (parsing, not decompressing, is
 the cost: about 25 s for 245 MB). If that grows painful, write the transcript per day too.
 
+### B26. The plain interface: a smaller interpreter prompt, then the default mode
+
+The interpreter guide, the two modes (`:plain-calls :first`, the default, and `:chain`) and the
+harnesses are built (docs/plain-interface-design.md, section 18; docs/plain-harness.md). Next:
+
+- **Cut down the interpreter's prompt** (phase 4 of the design). Measured on a 4-round first-only
+  play (38 interpreter calls, 18.3K prompt tokens on average, 96% from cache): the tool
+  descriptions of 39 tools about 8K tokens (31,000 characters), the rules about 6K (23,000
+  characters; the largest sections are Money and shopping 3,500, Finding people and sending for
+  them 3,400, Things 2,800, Building 2,000, Getting about 1,900), the preamble, guide and
+  several-things about 2K, the agent's own part (calendar, recent events, view, words) about 1K at
+  the first message, and about 0.6K more with each later message of a turn (tool replies, the view
+  sent again when it changed). The character's own prompt was 10.9K. So about 86% is the same for
+  every agent, and the rules and the tool descriptions largely say the same things twice, the
+  rules to a character ("you"). Approach: write the rules for the interpreter alone as
+  `interpreter/rules/...` variants (the audience lookup reads them with no code change; a file
+  missing there falls back to the `:tools` one), keeping only what decides a call (which tool,
+  what combines, what an argument means) and dropping what only a character needs (why one would
+  send for someone, how to behave); consider trimmed tool descriptions for `:interpreter`
+  (`a/->tool` already renders them for that audience, and `prompts/docs/` has no `interpreter/`
+  variants yet); and consider whether a walk's long JSON reply needs to stay in the session after
+  the fresh view is sent. Check each cut with the cases under both approaches
+  (`clojure -M:plain-cases run --approach first` and `--approach chain --effort medium`, results
+  to compare in `docs/plain-review/consolidated/`), since a rule that looks like character advice
+  may be what picks the tool. Cost matters less than it looks (the prefix caches, about $0.0004 a
+  call); the gains are latency, attention, and room for a dearer interpreter model.
+- **Which mode is the default.** `:first` for now. In the one 8-round head to head, `:chain` (the
+  interpreter at medium effort) did the same work a turn in about a quarter fewer messages but
+  spoke words the character hadn't given more often (3 of 44 lines against 1 of 34). Repeat it
+  after the prompt is trimmed, with the same effort on both sides, before changing the default.
+- **Known and left:** the once-a-turn limits on `say` and `converse` caused most rejections in
+  both head-to-head runs (an engine rule, untouched); under `:first` the interpreter sometimes
+  writes "placeholder" or a composed line into its marking calls (dropped by the driver, harmless,
+  but a sign the empty-arguments instruction fights the tools' required arguments: a structured
+  field would be cleaner); characters still give a topic without words; the feedback to the
+  character is still the raw call and JSON reply (the presentation layer, phase 6); "a round
+  again" isn't built; cases use only claudeworth-small and stop after one message.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

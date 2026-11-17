@@ -100,7 +100,8 @@
         (is (= 6 (:price offer)))
         (is (= "customer" (:buyer offer)))
         (is (= "clerk" (:clerk offer)))
-        (is (= "6d" (get-in (shop/observe world "customer") [:offers 0 :price])))
+        (is (= {:unit-price "3d" :total-price "6d"}
+               (select-keys (get-in (shop/observe world "customer") [:offers 0]) [:unit-price :total-price])))
         (is (some #(and (= :shop/goods-quoted (:type %))
                         (w/visible-to? % "customer") (w/visible-to? % "clerk")) events))
         (is (str/includes? (n/describe (first (filter #(= :shop/goods-quoted (:type %)) events))
@@ -337,6 +338,36 @@
                  (:aspects it)))))
       (finally (e/stop-run run)))))
 
+(deftest a-quote-says-its-unit-price-and-its-total
+  (let [run (start)]
+    (try
+      (let [names (assoc (n/names (e/world run)) [:item "basket"] "Wicker basket")
+            quoted (fn [data] (n/describe {:type :shop/goods-quoted :actor "clerk"
+                                           :data (merge {:id "quote-9" :buyer "customer" :item "Cabbages" :unit "1 score"
+                                                         :supply {:kind :place :id "counter"}}
+                                                        data)}
+                                          names))]
+        (testing "one unit has one price"
+          (is (= "Clerk offers Customer Cabbages, 1 score for 1s; quote quote-9."
+                 (quoted {:qty 1 :unit-price 12 :price 12}))))
+        (testing "more than one: the price of one unit and the total, each labelled"
+          (is (= "Clerk offers Customer Cabbages, 2 × 1 score at 1s per 1 score, 2s in all; quote quote-9."
+                 (quoted {:qty 2 :unit-price 12 :price 24}))))
+        (testing "from a thing, and for delivery"
+          (is (= "Clerk offers Customer Cabbages, 2 × 1 score at 1s per 1 score, 2s in all, from the Wicker basket; quote quote-9."
+                 (quoted {:qty 2 :unit-price 12 :price 24 :supply {:kind :thing :id "basket"}})))
+          (is (= (str "Clerk offers Customer Cabbages, 2 × 1 score at 1s per 1 score, 2s in all, "
+                      "to be delivered at the Counter within 2 hours of ordering; quote quote-9.")
+                 (quoted {:qty 2 :unit-price 12 :price 24 :deliver {:lead-hours 2 :to "counter"}}))))
+        (testing "the view's offers say which price is which"
+          (let [world (reduce w/apply-event (e/world run)
+                              [{:type :shop/goods-quoted
+                                :data {:id "quote-9" :buyer "customer" :clerk "clerk" :location "counter" :item "Cabbages"
+                                       :unit "1 score" :qty 2 :unit-price 12 :price 24 :supply {:kind :place :id "counter"}}}])]
+            (is (= {:qty 2 :unit "1 score" :unit-price "1s" :total-price "2s"}
+                   (select-keys (get-in (shop/observe world "customer") [:offers 0]) [:qty :unit :unit-price :total-price]))))))
+      (finally (e/stop-run run)))))
+
 (deftest the-appraiser-turns-the-amount-into-units
   (let [run (start)
         sugar {:available true :item "Lump sugar" :qty 14 :unit "1 lb" :desc "White lump sugar in a blue paper bag."
@@ -347,7 +378,7 @@
         (testing "the quote takes the appraiser's qty and unit, and prices them"
           (is (= {:item "Lump sugar" :qty 14 :unit "1 lb" :price 42}
                  (select-keys (:data quote) [:item :qty :unit :price])))
-          (is (str/includes? (n/describe (assoc quote :actor "clerk") (n/names world)) "14 Lump sugar (1 lb each) for 3s 6d")))
+          (is (str/includes? (n/describe (assoc quote :actor "clerk") (n/names world)) "offers Customer Lump sugar, 14 × 1 lb at 3d per 1 lb, 3s 6d in all; quote ")))
         (testing "an available line without a qty, or past the cap, is corrected"
           (is (str/includes? (:error (appraised (dissoc sugar :qty))) "qty"))
           (is (:error (appraised (assoc sugar :qty (inc shop/max-quantity))))))
@@ -908,7 +939,7 @@
         (is (= {:clerk "parsons" :payee "parsons" :supply {:kind :thing :id "basket"} :price 2}
                (select-keys offer [:clerk :payee :supply :price])))
         (is (str/includes? (n/describe (first (filter #(= :shop/goods-quoted (:type %)) (e/events run))) (n/names world))
-                           "(1 lb each) from the Wicker basket for 2d")))
+                           ", from the Wicker basket; quote ")))
       (rounds! run 1)
       (let [world (e/world run)
             bought (first (filter #(= :shop/bought (:type %)) (e/events run)))]
@@ -1056,9 +1087,9 @@
       (let [world (e/world run)
             args {:for "customer" :goods [{:item "new potatoes" :amount "2" :deliver true}]}]
         (is (= ["basket"] (map :id (shop/supplies world "parsons"))))
-        (is (= "nothing here doesn't send goods out; quote those lines without deliver"
+        (is (= "nothing here can send goods out; quote those lines without deliver"
                (shop/quote-reason world "parsons" args)))
-        (is (= "nothing here doesn't send goods out; quote those lines without deliver"
+        (is (= "nothing here can send goods out; quote those lines without deliver"
                (a/check (action :quote-goods) world "parsons" args)))
         (is (nil? (shop/quote-reason world "parsons" (update-in args [:goods 0] dissoc :deliver)))))
       (finally (e/stop-run run)))))

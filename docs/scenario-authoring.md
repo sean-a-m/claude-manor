@@ -393,7 +393,10 @@ counted goods as one named piece (`1 knife`), with `unit-price` for one unit in 
 smallest currency unit (`money.base-name`). A missing or
 out-of-range `qty` gets the checked-answer correction. The quote's price is `qty` × the unit price,
 and the quote, purchase, order and `:amount` aspect all read as `qty` × `unit`, so the clerk can
-compare what was quoted with what was asked. At an open counter, Claudeworth offers `quote-goods` in the clerk's speaking turn:
+compare what was quoted with what was asked. A quote's narration gives, for more than one unit,
+the price of one and the total, each labelled ("Cabbages, 2 × 1 score at 1s per 1 score, 2s in
+all"; one unit, "1 crate for 2s"), and the view's `offers` give `unit-price` and `total-price`.
+At an open counter, Claudeworth offers `quote-goods` in the clerk's speaking turn:
 a customer can `converse`, the clerk checks the list then replies with prices, and the customer
 gets the quote ids and can `buy` on their next line, before speaking (a speaking-turn tool for a
 customer with unspent quotes at that shop), or later in that same turn. Anyone's speaking

@@ -224,9 +224,12 @@
       (when (some (comp str/blank? :amount) goods) "give the amount of each line, as the customer asked for it")
       (when (and (some :deliver goods) (not-any? :delivery-profile (supplies world clerk)))
         (let [loc (space/location world (space/location-of world clerk))]
-          (str (if (store? loc) (str "the " (:name loc)) "nothing here")
-               " doesn't send goods out; quote those lines without deliver")))
-      (when (= for clerk) "you can't sell to yourself; give for: the customer's id")
+          (if (store? loc)
+            (str "the " (:name loc) " doesn't send goods out; quote those lines without deliver")
+            "nothing here can send goods out; quote those lines without deliver")))
+      (when (= for clerk)
+        (str "you can't sell to yourself; give for: the customer's id. "
+             "If you meant to buy, ask whoever is selling here to quote, then use buy"))
       (when-not (and (w/active? world for) (space/together? world clerk for)
                      (not= :gm (:role (w/agent world for))))
         "the customer must be an active character present with you")))
@@ -246,9 +249,20 @@
   [names {:keys [supply]}]
   (if (= :thing (:kind supply)) (str " from the " (get names [:item (:id supply)] (:id supply))) ""))
 
+(def amount deliveries/amount)
+
+(defn- quoted-price
+  "A quote's amount and price, which nobody can misread: \"1 crate for
+  2s\", or \"2 × 1 score at 1s per 1 score, 2s in all\"."
+  [names {:keys [qty unit unit-price price]}]
+  (let [show #(money/display (get names [:money]) %)]
+    (if (= 1 qty)
+      (str (amount qty unit) " for " (show price))
+      (str (amount qty unit) " at " (show unit-price) " per " unit ", " (show price) " in all"))))
+
 (defmethod n/describe :shop/goods-quoted [{:keys [actor data]} names]
-  (str (n/who names actor) " offers " (n/who names (:buyer data)) " " (:qty data) " " (:item data)
-       " (" (:unit data) " each)" (from-thing names data) " for " (money/display (get names [:money]) (:price data))
+  (str (n/who names actor) " offers " (n/who names (:buyer data)) " " (:item data)
+       ", " (quoted-price names data) (when (= :thing (get-in data [:supply :kind])) ",") (from-thing names data)
        (when-let [{:keys [lead-hours to]} (:deliver data)]
          (str ", to be delivered at the " (n/place names to) " within " lead-hours
               (if (= 1 lead-hours) " hour" " hours") " of ordering"))
@@ -256,8 +270,6 @@
 
 (defmethod n/describe :shop/goods-refused [{:keys [actor data]} names]
   (str (n/who names actor) " cannot offer " (:item data) " to " (n/who names (:buyer data)) ": " (:reason data)))
-
-(def amount deliveries/amount)
 
 (defmethod n/describe :shop/bought [{:keys [actor data]} names]
   (let [seller (:payee data)]
@@ -560,7 +572,8 @@
         offers (for [quote (sort-by :id (vals (get-in world [:state :quotes])))
                      :when (or (= id (:buyer quote)) (= id (:clerk quote)))]
                  (assoc (select-keys quote [:id :buyer :clerk :location :item :unit :qty :deliver])
-                        :price (money/display (money/spec world) (:price quote))))
+                        :unit-price (money/display (money/spec world) (:unit-price quote))
+                        :total-price (money/display (money/spec world) (:price quote))))
         orders (deliveries/observe world id)
         waiting (waiting-at-shops world id)]
     (cond-> (merge {:offers (vec offers)} (purchases/observe world id))

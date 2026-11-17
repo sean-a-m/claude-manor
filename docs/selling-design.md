@@ -233,12 +233,12 @@ What worked:
 - **He left by himself** with `take-leave` and a return time.
 
 Problems seen:
-1. **A quote's wording misleads about the price.** "offers … 2 cabbages (1 score each) for 2s"
+1. **A quote's wording misleads about the price** (fixed: section 13). "offers … 2 cabbages (1 score each) for 2s"
    is 2s for both score, but both sides read it as 2s the score: he said "two shillings the
    score" aloud, she reckoned 9s 6d and noted that sum, and 5s 6d was charged. His thoughts:
    "The quoting system interpreted oddly. Prices are per unit weird." This is the narration of
    `:shop/goods-quoted`, the same for shops; not new, but it should state the unit price and total.
-2. **A buyer tried `quote-goods` for himself.** Now that everyone is offered it, Fenwick at the
+2. **A buyer tried `quote-goods` for himself** (fixed: section 13). Now that everyone is offered it, Fenwick at the
    general store called it with `for` himself, got "you can't sell to yourself; give for: the
    customer's id", and went on to ask Briggs: one wasted call. If it recurs, that refusal
    should say who to ask.
@@ -249,3 +249,23 @@ Problems seen:
 
 Not seen: a sale from a thing lying somewhere, two supplies at once, `leave`, a seller's return,
 someone off the map who comes to buy.
+
+## 13. Fixes after the first real run
+
+- **A quote states the unit price and the total** (problem 1). The narration of
+  `:shop/goods-quoted`, which is also what `quote-goods`'s reply tells the seller, gives the amount
+  as purchases give it (`amount`), then for more than one unit the price of one and the total, each
+  labelled: "Leonard Merriman offers Lady Claudeworth cabbages, 2 × 1 score at 1s per 1 score, 2s
+  in all, from the Wicker market basket; quote quote-640." One unit has one price: "… cabbages,
+  1 score for 1s; quote …". The delivery clause follows the price as before. The view's `offers`
+  give `unit-price` and `total-price` in place of `price`. The purchase and order narrations, the
+  order books and `buy`'s reply already give a total beside "qty × unit" or no price at all, and are
+  unchanged (`shop-test/a-quote-says-its-unit-price-and-its-total`).
+- **`quote-goods` is for the seller** (problem 2). Its description (`docs/shop/quote-goods.md`, read
+  by `:tools` agents and, with no `interpreter/` variant, by the plain interface's interpreter) now
+  begins by saying it is for whoever is selling, and that a buyer asks the seller with `converse`
+  and then uses `buy`; both audiences' `rules/sections/shopping.md` say the buyer never quotes. The
+  refusal for naming oneself as the customer adds: "If you meant to buy, ask whoever is selling here
+  to quote, then use buy".
+- A `deliver` line with only a thing to sell from is refused with "nothing here can send goods out;
+  quote those lines without deliver".

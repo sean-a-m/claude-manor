@@ -297,11 +297,22 @@ Interpreter cases (fixed messages given to the interpreter alone, checked on str
 metrics report of a plain run's llm log; no port. Full instructions: `docs/plain-harness.md`.
 
 ```sh
-clojure -M:plain-cases run --approach first --repeat 2 --max-cost 0.10 --label x   # ~$0.035 for all 62 cases x2
+clojure -M:plain-cases run --approach first --repeat 2 --max-cost 0.10 --label x   # ~$0.06 for all 86 cases x2
+clojure -M:plain-cases run --approach chain --effort medium --repeat 2 --label y   # the chain mode, as it was tested
 clojure -M:plain-cases compare a/results.edn b/results.edn [out.md]
 clojure -M:plain-report report runs/<id>                     # read-only; any plain run
 clojure -M:plain-report play claudeworth-small --rounds 2 --max-cost 0.10   # real, at most 4 rounds
+                                                              # (--plain-calls chain, --effort medium; --long only with the user's go-ahead)
 ```
+
+A `:plain` run has two ways of handling a message that holds several things, the run option
+`:plain-calls`: `:first` (the default: the first thing is done, the character is told the rest
+wasn't) and `:chain` (experimental: the steps in order from one interpreter response). Each has
+its own templates: the interpreter reads `interpreter/guide.md` and then
+`interpreter/several-things.md` or `several-things-chain.md`; the character
+`plain/agent/preamble.md` and `turn-closing.md` or their `-chain` variants. A change to the
+shared guide or preamble is checked under both approaches. What was tested and found:
+`docs/plain-interface-design.md`, section 18.
 
 ## Real runs and test runs
 

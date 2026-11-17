@@ -21,6 +21,7 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.io.llm :as llm]
+            [manor.io.clients :as clients]
             [manor.io.store :as store]
             [manor.mechanics.conversation :as conv]
             [manor.mechanics.items.judge :as item-judge]))
@@ -80,7 +81,7 @@
   parallel. Returns [{:text :tools :thoughts :cost}], tools as [name args]."
   ([call n] (resend call n identity))
   ([call n edit]
-   (let [client (llm/openrouter)
+   (let [client (clients/for-run :openrouter nil)
          request (edit {:model (:model call) :messages (:messages call) :tools (tools-for call)
                         :max-tokens 4000 :reasoning {:effort "low"} :tool-choice "auto"})]
      (vec (pmap (fn [_]

@@ -97,7 +97,8 @@ existing inconsistency, not part of this feature, but worth fixing while nearby.
 5. Model ids aren't checked.
 6. Nothing is applied on load or branch.
 
-Still open: how to turn on caching for models that need `cache_control` (Anthropic).
+Still open: how to turn on caching for models that need `cache_control` (Anthropic) over OpenRouter.
+Settled for Anthropic's own API: `anthropic-direct/` models always cache (`manor.io.anthropic`).
 
 ## 6. Proposal: `:model` as a map of call settings
 

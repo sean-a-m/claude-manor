@@ -20,10 +20,9 @@
   error against real runs (which it prints) allows.
 
   compare: two runs simulated side by side, by kind of call and per round."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [jsonista.core :as json]
+            [manor.io.llm :as llm]
             [manor.io.store :as store])
   (:import (java.time DayOfWeek Instant ZoneOffset)
            (java.util Arrays)))
@@ -31,11 +30,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Prices
 
-(def pricing
-  "Prices and cache facts by model id, from resources/pricing.edn."
-  (delay (edn/read-string (slurp (io/resource "pricing.edn")))))
-
-(defn model-pricing [model] (get @pricing model))
+(defn model-pricing [model] (get @llm/prices model))
 
 (def ^:private no-prices {:input 0 :cache-read 0 :output 0})
 

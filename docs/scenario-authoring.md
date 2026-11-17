@@ -2403,7 +2403,9 @@ in `:init`:
   map of the run's settings it replaces, each one whole: `:id` (the model; without it, the run's
   `:model`, so `--model` still changes them), `:reasoning`, `:tool-choice`, `:max-tokens` and
   `:cache-control`, sent as OpenRouter's top-level `cache_control` for providers that cache only
-  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it), and
+  when asked (Anthropic; DeepSeek and most others cache by themselves and don't need it; an
+  `anthropic-direct/` id goes straight to Anthropic, which always caches, and this replaces its
+  default `{:type "ephemeral"}`), and
   `:provider`, OpenRouter's provider routing object (the run's `:provider` otherwise). The
   shape is checked (`worldfile/ModelSpec`, a closed map); the id and the combination aren't
   (DeepSeek's endpoint rejects `"required"` with reasoning on). Judges, the steward and

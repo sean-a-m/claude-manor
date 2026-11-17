@@ -5,6 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [jsonista.core :as json]
             [manor.io.llm :as llm]
+            [manor.io.openrouter :as openrouter]
             [manor.io.http :as http]))
 
 (def ^:private body
@@ -19,7 +20,7 @@
             :completion_tokens_details {:reasoning_tokens 300}}}))
 
 (deftest parse-response-keeps-thoughts-apart
-  (let [parsed ((var-get #'llm/parse-response) body)
+  (let [parsed ((var-get #'openrouter/parse-response) body)
         {:keys [message thoughts content tool-calls usage]} parsed]
     (testing "the character's thoughts are read"
       (is (= "Let me think about where everyone is." thoughts))
@@ -32,7 +33,7 @@
       (is (= "walk" (get-in tool-calls [0 :name]))))))
 
 (deftest no-thoughts-is-nil
-  (let [parsed ((var-get #'llm/parse-response)
+  (let [parsed ((var-get #'openrouter/parse-response)
                 (json/write-value-as-string
                  {:choices [{:message {:role "assistant" :content ""} :finish_reason "stop"}]
                   :usage {:prompt_tokens 1 :completion_tokens 1 :cost 0}}))]
@@ -41,7 +42,7 @@
 
 (deftest parse-response-reads-cache-provider-and-id
   (testing "OpenRouter's cache counts, provider and generation id are read"
-    (let [parsed ((var-get #'llm/parse-response)
+    (let [parsed ((var-get #'openrouter/parse-response)
                   (json/write-value-as-string
                    {:id "gen-123" :provider "DeepSeek"
                     :choices [{:message {:role "assistant" :content "Yes."} :finish_reason "stop"}]
@@ -52,7 +53,7 @@
       (is (= "DeepSeek" (:provider parsed)))
       (is (= "gen-123" (:generation-id parsed)))))
   (testing "without them the keys are left out"
-    (let [parsed ((var-get #'llm/parse-response) body)]
+    (let [parsed ((var-get #'openrouter/parse-response) body)]
       (is (not (contains? (:usage parsed) :cached-tokens)))
       (is (not (contains? (:usage parsed) :cache-write-tokens)))
       (is (not (contains? parsed :provider)))
@@ -94,7 +95,7 @@
                                                 response)))
                              llm/sleep! #(swap! waits conj %)]
                   (try
-                    {:response (llm/complete (llm/->OpenRouter "test-key" "https://unused.invalid" 1000)
+                    {:response (llm/complete (openrouter/->OpenRouter "test-key" "https://unused.invalid" 1000)
                                              {:model "test-model"
                                               :messages [{:role "user" :content "Speak."}]
                                               :tools [{:type "function"

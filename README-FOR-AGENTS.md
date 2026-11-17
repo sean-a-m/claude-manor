@@ -23,7 +23,7 @@ a works job, a place reviewer rewrites the place's description, detail and aspec
 with container shelves and a scullery; the cook and scullery maid sleep in the upstairs servants'
 quarters. Mr Briggs at the general store and Mr Hobbs at the butcher's check requested portable
 goods with an adjudicator grounded in their own shop's profile and offer firm quotes, a whole
-shopping list in one `quote-goods`; the buyer accepts any number of them with one `buy {quote-ids}`. Anyone may sell, at an open shop or from a thing with a `for-sale` aspect where they are (a caller's basket), the money for the latter going to their purse (docs/selling-design.md). There is no fixed catalogue or bulk delivery. Claudeworth money
+shopping list in one `quote-goods`; the buyer accepts any number of them with one `buy {quote-ids}`. Anyone may sell, at an open shop or from a thing with a `for-sale` aspect where they are (a caller's basket), the money for the latter going to their purse; someone sent for to sell arrives with their goods as a `for-sale` aspect on what they brought, and the recommendation judge may give a new contact a purse (docs/selling-design.md). There is no fixed catalogue or bulk delivery. Claudeworth money
 uses old pence internally (£1 = 240d), shown as pounds, shillings and pence. Start a fresh run:
 old Claudeworth runs are not compatible with this store/currency change.
 

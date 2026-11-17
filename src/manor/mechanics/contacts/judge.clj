@@ -15,6 +15,8 @@
             [malli.json-schema :as mjs]
             [manor.actions :as a]
             [manor.mechanics.adjudication :as adjudication]
+            [manor.mechanics.money :as money]
+            [manor.mechanics.people :as people]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.visits.judge :as visits-judge]
@@ -23,6 +25,10 @@
 
 (def max-wanted 120)
 (def max-line 80)
+;; A new contact's purse: at most this many of the setting's authored units
+;; (whole pounds, whole taels), written in at most `max-purse-text` characters.
+(def max-purse 50)
+(def max-purse-text 40)
 
 (def new-fields
   "Someone new from elsewhere, as the judge writes them. The people server
@@ -32,7 +38,8 @@
    [:age [:int {:min 14 :max 90}]]
    [:based [:string {:min 1 :max 80}]]
    [:known-as [:string {:min 1 :max 120}]]
-   [:situation [:string {:min 1 :max 600}]]])
+   [:situation [:string {:min 1 :max 600}]]
+   [:purse {:optional true} [:string {:min 1 :max max-purse-text}]]])
 
 (def answer-schema
   [:map
@@ -40,8 +47,15 @@
    [:new {:optional true} (into [:map] new-fields)]
    [:impossible {:optional true} [:string {:min 1 :max 300}]]])
 
+(defn- purse-limit
+  "The most a new contact's purse may hold, in the smallest unit."
+  [world]
+  (money/authored->units (money/spec world) max-purse))
+
 (defn instructions [world]
-  (prompts/render world "judges/recommendation.md" {}))
+  (prompts/render world "judges/recommendation.md"
+                  {:money-example (money/example (money/spec world))
+                   :max-purse (money/display (money/spec world) (purse-limit world))}))
 
 ;; ---------------------------------------------------------------------------
 ;; Whom the recommender could mean
@@ -92,10 +106,33 @@
                 :else (json/read-value raw json/keyword-keys-object-mapper))]
     (cond-> m (map? (:new m)) (update :new update-keys a/kebab-key))))
 
+(defn- purse-amount
+  "A new contact's `purse` text read as money: {:purse n} in the smallest
+  unit, or {:error why}. Only its form and size are checked, not whether
+  they'd carry it."
+  [world text]
+  (let [spec (money/spec world)
+        n (money/parse spec text)]
+    (cond (nil? n) {:error (str "purse: " (money/parse-reason spec text))}
+          (not (<= 1 n (purse-limit world)))
+          {:error (str "purse: at most " (money/display spec (purse-limit world)) ", and more than nothing; or leave it out")}
+          :else {:purse n})))
+
+(defn- checked-new
+  "The judge's `new` fields, trimmed, with any purse as an amount, or {:error why}."
+  [world fields]
+  (let [fields (update-vals fields #(if (string? %) (str/trim %) %))
+        purse (when (contains? fields :purse) (purse-amount world (:purse fields)))]
+    (cond (some #(str/blank? (get fields %)) [:line :based :known-as :situation])
+          {:error "new needs a line, based, known-as and situation that aren't blank"}
+          (:error purse) purse
+          :else {:new (cond-> (dissoc fields :purse) purse (assoc :purse (:purse purse)))})))
+
 (defn- check-answer
   "The judge's answer, checked against the `listed` ids: {:existing id},
-  {:new fields} or {:impossible reason}, or {:error why}."
-  [listed raw]
+  {:new fields} (a purse as an amount in the smallest unit) or {:impossible
+  reason}, or {:error why}."
+  [world listed raw]
   (let [{:keys [args error]} (try (a/decode-args {:args answer-schema} (parsed raw))
                                   (catch Exception e {:error (str "could not parse arguments: " (ex-message e))}))
         given (filter #(contains? args %) [:existing :new :impossible])]
@@ -104,9 +141,7 @@
           (:existing args) (if (contains? listed (:existing args))
                              {:existing (:existing args)}
                              {:error "existing must be the id of someone listed in local or contacts"})
-          (:new args) (if (some #(str/blank? (get-in args [:new %])) [:line :based :known-as :situation])
-                        {:error "new needs a line, based, known-as and situation that aren't blank"}
-                        {:new (update-vals (:new args) #(if (string? %) (str/trim %) %))})
+          (:new args) (checked-new world (:new args))
           (str/blank? (:impossible args)) {:error "impossible needs a reason"}
           :else {:impossible (str/trim (:impossible args))})))
 
@@ -126,7 +161,7 @@
                          :parameters (mjs/transform answer-schema)}}]
      :ctx {:world world :recommender who :wanted wanted :local local :contacts listed}
      :check #(adjudication/answer "recommendation" %
-                                  (partial check-answer (set (map :id (concat local listed)))))}))
+                                  (partial check-answer world (set (map :id (concat local listed)))))}))
 
 ;; ---------------------------------------------------------------------------
 ;; The mock, for --mock runs and tests
@@ -146,7 +181,8 @@
   local person whose position, `wanted` names is them. Otherwise, for a
   catalogue position `wanted` names, a listed contact seeking a place as it,
   or someone new from Ely of its sex and age; for anything else, someone new
-  from Ely whose line is `wanted` itself."
+  from Ely whose line is `wanted` itself, with a purse of one authored unit
+  (£1) as a float when that line says they sell (`people/mock-seller?`)."
   [{:keys [world wanted local contacts]}]
   (let [text (str/lower-case wanted)
         names? #(and (not (str/blank? %)) (str/includes? text (str/lower-case %)))
@@ -165,8 +201,10 @@
                              :based "Ely" :known-as (str "a " line ", of Ely")
                              :situation (str "You live in Ely and are " (str/lower-case (:title position))
                                              " by trade, seeking a new place in service.")}}
-             :else {:new {:line line :sex "male" :age 45 :based "Ely" :known-as (str line " from Ely")
-                          :situation (str "You work from Ely, and go out to houses in the country round about when sent for: " line ".")}})}))
+             :else {:new (cond-> {:line line :sex "male" :age 45 :based "Ely" :known-as (str line " from Ely")
+                                  :situation (str "You work from Ely, and go out to houses in the country round about when sent for: " line ".")}
+                           (people/mock-seller? line)
+                           (assoc :purse (money/display (money/spec world) (money/authored->units (money/spec world) 1))))})}))
 
 (def adjudicators
   {:contacts/recommendation {:request (fn [world actor args _] (request world actor args)) :mock mock-judge}})

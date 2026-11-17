@@ -249,7 +249,13 @@
         (is (= "Tool bag" (:name (first objects))))
         (is (= 2 (count (:contents (first objects)))))
         (is (not-any? :reference? (all objects)))
-        (is (nil? (belongings/problem objects true)))))))
+        (is (nil? (belongings/problem objects true)))))
+    (testing "someone come to sell brings a basket with a for-sale aspect, no reference (docs/selling-design.md 4)"
+      (let [[basket :as objects] (things "market gardener to sell vegetables")]
+        (is (= ["Market basket"] (map :name objects)))
+        (is (some? (get-in basket [:aspects :for-sale])))
+        (is (not-any? :reference? (all objects)))
+        (is (nil? (belongings/problem objects true)) "for-sale, unlike stock, needs no container")))))
 
 (deftest other-writer-callers-do-not-consume-unsolicited-items
   (let [calls (atom [])

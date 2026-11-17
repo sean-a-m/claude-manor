@@ -424,3 +424,81 @@
           (with-redefs [physical/held-in-place? (fn [_ who] (= id who))]
             (is (str/includes? (str (check run world earl :send-away {:who id})) "cannot leave")))))
       (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Someone sent for who comes to sell (docs/selling-design.md phase 2)
+
+(def seller-day
+  "Hale recommends a market gardener to the earl, who sends for him and goes
+  home to meet him; he arrives at 23:00 with his basket and quotes the earl
+  potatoes from it, and the earl buys them. \"@caller\" is his person."
+  {"hale" {"20:00" [[:travel {:to "post-office"}]]
+           "20:30" [[:recommend {:wanted "a market gardener to sell vegetables" :for "lord-claudeworth"}] [:pass {}]]}
+   "lord-claudeworth" {"20:00" [[:pass {}]]
+                       "20:30" [[:pass {}]]
+                       "21:00" [[:send-for {:id "contact-1"}]]
+                       "21:30" [[:travel {:to "carriage-sweep"}]]
+                       "23:30" [[:accept-offer {:item "new potatoes"}]]}
+   "@caller" {"23:00" [[:quote-goods {:for "lord-claudeworth" :goods [{:item "new potatoes" :amount "2"}]}]]}})
+
+(defn- start-seller []
+  (let [policy (fn [{:keys [world] :as ctx}]
+                 (let [id (:agent-id (contacts/contact world "contact-1"))
+                       day (cond-> (dissoc seller-day "@caller") id (assoc id (get seller-day "@caller")))]
+                   (mock/scripted-policy day ctx)))]
+    (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy policy))]
+      (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+                                 :world-file world-file :run-id (str (gensym "contacts-seller-"))}))))
+
+(deftest someone-sent-for-to-sell-arrives-with-a-purse-and-a-basket-and-sells-from-it
+  (let [run (start-seller)]
+    (try
+      (until! run 2)
+      (let [world (e/world run)
+            id (:agent-id (contacts/contact world "contact-1"))]
+        (testing "the judge's purse becomes his account when the contact is made"
+          (is (= 240 (get-in world [:state :accounts id])))
+          (is (= [{:id id :amount 240}] (map :data (of-type run :contacts/purse-given))))
+          (is (every? #(= :system (:visible-to %)) (of-type run :contacts/purse-given)))))
+      (until! run 9)
+      (let [world (e/world run)
+            id (:agent-id (contacts/contact world "contact-1"))
+            basket (first (filter #(= "Market basket" (:name %)) (items/all world)))
+            [bought] (of-type run :shop/bought)
+            potatoes (items/item world (:item-id (:data bought)))]
+        (testing "he arrives with his basket, which has a for-sale aspect"
+          (is (= id (:custodian basket)))
+          (is (some? (get-in basket [:aspects :for-sale]))))
+        (testing "he quotes from it and the earl buys: the goods exist, in the earl's hands"
+          (is (= {:kind :thing :id (:id basket)} (get-in bought [:data :supply])))
+          (is (= id (get-in bought [:data :payee])))
+          (is (= "lord-claudeworth" (:custodian potatoes))))
+        (testing "the price goes from the household into his purse; nobody used pay"
+          (is (= (+ 240 (get-in bought [:data :price])) (get-in world [:state :accounts id])))
+          (is (empty? (of-type run :money/paid)))))
+      (is (empty? (of-type run :action/forfeited)))
+      (replay! run)
+      (finally (e/stop-run run)))))
+
+(defn- dissoc-in-purse
+  "A judge's response with no purse on its `new`."
+  [response]
+  (update-in response [:tool-calls 0 :arguments :new] dissoc :purse))
+
+(deftest the-judge-s-purse-is-money-text-bounded-by-structure
+  (let [run (start-with cw/scenario tuner-day)]
+    (try
+      (let [world (e/world run)
+            {:keys [check messages]} (judge/request world "lord-claudeworth" {:wanted "a market gardener" :recent []})
+            answer (fn [purse] {:tool-calls [{:id "1" :name "recommendation"
+                                            :arguments {:new {:line "market gardener" :sex "male" :age 40 :based "Ely"
+                                                              :known-as "a market gardener of Ely" :situation "You grow vegetables."
+                                                              :purse purse}}}]})]
+        (is (str/includes? (:content (first messages)) "at most £50"))
+        (is (= 126 (get-in (check (answer " 10s 6d ")) [:verdict :new :purse])) "read with money/parse, in the smallest unit")
+        (is (nil? (get-in (check (dissoc-in-purse (answer nil))) [:verdict :new :purse])) "optional")
+        (is (str/includes? (:error (check (answer "12"))) "a bare number"))
+        (is (str/includes? (:error (check (answer "a few shillings"))) "isn't an amount of money"))
+        (is (str/includes? (:error (check (answer "£51"))) "at most £50"))
+        (is (str/includes? (:error (check (answer "0d"))) "more than nothing")))
+      (finally (e/stop-run run)))))

@@ -24,6 +24,7 @@
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.hiring :as hiring]
+            [manor.mechanics.money :as money]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.contacts.judge :as judge]
@@ -72,6 +73,10 @@
 (defmethod n/describe :contacts/made [{:keys [data]} names]
   (str "Contact " (:id data) ": " (n/who names (:agent-id data)) ", " (:line data)
        (if (:local? data) ", on the map" (str ", of " (:based data))) "."))
+(defmethod w/apply-event :contacts/purse-given [world {:keys [data]}]
+  (assoc-in world [:state :accounts (:id data)] (:amount data)))
+(defmethod n/describe :contacts/purse-given [{:keys [data]} names]
+  (str (n/who names (:id data)) " has " (money/display (get names [:money]) (:amount data)) " in their purse."))
 (defmethod n/describe :contacts/evicted [{:keys [data]} _] (str "Contact " (:id data) " is forgotten."))
 (defmethod w/apply-event :contacts/evicted [world {:keys [data]}]
   (update-in world [:state :contacts] dissoc (:id data)))
@@ -139,17 +144,19 @@
 (defn- new-contact-events
   "Someone new from elsewhere: an away agent of the :caller position,
   spawned from person `p` with their situation, living where they're based,
-  and their contact, with any belongings written for their first arrival.
+  and their contact, with any belongings written for their first arrival,
+  and their purse if the judge gave them one (docs/selling-design.md 4).
   All :system: a spawn holds a private persona and traits."
-  [scenario world p {:keys [line age based known-as situation]}]
+  [scenario world p {:keys [line age based known-as situation purse]}]
   (let [spawned (b/spawn-events scenario world (merge (hiring/spawn-spec p)
                                                       {:role :caller :situation situation :household nil}))
         id (get-in (first spawned) [:data :agent :id])]
-    (conj (mapv #(assoc % :visible-to :system) spawned)
-          {:type :agent/updated :visible-to :system :data {:id id :changes {:lives based :known-as known-as :age age}}}
-          {:type :people/departed :visible-to :system :data {:id id :reason "lives elsewhere" :towards based}}
-          (made world (cond-> {:agent-id id :name (:name p) :line line :based based :known-as known-as :record (:record p)}
-                        (contains? p :pending-belongings) (assoc :pending-belongings (:pending-belongings p)))))))
+    (-> (mapv #(assoc % :visible-to :system) spawned)
+        (conj {:type :agent/updated :visible-to :system :data {:id id :changes {:lives based :known-as known-as :age age}}}
+              {:type :people/departed :visible-to :system :data {:id id :reason "lives elsewhere" :towards based}})
+        (cond-> purse (conj {:type :contacts/purse-given :visible-to :system :data {:id id :amount purse}}))
+        (conj (made world (cond-> {:agent-id id :name (:name p) :line line :based based :known-as known-as :record (:record p)}
+                            (contains? p :pending-belongings) (assoc :pending-belongings (:pending-belongings p))))))))
 
 (defn- local-contact-events
   "Someone on the map, `id`: their contact, their line their position's title."

@@ -238,17 +238,32 @@
             (= :first-arrival belongings-mode) (assoc :belongings-mode belongings-mode :arrival-context arrival-context))
      :check #(check-polish record {:belongings-mode belongings-mode :arrival-context arrival-context} %)})))
 
+(defn mock-seller?
+  "Does a line say its person sells (\"market gardener selling vegetables\")?
+  The mock polish and the mock recommendation judge share this rule: a
+  mock's, not a reading of prose."
+  [line]
+  (boolean (and line (re-find #"(?i)\bsell" line))))
+
 (defn- mock-belongings
   "The mock's first-arrival things, by the arrival context's line: someone
   seeking a place (or a line the mock can't place) brings a box with a
-  written character, marked as their reference when sent for; anyone else, a
-  bag of tools. A substring rule is fine here: it's a mock, not a judge."
+  written character, marked as their reference when sent for; someone who
+  sells (`mock-seller?`), a basket with a `for-sale` aspect of what the line
+  says; anyone else, a bag of tools. A substring rule is fine here: it's a
+  mock, not a judge."
   [{:keys [kind line]}]
-  (if (or (str/blank? line) (str/includes? (str/lower-case line) "seeking a place"))
+  (cond
+    (or (str/blank? line) (str/includes? (str/lower-case line) "seeking a place"))
     [{:name "Travelling box" :desc "A small worn wooden box." :container :closed
       :aspects {:stock "spare linen and a few mending things"}
       :contents [(cond-> {:name "Written character" :desc "A signed character from a former employer."}
                    (= :sent-for kind) (assoc :reference? true))]}]
+    (mock-seller? line)
+    (let [goods (str "Fresh goods of a " line ", a few pounds of each.")]
+      [{:name "Market basket" :desc "A deep wicker basket with a cloth over it."
+        :aspects {:for-sale (subs goods 0 (min items/max-aspect (count goods)))}}])
+    :else
     [{:name "Tool bag" :desc "A stout canvas bag with leather handles." :container :closed
       :aspects {:stock "rags, a tin of grease and a few small fittings"}
       :contents [{:name "Spanner" :desc "A heavy adjustable spanner."}

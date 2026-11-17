@@ -2682,8 +2682,12 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   and never trade goods were removed on 2026-11-11, as more restrictive than useful). England strongly prefers a written character for appropriate previous service,
   usually a separate letter inside an ordinary servant's box. This is prompt guidance, not a
   compulsory kit. The mock polish (`people/mock-polish`) gives a box with a marked character when
-  the line says "seeking a place" (or is blank), otherwise a tool bag with two tools and no reference;
-  each container has a `stock` aspect.
+  the line says "seeking a place" (or is blank); a "Market basket", not a container, with a
+  `for-sale` aspect when the line has a word starting "sell" (`people/mock-seller?`); otherwise a
+  tool bag with two tools and no reference; each container has a `stock` aspect. Someone who comes
+  with goods to sell has them as a `for-sale` aspect on what they brought them in (a basket, a
+  cart), which makes it a supply they can sell from with `quote-goods` (see the shop); the writer is
+  told so in a few general sentences, and only structure is checked.
   Each description has `:name` (1–60 characters) and `:desc` (1–400), optionally `:container`
   (`:open`/`:closed`), `:contents` (the tracked things inside), `:aspects` (a container's ordinary
   untracked contents are its `stock` aspect, "spare linen and mending things", which only a
@@ -3376,8 +3380,9 @@ section in every ruleset world, covering all four steps, papers and belongings.
   `:arrival-context {:kind :sent-for :line :wanted}`), and for anyone from
   elsewhere the people server's reputation (`acquaintance`, cached per recommender). Events, on
   the world when the query's done: for someone new, their away agent (`:agent/spawned` with role
-  `:caller`, `:agent/updated` with `:lives`, `:known-as` and `:age`, `:people/departed`, all
-  `:system`); `:contacts/made` (`:system`) for someone new or someone on the map the first time;
+  `:caller`, `:agent/updated` with `:lives`, `:known-as` and `:age`, `:people/departed`, and
+  `:contacts/purse-given {id amount}` when the judge gave a purse, whose reducer sets their account
+  to it; all `:system`); `:contacts/made` (`:system`) for someone new or someone on the map the first time;
   `:people/reputation-known` (the recommender only, not for someone on the map); and
   `:contacts/recommended` (both; `:asker` the `for` and `:wanted`, which the reducer records),
   whose narration gives the contact id and how to send for them. `impossible` replies with the
@@ -3389,15 +3394,20 @@ section in every ruleset world, covering all four steps, papers and belongings.
   name, position title, `works-at`) and `contacts` (contacts from elsewhere whose person isn't
   dead or retired and holds no post other than `:none` or `:caller`: id, name, line, based,
   known-as only, never who knows them). It answers `{existing id}` (an id from either list),
-  `{new {line sex age based known-as situation}}` (`judge/new-fields`; the people server names
-  them) or `{impossible reason}`. Its instructions, not code, read whether `wanted` is a place in
+  `{new {line sex age based known-as situation purse?}}` (`judge/new-fields`; the people server
+  names them) or `{impossible reason}`. `purse` is optional money text (at most 40 characters) for
+  someone who'd carry money to trade with (a seller's change, a dealer's money to buy with): read
+  with `money/parse`, it must come to more than nothing and at most `judge/max-purse` (50) authored
+  units (£50, 50 taels), and becomes their account when the contact is made
+  (docs/selling-design.md 4). Its instructions, not code, read whether `wanted` is a place in
   service or a job: for a place it never picks someone in `local`; it decides who is meant, never
   whether it'll happen. Code checks only the shape; a bad answer is sent back once, then the
   query fails neutrally. `judge/mock-judge`, a stand-in and no reader of prose: a contact whose
   line, or a local person whose position, `wanted` contains is them; if `wanted` contains a
   catalogue position's title, a listed contact with the line "<title> seeking a place", else
   someone new from Ely of that position's sex and youngest age with that line; anyone else is
-  new, from Ely, with `wanted` (less an article) as their line.
+  new, from Ely, with `wanted` (less an article) as their line, and a purse of one authored unit
+  when that line has a word starting "sell" (`people/mock-seller?`).
 - **`send-for {id, about?}`** is free (also on speaking turns): `id` is a contact's. The actor
   must know it; `about` (1-300
   characters) defaults to the actor's `:wanted` for that contact, and one of them must be there.

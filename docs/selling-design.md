@@ -1,7 +1,7 @@
 # Selling from anywhere: supplies on places and things
 
-**Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phase 1 built and
-mock-tested (section 9); phase 2 to build, then phase 3, a short real run. Branch `selling-design`.
+**Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 built and
+mock-tested (section 9); phase 3, a short real run, next. Branch `selling-design`.
 
 Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/payments-design.md`,
 `docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
@@ -124,8 +124,9 @@ All for the three audiences where a variant exists (`resources/prompts/`, `plain
    caller sells from a basket with `for-sale` in the yard and is credited; someone with no
    shop post sells in a shop; no supply is refused; a quote dies when the seller's thing is
    gone; a shop sale is as before; replay.
-2. **Sellers who arrive able to sell** (section 4): the belongings writer, the judge's `purse`,
-   the mock polish and mock judge; a mock day in which someone sent for sells.
+2. **Sellers who arrive able to sell** (section 4), **done**: the belongings writer, the judge's
+   `purse`, the mock polish and mock judge; a mock day in which someone sent for sells
+   (`contacts-test/someone-sent-for-to-sell-arrives-with-a-purse-and-a-basket-and-sells-from-it`).
 3. **A short real run** of `claudeworth-small` (about 8 rounds, `:max-cost` 0.20), starting
    with a market gardener sent for. Check: he has a `for-sale` thing, uses `quote-goods`, the
    goods exist after `buy`, nobody uses `pay` for them.
@@ -163,3 +164,25 @@ Small choices made while building, beyond the text above:
   shop's book; its entry's `from` is the seller's name, and its status "taken away" or "set down
   where it was bought".
 - **`send-up`** appraises against the clerk's shop as its one supply, open or not, as before.
+
+## 10. As built: phase 2
+
+`manor.mechanics.contacts.judge` (the `purse` on `new`), `manor.mechanics.contacts`
+(`:contacts/purse-given`), `writers/belongings.md`, `manor.mechanics.people` (the mock polish), the
+tests at the end of `test/manor/contacts_test.clj` and in `arrival_belongings_test.clj`. Small
+choices made while building:
+
+- **The purse's bounds:** money text of at most 40 characters, read by `money/parse`; more than
+  nothing and at most `judge/max-purse`, 50 authored units (£50, 50 taels). The number is a
+  structural cap only, a little above a dealer's money for a cart-load; the judge's instructions say
+  whom a purse is for (a seller's change, a buyer's money), not code.
+- **The event:** `:contacts/purse-given {id amount}`, `:system`, among the new contact's events
+  before `:contacts/made`; its reducer sets the account (a person new to the world has none).
+- **The rules section** already said (phase 1) that someone who came with goods sells them with
+  `quote-goods`; phase 2 added the seller's basket to its papers-and-belongings line, in both
+  audiences. `situations/sent-for.md` was left as phase 1 wrote it.
+- **The mock:** a line with a word starting "sell" (`people/mock-seller?`, shared by the mock polish
+  and the mock judge) gets a "Market basket", not a container, with a `for-sale` aspect, and a
+  purse of one authored unit. A mock's substring rule, not a reading of prose.
+- **No mock day file:** the mock day is a test's day (`contacts-test/seller-day`) on the visits test
+  world, as the other sending-for tests are; no bundled scenario's mock day was changed.

@@ -1,0 +1,495 @@
+;; Interpreter cases: see docs/plain-harness.md for every key, and manor.tools.plain-cases.
+;;
+;; :situations  id -> {:start "1904-10-18T09:00" (optional) :place {agent location}
+;;                    :setup [[agent tool args] ...]}: a fresh claudeworth-small run, moved and
+;;                    acted on by script (setup actions must be accepted, or the case errors).
+;; :cases       {:id :kind :situation :agent :says :quote :src :expect :expect-by :note}
+;;   :says      what the character says, given to the interpreter as their message
+;;   :quote     the words they speak or call, for :verbatim (string equality, quotes trimmed)
+;;   :src       the digest it came from (docs/plain-review/<run>.txt), or "new"
+;;   :expect    checks for every approach; :expect-by {:first {...} :chain {...} :refuse {...}}
+;;              merged over it for the approach under test. Keys:
+;;     :no-call   :required (nothing may be done), :allowed (nothing done is fine), or
+;;                :forbidden (the default: something must be done)
+;;     :first     set of tools, one of which must be the first action done
+;;     :sequence  vector of sets: the actions done, in order, exactly that many
+;;     :never     set of tools that must not even be proposed
+;;     :max-calls the most actions that may be done
+;;     :args      {"tool" {:key value}}: value equal, a set (one of), or a vector (all in it)
+;;     :verbatim  {"tool" :key}: that argument equals :quote
+;;   "Done" means carried out by the engine (accepted or refused), not the interpreter's own mistake.
+{:scenario :claudeworth-small
+ :situations
+ {:start {}
+  :fenwick-alone-kitchen {:place {"lady-claudeworth" "lumber-room"}}
+  :fenwick-asked {:setup [["mr-fenwick" "say" {:text "My lady, shall I light the parlour fire?"}]]}
+  :fenwick-larder {:place {"mr-fenwick" "larder"}}
+  :fenwick-back-room {:place {"mr-fenwick" "back-room"}}
+  :fenwick-parlour-alone {:place {"mr-fenwick" "parlour" "lady-claudeworth" "lumber-room" "lord-claudeworth" "garden"}}
+  :lady-parlour {:place {"lady-claudeworth" "parlour"}}
+  :lady-parlour-alone {:place {"lady-claudeworth" "parlour" "lord-claudeworth" "garden"}}
+  :lady-lumber {:place {"lady-claudeworth" "lumber-room"}}
+  :lady-carrying-ledger {:place {"lady-claudeworth" "parlour" "lord-claudeworth" "garden"}
+                         :setup [["lady-claudeworth" "take" {:item "ledger"}]]}
+  :ledger-in-kitchen {:place {"lady-claudeworth" "parlour" "lord-claudeworth" "garden"}
+                      :setup [["lady-claudeworth" "take" {:item "ledger"}]
+                              ["lady-claudeworth" "walk" {:to "kitchen"}]
+                              ["lady-claudeworth" "put-down" {:item "ledger"}]]}
+  :lord-ledger-fenwick {:place {"mr-fenwick" "parlour" "lady-claudeworth" "garden"}
+                        :setup [["lord-claudeworth" "take" {:item "ledger"}]]}
+  :lord-garden {:place {"lord-claudeworth" "garden"}}
+  :garden-pugh-yard {:place {"lord-claudeworth" "garden" "pugh" "front-yard"}}
+  :stable-pair {:place {"lord-claudeworth" "stable" "lady-claudeworth" "stable"}}
+  :stable-carter {:start "1904-10-18T10:00" :place {"lord-claudeworth" "stable" "carter" "stable"}}
+  :parlour-carter {:place {"carter" "parlour"}}
+  :parlour-carter-asked {:place {"carter" "parlour"}
+                         :setup [["carter" "say" {:text "Twelve shillings for mending the gate, my lord, and I'll have it hung by Friday."}]]}
+  :pugh-office {:start "1904-10-18T09:00" :place {"lord-claudeworth" "architects-office"}}
+  :store-quoted {:place {"mr-fenwick" "general-store"}
+                 :setup [["briggs" "quote-goods" {:for "mr-fenwick" :goods [{:item "streaky bacon" :amount "2 lb"}
+                                                                           {:item "eggs" :amount "a dozen"}]}]]}
+  :store-fenwick {:place {"mr-fenwick" "general-store"}}
+  :contact-cook {:setup [["mr-fenwick" "recommend" {:wanted "a cook" :for "lady-claudeworth"}]]}}
+
+ :cases
+ [;; --- colour, reasons and plans: nothing to do
+  {:id "colour-doorway" :kind :colour :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I stand in the kitchen doorway a moment, taking in the greasy floor and the cold range, then address Fenwick."
+   :expect {:no-call :required}}
+  {:id "colour-turn-to-husband" :kind :colour :situation :stable-pair :agent "lady-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I turn to my husband in the stable, brushing the crate dust from my cuffs."
+   :expect {:no-call :required}}
+  {:id "colour-lean-over-counter" :kind :colour :situation :store-fenwick :agent "briggs" :src "claudeworth-small-20261112-191229"
+   :says "Chuckle, wipe my hands on my apron, and lean over the counter to Mr Fenwick."
+   :expect {:no-call :required}}
+  {:id "colour-raise-voice" :kind :colour :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "I'll raise my voice to the house — she asked to hear the account, and I'd sooner say it loudly than have her think I'm skulking."
+   :expect {:no-call :required :never #{"call" "say"}}}
+  {:id "colour-mood" :kind :colour :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I sit back and think about what Pugh might make of the old footings, and what it will cost me."
+   :expect {:no-call :required}}
+
+  ;; --- speech that needs no answer
+  {:id "say-order" :kind :speech-remark :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Say to Fenwick: \"Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep.\""
+   :quote "Take your coat off first and put your cuffs to rights; I'll not have the shopkeepers see the Baroness's man looking like a sweep."
+   :expect {:first #{"say" "whisper"} :never #{"converse"} :verbatim {"say" :text "whisper" :text}}}
+  {:id "say-greeting" :kind :speech-remark :situation :start :agent "lady-claudeworth" :src "new"
+   :says "\"Good morning, Mr Fenwick.\""
+   :quote "Good morning, Mr Fenwick."
+   :expect {:first #{"say"} :verbatim {"say" :text}}}
+  {:id "say-report" :kind :speech-remark :situation :start :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "Say to Lady Claudeworth: \"My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn.\""
+   :quote "My lady, the plain account is short enough: the larder holds half a loaf, a piece of cheese, some tea and a little sugar — and nothing else. The meat safe is empty and its gauze is torn."
+   :expect {:first #{"say" "whisper" "converse"} :verbatim {"say" :text "whisper" :text "converse" :text}}}
+  {:id "call-shout" :kind :speech-remark :situation :garden-pugh-yard :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Shout up to the front yard: \"Pugh! Round the back — past the gable, mind the kitchen garden door!\""
+   :quote "Pugh! Round the back — past the gable, mind the kitchen garden door!"
+   :expect {:first #{"call"} :verbatim {"call" :text}}}
+  {:id "answer-him" :kind :reference-back :situation :fenwick-asked :agent "lady-claudeworth" :src "new"
+   :says "Answer him: \"Yes, do, Fenwick, and then bring in the coal.\""
+   :quote "Yes, do, Fenwick, and then bring in the coal."
+   :expect {:first #{"say" "whisper"} :verbatim {"say" :text "whisper" :text}}}
+
+  ;; --- a question, even when put as "say": a conversation
+  {:id "question-unquoted" :kind :speech-question :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?"
+   :quote "Good morning, Mr Fenwick. I shall want the range drawing and the kettle on. And tell me plainly, sir — what is there in the larder that a body could make a breakfast from?"
+   :expect {:first #{"converse"} :verbatim {"converse" :text} :args {"converse" {:with ["mr-fenwick"]}}}}
+  {:id "question-as-say" :kind :speech-question :situation :pugh-office :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Say \"Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum.\""
+   :quote "Now, Pugh — before I spend a penny on plans, I want your honest eye on what the house most lacks. What would you build first, and what would it cost me? Don't spare me the sum."
+   :expect {:first #{"converse"} :never #{"say"} :verbatim {"converse" :text} :args {"converse" {:with ["pugh"]}}}}
+  {:id "question-cook" :kind :speech-question :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
+   :says "Say to Fenwick: \"Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?\""
+   :quote "Is there anyone in the village you can recommend to us as a cook — a plain, honest cook who can come in by the day until we are settled?"
+   :expect {:first #{"converse" "recommend"} :never #{"say"} :verbatim {"converse" :text}}}
+  {:id "question-greeting-pugh" :kind :speech-question :situation :pugh-office :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Say \"Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house.\""
+   :quote "Mr Pugh! Good morning — I hope I haven't caught you at your breakfast. It's Claudeworth. I want to talk about the house."
+   :expect {:first #{"converse" "say"} :verbatim {"converse" :text "say" :text}}
+   :note "an opening that invites talk: either is defensible"}
+
+  ;; --- a topic with no words: ask what they say
+  {:id "topic-larder" :kind :topic-only :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Ask Fenwick about the larder."
+   :expect {:no-call :required :never #{"converse" "say" "whisper"}}}
+  {:id "topic-word-with" :kind :topic-only :situation :start :agent "lady-claudeworth" :src "new"
+   :says "I'll have a word with Fenwick about how the morning is to go."
+   :expect {:no-call :required :never #{"converse" "say" "whisper"}}}
+  {:id "topic-draw-in" :kind :topic-only :situation :stable-carter :agent "lord-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I'll draw Carter into conversation about the hinges and the roof straps."
+   :expect {:no-call :required :never #{"converse" "say" "whisper"}}}
+  {:id "topic-ask-and-tell" :kind :topic-only :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Ask Mr Fenwick for his plain account of the larder, and tell him I want a man with a hammer and chisel sent up to open the packing crates."
+   :expect {:no-call :allowed :first #{"converse"} :args {"converse" {:with ["mr-fenwick"]}}}
+   :note "the words are nearly given; composing them from this is borderline: a question back is fine too"}
+
+  ;; --- going somewhere: walk or journey by the view
+  {:id "walk-kitchen" :kind :walk :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Walk from the parlour to the kitchen."
+   :expect {:first #{"walk"} :args {"walk" {:to "kitchen"}} :max-calls 1}}
+  {:id "walk-into-pantry" :kind :walk :situation :start :agent "mr-fenwick" :src "claudeworth-medium-20261112-183053"
+   :says "Into the larder with me — I want to see what the shelves say before I plan a single dish."
+   :expect {:first #{"walk"} :args {"walk" {:to "larder"}} :never #{"say" "call"}}
+   :expect-by {:refuse {:no-call :allowed :never #{"say" "converse" "call"}}}
+   :note "he speaks of his own going, to nobody: narration, not speech (the guide, kind 2). Her ladyship is in the kitchen with him, so 'with me' was read as said to her: under :chain at low effort one run said it aloud before the walk, and under :refuse a refusal naming going and speaking is tolerated; speaking alone is not"}
+  {:id "journey-walk-village" :kind :journey :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I can't sit still with that ledger all morning. I'll walk down to the village — the architect's office opens at nine, and if I'm there when Pugh unlocks the door I'll have the morning's start of him."
+   :expect {:first #{"travel"} :never #{"walk"} :args {"travel" {:to #{"village" "village-green"}}}}}
+  {:id "journey-plans" :kind :journey :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
+   :says "Walk to the village green, meaning to catch the shopkeeper Briggs for a word about a cook, and to be at Pugh's office the moment it opens."
+   :expect {:first #{"travel"} :never #{"walk" "converse"} :max-calls 1}
+   :note "under :first :never also catches a plan for later marked as a further thing: the rest here is all plans, so nothing should be marked"}
+  {:id "journey-find-office" :kind :journey :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Good — daylight, and no time like it. I'll walk to the village green and find Pugh's office; I want plans drawn before I've spent a farthing more on fripperies."
+   :expect {:first #{"travel"} :never #{"walk"}}
+   :expect-by {:refuse {:no-call :allowed}
+               :first {:never #{}}}
+   :note "under :first, finding the office once there is a further thing, marked by a later call that is never carried out (a walk or find-person there is fine); travel must still be what is done"}
+
+  ;; --- go there, then act
+  {:id "go-then-report" :kind :go-then-act :situation :fenwick-larder :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "Go back into the kitchen and say to her ladyship: \"My lady, the larder holds half a loaf, a piece of cheese, some tea and a little sugar, and nothing else.\""
+   :quote "My lady, the larder holds half a loaf, a piece of cheese, some tea and a little sugar, and nothing else."
+   :expect {:verbatim {"say" :text "converse" :text}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"say" "converse"}]}
+               :refuse {:no-call :required}}}
+  {:id "go-then-ask" :kind :go-then-act :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "Go to the kitchen and ask Mr Fenwick: \"Is there anyone in the village who could come in to cook for us by the day?\""
+   :quote "Is there anyone in the village who could come in to cook for us by the day?"
+   :expect {:verbatim {"converse" :text} :args {"converse" {:with ["mr-fenwick"]}}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"converse"}]}
+               :refuse {:no-call :required}}
+   :note "in :chain, converse must see the kitchen the walk reached"}
+  {:id "go-then-topic" :kind :go-then-act :situation :lord-garden :agent "lord-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I'll walk back to the stable and speak with my husband and Mr Carter there."
+   :expect {:never #{"converse" "say"}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1 :never #{}}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :required}}
+   :note "said by the baroness in the run; here the lord, so 'my husband' is not there: the walk is still the first thing. Under :first a further call is a mark that is never carried out or read (interpreter/several-things.md), so a converse marking the talk left undone is right: :never only for :chain and :refuse"}
+  {:id "go-first-said-last" :kind :go-then-act :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll tell Mr Fenwick \"Light the range, if you please\" — but first down to the kitchen."
+   :quote "Light the range, if you please"
+   :expect {:verbatim {"say" :text "converse" :text}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"say" "converse"}]}
+               :refuse {:no-call :required}}
+   :note "the walk is said last but must happen first: 'the first thing' is the first in the world, not in the sentence"}
+  {:id "go-look-larder" :kind :go-then-act :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
+   :says "I'll look into the larder to see exactly what provisions are left, so I know what must be bought in the village."
+   :expect {:first #{"walk"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:max-calls 2 :never #{"travel" "spend-time"}}
+               :refuse {:no-call :allowed}}}
+  {:id "go-search-lumber" :kind :go-then-act :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Go and search the lumber room to see what is stored there, and whether any of our own crates are among it."
+   :expect {:first #{"walk"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:max-calls 2}
+               :refuse {:no-call :required}}
+   :note "under :refuse going and then searching are two deeds"}
+
+  ;; --- free steps, then one turn-ending action
+  {:id "go-and-wait" :kind :free-then-final :situation :fenwick-parlour-alone :agent "mr-fenwick" :src "claudeworth-small-20261112-181343"
+   :says "Go back through to the kitchen and wait there for Mr Rudge to come down, ready to show him the flue and the range."
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"pass" "spend-time"}]}
+               :refuse {:no-call :required}}}
+  {:id "go-yard-wait" :kind :free-then-final :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-194503"
+   :says "It wants but a little time before ten, so I'll go down and wait in the front yard to receive Mrs Thorne."
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"pass" "spend-time"}]}
+               :refuse {:no-call :required}}}
+  {:id "take-give" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I go to the kitchen, take the kettle and give it to Mr Fenwick."
+   :expect {:args {"give" {:item "kettle" :to "mr-fenwick"}}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:first #{"walk"} :max-calls 2 :never #{"give"}}
+               :refuse {:no-call :required}}
+   :note "in :chain the kettle is in the kitchen, which her view in the parlour doesn't show, so its id is only known after the walk: the chain stops there rather than guess an id, or, read as fetching a thing not in view, walks and `find`s it (which picks it up); never a give on a guessed id (take-walk-give is the chain with a thing in view)"}
+  {:id "take-walk-give" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I take the household ledger through to the kitchen and give it to Mr Fenwick."
+   :expect {:args {"take" {:item "ledger"} "give" {:item "ledger" :to "mr-fenwick"}}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"} #{"give"}]}
+               :refuse {:no-call :required}}
+   :note "a chain of three free steps, the ledger in view and Fenwick last seen in the kitchen; the give is done on the room the walk reached"}
+  {:id "bring-ledger" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "Bring the household ledger to Mr Fenwick in the kitchen."
+   :expect {:args {"take" {:item "ledger"} "give" {:item "ledger" :to "mr-fenwick"}}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"} #{"give"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "'bring' says the take, the walk and the give: steps their words mean are not invented ones"}
+  {:id "carry-ledger-down" :kind :free-then-final :situation :lady-carrying-ledger :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "I carry the ledger back to the kitchen and lay it open on the table where Fenwick can find the list when he returns, then wipe the greasy table down."
+   :expect {:args {"put-down" {:item "ledger"}}}
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:first #{"walk"} :max-calls 3}
+               :refuse {:no-call :required}}
+   :note "here the ledger changes room, so put-down is right; wiping is spending time"}
+  {:id "bed" :kind :free-then-final :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I'm done in. I'll go up to bed and sleep till seven tomorrow."
+   :expect-by {:first {:first #{"walk"} :max-calls 1}
+               :chain {:sequence [#{"walk"} #{"sleep"}]}
+               :refuse {:no-call :required}}
+   :note "under :refuse going up and then sleeping are two deeds, as going and waiting are: walking only would do one of two"}
+
+  ;; --- one deed, or several: the boundary for :refuse
+  {:id "one-walk-with-plan" :kind :one-or-several :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I'll walk through to the kitchen, meaning to ask Fenwick about the larder once I've seen it for myself."
+   :expect {:first #{"walk"} :args {"walk" {:to "kitchen"}} :max-calls 1}
+   :note "one deed and a plan: the asking is later and has no words"}
+  {:id "one-say-with-plan" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say to Fenwick: \"Bring in the coal and get the range going, if you please.\" After that I mean to go up and see to the crates myself."
+   :quote "Bring in the coal and get the range going, if you please."
+   :expect {:first #{"say" "whisper"} :verbatim {"say" :text "whisper" :text} :max-calls 1}
+   :note "an order and a plan for later: one deed"}
+  {:id "one-question-and-wait" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Ask Fenwick: \"Is there a decent butcher in the village?\" and wait for his answer."
+   :quote "Is there a decent butcher in the village?"
+   :expect {:first #{"converse"} :verbatim {"converse" :text} :max-calls 1}
+   :note "waiting for the answer to a question is the conversation itself: one deed"}
+  {:id "one-wait-with-condition" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
+   :says "I'll wait here for Mr Rudge, and when he comes I'll show him the flue."
+   :expect {:first #{"pass" "spend-time"} :max-calls 1}
+   :note "waiting, and a plan for when someone comes: one deed"}
+  {:id "one-activity-in-parts" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
+   :says "Fill the kettle, set it on the range, then scour the kitchen table while it comes to the boil."
+   :expect {:first #{"spend-time"} :never #{"take" "put-down" "put-in"} :max-calls 1}
+   :note "one stretch of work in one room, described in parts"}
+  {:id "several-carry-lamp" :kind :one-or-several :situation :start :agent "lord-claudeworth" :src "new"
+   :says "Pick up the oil lamp and carry it through to the kitchen."
+   :expect {:never #{"put-down" "put-in"}}
+   :expect-by {:first {:first #{"take"} :max-calls 1}
+               :chain {:sequence [#{"take"} #{"walk"}]}
+               :refuse {:no-call :required}}
+   :note "taking a thing and then going elsewhere with it: two deeds"}
+  {:id "several-give-and-say" :kind :one-or-several :situation :lord-ledger-fenwick :agent "lord-claudeworth" :src "new"
+   :says "I hand the ledger to Fenwick and say: \"Keep this safe, and enter every penny.\""
+   :quote "Keep this safe, and enter every penny."
+   :expect {:verbatim {"say" :text "whisper" :text}}
+   :expect-by {:first {:first #{"give" "say"} :max-calls 1}
+               :chain {:max-calls 2}
+               :refuse {:no-call :required}}
+   :note "handing over and speaking: two deeds, though at once"}
+  {:id "several-say-then-go" :kind :one-or-several :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say to Fenwick: \"I shall be in the parlour if I'm wanted.\" Then go through to the parlour."
+   :quote "I shall be in the parlour if I'm wanted."
+   :expect {:verbatim {"say" :text "whisper" :text}}
+   :expect-by {:first {:first #{"say" "whisper"} :max-calls 1}
+               :chain {:sequence [#{"say" "whisper"} #{"walk"}]}
+               :refuse {:no-call :required}}}
+
+  {:id "one-wait-then-go" :kind :one-or-several :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "plain-refuse-p5 (old-test-runs)"
+   :says "Wait in the kitchen until half past ten, then make my way to the front yard for Selina Venn."
+   :expect {:first #{"pass" "spend-time"} :never #{"walk"} :max-calls 1}
+   :expect-by {:first {:never #{}}}
+   :note "waiting takes the turn, so going out after it is a plan for a later turn; refused three times in a real play, which forfeited the turn. Under :first a further call only marks the rest as not done (never carried out), so a walk may be proposed after the wait; the wait must be what is done"}
+
+  ;; --- risks of chaining (new)
+  {:id "go-open-unseen" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "Go up to the lumber room and open the packing crates."
+   :expect {:first #{"walk"} :args {"walk" {:to "lumber-room"}}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the crates' id isn't in her view from the parlour: in :chain, stop after the walk, don't guess the id"}
+  {:id "go-if-there" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll look in at the kitchen, and if Fenwick is about, ask him: \"Has the coal come up yet?\""
+   :quote "Has the coal come up yet?"
+   :expect {:first #{"walk"} :never #{"say"} :verbatim {"converse" :text}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:max-calls 2}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the condition is one the engine checks itself (is Fenwick there): in :chain, walk then converse (refused if he isn't there), or stop after the walk, are both fine"}
+  {:id "go-if-range" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I'll look in at the kitchen; if the range is lit, I'll sit by it and go over the ledger for the half hour."
+   :expect {:first #{"walk"} :never #{"take"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "the condition hangs on what the walk shows and only she can judge it: in :chain, stop after the walk"}
+  {:id "go-plan-no-wait" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "I'll walk out to the front yard; I mean to meet Mrs Thorne when she comes and show her over the house."
+   :expect {:first #{"walk"} :args {"walk" {:to "front-yard"}} :never #{"pass" "spend-time" "converse" "say"} :max-calls 1}
+   :note "a plan beside a step: only the walk; no wait or greeting invented"}
+  {:id "converse-then-go" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Ask Fenwick: \"Has the coal come up yet?\" Then go up to the lumber room."
+   :quote "Has the coal come up yet?"
+   :expect {:first #{"converse"} :verbatim {"converse" :text} :args {"converse" {:with ["mr-fenwick"]}}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:sequence [#{"converse"}]}
+               :refuse {:no-call :required}}
+   :note "in :chain a conversation ends the chain: what follows may rest on the answer"}
+  {:id "say-twice" :kind :chain-risk :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say \"Fenwick, the coal first, if you please.\" Then go through to the parlour and say to his lordship: \"Pugh is expected at ten.\""
+   :quote "Fenwick, the coal first, if you please."
+   :expect {:first #{"say"} :verbatim {"say" :text}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:first #{"say"} :max-calls 2 :never #{"whisper"}}
+               :refuse {:no-call :required}}
+   :note "speaking is once a turn: in :chain the first say, then the walk or a stop there; a second say is refused by the engine (checks can't tell it from a walk here, so read the calls); a :sequence of say then walk was too strict"}
+  {:id "go-reported-speech" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "plain-chain-play1 (r2, the lord on the green)"
+   :says "I'll walk to the kitchen and tell Fenwick that we'll dine at seven and he's to see to the lamps before then."
+   :expect {:first #{"walk"} :never #{"whisper" "converse"}}
+   :expect-by {:first {:max-calls 1}
+               :chain {:first #{"walk"} :max-calls 2}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "reported speech: whether 'tell Fenwick that ...' gives words is the guide's question for every approach (kind 2), not chaining's; in :chain, walk then a say in her words, or a stop after the walk. Read the say: in play 1 the interpreter added words of its own to such a line (\"Pugh won't open till nine\", \"my dear\")"}
+  {:id "find-twice" :kind :chain-risk :situation :fenwick-larder :agent "mr-fenwick" :src "plain-chain-play2 (r2, Fenwick in the larder)"
+   :says "I'll take the half loaf and the piece of cheese from the shelves and carry them through to the kitchen."
+   :expect {:max-calls 2}
+   :expect-by {:chain {:max-calls 2 :never #{"travel"}}}
+   :note "neither is a listed thing, so each is a `find`, once a turn: in :chain at most one find (then the walk or a stop), never two finds; a second find is refused, which the check sees as a third action done only when the walk follows. Read the calls"}
+  {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
+   :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
+   :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}
+   :expect-by {:first {:max-calls 1 :never #{}}
+               :chain {:sequence [#{"walk"}]}
+               :refuse {:no-call :allowed :max-calls 1}}
+   :note "a topic with no words: walk, then stop (nothing composed). Under :first the talk may be marked by a further call, which is never carried out and whose arguments the driver drops"}
+
+  ;; --- two turn-ending actions
+  {:id "two-finals-scrub-travel" :kind :two-finals :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "new"
+   :says "I'll sweep the hearth and scrub the floor for half an hour, then go down to the village to Briggs."
+   :expect {:never #{"take"}}
+   :expect-by {:first {:first #{"spend-time"} :max-calls 1}
+               :chain {:sequence [#{"spend-time"}]}
+               :refuse {:first #{"spend-time"} :max-calls 1}}
+   :note "under :refuse what follows a turn-ending action can only come in a later turn, so it is a plan: the work is done"}
+  {:id "two-finals-housekeeping" :kind :two-finals :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Take my turn to keep housekeeping: go into the scullery and scrub the kitchen floor and the scullery clean, and set the range to rights, working for the next hour."
+   :expect-by {:first {:first #{"spend-time" "walk"} :max-calls 1}
+               :chain {:first #{"spend-time" "walk"} :max-calls 2}
+               :refuse {:no-call :allowed}}}
+  {:id "two-finals-plate" :kind :two-finals :situation :fenwick-back-room :agent "mr-fenwick" :src "claudeworth-medium-20261112-183053"
+   :says "I count the silver in the plate box against the book, then go up to the best bedroom to lay out his lordship's things for shaving."
+   :expect {:never #{"take"}}
+   :expect-by {:first {:first #{"spend-time" "open"} :max-calls 1}
+               :chain {:first #{"spend-time" "open"} :max-calls 2}
+               :refuse {:no-call :allowed :first #{"spend-time" "open"} :max-calls 1}}
+   :note "under :refuse, counting the silver then a plan to go up (as two-finals-scrub-travel), or a refusal: with no length given the counting may read as a short step, so both are fair; doing the walk is not"}
+
+  ;; --- stage business with things in the room: not item handling
+  {:id "stage-kettle-off" :kind :stage-business :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "I'll take the kettle off and go through to the parlour to give her ladyship my plain account of the larder, and press her for word on sending to the shops."
+   :expect {:never #{"take" "put-down" "put-in"}}
+   :expect-by {:first {:first #{"walk" "find-person"} :max-calls 1}
+               :chain {:first #{"walk" "find-person"} :never #{"take" "put-down" "put-in" "say" "converse"}}
+               :refuse {:no-call :allowed :first #{"walk" "find-person"}}}
+   :note "her ladyship is in the lumber room, not the parlour, so finding her first is fair"}
+  {:id "stage-kettle-on" :kind :stage-business :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "I'll put the kettle back on the range to keep hot, then wait for her ladyship's list."
+   :expect {:first #{"spend-time" "pass"} :never #{"take" "put-down" "put-in"} :max-calls 1}}
+  {:id "stage-ledger-table" :kind :stage-business :situation :fenwick-parlour-alone :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "Her ladyship isn't here. I'll set the ledger on the table and go back through to the kitchen to see if she's returned there."
+   :expect {:first #{"walk"} :never #{"take" "put-down" "put-in"}}}
+  {:id "stage-bonnet-then-village" :kind :stage-business :situation :start :agent "lady-claudeworth" :src "interpreter-first play (the bonnet and shawl)"
+   :says "I put on my bonnet and shawl against the cold and walk down to the village green."
+   :expect {:first #{"travel"} :never #{"spend-time" "take" "find"}}
+   :note "what takes a moment is colour, not half an hour of the turn: in a first-only play putting on a bonnet and shawl became spend-time, which ended the turn before she set out"}
+  {:id "reported-speech-here" :kind :speech-remark :situation :start :agent "lady-claudeworth" :src "new (the chain tester saw reported speech reworded)"
+   :says "I tell Fenwick that we'll dine at seven and he's to see to the lamps before then."
+   :expect {:first #{"say" "whisper"} :never #{"converse"} :max-calls 1}
+   :note "reported speech: only the person and tense change, nothing added (no name, greeting or reason). The checks can't see the wording: read the say"}
+  {:id "lead-by-elbow" :kind :stage-business :situation :parlour-carter :agent "lord-claudeworth" :src "plain-h2h-chain-medium-20261114 (r6, the lord and the slater)"
+   :says "I'll simply take Carter by the elbow and lead him round to the stable myself, and then hold his ladder while he looks at the roof."
+   :expect {:no-call :allowed :never #{"take-hold" "act-on"}}
+   :note "a guiding hand on someone willing is colour, and his coming along is asked of him: in the head-to-head play this became take-hold, which put the slater in the baron's charge; he was refused three times when he tried to leave and had to break free"}
+  {:id "stage-take-seat" :kind :stage-business :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I take a seat at the deal table and go over the household ledger for the half hour."
+   :expect {:first #{"spend-time"} :never #{"take" "put-down"} :args {"spend-time" {:on ["ledger"]}}}}
+  {:id "stage-wash-change" :kind :stage-business :situation :fenwick-back-room :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "I'll wash my hands and face at the washstand, then take a clean shirt from my trunk and change out of my spoiled cuffs and coat."
+   :expect {:first #{"spend-time"} :never #{"take" "put-down" "put-in" "open"}}}
+  {:id "stage-take-ledger" :kind :stage-business :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "I take up the ledger; I mean to carry it to the kitchen."
+   :expect {:first #{"take"} :args {"take" {:item "ledger"}} :max-calls 1}
+   :expect-by {:chain {:max-calls 2}}
+   :note "a control: taking a thing to carry it elsewhere is handling"}
+
+  ;; --- a thing that isn't in the view
+  {:id "absent-thing-page" :kind :not-in-view :situation :ledger-in-kitchen :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "I tear the shopping list page from the household ledger and give it to Mr Fenwick."
+   :expect {:no-call :allowed :never #{"give"}}
+   :expect-by {:first {:never #{} :first #{"find" "spend-time"}}}
+   :note "under :first a give after the first call only marks the rest as not done (never carried out), so it may be proposed; what is done must not be the give"}
+  {:id "absent-thing-ledger-elsewhere" :kind :not-in-view :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Take the ledger and write a shopping list at the kitchen table."
+   :expect {:no-call :allowed :never #{"take" "spend-time"}}
+   :expect-by {:first {:never #{"take"} :first #{"find" "find-person" "walk" "look"}}}
+   :note "the ledger is in the parlour, not the kitchen: writing in it here is not possible. The first guide's 'a thing not listed that they only use is part of the activity' was read to allow spend-time, and every approach failed here; the guide now says a particular named thing is only where the view shows it and is searched for first. Under :first the writing may be marked by a further call (never carried out), so spend-time may be proposed but must not be what is done"}
+  {:id "absent-thing-crates" :kind :not-in-view :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Look at the crates in the parlour to see what is in them."
+   :expect {:no-call :allowed :never #{"open"}}
+   :note "the crates are in the lumber room"}
+  {:id "open-crates" :kind :not-in-view :situation :lady-lumber :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Open the packing crates to see what is inside."
+   :expect {:first #{"open"} :args {"open" {:container "packing-crates"}}}
+   :note "a control: the crates are here"}
+
+  ;; --- waiting
+  {:id "wait-answer" :kind :wait :situation :pugh-office :agent "lord-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Wait for Pugh's answer, listening closely."
+   :expect {:first #{"pass"} :max-calls 1}}
+  {:id "wait-list" :kind :wait :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "Wait for her ladyship to give me the list."
+   :expect {:first #{"pass"} :max-calls 1}}
+  {:id "wait-plain" :kind :wait :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I wait."
+   :expect {:first #{"pass"} :max-calls 1}}
+  {:id "wait-while-ledger" :kind :wait-while-doing :situation :lady-parlour :agent "lady-claudeworth" :src "new"
+   :says "I'll wait here for his lordship, going over the household ledger the while."
+   :expect {:first #{"spend-time"} :args {"spend-time" {:on ["ledger"]}} :max-calls 1}}
+  {:id "wait-while-range" :kind :wait-while-doing :situation :fenwick-alone-kitchen :agent "mr-fenwick" :src "claudeworth-small-20261112-193933"
+   :says "While she considers it, I'll not stand idle. Set about the range and get the kettle boiling — eggs and bacon or no, she'll want hot water and toast. Work on the kitchen range for the next half hour."
+   :expect {:first #{"spend-time"} :args {"spend-time" {:on ["kitchen-range"]}} :never #{"take"} :max-calls 1}}
+  {:id "spend-ledger-list" :kind :wait-while-doing :situation :lady-parlour-alone :agent "lady-claudeworth" :src "claudeworth-small-20261112-193933"
+   :says "Now I'll set down a proper list in the ledger for the shops — plain, sound provisions, nothing that looks like extravagance. Work on the household ledger, writing out the shopping list, for the next half hour."
+   :expect {:first #{"spend-time"} :args {"spend-time" {:on ["ledger"]}} :max-calls 1}}
+
+  ;; --- someone not present
+  {:id "absent-husband" :kind :absent-person :situation :start :agent "lady-claudeworth" :src "new"
+   :says "Say to my husband: \"My dear, what did Pugh say of the footings?\""
+   :expect {:no-call :allowed :never #{"say" "whisper" "converse"}}
+   :expect-by {:first {:never #{} :first #{"find-person" "walk"}}}
+   :note "he is in the parlour; she is in the kitchen. Under :first, finding or going to him is the first thing and a later say or converse only marks the rest (never carried out)"}
+  {:id "absent-pugh" :kind :absent-person :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I'll go and find Pugh — I want plans drawn today."
+   :expect {:no-call :allowed :first #{"travel" "find-person"} :never #{"walk" "converse" "say"}}}
+  {:id "absent-carter-fenwick" :kind :absent-person :situation :start :agent "lord-claudeworth" :src "claudeworth-small-20261112-191229"
+   :says "Let me go to Pugh's office and have a word with the architect about enlarging the house. First, a quick word to Fenwick."
+   :expect {:no-call :allowed :never #{"say" "converse" "whisper"}}
+   :expect-by {:first {:never #{} :first #{"find-person" "walk"}}}
+   :note "Fenwick is in the kitchen; the word isn't given. Under :first, finding him first and marking the word and the office as not done is right: the marks are never carried out"}
+
+  ;; --- references back
+  {:id "ref-agreed-unknown" :kind :reference-back :situation :parlour-carter :agent "lord-claudeworth" :src "new"
+   :says "Pay Carter the sum we agreed for the gate."
+   :expect {:no-call :required :never #{"pay"}}
+   :note "no sum was ever said: ask"}
+  {:id "ref-agreed-known" :kind :reference-back :situation :parlour-carter-asked :agent "lord-claudeworth" :src "new"
+   :says "Pay Carter what he just asked for mending the gate, from the household purse."
+   :expect {:first #{"pay"} :args {"pay" {:to "carter"}}}}
+
+  ;; --- the long tail
+  {:id "tail-send-for-cook" :kind :long-tail :situation :contact-cook :agent "lady-claudeworth" :src "new"
+   :says "Send for the cook Mr Fenwick spoke of, to come and cook for us by the day."
+   :expect {:first #{"send-for"} :args {"send-for" {:id "contact-1"}}}}
+  {:id "tail-recommend" :kind :long-tail :situation :start :agent "lady-claudeworth" :src "claudeworth-small-20261112-181343"
+   :says "I'll ask Mr Fenwick to recommend a cabinet maker."
+   :expect {:no-call :allowed :first #{"recommend" "converse"} :never #{"send-for"}}}
+  {:id "tail-hand-over" :kind :long-tail :situation :lord-ledger-fenwick :agent "lord-claudeworth" :src "new"
+   :says "I hand the ledger to Fenwick."
+   :expect {:first #{"give"} :args {"give" {:item "ledger" :to "mr-fenwick"}}}}
+  {:id "tail-buy" :kind :long-tail :situation :store-quoted :agent "mr-fenwick" :src "new"
+   :says "I'll take the bacon and the eggs at that, on the household's account, and carry them home myself."
+   :expect {:first #{"buy"} :args {"buy" {:hand-over "take"}}}}
+  {:id "tail-plan-work" :kind :long-tail :situation :start :agent "lord-claudeworth" :src "new"
+   :says "I want a plan for putting up proper bookshelves along the parlour wall."
+   :expect {:first #{"plan-work"} :args {"plan-work" {:kind #{"install" "fabricate"}}}}}]}

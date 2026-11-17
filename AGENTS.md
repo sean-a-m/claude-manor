@@ -48,8 +48,10 @@ user explicitly asks.
 | `docs/descriptions-design.md` | descriptions that change: writing rules (no state in names), the scene judge's `redescribed`, the place reviewer after works and on the GM's `review-place`; built and mock-tested |
 | `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
+| `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
-| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 (the driver, the interpreter, the options, the mock) and 2 (templates looked up by audience, plain variants of the agent templates, journal and goals) built and mock-tested, then one action per message (decision 12), sections 14–16 say how; phases 3–6 not started |
+| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 and 2 built, then one action per message (decision 12, section 16), the harnesses of phase 3 (not "a round again"), and the interpreter's own guide with two ways of handling several things in one message, `:plain-calls :first` (the default) and `:chain` (experimental): section 18, with the head-to-head results; trimming the interpreter's rules (phase 4, roadmap B26), conversation lines and the presentation layer not started |
+| `docs/plain-interface-run-review-2026-11-13.md` | what the first real runs on `:plain` showed (stage business made into item handling, say against converse, long turns), with digests in `docs/plain-review/` and each tested approach's results beside them |
 | `docs/archived/` | finished build briefs and old handoff notes: history, not the present state |
 
 ## Current state
@@ -218,6 +220,8 @@ src/manor/
     llm_log.clj    compress an old run's llm.edn into the llm log's parts
     cache_report.clj prompt-cache and cost report from the llm log: report, simulate (offline cache model), compare
     scene_ruleset.clj the ruleset's scene hooks (household funds, plans, works)
+    plain_cases.clj interpreter cases (dev/plain_cases.edn): one message to the interpreter per case, checked on structure;
+                 plain_cases_report.clj their reports, comparison and CLI; plain_run_report.clj metrics of a plain run's llm log
   scenarios/     village.clj (full example), treasure.clj (small example), quiz.clj (MCP/pi);
                  on the ruleset: claudeworth.clj (Claudeworth Manor: daily life, the small test
                  house), claudeworth_medium.clj (the larger household of

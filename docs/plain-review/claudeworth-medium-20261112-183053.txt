@@ -1,0 +1,124 @@
+  INTERP[lord-claudeworth] sees: ## What Lord Claudeworth says they want to do
+I'll set out for the village at once — Pugh's sketch has been burning a hole in my pocket since before breakfast, and I mean to have the business in hand before the day's half gone.
+
+Walk to the village (village-green) to see Pugh the architect at his office, taking the fold of sketch plan in my pocket.
+    thoughts: The user wants to walk to the village green. But note: village is 30 minutes away — is it walkable? The `walkable` list is places within the house; village-green is under journeys. So travel, not walk. Travel to village-green. That ends the turn. Then presumably go to Pugh's office. | The action described is travel to village. Let's do travel to village-green. | Should I first find/take the sketch plan? It's in his aspects (pocket), not a carried item. It's described as folded sheet in pocket. So no take needed. | Travel to village-green ends turn. But he wants to see Pugh at his office — that…
+    CALL travel {"to": "village-green"}
+== r1 lord-claudeworth (10223 prompt tokens)
+  thoughts: The Baron has been out to the quarry before breakfast, has a creased sketch plan from Pugh in his pocket. He wants to see Pugh about the house enlargement. It's 08:00, the architect's office opens at 09:00. He could go to the village and wait, or speak to his wife first. | Given his character: bold, eager, wants to consult Pugh.…
+  SAYS: I'll set out for the village at once — Pugh's sketch has been burning a hole in my pocket since before breakfast, and I mean to have the business in hand before the day's half gone.
+
+Walk to the village (village-green) to see Pugh the architect at his office, taking the fold of sketch plan in my pocket.
+   .. r1 adjudicator/people/find-person (tools/judge): seek
+  INTERP[lady-claudeworth] sees: ## What Lady Claudeworth says they want to do
+I'll find Emily, the head housemaid, and speak with her — the morning room's hearth is cold and its ledge dusty, and I want to hear what she knows about another housemaid.
+
+"Emily — good morning. My fire has not been lit and there is dust on the window ledge; see to both at once, and the drawing room too before the day is out. And tell me plainly: do you know of a decent housemaid wanting a place? Two of you are doing three women's work, and I will not have it said the house is kept badly. My son comes home tomorrow at two, so his room wants airing and a fire laid before then. Now — a housemaid: is there anyone you can name?"
+    thoughts: The user wants to find Emily, walk to her, converse. First find-person Emily. | Also they want to speak the text. Let's find Emily.
+    CALL find-person {"who": "Emily, the head housemaid"}
+  INTERP[lady-claudeworth] sees: (tool) Emily (emily) is in the First-floor gallery (gallery). To go there, walk to gallery.
+    CALL walk {"to": "gallery"}
+   .. r1 adjudicator/contacts/recommendation (tools/judge): recommendation
+   .. r1 adjudicator/people/appearance (tools/judge): appearance
+   .. r1 adjudicator/people/polish (tools/judge): polish
+   .. r1 emily (tools/judge): recommend
+   .. r1 emily (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): send-for
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 emily (tools/judge): note
+   .. r1 emily (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 conversation-judge (tools/judge): react
+  INTERP[lady-claudeworth] sees: (tool) {"here":{"id":"gallery","name":"First-floor gallery","desc":"A long landing hung with family portraits, the bedroom doors opening off it and the linen room at the far end. There is one water-closet in the house, off this landing.","aspects":{"cleanliness":"dust on the banisters"},"items":[{"id":"gal…
+    thoughts: Now converse with Emily. She also wants to ask about a housemaid — Emily can recommend. I can call recommend before speaking on my line. But recommend is for the person asking; Emily would call it, not me. I'm the interpreter for Lady Claudeworth. Emily is an NPC; her recommend will happen in her dialogue presumably. Let's just converse.
+    CALL converse {"with": ["emily"], "text": "Emily — good morning. My fire has not been lit and there is dust on the window ledge; see to both at once, and the drawing room too before the day is out. And tell me plainly: do you know of a decent housemaid wanting a place? Two of you are doing three women's work, and I will not have it said the house is kept badly. My son comes home tomorrow at two, so his room wants airing and a fire laid before then. Now — a housemaid: is there anyone you can name?"}
+  INTERP[lady-claudeworth] sees: (tool) The conversation is over: everyone had their say.
+Lady Claudeworth (First-floor gallery) says: "Emily — good morning. My fire has not been lit and there is dust on the window ledge; see to both at once, and the drawing room too before the day is out. And tell me plainly: do you know of a decent hous…
+    thoughts: The send-for was made (apparently in conversation). Also the fires were requested — Emily will do it herself. The lady's own request: she asked Emily to see to things — that's Emily's work. Lady Claudeworth doesn't need to do more. Maybe pass. | Wait, did I need to issue send-for? The tool result says "Lady Claudeworth sends for Lily Smith" — that happened in the conversation automatically? It seems Emily used recommend and the lady sent for. Fine. | Should I also do something about the morning room hearth? Emily said she'd see to the fire first. So nothing more. Pass.
+    CALL pass {}
+== r1 lady-claudeworth (10098 prompt tokens)
+  thoughts: The baroness's morning: hearth cold, dust on window ledge, servants doing two people's work. Her goals: see to house needs, get another housemaid taken on. Today is 19 December, son arrives tomorrow 20th at 14:00. | Reasonable action: examine the household account book / plan the day; summon housekeeper? There's no housekeeper. …
+  SAYS: I'll find Emily, the head housemaid, and speak with her — the morning room's hearth is cold and its ledge dusty, and I want to hear what she knows about another housemaid.
+
+"Emily — good morning. My fire has not been lit and there is dust on the window ledge; see to both at once, and the drawing room too before the day is out. And tell me plainly: do you know of a decent housemaid wanting a place? Two of you are doing three women's work, and I will not have it said the house is kept badly. My son comes home tomorrow at two, so his room wants airing and a fire laid before then. Now — a housemaid: is there anyone you can name?"
+   .. r1 adjudicator/people/find-person (tools/judge): seek
+  INTERP[miss-claudeworth] sees: ## What Miss Claudeworth says they want to do
+I'm awake early and in a mood to be heard before the day gets arranged around me. I'll go down to the morning room and find Mama — I mean to have my say about the quarry money and this house before she settles everything without me.
+    thoughts: The user wants to go to the morning room to find Mama (Lady Claudeworth). First find-person to locate her, then walk. Let me find her.
+    CALL find-person {"who": "Mama, Lady Claudeworth"}
+  INTERP[miss-claudeworth] sees: (tool) Lady Claudeworth (lady-claudeworth) is in the First-floor gallery (gallery). To go there, walk to gallery.
+    CALL walk {"to": "gallery"}
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 miss-claudeworth (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 miss-claudeworth (tools/judge): reply
+   .. r1 conversation-judge (tools/judge): react
+  INTERP[miss-claudeworth] sees: (tool) {"here":{"id":"gallery","name":"First-floor gallery","desc":"A long landing hung with family portraits, the bedroom doors opening off it and the linen room at the far end. There is one water-closet in the house, off this landing.","aspects":{"cleanliness":"dust on the banisters"},"items":[{"id":"gal…
+    thoughts: She wanted to go to the morning room and find Mama. Mama is in the gallery. She's here now. She means to have her say — start a conversation.
+    CALL converse {"with": ["lady-claudeworth"], "text": "Mama, before the day is arranged around me — I want my say about the quarry money, and about this house. You settle everything without me, and I am tired of being told afterwards."}
+  INTERP[miss-claudeworth] sees: (tool) The conversation is over: everyone had their say.
+Miss Claudeworth (First-floor gallery) says: "Mama, before the day is arranged around me — I want my say about the quarry money, and about this house. You settle everything without me, and I am tired of being told afterwards."
+Lady Claudeworth (First…
+    thoughts: She's had her say. Perhaps note the appointment. Do nothing else; pass? She wanted to have her say — done. Maybe note nine o'clock.
+    CALL note {"text": "Nine o'clock in the morning room with Mama: go through the household book column by column, and put my notions about the house — doors, rooms — to her and to Papa's plans."}
+== r1 miss-claudeworth (10019 prompt tokens)
+  thoughts: Miss Claudeworth, seventeen, restless, at 08:00 in her room. She wants to have her say about the money being poured into the house before Mama settles everything without her. Let me have her go down and start a conversation with her mother — but first, where's Mama? The view doesn't show people-here in her room. She could go to …
+  SAYS: I'm awake early and in a mood to be heard before the day gets arranged around me. I'll go down to the morning room and find Mama — I mean to have my say about the quarry money and this house before she settles everything without me.
+  INTERP[miss-claudeworth] sees: ## What Miss Claudeworth says they want to do next
+I'll slip back to my own room and make ready for nine — and put down my notions in ink before Mama can talk over the top of them.
+
+Walk back to my room, open the wardrobe and take a hard look at what I have (and haven't) to wear, then sit at my writing table and write out my list of notions about the house — doors, rooms and the money — to carry down to the morning room.
+    CALL walk {"to": "daughters-room"}
+  INTERP[miss-claudeworth] sees: (tool) {"here":{"id":"daughters-room","name":"Daughter's room","desc":"A young lady's room beside her mother's: a white bed, a writing table, a chest of drawers and a shelf of novels and fashion papers.","aspects":{"cleanliness":"tidy"},"items":[{"id":"novel-shelf","name":"Bookshelf","fixed":true},{"id":"d…
+    CALL open {"container": "daughters-wardrobe"}
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[miss-claudeworth] sees: (tool) {"name":"Wardrobe","aspects":{"stock":"Miss Claudeworth's dresses, coats, hats, boots and linen, but nothing fit for a London Season"},"contents":"Nothing else of note"}
+    thoughts: Wardrobe holds stock only. Then sit at writing table and write out list of notions — spend-time. Writing table is closed; open it for paper? Everyday paper to hand. Just spend-time.
+    CALL spend-time {"doing": "sitting at her writing table making herself ready for nine, hair properly pinned, and writing out in ink her list of notions about the house — doors, rooms and the quarry money", "hours": 0.5, "on": ["writing-table"]}
+== r1 miss-claudeworth (11155 prompt tokens)
+  FEEDBACK: What was done, each action with its outcome: | - `find-person {"who": "Mama, Lady Claudeworth"}`: Lady Claudeworth (lady-claudeworth) is in the First-floor gallery (gallery). To go there, walk to gallery. | - `walk {"to": "gallery"}`: {"here":{"id":"gallery","name":"First-floor gallery","desc":"A long landing hung with family portraits, the bedroom doors opening off it and the linen room at the far end. There is one water-closet in the house, off this landing.","aspects":{"cleanliness":"dust on the banisters"},"items":[{"id":"gallery-lamp","name":"Gallery lamp","fixed":true},{"id":"gallery-settle","name":"Gallery settle","fixed":true},{"id":"…
+  thoughts: It's 08:00, conversation ended. I have until nine. I could go back to my room and prepare notions, maybe look at the house or write down ideas. Let me do something in character: maybe inspect the gallery portraits, or go to my room to write a list of notions. Perhaps look at the house rooms to form opinions. Let's go to my room …
+  SAYS: I'll slip back to my own room and make ready for nine — and put down my notions in ink before Mama can talk over the top of them.
+
+Walk back to my room, open the wardrobe and take a hard look at what I have (and haven't) to wear, then sit at my writing table and write out my list of notions about the house — doors, rooms and the money — to carry down to the morning room.
+  INTERP[mr-merrick] sees: ## What Mr Merrick says they want to do
+I unlock the plate safe and count the silver against the book, note in the cellar book that the port wants laying in, then take the keys and go up to the Baron's dressing room to lay out his lordship's things for shaving.
+    thoughts: Let me parse. Mr Merrick wants to: unlock plate safe and count silver against the book, note in cellar book that port wants laying in, then take keys and go up to Baron's dressing room to lay out his lordship's things for shaving. | Actions: open plate safe (free), look? counting silver — that's spend-time? Counting silver against book is work — spend-time. But then he also wants to note in cellar book — that's spend-time too, but multiple turns? "If they describe more than one turn-ending action, only do the first thing." | Hmm. Counting silver is a task taking time. Note in cellar book — wri…
+    CALL open {"container": "plate-safe"}
+  INTERP[mr-merrick] sees: (tool) {"name":"Plate safe","aspects":{"stock":"the household's silver, plate and tea service, counted and locked"},"contents":[{"id":"canteen-of-cutlery","name":"Canteen of cutlery","desc":"An oak case of silver cutlery for twelve, each piece in its own green baize slot.","aspects":{"amount":"a complete s…
+    thoughts: Now the cellar book - look at it? The task: count silver against the book. Let me look at cellar book? The count against book likely recorded via spend-time. Note in the cellar book that port wants laying in — cellars book is not a container; he takes/inspects it. Maybe use spend-time to count silver and write note? The note in the cellar book is likely done with spend-time? Let me look at the cellar book. | Actually "note in the cellar book" — perhaps writing is a spend-time action. But we already need to lay out things in dressing room too. The turn ends with an action. Let's first look at c…
+    CALL look {}
+   .. r1 adjudicator/items/activity-check (tools/judge): check-activity
+  INTERP[mr-merrick] sees: (tool) {"place":{"name":"Butler's pantry","aspects":{"cleanliness":"floor swept, sink wiped"}},"items":[{"id":"butlers-sink","name":"Butler's sink","desc":"A wooden sink lined with lead, soft enough not to chip the glass or scratch the silver washed in it.","owner":"household","fixed?":true},{"id":"cellar-…
+    thoughts: Now count the silver, note in the cellar book that port wants laying in. That's spend-time work. Then take the keys and go to baron's dressing room to lay out shaving things. But spend-time ends the turn. Only one turn-ending action per turn. So do the counting now, next turn go up. | Also "take the keys" — keys aren't an item listed; everyday things assumed to hand. Fine. | Let me do spend-time counting silver and noting in cellar book.
+    CALL spend-time {"doing": "unlocking the plate safe and counting the silver against the book, then entering in the cellar book that the port wants laying in", "hours": 1, "on": ["plate-safe", "cellar-book"]}
+== r1 mr-merrick (10204 prompt tokens)
+  thoughts: The situation: 08:00 Monday, I'm in my butler's pantry. New day. My goal: learn what the enlargement means for my place. Also keep the table and plate beyond fault. | What would I do first thing in the morning? Butlers rise early; check the plate, the cellar book, the key board; see to his lordship's shaving and clothes. Lord Cl…
+  SAYS: I unlock the plate safe and count the silver against the book, note in the cellar book that the port wants laying in, then take the keys and go up to the Baron's dressing room to lay out his lordship's things for shaving.
+  INTERP[mrs-thorne] sees: ## What Mrs Thorne says they want to do
+Into the pantry with me — I want to see what the shelves say before I plan a single dish.
+    thoughts: Mrs Thorne wants to go into the pantry. She's the cook. She says "Into the pantry with me" — likely to Bessie, asking Bessie to come along. That's a direction to Bessie. Should I converse or just walk? She says "Into the pantry with me" — she wants to go to the pantry and wants Bessie to come. | Per rules: to go somewhere with someone willing, they `follow`. But we can't make Bessie follow — she's not ours to control; we'd ask her in converse. But actually the instruction: do what requested. She wants to walk to the pantry, and to have Bessie come. Hmm. The user's statement is "Into the pantry…
+    CALL say {"text": "Into the pantry with me — I want to see what the shelves say before I plan a single dish."}
+    CALL walk {"to": "pantry"}
+  INTERP[mrs-thorne] sees: (tool) {"here":{"id":"pantry","name":"Pantry","desc":"A cool dry larder with slate shelves, a meat safe and a window shaded from the sun. The household's provisions are kept here, and the cook keeps the key.","aspects":{"cleanliness":"floor swept","state":"cool and dry"},"items":[{"id":"bread-crock","name"…
+    thoughts: Bessie didn't follow; the request was spoken. I should have perhaps had her follow. The action is done: walked to pantry. Let me report and maybe examine shelves. But she wants "see what the shelves say". Let me look.
+    CALL look {}
+  INTERP[mrs-thorne] sees: (tool) {"place":{"name":"Pantry","aspects":{"cleanliness":"floor swept","state":"cool and dry"}},"items":[{"id":"bread-crock","name":"Bread crock","desc":"A big glazed earthenware crock with a wooden lid, where the loaves are kept.","owner":"household","fixed?":true},{"id":"egg-crock","name":"Egg crock","d…
+    thoughts: Report back.
+    TEXT: The pantry: shelves well stocked with dry goods, preserves, condiments, butter and cheese — but nothing in the way of sugar. Four dozen eggs in waterglass, about half a sack of flour, the meat safe empty and clean, and the salting trough standing empty.
+== r1 mrs-thorne (10452 prompt tokens)
+  thoughts: Mrs Thorne is in the kitchen with Bessie. It's 08:00 Monday. She's flushed from a set-to over the tradesman's bill. Her goals: be ready for company dinners, and say plainly the kitchen needs another pair of hands. | She'd want to check the pantry provisions and set Bessie to work, and probably speak to the baroness about another…
+  SAYS: Into the pantry with me — I want to see what the shelves say before I plan a single dish.
+   .. r1 adjudicator/people/find-person (tools/judge): seek
+  INTERP[mrs-thorne] sees: ## What Mrs Thorne says they want to do next
+Sugar gone, meat safe bare, and Christmas a week off — that won't do. I'll go and find her ladyship before I set a single order down.
+
+**I set off to find Lady Claudeworth.**
+    thoughts: Find Lady Claudeworth, then walk there.
+    CALL find-person {"who": "Lady Claudeworth"}
+  INTERP[mrs-thorne] sees: (tool) Lady Claudeworth (lady-claudeworth) is in the First-floor gallery (gallery). To go there, walk to gallery.
+    CALL walk {"to": "gallery"}
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 mrs-thorne (tools/judge): reply
+   .. r1 lady-claudeworth (tools/judge): reply
+   .. r1 mrs-thorne (tools/judge): reply

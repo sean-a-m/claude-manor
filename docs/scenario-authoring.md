@@ -1567,15 +1567,10 @@ see it (`activity-check/room`): the place's id, name, description, detail and as
 lying loose; every container lying here with its aspects (`stock`, `lacking`) and all it holds,
 closed ones too, as the judges see them (`judge/containers-json`); what the actor carries; and the
 names of the other people here. Nothing of other rooms, history or private state, so it can't say
-where else a thing is. It applies two rules, accepting when in doubt and not predicting success:
-the main activity stays here (no travel, errands, moving things elsewhere, following, tours, and
-no paying, which is `pay`); and the activity's main material or object is here, unless it is
-something such a place ordinarily has to hand (a kitchen's pans, salt and water; a study's pen
-and ink). Something particular that isn't in the room (the sirloin to be roasted, the dress to be
-mended) is refused, the reason saying what is missing here and that it must be brought here
-first, never where it is. Activities naming no particular thing are accepted. The mechanism is
-general admission, so later rules can be added without a new action path. Its prompts are
-`judges/activity-check.md` and `judges/tools/check-activity.md`.
+where else a thing is. What it allows and refuses is set by its instructions,
+`judges/activity-check.md` (with the tool `judges/tools/check-activity.md`; see `docs/prompts.md`
+for what they currently say), not by code, which checks only the answer's shape. The mechanism is
+general admission, so the criteria can change without a new action path.
 
 An accepted answer is `{:allowed true}`; rejection is `{:allowed false :reason "correction"}`.
 Rejection leaves the job unstarted and any interrupted occupation intact, and the agent can
@@ -2510,11 +2505,11 @@ earlier room of the scheme (nested argument keys are normalised like top-level o
 stored as a plan of its own, priced from its size and commissioned separately; a plan joined to an
 earlier room of its scheme records it under `:after`, and `commission` refuses it until that room
 is built (and still only one work at a time). Before the server drafts, the plan check
-(`building.plan-check`, a light judge on the judge model, `judges/plan-check.md`) refuses only
-what can't be built as described: one room described as several, a change to rooms that stand, or
-a door between floors with no stair. The engine marks cross-floor doors `:between-floors`
-(outside places count as ground level), including doors to earlier rooms in the scheme;
-the judge decides whether a stair makes the connection possible. Its answer has only `allowed`
+(`building.plan-check`, an adjudicator on the judge model) allows or refuses the scheme; what it
+allows is set by its instructions, `judges/plan-check.md`, not by code. It sees the scheme's
+rooms and the house as it stands. The engine marks cross-floor doors `:between-floors`
+(outside places count as ground level), including doors to earlier rooms in the scheme, so the
+judge needn't work out the floors itself. Its answer has only `allowed`
 and an optional refusal `reason`, not a separate reasoning field. It uses the run's normal
 reasoning setting (default effort `low`). The architect gets the reason privately
 (`:building/plan-refused`); if any room's draft is bad, none is stored. Each starting
@@ -2980,9 +2975,9 @@ three tools, each `:final` and usable from anywhere, with nobody needing to be p
 `appoint` and `dismiss` go through the post check, the adjudicator `:people/post-check`
 (`judges/post-check.md`, on the run's `:judge-model`): it sees only the two people's names,
 posts, `:about` and households, the new post, the appointer's reason and the world's
-`:meta :setting`, and refuses only the absurd (a servant dismissing their master); its reason
-goes back as the rejection. Mock runs always allow it; a scenario's `[:adjudicators
-:people/post-check :mock]` can supply refusals. Every change is visible to the two people
+`:meta :setting`, and answers `allowed`, with a reason when it refuses; what it allows is set by
+its instructions, not by code. Its reason goes back as the rejection. Mock runs always allow it;
+a scenario's `[:adjudicators :people/post-check :mock]` can supply refusals. Every change is visible to the two people
 only. The GM has `change-post {who position household? terms?}`, the operator's
 `change-post!` as a tool, with `none` allowed and no judge.
 

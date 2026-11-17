@@ -285,8 +285,8 @@
 
 (defn draw
   "`draw-plans`'s query: the plan check (manor.mechanics.building.plan-check)
-  judges whether each room of the scheme can be built as one room, then the
-  architect's server drafts them in order, each seeing the rooms drafted
+  allows or refuses the scheme, then, if allowed, the architect's server
+  drafts its rooms in order, each seeing the rooms drafted
   before it as part of the house. {:refused reason}, {:drafts results} or
   {:error text} when the server refuses a room (nothing is stored)."
   [world actor {:keys [rooms] :as args} {:keys [adjudicate bridge]}]

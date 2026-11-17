@@ -4,12 +4,12 @@
   `wanted`, in their own words: someone for a place in service or for a job.
   One checked narrow call, built like the invitation judge, before anyone is
   made. It answers someone listed (`existing`: someone on the map, or a
-  contact made before), someone new from elsewhere (`new`), or, only when no
-  such person could exist in the setting, `impossible`. It reads which kind
-  `wanted` is: for a place it never picks someone on the map. It sees the
-  recommender's own context and the people they could mean: those on the map
-  by position and workplace, contacts who hold no post by name, line and
-  home only, never who knows them. Code checks only the answer's shape."
+  contact made before), someone new from elsewhere (`new`), or
+  `impossible` with a reason; when each applies, and whether `wanted` is a
+  place or a job, is up to its instructions (judges/recommendation.md). It
+  sees the recommender's own context and the people they could mean: those
+  on the map by position and workplace, contacts who hold no post by name,
+  line and home only, never who knows them. Code checks only the answer's shape."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]

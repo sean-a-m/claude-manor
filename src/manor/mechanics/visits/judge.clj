@@ -2,12 +2,13 @@
   "The invitation judge (docs/visits-design.md 4.2): who an inviter means by
   `invite`'s `person`, a description in their own words. One checked narrow
   call, built like the find judge, before anyone is made or told. It answers
-  someone listed (`existing`), someone new from elsewhere (`new`), or, only
-  when the person physically can't come, `impossible`. It sees the inviter's
-  own context and the people they could mean: private detail only for the
-  inviter's own guests, and people elsewhere they don't know only by name,
-  home and public description, so a match tells the inviter nothing about
-  anyone else's invitations. Code checks only the answer's shape."
+  someone listed (`existing`), someone new from elsewhere (`new`), or
+  `impossible` with a reason; when each applies is up to its instructions
+  (judges/invitation.md). It sees the inviter's own context and the people
+  they could mean: private detail only for the inviter's own guests, and
+  people elsewhere they don't know only by name, home and public
+  description, so a match tells the inviter nothing about anyone else's
+  invitations. Code checks only the answer's shape."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]

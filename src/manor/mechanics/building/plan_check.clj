@@ -1,14 +1,12 @@
 (ns manor.mechanics.building.plan-check
-  "The plan check: a light judge of `draw-plans`, before the architect's
+  "The plan check: an adjudicator run on `draw-plans` before the architect's
   server drafts anything. A plan is a scheme of one or more new rooms, each
-  joined by doors to rooms of the house or earlier rooms of the scheme, so
-  the check refuses only what those rooms can't physically be: one room
-  described as several (a kitchen with a bedroom over it), a change to rooms
-  that already stand, or a door to a room on another floor with no way up or
-  down. It allows the unwise, the ugly and
-  the extravagant, which are the characters' business, and leans towards
-  allowing when unsure. It sees the request and the house plan, nothing
-  private and no money."
+  joined by doors to rooms of the house or earlier rooms of the scheme. The
+  judge sees the scheme's rooms and the house plan, with doors between
+  floors marked by code, nothing private and no money, and answers
+  `allowed`, with a reason when it refuses, which goes to the architect
+  alone. What it allows is up to its instructions (judges/plan-check.md);
+  code checks only the answer's shape."
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]

@@ -1,8 +1,10 @@
 (ns manor.mechanics.items.activity-check
-  "Admission to a timed activity, before any job or occupation starts.
-  A small semantic check, not a prediction of the work's outcome: the main
-  activity must stay here, and its main material or object must be here or
-  be what such a place has to hand."
+  "Admission to a timed activity, before any job or occupation starts: an
+  adjudicator run on `spend-time` and `work-on` (the actions' :admission).
+  The judge sees the proposal and the actor's room (`room`), and answers
+  `allowed`, with a corrective reason when it refuses, which goes back to
+  the actor as the rejection. What it allows is up to its instructions
+  (judges/activity-check.md); code checks only the answer's shape."
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]
@@ -54,10 +56,9 @@
      :people (people-json world actor place)}))
 
 (defn request
-  "The proposal and the actor's room (`room`): enough to tell whether the
-  activity's main material is here or such a place would have it. No
-  history, other rooms, private state or prediction of possible results.
-  The system message and tool come first, so they are cached."
+  "The proposal and the actor's room (`room`), and nothing else: no
+  history, other rooms or private state. The system message and tool come
+  first, so they are cached."
   [world actor {:keys [doing]} _events]
   {:messages [{:role "system" :content (prompts/render world "judges/activity-check.md" {})}
               {:role "user" :content (prompt/->json (merge {:doing doing} (room world actor)))}]

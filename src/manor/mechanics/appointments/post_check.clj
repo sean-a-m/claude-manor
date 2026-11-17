@@ -1,9 +1,12 @@
 (ns manor.mechanics.appointments.post-check
-  "The post check: a light judge of `appoint` and `dismiss`, before any
-  effect (the actions' :admission). It refuses only the absurd, such as a
-  servant dismissing their master, and allows the improper, which is the
-  characters' business. It sees the two people's posts and the proposal,
-  nothing private."
+  "The post check: an adjudicator run on `appoint` and `dismiss` before any
+  effect (the actions' :admission). The judge sees the two people's names,
+  posts (with their duties) and households, the new post, the appointer's
+  reason and the setting, nothing private, and answers `allowed`, with a
+  reason when it refuses, which goes back to the appointer as the
+  rejection. What it
+  allows is up to its instructions (judges/post-check.md); code checks only
+  the answer's shape."
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]

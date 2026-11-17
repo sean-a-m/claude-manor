@@ -1,0 +1,143 @@
+# Selling from anywhere: supplies on places and things
+
+**Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 to build;
+phase 3, a short real run, after them. Branch `selling-design`.
+
+Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/payments-design.md`,
+`docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
+(aspects, `stock`).
+
+## 1. The problem
+
+In `runs/claudeworth-small-20261111-143230` a market gardener (Stanley Parsons) and a dairy
+farmer (Albert Ward) were recommended, sent for and came, and could sell nothing:
+
+- Parsons quoted prices in speech; his thoughts: "`quote-goods`? That's for shopkeepers. I'm not
+  a shopkeeper with a shop; I'm a market gardener with a cart."
+- The butler paid both with `pay` (37d, later 64d). No goods were made.
+- The cook's `find` for the potatoes was `impossible`. The household concluded it had been
+  robbed, and Ward ended by "owning" that the milk was stolen from his cart.
+
+Selling is tied to three things a visitor has none of (`shop/service-reason`, `quote-reason`,
+`quote-problem`):
+
+| Restriction | Where |
+|---|---|
+| the seller's position has the `:shop-clerk` capability | `quote-goods` `:needs :shop-clerk`, `service-reason` |
+| the seller is at a place with `:services #{:general-store}`, a `:store-profile`, open `:hours` | `service-reason` |
+| the quote belongs to that place, and the buyer must be there | `quote-problem` |
+
+## 2. The rule
+
+**Goods can be sold wherever there is a supply, by anyone there.** A supply is a text that says
+what untracked goods can be had from something. The appraiser grounds every quote in it, as it
+does in a shop's profile today. There are two kinds, and the appraiser treats them alike:
+
+| Supply | Where the text is | When it can be sold from |
+|---|---|---|
+| a place | its `:store-profile` (as now) | the seller is there and it's open (`:hours`) |
+| a thing | its `for-sale` aspect | the thing is where the seller is: carried by them or anyone here, or lying here |
+
+- **No capability, no ownership.** Anyone may call `quote-goods`. Two people may sell in one
+  shop, and someone may sell from another's cart; if that causes trouble it's dealt with then.
+- **The same tools.** `quote-goods` and `buy` are unchanged in shape. The appraiser still sets
+  the price.
+- **Nothing to sell from, nothing sold.** With no supply here, `quote-goods` is refused with a
+  reason that says so. People can't conjure goods.
+- **`for-sale` is not `stock`.** `stock` says what a container holds for use; `for-sale` says
+  what may be sold out of a thing. A larder isn't a shop. A thing may have both.
+
+A cart or basket with a `for-sale` aspect needs no new mechanic to travel: it's a belonging in
+the seller's custody (`:custodian`), so it arrives with them, goes where they go and leaves
+with them at `take-leave`. It counts as carried (it comes indoors with them); vehicles proper
+are left to the custody design (its section 2.1).
+
+## 3. What changes in `shop.clj`
+
+1. **`supplies world seller`:** the supplies `seller` can sell from now, each
+   `{:kind :place|:thing :id :name :profile}`, a place also with its `:delivery-profile`:
+   - the place they're at, if it has `:services :general-store` and a `:store-profile` and is open;
+   - every item whose `items/current-place` is the seller's place and that has a `for-sale` aspect.
+2. **`service-reason`:** no capability check. Nil when there's a supply; otherwise the closed
+   message for a closed shop, or a reason that there is nothing here to sell from.
+3. **`quote-goods`:** no `:needs`, so everyone is offered it. The docs no longer say "your shop".
+4. **The appraisal request:** `:supplies` (a list) replaces `:store`. With more than one, each
+   available line names the supply it's from (`from`, an id from the list; checked against the
+   list); with one, the code fills it in. A `deliver` line is still only for a place that
+   delivers (`deliveries/delivers?`), as now.
+5. **The quote** records `:clerk` (who quoted) and `:supply {:kind :id}`, and for a thing
+   `:payee`, the clerk.
+6. **`buy`:** the buyer must be with the seller, and the quote's supply must still be one the
+   seller can sell from (`quote-problem`). "Return to the store" only applies to a place.
+7. **The goods:** `take` puts them in the buyer's hands. `leave` at a place supply is as now
+   (the `:waiting` marker, kept by the clerk); from a thing it sets them down where the sale is
+   made, with no marker.
+8. **The money:** a sale from a place still vanishes (payments decision 2). A sale from a
+   thing is credited to `:payee`'s purse, opening one if needed: one line in `:shop/bought`'s
+   reducer. The `Paid:` line names the seller.
+9. **Narration and the books:** a sale from a thing reads "buys … from Stanley Parsons", and
+   its household-book entry names the seller where a shop sale names the shop.
+
+Unchanged: `send-up`, deliveries, couriers, the shop books and `kept-shops` (still by the
+`:shop-clerk` capability and the position's workplace), world-file checks.
+
+## 4. Where a seller's supply and money come from
+
+1. **The belongings writer** (`writers/belongings.md`): someone who comes with goods to sell
+   has them as a `for-sale` aspect on what they brought them in (a basket, a cart), saying what
+   can be bought from it. A few sentences, no rule per trade. Structure only is checked.
+2. **The recommendation judge:** an optional `purse` on a `new` answer, money text read by
+   `money/parse`, for someone who would carry money (a dealer come to buy, a seller's float).
+   It becomes their account when the contact is made. Bounded structurally.
+3. **World files:** an authored item may simply have `:aspects {:for-sale "…"}` (a stall on the
+   green). No new key.
+
+## 5. Words
+
+All for the three audiences where a variant exists (`resources/prompts/`, `plain/`,
+`interpreter/`), and `docs/prompts.md`:
+
+- `docs/shop/quote-goods.md`, `buy.md`: anyone with something to sell from, here.
+- `rules/sections/shopping.md`: goods are sold from a shop or from what a seller has brought;
+  whoever is selling quotes; the same `buy`.
+- `judges/shop-appraiser.md`: "the supplies listed" for "the shop"; one line that ready goods
+  are sold and things made to order aren't (it already refuses special orders and services).
+- `docs/money/pay.md`: `pay` makes no goods; goods someone sells are bought with `buy`. A thing
+  that already exists may be handed over with `give` and paid for with `pay`.
+- `rules/sections/sending-for.md`, `situations/sent-for.md`: someone who came with goods to
+  sell sells them with `quote-goods`.
+
+## 6. Left out, on purpose
+
+- **The seller naming a price, bargaining.** The appraiser prices.
+- **Orders for later from a person** (Ward's standing order). Talk, then a sale when he's back.
+- **Running out.** Nothing reduces a `for-sale` aspect after a sale; the appraiser reads its
+  wording and refuses implausible amounts. Judges may already rewrite aspects.
+- **Vehicles**, and belongings marked fixed.
+- **One exchange tool** for sale, barter, `give` and `pay`.
+- **Shop tills.**
+- **Who may set `for-sale`.** Nothing stops a judge writing one on a thing; observe first.
+
+## 7. Phases
+
+1. **Selling from supplies** (section 3 and 5): code, prompts, the mock appraiser; tests: a
+   caller sells from a basket with `for-sale` in the yard and is credited; someone with no
+   shop post sells in a shop; no supply is refused; a quote dies when the seller's thing is
+   gone; a shop sale is as before; replay.
+2. **Sellers who arrive able to sell** (section 4): the belongings writer, the judge's `purse`,
+   the mock polish and mock judge; a mock day in which someone sent for sells.
+3. **A short real run** of `claudeworth-small` (about 8 rounds, `:max-cost` 0.20), starting
+   with a market gardener sent for. Check: he has a `for-sale` thing, uses `quote-goods`, the
+   goods exist after `buy`, nobody uses `pay` for them.
+
+## 8. The user's decisions
+
+1. The appraiser sets prices for now (2026-11-16).
+2. A new contact may come with a purse set by the judge (2026-11-16).
+3. Made-to-order versus ready goods: a line or two in the appraiser at most (2026-11-16).
+4. The tools stay; visiting sellers share shopkeepers' behaviour and tools (2026-11-16).
+5. Shop money keeps vanishing; a visiting seller's sales go to their purse (2026-11-16).
+6. Selling is enabled by an aspect on a thing, and by the profile on a place as now (2026-11-16).
+7. A cart in its seller's custody that goes where they go is close to the final design; judges'
+   prompts are adjusted later if it confuses them (2026-11-16).
+8. No ownership or holding check on who sells from a place or a thing (2026-11-16).

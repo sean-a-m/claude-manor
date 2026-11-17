@@ -10,3 +10,7 @@ config/mcp.edn
 pi-state/
 prompt-baseline/
 config/run.edn
+
+# IntelliJ IDEA
+.idea/
+*.iml

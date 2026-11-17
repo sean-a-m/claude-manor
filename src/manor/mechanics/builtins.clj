@@ -24,7 +24,8 @@
   own :on-spawn events (starting holdings and so on), then the scenario's
   :on-spawn events, `(fn [world id spec])`, which see everything the agent
   was spawned with (a post, a bedroom; see manor.mechanics.positions). An agent's
-  :situation is kept: only their own prompt shows it. The public
+  :situation is kept: only their own prompt shows it, as are their
+  :special-instructions (see manor.prompt). The public
   :appearance is kept too, and :aspects if there are any (manor.mechanics.items).
   A starting :inner (manor.mechanics.inner) is private like :situation, and
   its entries count as set in this round. Starting :goals
@@ -32,7 +33,7 @@
   round. A starting :physical's entries count as set in it as well, and
   :impediments are kept; with :status :dead (and optionally :died {:cause})
   they start dead (manor.mechanics.physical)."
-  [scenario world {:keys [role name persona model interface controller location situation appearance aspects inner goals
+  [scenario world {:keys [role name persona model interface controller location situation special-instructions appearance aspects inner goals
                           physical impediments status died] :as spec}]
   (let [id (unique-id world (slug name))
         location (or location (get-in scenario [:roles role :start-location]))
@@ -43,6 +44,7 @@
                 controller (assoc :controller controller)
                 location (assoc :location location)
                 situation (assoc :situation situation)
+                special-instructions (assoc :special-instructions special-instructions)
                 appearance (assoc :appearance appearance)
                 (seq aspects) (assoc :aspects aspects)
                 (seq inner) (assoc :inner inner :inner-at (zipmap (keys inner) (repeat (:round world))))

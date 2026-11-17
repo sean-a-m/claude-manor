@@ -98,6 +98,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :relations     {:keep 20}               ; optional, needs :inner: turns on relations (see Relations)
    :hibernate     (fn [world agent-id] {:activity .. :location ..} or nil)  ; optional, see Hibernation
    :reference     (fn [world agent-id] {...})   ; optional: facts that rarely change, in the system prompt
+   :special-instructions (fn [world agent-id] "..." or nil) ; optional, appended to an agent's own (below)
    :observe       (fn [world agent-id] {...})   ; strongly recommended
    :gm-view       (fn [world] {...})       ; optional, what the GM sees
    :scene         {...}                    ; optional, operator presentation only (below)
@@ -188,7 +189,8 @@ option keys pass through, e.g. the village reads `:start-date`.
   :circumstances`, a public `:appearance` (see "People and traits" under World files), starting
   `:aspects` (see People's aspects, under Items; checked, so a bad one stops the run), starting
   `:goals` (see `set-goals` under Built-in actions: private, theirs to change, counted as reviewed
-  in the round they're spawned) and a `:situation` (see "Positions, posts and situations"). Other keys stay off the agent, but the scenario's `:on-spawn` sees
+  in the round they're spawned), a `:situation` (see "Positions, posts and situations") and
+  `:special-instructions` (see "`:reference` and how a request is laid out"). Other keys stay off the agent, but the scenario's `:on-spawn` sees
   them all (Claudeworth's reads `:bedroom`, `:routine` and `:household`).
 
 - `:clock`: optional game time, `{:start "1904-10-15T08:00" :minutes-per-round 30}` (see Time).
@@ -769,7 +771,8 @@ The provider caches prompts: a request that starts the same way as an earlier on
 the input price for the shared start. So requests are laid out with what rarely changes first:
 
 1. the system message: one preamble for turns and conversations alike, the role's `:brief`, who
-   they are, their situation, and `## Reference`, the agent's `:reference` as JSON;
+   they are, their situation, `## Reference`, the agent's `:reference` as JSON, and last
+   `## Special Instructions`, when the agent has any;
 2. the tools, in declaration order, with actions that have an `:available?` check last;
 3. the user message: the recent events (oldest first), then `# Now:` with the time, the
    `:observe` view, `## Your records` (the journal when it has entries, the goals when they have some or can set them, the notes), and last what is asked now (`## Your turn`, or `## The
@@ -784,6 +787,14 @@ makes the provider re-read everything after it (tools, events and view), so keep
 often in `:observe`, and don't put it in a `:brief` function either. Claudeworth's `reference`
 has its places and hiring's meeting place and positions. The same privacy rule holds as for
 `:observe`: only what this agent may know.
+
+`## Special Instructions` holds notes for steering one agent's behaviour in a run: the agent's
+own `:special-instructions` (a string in the world file or spawn spec, kept on the agent; no
+length limit), then, after a blank line, what the scenario's `:special-instructions`
+`(fn [world agent-id])` returns (a string or nil). With neither, the heading is left out. Only
+that agent's own prompt shows them, in its turns and speaking turns alike: not other agents, the
+interpreter, the GM or the judges. They are meant to stay the same for the whole run (they sit in
+the cached system message); the hook must be pure like `:reference`.
 
 `:gm-view` defaults to `{:state .. :agents [..] :space .. :items [..] :item-jobs [..]}` (the GM is
 omniscient; `:space` and `:items` only when the world has them, `:item-jobs` while work is going on).

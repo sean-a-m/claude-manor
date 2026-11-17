@@ -80,7 +80,9 @@
 (def Agent
   "An agent of a world file. The trait keys (see manor.mechanics.people) are optional;
   `roll-cast!` writes them. A :situation is shown only in their own prompt,
-  and nothing rewrites it. An optional :appearance is public at a glance,
+  and nothing rewrites it. Optional :special-instructions are shown only
+  in their own prompt too, under their own heading (see manor.prompt).
+  An optional :appearance is public at a glance,
   and optional :aspects (see manor.mechanics.items) say how they differ from it at
   the start. An optional :inner (see manor.mechanics.inner) is how they are
   inside at the start, private like :situation, optional :goals (see
@@ -106,6 +108,7 @@
    [:model {:optional true} ModelSpec]
    [:interface {:optional true} [:enum :tools :plain]]
    [:situation {:optional true} :string]
+   [:special-instructions {:optional true} :string]
    [:purse {:optional true} :any]          ; authored money; checked below for a readable message
    [:manner {:optional true} :string]
    [:appearance {:optional true} [:string {:min 1 :max 600}]]

@@ -58,6 +58,34 @@
       (is (not (str/includes? user "\n  \"")) "the view is compact JSON"))
     (e/stop-run run)))
 
+(deftest special-instructions-end-the-system-message
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str (gensym "prompt-"))})
+        world (e/world run)
+        scenario (:scenario run)
+        system (fn [scenario world] (:content (first (prompt/agent-messages scenario world (e/events run) "hale" {}))))
+        own (assoc-in world [:agents "hale" :special-instructions] "Speak only in questions.")
+        made (assoc scenario :special-instructions (fn [_ id] (when (= "hale" id) "Keep to the study.")))]
+    (testing "none: no heading"
+      (is (not (str/includes? (system scenario world) "## Special Instructions"))))
+    (testing "the agent's own come last, after the reference"
+      (let [s (system scenario own)]
+        (is (str/ends-with? s "\n\n## Special Instructions\nSpeak only in questions."))
+        (is (< (str/index-of s "## Reference") (str/index-of s "## Special Instructions")))))
+    (testing "the scenario's alone"
+      (is (str/ends-with? (system made world) "\n\n## Special Instructions\nKeep to the study.")))
+    (testing "both: the scenario's appended to the agent's own"
+      (is (str/ends-with? (system made own) "\n\n## Special Instructions\nSpeak only in questions.\n\nKeep to the study.")))
+    (testing "only the agent's own prompt has them"
+      (is (not (str/includes? (:content (first (prompt/agent-messages scenario own (e/events run) "lord-claudeworth" {})))
+                              "Speak only in questions."))))
+    (e/stop-run run))
+  (testing "a spawn spec's (a world file's agent's) are kept on the agent"
+    (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str (gensym "prompt-"))})]
+      @(e/spawn! run {:role :guest :name "Iris" :special-instructions "Say little."})
+      (is (str/ends-with? (:content (first (prompt/agent-messages (:scenario run) (e/world run) (e/events run) "iris" {})))
+                          "## Special Instructions\nSay little."))
+      (e/stop-run run))))
+
 (deftest the-gm-view-leaves-out-the-setting-pack
   (let [world {:state {:setting "A house." :setting-pack {:id "test" :positions {:cook {}}}
                        :quotes {}}

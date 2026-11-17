@@ -8,7 +8,8 @@
   Requests are laid out for the provider's prompt cache, which reuses the
   longest start a request shares with an earlier one: what rarely changes
   comes first (the system message: one preamble for every kind of call, the
-  role, who they are, their situation and the reference), then the tools,
+  role, who they are, their situation, the reference and any special
+  instructions), then the tools,
   then the recent events (a window that only grows between jumps), and last
   what changes every call: the time, the view, the optional calendar, their
   records (journal, goals and notes) and what is asked of them now. The journal is there to keep the three together; it only grows at
@@ -236,6 +237,23 @@
   (when-let [reference (some-> (:reference scenario) (apply [world agent-id]) not-empty)]
     (str "\n\n## Reference\nFacts that rarely change:\n```json\n" (->json reference) "\n```")))
 
+(defn special-instructions
+  "`agent-id`'s special instructions: their own :special-instructions (from
+  the world file or spawn spec), then what the scenario's
+  :special-instructions, `(fn [world agent-id])` returning a string or
+  nil, adds, a blank line between; nil when there are none. They are meant
+  not to change during a run, so they sit in the cached system message."
+  [scenario world agent-id]
+  (let [own (:special-instructions (w/agent world agent-id))
+        made (some-> (:special-instructions scenario) (apply [world agent-id]))]
+    (not-empty (str/join "\n\n" (remove str/blank? [own made])))))
+
+(defn- special-instructions-text
+  "\"## Special Instructions\", last in the system message, or nil."
+  [scenario world agent-id]
+  (when-let [text (special-instructions scenario world agent-id)]
+    (str "\n\n## Special Instructions\n" text)))
+
 (defn- goals-section
   "\"### Your goals\", when they have some or (`offered?`) can set them: the
   list, each goal with when it was first set, and when they last reviewed
@@ -261,7 +279,8 @@
 
 (defn- agent-request
   "An agent's request. The system message: the preamble, their role, who
-  they are, their situation and the reference. The user message: the recent
+  they are, their situation, the reference and their special instructions
+  (`special-instructions`). The user message: the recent
   events, then the time, their view, their calendar, their records (journal,
   goals and notes) and `closing`. Their
   role's :brief comes from the scenario's :roles, or else its :agent-brief.
@@ -276,7 +295,8 @@
                     "\n\n## Your role\n" (brief-text brief world agent-id)
                     "\n\n## Who you are\n" (who-you-are world agent-id)
                     (when-not (str/blank? (:situation a)) (str "\n\n## Your situation\n" (:situation a)))
-                    (reference-text scenario world agent-id))}
+                    (reference-text scenario world agent-id)
+                    (special-instructions-text scenario world agent-id))}
      {:role "user"
       :content (str "## Recent events you witnessed\n"
                     (event-lines world

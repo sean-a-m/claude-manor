@@ -1,3 +1,3 @@
 ### Paying people
 
-You can pay someone money whenever you want. Keep in mind that purchases, deliveries, goods sent up, works (when accepted) and commissions pay automatically, and you'll see a confirmation that says "Paid:".
+You can pay someone money whenever you want. Paying makes no goods: goods someone sells, at a shop or from what they've brought, are quoted by the seller and then bought; a particular thing that already exists may be handed over and paid for. Keep in mind that purchases, deliveries, goods sent up, works (when accepted) and commissions pay automatically, and you'll see a confirmation that says "Paid:".

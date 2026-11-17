@@ -1,7 +1,7 @@
 # Selling from anywhere: supplies on places and things
 
-**Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 to build;
-phase 3, a short real run, after them. Branch `selling-design`.
+**Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phase 1 built and
+mock-tested (section 9); phase 2 to build, then phase 3, a short real run. Branch `selling-design`.
 
 Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/payments-design.md`,
 `docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
@@ -120,7 +120,7 @@ All for the three audiences where a variant exists (`resources/prompts/`, `plain
 
 ## 7. Phases
 
-1. **Selling from supplies** (section 3 and 5): code, prompts, the mock appraiser; tests: a
+1. **Selling from supplies** (section 3 and 5), **done**: code, prompts, the mock appraiser; tests: a
    caller sells from a basket with `for-sale` in the yard and is credited; someone with no
    shop post sells in a shop; no supply is refused; a quote dies when the seller's thing is
    gone; a shop sale is as before; replay.
@@ -141,3 +141,25 @@ All for the three audiences where a variant exists (`resources/prompts/`, `plain
 7. A cart in its seller's custody that goes where they go is close to the final design; judges'
    prompts are adjusted later if it confuses them (2026-11-16).
 8. No ownership or holding check on who sells from a place or a thing (2026-11-16).
+
+## 9. As built: phase 1
+
+`manor.mechanics.shop` (`supplies`, `service-reason`, `quote-problem`, the appraisal's `:supplies`),
+`manor.mechanics.purchases` (`:seller` records), the tests at the end of `test/manor/shop_test.clj`.
+Small choices made while building, beyond the text above:
+
+- **`from` on an appraisal line** is optional in the schema, required (and checked against the
+  list) on an available line when more than one supply is listed; a `deliver` line must be from a
+  supply with a `delivery-profile`. The mock appraiser takes the first supply (for a delivery
+  line, the first that delivers).
+- **Nobody sells to themselves:** `quote-reason` refuses `for` the seller's own id. Otherwise
+  selling from a thing to oneself on the household account would move household money into one's
+  own purse.
+- **A supply gone between the appraisal and the offer** (the basket handed away mid-call): that
+  line is refused, "what it was to come from is no longer here".
+- **`quotes-here`**, which offers `buy` on a line, is now the buyer's quotes that `quote-problem`
+  allows (the seller here and still able to sell from it), not the quotes made at this place.
+- **The order book:** a purchase from a thing has `:seller` in place of `:shop`, so it's in no
+  shop's book; its entry's `from` is the seller's name, and its status "taken away" or "set down
+  where it was bought".
+- **`send-up`** appraises against the clerk's shop as its one supply, open or not, as before.

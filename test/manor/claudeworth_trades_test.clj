@@ -64,7 +64,7 @@
                       data (json/read-value (get-in request [:messages 1 :content]) json/keyword-keys-object-mapper)]
                   (is (nil? (shop/quote-reason awake id args)))
                   (is (some #{:quote-goods} (map :name (ruleset/speaking-actions awake id {}))))
-                  (is (= (:store-profile (space/location awake place)) (get-in data [:store :store-profile])))
+                  (is (= (:store-profile (space/location awake place)) (get-in data [:supplies 0 :profile])))
                   (is (nil? (:household data)))
                   (is (nil? (:agents data))))
                 (do
@@ -111,7 +111,7 @@
           (is (= :errand-boy (:position courier) (deliveries/courier-position world "drapers-shop")))
           (is (= "Errand boy" (get-in world [:state :positions :errand-boy :title])))
           (is (nil? (shop/quote-reason world clerk args)))
-          (is (= (:delivery-profile loc) (get-in data [:store :delivery-profile])))
+          (is (= (:delivery-profile loc) (get-in data [:supplies 0 :delivery-profile])))
           (is (= (:delivery-profile loc) (get-in (shop/observe world clerk) [:here :delivery-profile]))))
         (testing "every delivering shop gets a distinct courier named before any delivery"
           (let [delivering (into #{} (comp (filter deliveries/delivers?) (map :id))

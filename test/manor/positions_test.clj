@@ -185,8 +185,9 @@
         (testing "his post is in the household, and he sleeps in the room he was given"
           (is (= {:position :footman :household "household" :since 0 :terms nil} (positions/post world "james-ward")))
           (is (= "maids-room" (get-in world [:state :bedrooms "james-ward"]))))
-        (testing "he can't quote goods"
-          (is (not (contains? (tools run world "james-ward") :quote-goods))))
+        (testing "he can't send goods up from a shop, though anyone may sell"
+          (is (not (contains? (tools run world "james-ward") :send-up)))
+          (is (contains? (tools run world "james-ward") :quote-goods)))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 
@@ -201,14 +202,16 @@
                   (update-in [:agents "hobbs"] dissoc :busy)
                   (assoc-in [:agents "hobbs" :location] "butchers-shop"))]
     (try
-      (testing "both the butcher and the shopkeeper can quote; the earl can't"
-        (is (contains? (tools run world "hobbs") :quote-goods))
-        (is (contains? (tools run world "briggs") :quote-goods))
-        (is (not (contains? (tools run world "lord-claudeworth") :quote-goods))))
-      (testing "and the shop's own check says the same"
-        (is (nil? (shop/quote-reason world "hobbs" {:for "lord-claudeworth" :goods [{:item "a leg of mutton" :amount "1"}]})))
-        (is (= "only someone who keeps a shop can quote goods"
-               (shop/service-reason world "lord-claudeworth"))))
+      (testing "both the butcher and the shopkeeper can send goods up; the earl can't"
+        (is (contains? (tools run world "hobbs") :send-up))
+        (is (contains? (tools run world "briggs") :send-up))
+        (is (not (contains? (tools run world "lord-claudeworth") :send-up))))
+      (testing "and the shop's own check says the same; selling needs no capability"
+        (is (nil? (shop/sending-reason world "hobbs")))
+        (is (= "only someone who keeps a shop can send goods up"
+               (shop/sending-reason world "lord-claudeworth")))
+        (is (contains? (tools run world "lord-claudeworth") :quote-goods))
+        (is (nil? (shop/quote-reason world "hobbs" {:for "lord-claudeworth" :goods [{:item "a leg of mutton" :amount "1"}]}))))
       (testing ":roles and :needs are checked together"
         (let [action {:name :x :roles #{:butcher} :needs :shop-clerk}]
           (is (a/allowed? action :butcher #{:shop-clerk}))

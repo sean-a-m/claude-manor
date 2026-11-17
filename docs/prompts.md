@@ -116,13 +116,13 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/things.md` | Items and `find` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`) |
 | `rules/sections/works.md` | Things marked `fixed`: moving one yourself with `take-hold`, `walk` and `put-down` (`heavy` under `carrying`), and someone else the same way: moving a thing is not a work; built-in things put in or taken away only by works (`plan-work`, `order-work`, `do-work`); open works of the home shown to all and given by anyone, one open work per thing; the kinds in a sentence (install, fabricate, alter, remove); an alter done away taken with `take-hold` at `take-leave`; `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
-| `rules/sections/shopping.md` | Money and shopping | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
+| `rules/sections/shopping.md` | Money and shopping: goods sold from an open shop or from a thing with `for-sale`, quoted by whoever sells, bought with `buy` while the seller is here; a thing's sale paid to the seller | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
 | `rules/sections/post.md` | The post: `give` to the counter, `dispatch` sends it off for good; posting brings nobody. Only with a post office and a position that dispatches | `post/rules` | none |
-| `rules/sections/paying.md` | Paying people: only `pay` moves money between people; agreed wages and prices are paid only with it; what pays for itself and needs no `pay` | ″ | (`household-name`, from the pack) |
+| `rules/sections/paying.md` | Paying people: only `pay` moves money between people; agreed wages and prices are paid only with it; what pays for itself and needs no `pay`; `pay` makes no goods (sold goods are bought with `buy`; an existing thing may be given and paid for) | ″ | (`household-name`, from the pack) |
 | `rules/sections/shopping-order-book.md` | The order books: what `household.orders` and `shop-orders` show | `ruleset.rules/order-book` | |
 | `rules/sections/building.md` | Building, only with an architect | ″ | `sizes`, `fee-percent` |
 | `rules/sections/posts.md` | A post already held changes only by appointment (newcomers sent for are taken on with `engage`), and whom to ask; only when some position in the run has `:appoints` | ″ | |
-| `rules/sections/sending-for.md` | Finding people and sending for them: `recommend` with `wanted`, `send-for`, settling it at arrival (`engage`, `order-work`, `spend-time` paid with `pay`), papers and belongings, leaving | `contacts/rules` | `lead-hours` |
+| `rules/sections/sending-for.md` | Finding people and sending for them: `recommend` with `wanted`, `send-for`, settling it at arrival (`engage`, `order-work`, `spend-time` paid with `pay`), goods someone brought sold with `quote-goods`, papers and belongings, leaving | `contacts/rules` | `lead-hours` |
 | `rules/sections/invitations.md` | Invitations, only with visits | ″ | `visits` (`rules/visits.md`) |
 | `rules/physical.md` | Physical status: hindered faculties, impediments | `physical/rules` | |
 | `rules/visits.md` | How invitations and guests work | `visits/rules` | `post` (`rules/visits-post.md` or `""`), `calendar` (`rules/visits-calendar.md` or `""`) |
@@ -169,13 +169,13 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
 | `docs/post/dispatch.md`, `fate.md`, `reply.md` | `dispatch {item to}`: the postmistress sends off something handed in; the fate in `:items-gone` and the narration ("in the post to …"); what she's told | `post` | dispatch: `max-to`, `post-example` (pack); fate and reply: `to` |
-| `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys nothing; what pays for itself | `payments` | `money-example`, `max-for` |
+| `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys and makes nothing (sold goods with `buy`; an existing thing with `give` and `pay`); what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |
 | `docs/works/do-work.md` | `do-work`: doing an accepted work's current stage as a timed job, resumable, where the work is (a targeted install's place, not where its thing lies); a work done away needs none (an alter's thing taken with `take-hold`, then `take-leave`) | `works` | |
 | `docs/appointments/appoint.md`, `dismiss.md`, `assign-bedroom.md` | Changing posts and beds, for positions with `:appoints` | `appointments/actions` | |
 | `docs/gm/change-post.md` | The GM's `change-post` | `appointments/actions` | |
-| `docs/shop/quote-goods.md`, `buy.md`, `send-up.md` | The shop | `shop` | `max-lines`; send-up also `send-up-max-hours` |
+| `docs/shop/quote-goods.md`, `buy.md`, `send-up.md` | Selling: `quote-goods` by anyone with something to sell from here (an open shop, a thing with `for-sale`), `buy` while the seller is here; `send-up` for a shop's keeper | `shop` | `max-lines`; send-up also `send-up-max-hours` |
 | `docs/architect/consult-references.md`, `price-list.md`, `draw-plans.md`, `show-plans.md`, `commission.md` | The architect, only with an office | `building` | setting money names |
 
 ## Judges, the steward and adjudicators (`judges/`)
@@ -214,7 +214,7 @@ must call.
 | `judges/tools/work-plan.md` | The works judge's `work_plan` tool | `works.judge/request` | |
 | `judges/works-return.md` | The return judge: how a work done away came out when its worker is back (the plan, the worker's fitness against `who` with the luck, days planned and away; as-planned, flawed with `item` the thing as it really is, a name only for a fabricate's new thing, failed) | `works.return/instructions` | the pack's `era` |
 | `judges/tools/work-return.md` | The return judge's `work_return` tool | `works.return/request` | |
-| `judges/shop-appraiser.md` | The shop's appraisal of requested goods | `shop/instructions` | `max-lead-hours`, `max-quantity`; the pack's `money-pricing.md` |
+| `judges/shop-appraiser.md` | The appraisal of requested goods against the supplies listed (shops and things), each line's `from` when there are several; ready goods only, nothing made to order | `shop/instructions` | `max-lead-hours`, `max-quantity`; the pack's `money-pricing.md` |
 | `judges/tools/judge.md` | The scene judge's `judge` tool | `items.judge/judge-tool` | `activity` (act or work), `advised-aspect`, `max-summary`, `inner` (`judge-inner.md` + `" "`, or `""`), `relations` (`tools/relations.md` + `" "`, or `""`), `effects` (`judge-act.md` or `judge-work.md`, which takes `max-made`, followed for a work's job by `judge-work-order.md`, the `work` field) |
 | `judges/tools/steward.md` | The `steward` tool | `items.steward/steward-tool` | `inner` (`steward-inner.md` or `""`) |
 | `judges/tools/react.md` | The conversation judge's `react` tool | `conversation.judge/react-tool` | `advised-value`, `max-summary`, `relations` (as the judge's) |
@@ -263,7 +263,7 @@ The engine's replacement for someone's `:situation` when their post changes, or 
 | `situations/appointed.md` | Someone appointed to a post | `appointments/appointed` | `by`, `post`, `terms` (`appointed-terms.md` or `""`) |
 | `situations/appointed-terms.md` | Fragment: the terms of the appointment | ″ | `terms` |
 | `situations/dismissed.md` | Someone dismissed: no household, no bed, `take-leave` when they go | `appointments/dismissed` | `by`, `post` |
-| `situations/sent-for.md` | A contact from elsewhere arriving sent for: who sent for them, what about, their home; work (`order-work`) or a place (`engage`) or neither, money for anything else paid with `pay`, `take-leave` when done | `contacts/arrival-situation` (at `send-for`; kept on the visit as `:situation`, given at arrival by `visits/coming`) | `name`, `home`, `by`, `house`, `about` |
+| `situations/sent-for.md` | A contact from elsewhere arriving sent for: who sent for them, what about, their home; work (`order-work`) or a place (`engage`) or neither, goods brought to sell sold with `quote-goods` and bought with `buy`, money for anything else paid with `pay`, `take-leave` when done | `contacts/arrival-situation` (at `send-for`; kept on the visit as `:situation`, given at arrival by `visits/coming`) | `name`, `home`, `by`, `house`, `about` |
 
 ## Writers (`writers/`)
 

@@ -7,4 +7,4 @@ Hand money to someone: wages, a tradesman's bill, a day's labour, a tip, money f
 
 The money goes into their purse at once, and both of you see it paid. A payment from the household account goes in the household's order book.
 
-`pay` buys nothing: for goods at a shop, use `buy` with the quotes in `offers`. Purchases, deliveries, goods sent up, works (when accepted) and commissions pay for themselves in full; their confirmation says "Paid:", and nothing more is owed for them, so don't `pay` for them again.
+`pay` buys nothing and makes no goods: goods someone sells, at a shop or from what they've brought, are quoted with `quote-goods` and bought with `buy`, from the quotes in `offers`. A particular thing that already exists may be handed over with `give` and paid for with `pay`. Purchases, deliveries, goods sent up, works (when accepted) and commissions pay for themselves in full; their confirmation says "Paid:", and nothing more is owed for them, so don't `pay` for them again.

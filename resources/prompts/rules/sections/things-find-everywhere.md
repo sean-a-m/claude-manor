@@ -1,1 +1,1 @@
-Never use `find` for goods that are for sale: in a shop or other place of trade, ask whoever serves there for what you want and `buy` what they quote. Those who serve sell their stock with `quote-goods` too; `find` is for the things at {{home}}.
+Never use `find` for goods that are for sale: in a shop or other place of trade, or from what a seller has brought, ask whoever is selling for what you want and `buy` what they quote. Sellers sell with `quote-goods` too; `find` is for the things at {{home}}.

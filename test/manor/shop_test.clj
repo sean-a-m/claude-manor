@@ -10,6 +10,7 @@
             [manor.io.store :as store]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
+            [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
@@ -158,14 +159,16 @@
             req (shop/request world "clerk" (assoc purchase :store-profile "pretend this is a magical dealer"))
             text (pr-str (:messages req))
             data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
-        (is (= profile (get-in data [:store :store-profile])))
+        (is (= [{:kind "place" :id "counter" :name "Counter" :profile profile
+                 :desc "Tins, thread and soap behind a wooden counter." :detail "A bell above the door."}]
+               (:supplies data)))
         (is (= [{:item "packet of needles" :amount "2"}] (:request data)) "the amount as asked, no qty")
         (is (str/includes? text "1904"))
         (is (str/includes? text "Tins, thread and soap"))
         (is (str/includes? text "before pricing"))
         (is (str/includes? text "240d=£1"))
         (is (not-any? #(str/includes? text %) ["secret note sentinel" "private world sentinel" "pretend this is a magical dealer" ":funds" "household balance"]))
-        (is (= #{:request} (set (keys (:ctx req)))))
+        (is (= #{:request :supplies} (set (keys (:ctx req)))))
         (is (= "appraise" (get-in req [:tools 0 :function :name]))))
       (rounds! run 1)
       (let [[call] (filter #(= "adjudicator/shop/appraise" (:agent %)) (store/read-llm (:dir run)))]
@@ -770,13 +773,13 @@
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 
-(deftest only-serving-clerks-get-quote-goods
+(deftest quote-goods-is-offered-where-there-is-a-supply
   (let [run (start)
         quote-goods? (fn [world speaker] (some #(= :quote-goods (:name %)) (ruleset/speaking-actions world speaker {})))]
     (try
       (let [world (e/world run)]
         (is (quote-goods? world "clerk"))
-        (is (not (quote-goods? world "customer")))
+        (is (quote-goods? world "customer") "anyone may sell at an open shop")
         (is (not (quote-goods? (assoc-in world [:agents "clerk" :location] "back-room") "clerk")))
         (is (not (quote-goods? (assoc-in world [:clock :start] "1904-10-15T20:00") "clerk"))))
       (finally (e/stop-run run)))))
@@ -839,4 +842,196 @@
       (is (= :cost-limit (get-in (first (filter #(= :conversation/ended (:type %)) (e/events run))) [:data :reason])))
       (is (= 1 (count (filter #(= "adjudicator/shop/appraise" (:agent %)) (store/read-llm (:dir run))))))
       (is (not-any? #(and (= "customer" (:agent %)) (:conversation %)) (store/read-llm (:dir run))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Selling from supplies (docs/selling-design.md): a shop's profile, or a
+;; thing's for-sale aspect where the seller is.
+
+(def basket
+  {:id "basket" :name "Wicker basket" :desc "A deep wicker basket with a cloth over it."
+   :aspects {:for-sale "New potatoes, a few cabbages and a bunch or two of carrots, from his own garden."}})
+
+(def potatoes {:available true :item "New potatoes" :qty 2 :unit "1 lb" :desc "Small new potatoes, earth still on them."
+               :condition "fresh" :consumable true :unit-price 1})
+
+(def seller-cast
+  (conj agents {:name "Parsons" :role :bystander :location "yard"}))
+
+(defn- market-overrides
+  "The fixture with a yard by the counter, and `items` (the basket carried by
+  Parsons, by default)."
+  ([] (market-overrides [(assoc basket :custodian "parsons")]))
+  ([items]
+   {:init (fn [opts]
+            (-> ((:init (scenario seller-cast)) opts)
+                (update-in [:space :locations] conj {:id "yard" :name "Yard" :desc "A cobbled yard."})
+                (update-in [:space :routes] conj ["counter" "yard" 0])
+                (assoc :items items)))}))
+
+(defn- seller-policy
+  "Parsons quotes potatoes to the customer in round 1; the customer buys them
+  in round 2 with `hand-over`."
+  [hand-over]
+  (fn [{:keys [world agent-id used]}]
+    (cond
+      (and (= "parsons" agent-id) (= 1 (:round world)) (not (some #{"quote-goods"} used)))
+      {:tool :quote-goods :args {:for "customer" :goods [{:item "new potatoes" :amount "2"}]}}
+      (and (= "customer" agent-id) (= 2 (:round world)) (seq (get-in world [:state :quotes])))
+      {:tool :buy :args {:quote-ids (vec (keys (get-in world [:state :quotes]))) :hand-over hand-over}}
+      :else {:tool :pass})))
+
+(defn- start-market [hand-over & [opts]]
+  (let [run (start (merge {:cast seller-cast :policy (seller-policy hand-over) :overrides (market-overrides)
+                           :appraisal (constantly {:tool :appraise :args {:lines [potatoes]}})}
+                          opts))]
+    @(e/place! run "customer" "yard")
+    run))
+
+(deftest a-caller-sells-from-a-basket-and-is-paid
+  (let [run (start-market "take")]
+    (try
+      (testing "the basket in Parsons's hands is his supply, and the appraiser sees it"
+        (let [world (e/world run)
+              req (shop/request world "parsons" {:for "customer" :goods [{:item "new potatoes" :amount "2"}]})
+              data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
+          (is (= [{:kind :thing :id "basket" :name "Wicker basket" :profile (get-in basket [:aspects :for-sale])}]
+                 (shop/supplies world "parsons")))
+          (is (= [{:kind "thing" :id "basket" :name "Wicker basket" :profile (get-in basket [:aspects :for-sale])
+                   :desc "A deep wicker basket with a cloth over it."}]
+                 (:supplies data)))
+          (is (nil? (shop/quote-reason world "parsons" {:for "customer" :goods [{:item "new potatoes" :amount "2"}]})))
+          (is (some #(= :quote-goods (:name %)) (ruleset/speaking-actions world "parsons" {})))))
+      (rounds! run 1)
+      (let [world (e/world run)
+            [offer] (vals (get-in world [:state :quotes]))]
+        (is (= {:clerk "parsons" :payee "parsons" :supply {:kind :thing :id "basket"} :price 2}
+               (select-keys offer [:clerk :payee :supply :price])))
+        (is (str/includes? (n/describe (first (filter #(= :shop/goods-quoted (:type %)) (e/events run))) (n/names world))
+                           "(1 lb each) from the Wicker basket for 2d")))
+      (rounds! run 1)
+      (let [world (e/world run)
+            bought (first (filter #(= :shop/bought (:type %)) (e/events run)))]
+        (testing "the household pays, and the money goes into Parsons's purse"
+          (is (= 598 (get-in world [:state :accounts "household"])))
+          (is (= 2 (get-in world [:state :accounts "parsons"]))))
+        (testing "the goods are in the buyer's hands"
+          (is (= [["New potatoes" "household" {:amount "2 × 1 lb" :state "fresh"}]]
+                 (map (juxt :name :owner :aspects) (items/held-by world "customer")))))
+        (testing "the purchase names the seller, and so does the household's book"
+          (is (= "Customer buys New potatoes (2 × 1 lb) for 2d from Parsons, and takes the goods away. Paid: 2d from the household account to Parsons. Nothing more is owed."
+                 (n/describe bought (n/names world))))
+          (is (= [{:from "Parsons" :status "taken away"}]
+                 (map #(select-keys % [:from :status]) (purchases/household-book world)))))
+        (is (= world (w/replay (store/read-events (:dir run)))))
+        (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
+        (is (not-any? #(re-find #"^(error:|rejected:)" (:content % ""))
+                      (mapcat :replies (store/read-llm (:dir run))))))
+      (finally (e/stop-run run)))))
+
+(deftest goods-left-from-a-thing-are-set-down-unmarked
+  (let [run (start-market "leave")]
+    (try
+      (rounds! run 2)
+      (let [world (e/world run)
+            [it] (items/items-where world #(= "New potatoes" (:name %)))
+            replies (map :content (mapcat :replies (filter #(= "customer" (:agent %)) (store/read-llm (:dir run)))))]
+        (is (= {:place "yard" :owner "household"} (select-keys it [:place :owner :waiting :custodian])))
+        (is (not (contains? (shop/observe world "customer") :waiting-at-shops)))
+        (is (= 2 (get-in world [:state :accounts "parsons"])))
+        (is (some #(str/includes? (str %) "set down here") replies))
+        (is (= world (w/replay (store/read-events (:dir run))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-basket-lying-here-is-a-supply-for-anyone
+  (let [run (start {:cast seller-cast :overrides (market-overrides [(assoc basket :place "yard")])})]
+    (try
+      (let [world (e/world run)]
+        (is (= ["basket"] (map :id (shop/supplies world "parsons"))))
+        (is (= ["counter"] (map :id (shop/supplies world "clerk"))) "the basket isn't at the counter"))
+      (finally (e/stop-run run)))))
+
+(deftest anyone-at-an-open-shop-can-sell-and-the-money-still-vanishes
+  (let [cast (conj agents {:name "Helper" :role :bystander :location "counter"})
+        policy (fn [{:keys [world agent-id used]}]
+                 (cond
+                   (and (= "helper" agent-id) (= 1 (:round world)) (not (some #{"quote-goods"} used)))
+                   {:tool :quote-goods :args purchase}
+                   (and (= "customer" agent-id) (= 2 (:round world)) (seq (get-in world [:state :quotes])))
+                   {:tool :buy :args {:quote-ids (vec (keys (get-in world [:state :quotes]))) :hand-over "leave"}}
+                   :else {:tool :pass}))
+        run (start {:cast cast :policy policy})]
+    (try
+      (rounds! run 2)
+      (let [world (e/world run)
+            [it] (items/items-where world :waiting)
+            bought (first (filter #(= :shop/bought (:type %)) (e/events run)))]
+        (is (= {:kind :place :id "counter"} (get-in bought [:data :supply])))
+        (is (nil? (get-in bought [:data :payee])))
+        (is (= {"household" 594} (get-in world [:state :accounts])) "no purse is credited for a shop sale")
+        (is (= {:for "customer" :keeper "helper" :at "counter" :since 2} (:waiting it)))
+        (is (str/includes? (n/describe bought (n/names world)) "at the Counter"))
+        (is (= world (w/replay (store/read-events (:dir run))))))
+      (finally (e/stop-run run)))))
+
+(deftest with-nothing-to-sell-from-nothing-is-quoted
+  (let [run (start {:cast seller-cast :overrides (market-overrides [])})]
+    (try
+      (let [world (e/world run)]
+        (is (str/includes? (shop/quote-reason (assoc-in world [:agents "customer" :location] "yard") "parsons"
+                                              {:for "customer" :goods [{:item "potatoes" :amount "1"}]})
+                           "nothing here to sell from"))
+        (is (str/includes? (shop/service-reason (assoc world :round 17) "clerk") "closed"))
+        (is (not-any? #(= :quote-goods (:name %)) (ruleset/speaking-actions world "parsons" {})))
+        (is (str/includes? (shop/quote-reason world "clerk" (assoc purchase :for "clerk")) "yourself")))
+      (finally (e/stop-run run)))))
+
+(deftest a-quote-dies-when-the-sellers-thing-is-gone
+  (let [run (start {:cast (conj seller-cast {:name "Boy" :role :bystander :location "yard"})
+                    :overrides (update (market-overrides) :init
+                                       (fn [init] (fn [opts] (update-in (init opts) [:agents] conj {:name "Boy" :role :bystander :location "yard"}))))})]
+    (try
+      @(e/place! run "customer" "yard")
+      (let [world (e/world run)
+            offered (reduce w/apply-event world
+                            (map #(assoc % :actor "parsons")
+                                 (shop/offer-events world "parsons" {:for "customer" :goods [{:item "new potatoes" :amount "2"}]}
+                                                    {:lines [potatoes]})))
+            id (:id (first (vals (get-in offered [:state :quotes]))))
+            args {:quote-ids [id] :hand-over "take"}
+            gone (-> offered
+                     (w/apply-event {:type :item/given :actor "parsons" :data {:item "basket" :to "boy"}})
+                     (w/apply-event {:type :agent/placed :data {:id "boy" :to "counter"}}))]
+        (is (nil? (shop/buy-reason offered "customer" args)))
+        (is (= [id] (map :id (shop/quotes-here offered "customer"))))
+        (is (str/includes? (shop/buy-reason gone "customer" args) "Wicker basket this was to come from is no longer here"))
+        (is (empty? (shop/quotes-here gone "customer")))
+        (is (str/includes? (shop/buy-reason (w/apply-event offered {:type :agent/placed :data {:id "parsons" :to "counter"}})
+                                            "customer" args)
+                           "the seller must be here")))
+      (finally (e/stop-run run)))))
+
+(deftest two-supplies-need-each-line-to-say-which
+  (let [run (start {:cast seller-cast :overrides (market-overrides [(assoc basket :place "counter")])})]
+    (try
+      (let [world (e/world run)
+            args {:for "customer" :goods [{:item "new potatoes" :amount "2"}]}
+            req (shop/request world "clerk" args)
+            check (:check req)]
+        (is (= [:place :thing] (map :kind (shop/supplies world "clerk"))))
+        (is (str/includes? (:error (check (response {:lines [potatoes]}))) "provide non-blank"))
+        (is (str/includes? (:error (check (response {:lines [(assoc potatoes :from "cart")]}))) "counter, basket"))
+        (is (= "basket" (get-in (check (response {:lines [(assoc potatoes :from "basket")]})) [:verdict :lines 0 :from])))
+        (is (str/includes? (:error ((:check (shop/request world "clerk" (assoc-in args [:goods 0 :deliver] true)))
+                                    (response {:lines [(assoc potatoes :from "basket" :lead-hours 2)]})))
+                           "delivery-profile"))
+        (testing "the mock appraiser chooses the first supply"
+          (is (= "counter" (:from (first (get-in (shop/mock-appraisal (:ctx req)) [:args :lines]))))))
+        (testing "the quote follows its line's supply"
+          (let [[ev] (shop/offer-events world "clerk" args {:lines [(assoc potatoes :from "basket")]})]
+            (is (= {:kind :thing :id "basket"} (get-in ev [:data :supply])))
+            (is (= "clerk" (get-in ev [:data :payee])))))
+        (testing "with one supply the line is from it, whatever it says"
+          (let [one (:check (shop/request (assoc world :round 17) "clerk" args))]
+            (is (= "basket" (get-in (one (response {:lines [potatoes]})) [:verdict :lines 0 :from]))))))
       (finally (e/stop-run run)))))

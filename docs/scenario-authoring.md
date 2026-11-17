@@ -254,8 +254,8 @@ Each action is a map. Each role's actions become that role's LLM tools.
 **Roles and capabilities:** an agent gets an action as a tool when its `:roles` admits their role
 and, if it has `:needs`, their position gives that capability (`:capabilities` in
 `[:state :positions]`, see "Positions, posts and situations"). Use `:needs` for what a holder of
-several positions might do: the shop's `quote-goods` is `:roles :all :needs :shop-clerk`, so a
-butcher and a shopkeeper can both quote and an earl can't. Code that treats someone as something
+several positions might do: the shop's `send-up` is `:roles :all :needs :shop-clerk`, so a
+butcher and a shopkeeper can both send goods up and an earl can't. Code that treats someone as something
 should ask the same way, `(manor.mechanics.positions/capable? world id :architect)`, never compare roles.
 `:valid?` should still check it, for a call that reaches the action another way.
 
@@ -363,9 +363,23 @@ count toward the normal run cost cap. One action invocation uses one query slot 
 adjudicator needs a correction. In mock runs the registered `:mock` handles these calls,
 separately from character `:mock-policy`; supply a responder for every task used offline.
 
-Claudeworth's `manor.mechanics.shop` is an example. Every appraisal receives the actual
-location's `:store-profile` (required, non-blank, at most 2000 characters), name/description,
-setting/date and goods/amount. It refuses unsuitable stock before pricing. The checked
+Claudeworth's `manor.mechanics.shop` is an example (see docs/selling-design.md). Goods are sold
+from *supplies* (`shop/supplies`): the seller's place, if it's an open shop (`:services
+#{:general-store}`, a `:store-profile`, open `:hours`), and every item at the seller's place
+(`items/current-place`: carried by anyone there, or lying there) with a `:for-sale` aspect. Anyone
+may sell: `quote-goods` has no `:needs`, and there's no ownership check; with no supply where the
+seller is, it's refused ("nothing here to sell from", or the shop's closed hours). Every appraisal
+receives `:supplies`, each `{kind id name profile}` (a place with its `delivery-profile`; both with
+their `desc` and `detail`), and the setting/date and goods/amount. With more than one supply, each
+available line must say `from`, the id of the supply it's from (checked; a `deliver` line only from a
+supply that delivers); with one, the code fills it in. The quote records `:clerk` (who quoted),
+`:supply {:kind :id}` and, from a thing, `:payee`, the clerk. `buy` needs the buyer with the seller
+and the quote's supply still one the seller can sell from (for a shop, the buyer at it); a sale from
+a thing pays the seller's purse (opened if needed, in `:shop/bought`'s reducer), reads "buys … from
+Parsons" and in the household's book names the seller (`:seller` in place of `:shop`); `leave`
+sets its goods down where the sale is made, with no `:waiting` marker. A shop sale's money still
+leaves the world. `send-up`, deliveries, couriers, the shop books and `kept-shops` still go by the
+`:shop-clerk` capability and the position's workplace. It refuses unsuitable stock before pricing. The checked
 response creates a buyer-bound quote for each line of a request (`quote-goods {for goods}` takes
 up to 10 lines `{item amount deliver?}` in one appraisal and one query; its `:reply` tells the clerk each quote id or
 refusal). `amount` is free text, at most 40 characters, the amount as the customer put it ("a stone",
@@ -1036,7 +1050,10 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   scenario's choice. Claudeworth uses `:cleanliness`, `:repair`, `:state` (its present condition
   where no other key fits), `:amount` (how much there is of a single thing, such as a parcel's
   "20 × 1 lb"), and for containers only `:stock` (what it holds untracked) and `:lacking` (what
-  it has run out of), the two keys the engine reserves (see Containers). A thing with nothing notable has no
+  it has run out of), the two keys the engine reserves (see Containers), and `:for-sale`, what
+  untracked goods may be sold out of the thing (a basket of garden stuff, a stall on the green), which
+  makes it a supply anyone with it can sell from (see the shop). `:for-sale` is not `:stock`: a
+  larder isn't a shop. A thing with nothing notable has no
   `:aspects`. Work (and the optional steward on its candidates) changes them, one aspect at a time, so unrelated facts survive (see Work
   and the judge). Locations have them too (see Locations), and so do people (see People's aspects).
 - **`:touched`** is the round an item was last taken, put down, put in a container, given,

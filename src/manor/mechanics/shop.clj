@@ -1,9 +1,11 @@
 (ns manor.mechanics.shop
-  "A general store: a clerk obtains checked offers; customers
-  accept them. A line may be quoted for delivery at a shop that sends goods
-  out (manor.mechanics.deliveries), and there the clerk can send
-  up goods left waiting at the shop. No catalogue, bulk counters, or
-  model-owned money."
+  "Selling from supplies: whoever is selling obtains checked offers from
+  the supplies where they are (`supplies`: an open shop's profile, or a
+  thing's `for-sale` aspect); customers accept them with `buy`. A line may
+  be quoted for delivery at a shop that sends goods out
+  (manor.mechanics.deliveries), and there the shop's clerk can send up
+  goods left waiting at the shop. No catalogue, bulk counters, or
+  model-owned money. See docs/selling-design.md."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]
@@ -45,7 +47,8 @@
    [:condition {:optional true} [:string {:min 1 :max items/max-aspect :json-schema/maxLength items/advised-aspect}]]
    [:consumable {:optional true} :boolean]
    [:unit-price {:optional true} [:int {:min 1 :max max-unit-price}]]
-   [:lead-hours {:optional true} [:int {:min 1 :max deliveries/max-lead-hours}]]])
+   [:lead-hours {:optional true} [:int {:min 1 :max deliveries/max-lead-hours}]]
+   [:from {:optional true} (text-schema 100)]])
 
 (defn- lines-schema [n]
   [:map [:lines [:vector {:min n :max n} appraisal-schema]]])
@@ -56,56 +59,119 @@
 
 (declare check)
 
+(defn- store? [loc]
+  (and (contains? (:services loc) :general-store) (not (str/blank? (:store-profile loc)))))
+
+(defn place-supply
+  "The shop at `loc` as a supply, open or not."
+  [loc]
+  (cond-> {:kind :place :id (:id loc) :name (:name loc) :profile (:store-profile loc)}
+    (deliveries/delivers? loc) (assoc :delivery-profile (:delivery-profile loc))))
+
+(defn supplies
+  "What `seller` can sell from now, each {:kind :place|:thing :id :name
+  :profile}, a place also with its :delivery-profile: the place they're
+  at, if it's a shop (a :general-store with a :store-profile) and open;
+  then every thing at that place, carried by anyone there or lying there,
+  with a `for-sale` aspect, whose text is its profile."
+  [world seller]
+  (let [here (space/location-of world seller)
+        loc (space/location world here)]
+    (if-not here
+      []
+      (into (if (and (store? loc) (building/open-now? world (:hours loc))) [(place-supply loc)] [])
+            (for [it (items/items-where world #(and (get-in % [:aspects :for-sale])
+                                                    (= here (items/current-place world %))))]
+              {:kind :thing :id (:id it) :name (:name it) :profile (get-in it [:aspects :for-sale])})))))
+
+(defn- supply-data
+  "A supply as the appraiser sees it: a place with its description, a thing
+  with its own."
+  [world {:keys [kind id] :as supply}]
+  (let [described (if (= :place kind) (space/location world id) (items/item world id))]
+    (merge (select-keys supply [:id :name :profile :delivery-profile])
+           {:kind (name kind)}
+           (select-keys described [:desc :detail]))))
+
 (defn request
-  "Only the actual store's engine-owned profile and the purchase request reach
-  the model. No world dump, customer wealth, notes, or dialogue history."
-  [world clerk args]
-  (let [loc (space/location world (space/location-of world clerk))
-        data {:setting (get-in world [:state :setting])
-              :date (clock/world-label world (:round world))
-              :store (select-keys loc [:name :store-profile :delivery-profile :desc :detail])
-              :request (mapv #(cond-> (select-keys % [:item :amount]) (:deliver %) (assoc :deliver true)) (:goods args))}
-        n (count (:goods args))
-        delivered (set (keep-indexed #(when (:deliver %2) %1) (:goods args)))]
-    {:messages [{:role "system" :content (instructions world)}
-                {:role "user" :content (json/write-value-as-string data)}]
-     :tools [{:type "function" :function {:name "appraise" :description (prompts/render world "judges/tools/appraise.md" {})
-                                        :parameters (mjs/transform (lines-schema n))}}]
-     :ctx {:request (:request data)}
-     :check #(check n delivered %)}))
+  "Only the engine-owned profiles of the supplies where `clerk` is (or the
+  given `supplies`) and the purchase request reach the model. No world
+  dump, customer wealth, notes, or dialogue history."
+  ([world clerk args] (request world clerk args (supplies world clerk)))
+  ([world clerk args supplies]
+   (let [data {:setting (get-in world [:state :setting])
+               :date (clock/world-label world (:round world))
+               :supplies (mapv #(supply-data world %) supplies)
+               :request (mapv #(cond-> (select-keys % [:item :amount]) (:deliver %) (assoc :deliver true)) (:goods args))}
+         n (count (:goods args))
+         delivered (set (keep-indexed #(when (:deliver %2) %1) (:goods args)))]
+     {:messages [{:role "system" :content (instructions world)}
+                 {:role "user" :content (json/write-value-as-string data)}]
+      :tools [{:type "function" :function {:name "appraise" :description (prompts/render world "judges/tools/appraise.md" {})
+                                         :parameters (mjs/transform (lines-schema n))}}]
+      :ctx {:request (:request data) :supplies (:supplies data)}
+      :check #(check n delivered (:supplies data) %)})))
 
 (defn- checked-args
-  "One line's appraisal; an available line needs its qty and unit, and an
-  available delivery line lead-hours too."
-  [deliver? raw]
+  "One line's appraisal; an available line needs its qty and unit, an
+  available delivery line lead-hours too, and with `choose?` (more than
+  one supply) the supply it's from."
+  [deliver? choose? raw]
   (let [{:keys [args error]} (a/decode-args {:args appraisal-schema} raw)
         fields (cond (not (:available args)) [:reason]
                      deliver? [:item :qty :unit :desc :condition :consumable :unit-price :lead-hours]
-                     :else [:item :qty :unit :desc :condition :consumable :unit-price])]
+                     :else [:item :qty :unit :desc :condition :consumable :unit-price])
+        fields (cond-> fields (and choose? (:available args)) (conj :from))]
     (cond
       error {:error error}
       (some #(or (nil? (get args %)) (and (string? (get args %)) (str/blank? (get args %)))) fields)
       {:error (str "provide non-blank " (str/join ", " (map name fields)))}
       :else (select-keys args (cons :available fields)))))
 
+(defn- from-problem
+  "Why an available line's `from` isn't one of the `supplies` it may be
+  from, or nil: a delivery line must be from one that delivers."
+  [supplies deliver? {:keys [available from]}]
+  (when (and available from)
+    (let [supply (first (filter #(= from (:id %)) supplies))
+          ids (fn [ss] (str/join ", " (map :id ss)))]
+      (cond (nil? supply) (str "from must be the id of one of the supplies: " (ids supplies))
+            (and deliver? (not (:delivery-profile supply)))
+            (str "a deliver line must be from a supply with a delivery-profile: " (ids (filter :delivery-profile supplies)))))))
+
+(defn- checked-line
+  "Line `i` checked: its fields, then the supply it's from. With exactly one
+  supply, an available line is from it."
+  [supplies delivered i line]
+  (let [deliver? (contains? delivered i)
+        line (if (map? line) (checked-args deliver? (< 1 (count supplies)) line) {:error "each line must be an object"})
+        line (cond-> line
+               (and (:available line) (= 1 (count supplies))) (assoc :from (:id (first supplies))))]
+    (if-let [problem (and (not (:error line)) (from-problem supplies deliver? line))]
+      {:error problem}
+      line)))
+
 (defn- checked-lines
   "Each line checked on its own; there must be exactly `n`. `delivered` holds
-  the indexes of lines asked for delivery."
-  [n delivered raw]
+  the indexes of lines asked for delivery; `supplies`, those listed in the
+  request (nil: no supply is checked)."
+  [n delivered supplies raw]
   (let [lines (get-in (a/decode-args {:args [:map [:lines [:sequential :any]]]} raw) [:args :lines])]
     (if-not (= n (count lines))
       {:error (str "give lines: exactly " n " appraisal" (when (not= 1 n) "s") ", one per requested line, in order")}
-      (let [checked (vec (map-indexed #(if (map? %2) (checked-args (contains? delivered %1) %2) {:error "each line must be an object"}) lines))]
+      (let [checked (vec (map-indexed #(checked-line supplies delivered %1 %2) lines))]
         (if-let [i (first (keep-indexed #(when (:error %2) %1) checked))]
           {:error (str "line " (inc i) ": " (:error (nth checked i)))}
           {:lines checked})))))
 
 (defn check
   "The checked appraisal of `n` requested lines, those whose indexes are in
-  `delivered` asked for delivery."
-  ([n response] (check n #{} response))
-  ([n delivered response]
-   (adjudication/answer "appraise" response (partial checked-lines n delivered))))
+  `delivered` asked for delivery, each available line from one of
+  `supplies` (the request's)."
+  ([n response] (check n #{} nil response))
+  ([n delivered response] (check n delivered nil response))
+  ([n delivered supplies response]
+   (adjudication/answer "appraise" response (partial checked-lines n delivered supplies))))
 
 (def ^:private mock-consumables
   "The goods the mock appraisal calls consumable: the appraiser's own named
@@ -117,8 +183,10 @@
   particular outcomes override this adapter or provide a scripted LLM. The
   scripted clerk's amounts are plain numbers (\"2\"), taken as the qty;
   any other amount is one unit. A line is consumable when its name has a
-  word among `mock-consumables`, standing in for the appraiser's rule."
-  [{:keys [request]}]
+  word among `mock-consumables`, standing in for the appraiser's rule.
+  With more than one supply, a line is from the first (a delivery line, the
+  first that delivers)."
+  [{:keys [request supplies]}]
   {:tool :appraise
    :args {:lines (for [{:keys [item amount deliver]} request]
                    (cond-> {:available true :item item :qty (or (parse-long amount) 1) :unit "one"
@@ -126,44 +194,61 @@
                             :condition "new"
                             :consumable (boolean (some mock-consumables (str/split (str/lower-case item) #"\W+")))
                             :unit-price 18}
-                     deliver (assoc :lead-hours 2)))}})
+                     deliver (assoc :lead-hours 2)
+                     (next supplies) (assoc :from (:id (first (if deliver (filter :delivery-profile supplies) supplies))))))}})
 
 (declare send-up-request)
 
 (def adjudicators {:shop/appraise {:request (fn [world clerk args _] (request world clerk args)) :mock mock-appraisal}
                    :shop/send-up {:request (fn [& args] (apply send-up-request args)) :mock mock-appraisal}})
 
-(defn service-reason [world clerk]
-  (let [loc (space/location world (space/location-of world clerk))]
-    (cond
-      (not (and (w/active? world clerk) (positions/capable? world clerk :shop-clerk))) "only someone who keeps a shop can quote goods"
-      (not (contains? (:services loc) :general-store)) "go to a general store first"
-      (str/blank? (:store-profile loc)) "this store needs a store profile"
-      (not (building/open-now? world (:hours loc))) (str "the " (:name loc) " is closed; it is open " (str/join "-" (:hours loc))))))
+(defn- closed-reason
+  "Why the shop at `loc` can't sell now, or nil: it's closed."
+  [world loc]
+  (when (and (store? loc) (not (building/open-now? world (:hours loc))))
+    (str "the " (:name loc) " is closed; it is open " (str/join "-" (:hours loc)))))
+
+(defn service-reason
+  "Why `clerk` can't sell anything now, or nil: there's a supply where they
+  are (see `supplies`)."
+  [world clerk]
+  (cond
+    (not (w/active? world clerk)) "only an active character can sell"
+    (empty? (supplies world clerk))
+    (or (closed-reason world (space/location world (space/location-of world clerk)))
+        "there is nothing here to sell from: goods are sold from an open shop or from something with goods for sale (a for-sale aspect)")))
 
 (defn quote-reason [world clerk {:keys [for goods]}]
   (or (service-reason world clerk)
       (when (some (comp str/blank? :item) goods) "describe the goods you want to quote")
       (when (some (comp str/blank? :amount) goods) "give the amount of each line, as the customer asked for it")
-      (let [loc (space/location world (space/location-of world clerk))]
-        (when (and (some :deliver goods) (not (deliveries/delivers? loc)))
-          (str "the " (:name loc) " doesn't send goods out; quote those lines without deliver")))
+      (when (and (some :deliver goods) (not-any? :delivery-profile (supplies world clerk)))
+        (let [loc (space/location world (space/location-of world clerk))]
+          (str (if (store? loc) (str "the " (:name loc)) "nothing here")
+               " doesn't send goods out; quote those lines without deliver")))
+      (when (= for clerk) "you can't sell to yourself; give for: the customer's id")
       (when-not (and (w/active? world for) (space/together? world clerk for)
                      (not= :gm (:role (w/agent world for))))
-        "the customer must be an active character present at the counter")))
+        "the customer must be an active character present with you")))
 
 (defmethod w/apply-event :shop/goods-quoted [world {:keys [data]}]
   (assoc-in world [:state :quotes (:id data)] data))
 
 (defmethod w/apply-event :shop/bought [world {:keys [data]}]
-  (-> world
-      (update-in [:state :accounts (:account data)] - (:price data))
-      (update-in [:state :quotes] dissoc (:quote-id data))
-      (purchases/bought data)))
+  (cond-> (-> world
+              (update-in [:state :accounts (:account data)] - (:price data))
+              (update-in [:state :quotes] dissoc (:quote-id data))
+              (purchases/bought data))
+    (:payee data) (update-in [:state :accounts (:payee data)] (fnil + 0) (:price data))))
+
+(defn- from-thing
+  "\" from the basket\" for a quote from a thing, else \"\"."
+  [names {:keys [supply]}]
+  (if (= :thing (:kind supply)) (str " from the " (get names [:item (:id supply)] (:id supply))) ""))
 
 (defmethod n/describe :shop/goods-quoted [{:keys [actor data]} names]
   (str (n/who names actor) " offers " (n/who names (:buyer data)) " " (:qty data) " " (:item data)
-       " (" (:unit data) " each) for " (money/display (get names [:money]) (:price data))
+       " (" (:unit data) " each)" (from-thing names data) " for " (money/display (get names [:money]) (:price data))
        (when-let [{:keys [lead-hours to]} (:deliver data)]
          (str ", to be delivered at the " (n/place names to) " within " lead-hours
               (if (= 1 lead-hours) " hour" " hours") " of ordering"))
@@ -175,32 +260,52 @@
 (def amount deliveries/amount)
 
 (defmethod n/describe :shop/bought [{:keys [actor data]} names]
-  (str (n/who names actor) " buys " (:item data) " (" (amount (:qty data) (:unit data)) ") for "
-       (money/display (get names [:money]) (:price data)) " at the " (n/place names (:location data))
-       (if (= "leave" (:hand-over data))
-         ", and leaves the goods there to be collected or sent up. "
-         ", and takes the goods away. ")
-       (payments/paid-line names {:amount (:price data) :account (:account data)
-                                  :to (str "the " (n/place names (:location data))) :owed ""})))
+  (let [seller (:payee data)]
+    (str (n/who names actor) " buys " (:item data) " (" (amount (:qty data) (:unit data)) ") for "
+         (money/display (get names [:money]) (:price data))
+         (if seller (str " from " (n/who names seller)) (str " at the " (n/place names (:location data))))
+         (cond (not= "leave" (:hand-over data)) ", and takes the goods away. "
+               seller ", and leaves the goods there. "
+               :else ", and leaves the goods there to be collected or sent up. ")
+         (payments/paid-line names {:amount (:price data) :account (:account data)
+                                    :to (if seller (n/who names seller) (str "the " (n/place names (:location data))))
+                                    :owed ""}))))
+
+(defn- line-supply
+  "The supply among `sups` an available `line` is from: the one its :from
+  names, or without one the first; nil if it's no longer there."
+  [sups line]
+  (if-let [from (:from line)]
+    (first (filter #(= from (:id %)) sups))
+    (first sups)))
 
 (defn offer-events
   "An offer or a refusal for each requested line. A quote's id is the
-  sequence number its event will get."
+  sequence number its event will get. A quote records who made it
+  (:clerk) and its supply {:kind :id}; one from a thing is paid to the
+  clerk (:payee)."
   [world clerk {:keys [for goods] :as args} result]
   ;; Recheck against the current world before recording offers.
   (when-not (quote-reason world clerk args)
-    (let [audience (space/here world clerk)]
+    (let [audience (space/here world clerk)
+          sups (supplies world clerk)
+          refused (fn [item reason] {:type :shop/goods-refused :visible-to audience
+                                     :data {:buyer for :item item :reason reason}})]
       (vec (map-indexed
             (fn [i [{:keys [item deliver]} line]]
-              (if (:available line)
-                {:type :shop/goods-quoted :visible-to audience
-                 :data (cond-> (merge (select-keys line [:item :qty :unit :desc :condition :consumable :unit-price])
-                                      {:id (str "quote-" (+ (:seq world) 1 i)) :buyer for :clerk clerk
-                                       :location (space/location-of world clerk)
-                                       :price (* (:qty line) (:unit-price line))})
-                         deliver (assoc :deliver {:lead-hours (:lead-hours line) :to (deliveries/delivery-place world)}))}
-                {:type :shop/goods-refused :visible-to audience
-                 :data {:buyer for :item item :reason (:reason line)}}))
+              (let [supply (when (:available line) (line-supply sups line))]
+                (cond
+                  (not (:available line)) (refused item (:reason line))
+                  (nil? supply) (refused item "what it was to come from is no longer here")
+                  :else
+                  {:type :shop/goods-quoted :visible-to audience
+                   :data (cond-> (merge (select-keys line [:item :qty :unit :desc :condition :consumable :unit-price])
+                                        {:id (str "quote-" (+ (:seq world) 1 i)) :buyer for :clerk clerk
+                                         :location (space/location-of world clerk)
+                                         :supply (select-keys supply [:kind :id])
+                                         :price (* (:qty line) (:unit-price line))})
+                           (= :thing (:kind supply)) (assoc :payee clerk)
+                           deliver (assoc :deliver {:lead-hours (:lead-hours line) :to (deliveries/delivery-place world)}))})))
             (map vector goods (:lines result)))))))
 
 (defn offers-reply
@@ -209,15 +314,30 @@
   (let [names (n/names world)]
     (if (seq events)
       (str/join "\n" (map #(n/describe % names) events))
-      "No offers were made: the customer or the shop is no longer ready.")))
+      "No offers were made: the customer or what you sell from is no longer ready.")))
 
-(defn- quote-problem [world buyer quote]
+(defn- supply-problem
+  "Why `clerk` can no longer sell from `supply` (a quote's), or nil."
+  [world clerk {:keys [kind id] :as supply}]
+  (when-not (some #(= supply (select-keys % [:kind :id])) (supplies world clerk))
+    (if (= :place kind)
+      (or (closed-reason world (space/location world id))
+          (str "the " (:name (space/location world id) id) " can no longer sell this"))
+      (str "the " (:name (items/item world id) id) " this was to come from is no longer here"))))
+
+(defn- quote-problem
+  "Why `buyer` can't buy `quote` now, or nil: it's theirs, the seller is
+  with them, and the seller can still sell from the quote's supply (at a
+  shop, the buyer must be at it)."
+  [world buyer quote]
   (cond
-    (nil? quote) "no such unspent quote; ask the shopkeeper for an offer"
+    (nil? quote) "no such unspent quote; ask the seller for an offer"
     (not= buyer (:buyer quote)) "this quote is for another customer"
-    (not= (:location quote) (space/location-of world buyer)) "return to the store that made this offer"
-    :else (or (service-reason world (:clerk quote))
-              (when-not (space/together? world buyer (:clerk quote)) "the shopkeeper must be here"))))
+    (and (= :place (get-in quote [:supply :kind])) (not= (:location quote) (space/location-of world buyer)))
+    "return to the store that made this offer"
+    (not (w/active? world (:clerk quote))) "the seller is no longer here"
+    (not (space/together? world buyer (:clerk quote))) "the seller must be here"
+    :else (supply-problem world (:clerk quote) (:supply quote))))
 
 (defn buy-reason [world buyer {:keys [quote-ids from]}]
   (let [quotes (map #(get-in world [:state :quotes %]) quote-ids)
@@ -235,13 +355,15 @@
   "The item a counter quote's goods make: owned by the paying account, its
   :amount aspect the amount bought (where work can later say what's left)
   and its :state the appraised condition. Taken, it's in the buyer's hands;
-  left, it lies at the shop, waiting for the buyer and kept by the clerk."
+  left at a shop, it lies there, waiting for the buyer and kept by the
+  clerk; left from a thing, it's set down where it was sold, unmarked."
   [world buyer quote hand-over owner]
   (cond-> {:name (:item quote) :desc (:desc quote) :owner owner
            :aspects {:amount (amount (:qty quote) (:unit quote)) :state (:condition quote)}}
     (= "take" hand-over) (assoc :custodian buyer)
-    (= "leave" hand-over) (assoc :place (:location quote)
-                                 :waiting {:for buyer :keeper (:clerk quote) :at (:location quote) :since (:round world)})
+    (= "leave" hand-over) (assoc :place (space/location-of world buyer))
+    (and (= "leave" hand-over) (= :place (get-in quote [:supply :kind])))
+    (assoc :waiting {:for buyer :keeper (:clerk quote) :at (:location quote) :since (:round world)})
     (:consumable quote) (assoc :consumable? true)))
 
 (defn- quote-bought
@@ -255,7 +377,7 @@
       (let [goods (items/added world (parcel world buyer quote hand-over account) audience
                                :amount (amount (:qty quote) (:unit quote)))]
         [{:type :shop/bought :visible-to audience
-          :data (assoc (select-keys quote [:location :clerk :item :unit :qty :price])
+          :data (assoc (select-keys quote [:location :clerk :supply :payee :item :unit :qty :price])
                        :quote-id quote-id :buyer buyer :hand-over hand-over :account account
                        :item-id (get-in goods [:data :item :id]))}
          goods]))))
@@ -279,26 +401,30 @@
 
 (defn- buy-reply
   "What the buyer is told, from the world after buying: where the counter
-  goods are now, by `hand-over`, and whether any were ordered for delivery
-  (the quotes that became orders), and in which book."
+  goods are now, by `hand-over` and whether they came from a shop or from
+  a thing (the purchase records), and whether any were ordered for
+  delivery (the quotes that became orders), and in which book."
   [world buyer {:keys [quote-ids hand-over from]}]
-  (let [ordered (filter (comp (set quote-ids) :quote-id) (vals (deliveries/orders world)))
+  (let [ids (set quote-ids)
+        ordered (filter (comp ids :quote-id) (vals (deliveries/orders world)))
         book (when (seq ordered) (purchases/book-for world buyer (money/account buyer from) (:location (first ordered))))
-        ordered (count ordered)]
+        counter (filter #(and (ids (:id %)) (#{:taken :left} (:status %))) (purchases/records world))]
     (str "Paid: "
          (str/join "; " (cond-> []
-                          (< ordered (count quote-ids))
-                          (conj (if (= "leave" hand-over)
-                                  "the goods are left at the shop for you (waiting-at-shops in your view)"
-                                  "the goods are in your hands (carrying in your view)"))
-                          (pos? ordered) (conj (str "goods for delivery are under " book " in your view"))))
+                          (and (seq counter) (not= "leave" hand-over))
+                          (conj "the goods are in your hands (carrying in your view)")
+                          (and (= "leave" hand-over) (some :shop counter))
+                          (conj "the goods are left at the shop for you (waiting-at-shops in your view)")
+                          (and (= "leave" hand-over) (some :seller counter))
+                          (conj "the goods from the seller are set down here (items in your view)")
+                          (seq ordered) (conj (str "goods for delivery are under " book " in your view"))))
          ".")))
 
 (defn quotes-here
-  "The unspent quotes made for `buyer` at the shop where they are."
+  "The unspent quotes made for `buyer` that they can buy now (see
+  `quote-problem`): the seller is with them and can still sell them."
   [world buyer]
-  (let [here (space/location-of world buyer)]
-    (filter #(and (= buyer (:buyer %)) (= here (:location %))) (vals (get-in world [:state :quotes])))))
+  (filter #(and (= buyer (:buyer %)) (nil? (quote-problem world buyer %))) (vals (get-in world [:state :quotes]))))
 
 (defn- not-waiting-here
   "Why the item `id` can't be sent up from `shop`, or nil: it must be shown
@@ -340,11 +466,12 @@
                 (not (and (w/active? world for) (not= :gm (:role (w/agent world for))))) (str "no one has the id " for))))))
 
 (defn send-up-request
-  "The appraisal of new goods to send up, every line for delivery; with
-  none, no call."
+  "The appraisal of new goods to send up from the clerk's shop, open or
+  not, every line for delivery; with none, no call."
   [world clerk args _]
   (if (seq (:goods args))
-    (request world clerk (update args :goods (partial mapv #(assoc % :deliver true))))
+    (request world clerk (update args :goods (partial mapv #(assoc % :deliver true)))
+             [(place-supply (space/location world (space/location-of world clerk)))])
     {:result {:lines []}}))
 
 (defn- unaffordable
@@ -396,7 +523,7 @@
     (items/items-where world #(and (= here (get-in % [:waiting :at])) (items/waiting? world %)))))
 
 (def actions
-  [{:name :quote-goods :kind :query :roles :all :needs :shop-clerk
+  [{:name :quote-goods :kind :query :roles :all
     :doc (prompts/doc "docs/shop/quote-goods.md" {:max-lines max-lines})
     :args [:map [:for :string]
            [:goods [:vector {:min 1 :max max-lines}

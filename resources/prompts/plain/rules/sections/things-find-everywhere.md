@@ -1,1 +1,1 @@
-For goods that are on sale, you should try to search for or find them. Instead you need to ask whoever serves there for what you want and `buy` what they quote. 
+For goods that are on sale, you shouldn't try to search for or find them. Instead you need to ask whoever is selling them for what you want and `buy` what they quote. 

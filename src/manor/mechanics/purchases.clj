@@ -24,6 +24,10 @@
   :item-id), :ordered (to be delivered at :to by :due) or :delivered (at
   :to, in round :delivered). See docs/deliveries-design.md.
 
+  A purchase from a thing someone sells from (docs/selling-design.md) has
+  :seller, who was paid, in place of :shop; it's in no shop's book, and
+  left, its goods were set down where it was bought.
+
   Works paid from the household's account (manor.mechanics.works) are kept
   here too, as records of :kind :work, by the reducers of :works/accepted,
   :works/done and :works/failed (`work-accepted`, `work-settled`):
@@ -99,11 +103,14 @@
 
 (defn bought
   "The world with the counter purchase `data` (:shop/bought's) recorded:
-  taken away, or left at the shop as the item :item-id."
-  [world {:keys [quote-id location buyer clerk account item qty unit price hand-over item-id]}]
-  (add world [(cond-> {:id quote-id :shop location :buyer buyer :clerk clerk :account account
+  taken away, or left at the shop as the item :item-id; one paid to a
+  seller (:payee) names them as :seller instead of the shop."
+  [world {:keys [quote-id location buyer clerk payee account item qty unit price hand-over item-id]}]
+  (add world [(cond-> {:id quote-id :buyer buyer :clerk clerk :account account
                        :item item :amount (amount qty unit) :price price :bought (:round world)
                        :status (if (= "leave" hand-over) :left :taken)}
+                payee (assoc :seller payee)
+                (not payee) (assoc :shop location)
                 item-id (assoc :item-id item-id))]))
 
 (defn ordered
@@ -216,10 +223,12 @@
   (let [at #(clock/short-label (:clock world) % (:round world))
         place #(:name (space/location world %) %)]
     (case (:status r)
-      :taken "taken away at the counter"
-      :left (if (still-waiting? world r)
+      :taken (if (:seller r) "taken away" "taken away at the counter")
+      :left (cond
+              (:seller r) "set down where it was bought"
+              (still-waiting? world r)
               "paid for, waiting at the shop to be collected or sent up"
-              "collected from the shop")
+              :else "collected from the shop")
       :ordered (str (when (:sent-out? r) (str "sent up by " (:name (w/agent world (:clerk r)) (:clerk r)) ", "))
                     "to be delivered at the " (place (:to r)) " by " (at (:due r)))
       :delivered (str "delivered at the " (place (:to r)) " at " (at (:delivered r))))))
@@ -246,10 +255,13 @@
      :amount (money/display (money/spec world) (:price r))}))
 
 (defn- shop-entry
-  "One entry of shop purchases: records bought together, with the same status."
+  "One entry of purchases: records bought together, with the same status,
+  from a shop or a seller."
   [world [r :as rs] own-purse?]
   (let [spec (money/spec world)]
-    (cond-> {:from (:name (space/location world (:shop r)) (:shop r))
+    (cond-> {:from (if-let [seller (:seller r)]
+                     (:name (w/agent world seller) seller)
+                     (:name (space/location world (:shop r)) (:shop r)))
              :for (:name (w/agent world (:buyer r)) (:buyer r))
              :bought (clock/short-label (:clock world) (:bought r) (:round world))
              :goods (mapv #(str (:item %) " (" (:amount %) "), " (money/display spec (:price %))) rs)
@@ -270,7 +282,7 @@
   with a delivery still to come or a work not yet finished. With `purses?`, entries not paid from the
   household's account say so."
   [world rs purses?]
-  (let [groups (vec (partition-by #(cond (work? %) [:work (:id %)] (payment? %) [:payment (:id %)] :else [(:shop %) (:buyer %) (:bought %) (:account %) (status world %)]) rs))
+  (let [groups (vec (partition-by #(cond (work? %) [:work (:id %)] (payment? %) [:payment (:id %)] :else [(:shop %) (:seller %) (:buyer %) (:bought %) (:account %) (status world %)]) rs))
         start (- (count groups) shown)]
     (vec (keep-indexed (fn [i g]
                          (when (or (>= i start) (some pending? g))

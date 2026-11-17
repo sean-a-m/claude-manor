@@ -209,3 +209,43 @@ After an independent review of phases 1 and 2:
   basket, quote instead of following their own scripts. The phase 2 mock day
   (`contacts-test/seller-day`) now has the earl ask with `:request-goods` and nothing scripted for
   the seller.
+
+## 12. The first real run (2026-11-17)
+
+`old-test-runs/selling-check-gardener-first-run` (in the main checkout): `claudeworth-small`,
+deepseek-v4.1-flash with reasoning low, staged by `dev/selling_check/check.clj`: Jessop's real
+`recommend` of a market gardener to Fenwick, Fenwick's `send-for`, the clock moved on to an hour
+before he was due, Fenwick given the goal of buying from him, then rounds played. $0.22: the
+$0.20 cap stopped it in the seventh played round (12:30), and that round's 14 "activity check
+failed" rejections and one "enquiry failed" are the cap, not the code. No forfeits.
+
+What worked:
+- **He arrived able to sell.** The judge gave Leonard Merriman a purse of £4 15s, and the writer
+  a wicker market basket with `for-sale` "cabbages, leeks, spinach and a few bundles of carrots,
+  cut this morning; sold by the crate or by the score", an order book and a purse.
+- **He quoted without being told how.** Fenwick was out shopping, so Lady Claudeworth asked what
+  he had; on his line he called `quote-goods` for four lines, with no rejection.
+- **The appraiser read the aspect as a profile:** cabbages, leeks and spinach quoted from the
+  basket; six bundles of carrots refused ("only a few bundles of carrots this morning, not six").
+- **She bought with `buy`, not `pay`:** 5s 6d from the household account into his purse; the
+  goods were in her hands, she put them on the larder shelves, and the tidy judge folded them
+  into the shelves' stock and took "vegetables" off `lacking`. Nobody used `pay`.
+- **He left by himself** with `take-leave` and a return time.
+
+Problems seen:
+1. **A quote's wording misleads about the price.** "offers … 2 cabbages (1 score each) for 2s"
+   is 2s for both score, but both sides read it as 2s the score: he said "two shillings the
+   score" aloud, she reckoned 9s 6d and noted that sum, and 5s 6d was charged. His thoughts:
+   "The quoting system interpreted oddly. Prices are per unit weird." This is the narration of
+   `:shop/goods-quoted`, the same for shops; not new, but it should state the unit price and total.
+2. **A buyer tried `quote-goods` for himself.** Now that everyone is offered it, Fenwick at the
+   general store called it with `for` himself, got "you can't sell to yourself; give for: the
+   customer's id", and went on to ask Briggs: one wasted call. If it recurs, that refusal
+   should say who to ask.
+3. **The standing order is still talk** (left out on purpose, section 6): "cart Wednesdays and
+   Saturdays", in both their notes. His return visit was set for the next morning at 07:00.
+4. **He speaks of a cart**; he has a basket. Nobody looked for the cart in this run.
+5. **The basket's `for-sale` is unchanged after the sale**, as designed.
+
+Not seen: a sale from a thing lying somewhere, two supplies at once, `leave`, a seller's return,
+someone off the map who comes to buy.

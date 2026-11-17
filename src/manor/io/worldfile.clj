@@ -64,7 +64,8 @@
   a map of the run's settings it replaces, each whole. :id is the model (the
   run's :model without it); :reasoning, :tool-choice and :max-tokens are sent
   as the run's are, and :cache-control as OpenRouter's top-level
-  cache_control, for providers that cache only when asked (Anthropic), and
+  cache_control, for providers that cache only when asked (Anthropic; an
+  anthropic-direct/ model caches anyway, and it replaces the default), and
   :provider as OpenRouter's provider routing object.
   Neither the id nor the combination is checked."
   [:or :string

@@ -1,8 +1,14 @@
 ;; Model prices for manor.tools.cache-report, keyed by model id.
 ;;
+;; Also the cost of a call whose API reports none (manor.io.anthropic works
+;; it out from the :off-peak tier). A model missing here costs 0 there, so
+;; `:max-cost` doesn't count it: add an entry for each such model a run uses.
+;;
 ;; :tiers        USD per token, by price tier: :input (uncached prompt tokens),
 ;;               :cache-read (cached prompt tokens) and :output (completion
-;;               tokens, thinking included).
+;;               tokens, thinking included); for Anthropic also :cache-write
+;;               (prompt tokens written to the 5-minute cache) and
+;;               :cache-write-1h (the 1-hour cache).
 ;; :peak-hours   when the :peak tier applies: ISO weekdays (1 = Monday) and
 ;;               [from to) hours in UTC. All other times are :off-peak.
 ;; :cache-block  the provider serves cached prompts in blocks of this many tokens.
@@ -30,4 +36,24 @@
   :peak-hours {:weekdays [] :utc []}
   :cache-block 128
   :tokens-per-char 0.2869
-  :tool-chars 431}}
+  :tool-chars 431}
+ ;; Anthropic's own API (manor.io.anthropic), from its pricing page in
+ ;; November 2026: per million tokens, input / 5m cache write / 1h cache
+ ;; write / cache hit / output. Haiku's prices are those for prompts up to
+ ;; 100,000 tokens (longer ones cost five times as much). No peak hours.
+ "anthropic-direct/claude-opus-5-5"     ; $4 / $5 / $8 / $0.20 / $20
+ {:tiers {:off-peak {:input 4e-6 :cache-write 5e-6 :cache-write-1h 8e-6 :cache-read 2e-7 :output 2e-5}
+          :peak {:input 4e-6 :cache-write 5e-6 :cache-write-1h 8e-6 :cache-read 2e-7 :output 2e-5}}
+  :peak-hours {:weekdays [] :utc []}}
+ "anthropic-direct/claude-sonnet-5-5"   ; $2 / $2.50 / $4 / $0.10 / $10
+ {:tiers {:off-peak {:input 2e-6 :cache-write 2.5e-6 :cache-write-1h 4e-6 :cache-read 1e-7 :output 1e-5}
+          :peak {:input 2e-6 :cache-write 2.5e-6 :cache-write-1h 4e-6 :cache-read 1e-7 :output 1e-5}}
+  :peak-hours {:weekdays [] :utc []}}
+ "anthropic-direct/claude-haiku-5-5"    ; $0.10 / $0.125 / $0.20 / $0.01 / $0.50
+ {:tiers {:off-peak {:input 1e-7 :cache-write 1.25e-7 :cache-write-1h 2e-7 :cache-read 1e-8 :output 5e-7}
+          :peak {:input 1e-7 :cache-write 1.25e-7 :cache-write-1h 2e-7 :cache-read 1e-8 :output 5e-7}}
+  :peak-hours {:weekdays [] :utc []}}
+ "anthropic-direct/claude-fable-5-2"    ; $8 / $10 / $16 / $0.20 / $40
+ {:tiers {:off-peak {:input 8e-6 :cache-write 1e-5 :cache-write-1h 1.6e-5 :cache-read 2e-7 :output 4e-5}
+          :peak {:input 8e-6 :cache-write 1e-5 :cache-write-1h 1.6e-5 :cache-read 2e-7 :output 4e-5}}
+  :peak-hours {:weekdays [] :utc []}}}

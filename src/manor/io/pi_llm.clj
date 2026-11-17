@@ -7,7 +7,7 @@
   responses are those of manor.io.llm, so nothing else changes.
 
   Models are \"<pi provider>/<model id>\" (\"openai-codex/gpt-6-luna\");
-  other names are OpenRouter ids, as with manor.io.llm/openrouter. A
+  other names are OpenRouter ids, as with manor.io.openrouter. A
   request's :cache-control is not sent: pi caches by itself, and its
   :cache-key goes as pi-ai's sessionId (OpenAI's prompt_cache_key, session
   affinity on OpenRouter and Anthropic). The helper's
@@ -34,7 +34,8 @@
   llm/LLM
   (complete [_ request]
     (:value (mcp/call pool :pi-llm "complete"
-                      (select-keys request [:model :messages :tools :max-tokens :reasoning :tool-choice :cache-key])
+                      (-> (select-keys request [:model :messages :tools :max-tokens :reasoning :tool-choice :cache-key])
+                          (update :messages llm/without-native))
                       timeout-ms)))
   Closeable
   (close [_] (mcp/close-all! pool)))

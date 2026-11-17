@@ -2,6 +2,12 @@
   "Model access. The engine builds every request itself (messages and tools)
   and keeps no conversation state here, so each call is self-contained.
 
+  The engine speaks one format, OpenAI's chat completions; each API's client
+  (manor.io.openrouter, manor.io.anthropic, manor.io.pi-llm) translates it
+  to and from its own, so what differs between APIs stays in its client.
+  `router` picks the client by the model id's route (its part before the
+  first slash; manor.io.clients lists the routes).
+
   Request:  {:model \"deepseek/deepseek-v4.1-flash-1017\" :messages [...] :tools [...]
              :max-tokens 2000 :reasoning {:effort \"low\"} :tool-choice \"auto\"
              :provider {:order [\"inference-net/us\"]}  ; optional: OpenRouter's provider routing, sent as is
@@ -17,59 +23,29 @@
              :provider \"...\" :generation-id \"...\"}     ; OpenRouter's provider and id, if given
 
   A model may return the character's private thoughts beside its reply. They
-  are recorded (llm.edn, the transcript) and never sent back: `:message` is
-  what the engine sends. The run option `:reasoning` is the provider's own
+  are recorded (llm.edn, the transcript) and not part of the message's
+  content. An API that needs its reply sent back exactly as it came
+  (Anthropic's signed thinking) puts that on the message as
+  :native {:api \"<api>\" ...}: the engine keeps the message whole, the
+  client of that API sends :native in place of the message, and every other
+  client leaves it out. The run option `:reasoning` is the provider's own
   deliberation setting.
 
   `tool-digests` fingerprints the tools of a request, so a log can show
   which tool definitions stayed the same from one call to the next (what a
-  provider's prompt cache depends on)."
-  (:require [clojure.string :as str]
+  provider's prompt cache depends on). `prices` are resources/pricing.edn,
+  for clients whose API reports no cost."
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
             [jsonista.core :as json]
             [manor.io.http :as http])
-  (:import (java.nio.charset StandardCharsets)
+  (:import (java.io Closeable)
+           (java.nio.charset StandardCharsets)
            (java.security MessageDigest)))
 
 (defprotocol LLM
   (complete [this request]))
-
-;; ---------------------------------------------------------------------------
-;; OpenRouter (OpenAI-compatible chat completions)
-
-(defn api-key
-  "MANOR_OPENROUTER_API_KEY: manor's own OpenRouter key, kept apart from pi's
-  so it can carry its own guardrails and budget. There is deliberately no
-  fallback to another key."
-  []
-  (not-empty (System/getenv "MANOR_OPENROUTER_API_KEY")))
-
-(defn- parse-response
-  "Read one chat-completions response. Any private thoughts the model returns
-  are kept apart from `:message`, so they are never sent back to the model."
-  [body]
-  (let [resp (json/read-value body json/keyword-keys-object-mapper)
-        msg (get-in resp [:choices 0 :message])
-        usage (:usage resp)]
-    (when-let [err (:error resp)]
-      (throw (ex-info (str "OpenRouter error: " (or (:message err) (pr-str err))) {:error err})))
-    (cond->
-     {:message (select-keys msg [:role :content :tool_calls])   ; what goes back to the model
-      :content (:content msg)
-      :thoughts (not-empty (:reasoning msg))                   ; the wire field; recorded, never sent back
-      :finish-reason (get-in resp [:choices 0 :finish_reason])
-      :tool-calls (mapv (fn [tc] {:id (:id tc)
-                                  :name (get-in tc [:function :name])
-                                  :arguments (get-in tc [:function :arguments])})
-                        (:tool_calls msg))
-      :usage (let [{:keys [cached_tokens cache_write_tokens]} (:prompt_tokens_details usage)]
-               (cond-> {:prompt-tokens (:prompt_tokens usage)
-                        :completion-tokens (:completion_tokens usage)
-                        :thought-tokens (get-in usage [:completion_tokens_details :reasoning_tokens])
-                        :cost (:cost usage)}
-                 cached_tokens (assoc :cached-tokens cached_tokens)
-                 cache_write_tokens (assoc :cache-write-tokens cache_write_tokens)))}
-      (:provider resp) (assoc :provider (:provider resp))
-      (:id resp) (assoc :generation-id (:id resp)))))
 
 (defn tool-digests
   "A fingerprint of each tool in `tools` (tool definitions as sent, e.g.
@@ -86,62 +62,71 @@
                :chars (count s)}))
           tools)))
 
-(defn- provider-error?
-  "OpenRouter identifies upstream rejections in structured error metadata.
-  These can be transient even when the provider reports HTTP 400."
-  [body]
-  (try
-    (some? (get-in (json/read-value body json/keyword-keys-object-mapper)
-                   [:error :metadata :provider_name]))
-    (catch Exception _ false)))
+(def prices
+  "Prices and cache facts by model id, from resources/pricing.edn."
+  (delay (edn/read-string (slurp (io/resource "pricing.edn")))))
 
-(defn- retryable? [{:keys [status body]}]
-  (or (nil? status) (= status 429) (>= status 500)
-      (and (= status 400) (provider-error? body))))
+(defn transient?
+  "Whether an HTTP outcome ({:status :body}, or no status for a request that
+  failed to send) is worth another try: rate limits, server errors and
+  overload."
+  [{:keys [status]}]
+  (or (nil? status) (= status 429) (>= status 500)))
 
-(defn- sleep!
+(defn sleep!
   "Wait between HTTP attempts; separate so offline tests needn't sleep."
   [ms]
   (Thread/sleep ms))
 
-(defrecord OpenRouter [key base-url timeout-ms]
-  LLM
-  (complete [_ {:keys [model messages tools max-tokens reasoning tool-choice cache-control provider]}]
-    (let [body (json/write-value-as-string
-                (cond-> {:model model
-                         :messages messages
-                         :max_tokens (or max-tokens 2000)
-                         :usage {:include true}}
-                  (seq tools) (assoc :tools tools :tool_choice (or tool-choice "auto"))
-                  reasoning (assoc :reasoning reasoning)
-                  cache-control (assoc :cache_control cache-control)
-                  provider (assoc :provider provider)))
-          send #(try
-                  (http/request {:method :post
-                                 :url (str base-url "/chat/completions")
-                                 :headers {"Authorization" (str "Bearer " key)
-                                           "Content-Type" "application/json"
-                                           "X-Title" "claude-manor"}
-                                 :body body
-                                 :timeout-ms timeout-ms})
-                  (catch Exception e {:error e}))]
-      (loop [attempt 1]
-        (let [{:keys [status body error] :as resp} (send)]
-          (cond
-            (and (= status 200) body) (parse-response body)
-            (and (retryable? resp) (< attempt 3))
-            (do (sleep! (* 2000 attempt)) (recur (inc attempt)))
-            :else (throw (ex-info (str "OpenRouter request failed after " attempt
-                                       (if (= attempt 1) " attempt: " " attempts: ")
-                                       (or (some-> error ex-message)
-                                           (str "HTTP " status " " (some-> body (subs 0 (min 300 (count body)))))))
-                                  {:status status :attempts attempt}))))))))
+(defn send-with-retries
+  "Send the HTTP `request` (manor.io.http/request) up to three times, waiting
+  2 and 4 seconds, while `retryable?` holds for the outcome. Returns the body
+  of a 200; otherwise throws, naming `api`."
+  [api retryable? request]
+  (let [send #(try (http/request request) (catch Exception e {:error e}))]
+    (loop [attempt 1]
+      (let [{:keys [status body error] :as resp} (send)]
+        (cond
+          (and (= status 200) body) body
+          (and (retryable? resp) (< attempt 3))
+          (do (sleep! (* 2000 attempt)) (recur (inc attempt)))
+          :else (throw (ex-info (str api " request failed after " attempt
+                                     (if (= attempt 1) " attempt: " " attempts: ")
+                                     (or (some-> error ex-message)
+                                         (str "HTTP " status " " (some-> body (subs 0 (min 300 (count body)))))))
+                                {:status status :attempts attempt})))))))
 
-(defn openrouter []
-  (let [key (api-key)]
-    (when (str/blank? key)
-      (throw (ex-info "No OpenRouter key: set MANOR_OPENROUTER_API_KEY" {})))
-    (->OpenRouter key "https://openrouter.ai/api/v1" 180000)))
+(defn without-native
+  "`messages` with no message's :native, for a client that sends messages on
+  as they are (each API keeps its own :native; see the namespace doc)."
+  [messages]
+  (mapv #(dissoc % :native) messages))
+
+;; ---------------------------------------------------------------------------
+;; Routing by model id
+
+(defn route-of
+  "The route a model id names: the part before its first slash."
+  [model]
+  (when (string? model) (first (str/split model #"/" 2))))
+
+(defrecord Router [default routes]
+  LLM
+  (complete [_ request]
+    (complete (force (or (get routes (route-of (:model request))) default)) request))
+  Closeable
+  (close [_]
+    (doseq [d (cons default (vals routes))
+            :when (and (realized? d) (instance? Closeable @d))]
+      (.close ^Closeable @d))))
+
+(defn router
+  "An LLM that sends each request to the client of its model's route (see
+  `route-of`), and every other request to `default`. `default` and the
+  values of `routes` (route -> client) are delays, made on first use and
+  closed with the router if they're Closeable."
+  [default routes]
+  (->Router default routes))
 
 ;; ---------------------------------------------------------------------------
 ;; Mock: a scenario policy picks the tool call. Free to run, deterministic.

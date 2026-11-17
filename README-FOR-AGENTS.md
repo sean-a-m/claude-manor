@@ -60,9 +60,12 @@ See "MCP bridges" in [docs/scenario-authoring.md](docs/scenario-authoring.md).
 - Babashka for the architect MCP server (the `claudeworth` scenario and its tests). The server is
   started lazily per run; without babashka, run Claudeworth with `--offline` for the stub.
   Babashka also runs the people server, which `roll-cast!` uses (and its tests).
-- An OpenRouter key in `MANOR_OPENROUTER_API_KEY` for real runs. Manor reads no other key: it
-  doesn't fall back to `OPENROUTER_API_KEY` or pi's `~/.pi/agent/auth.json`, so its runs can have
-  their own guardrails and budget. Mock runs need no key. The pi MCP server runs `pi`, which
+- An OpenRouter key in `MANOR_OPENROUTER_API_KEY` for real runs, and an Anthropic key in
+  `MANOR_ANTHROPIC_API_KEY` for runs that name `anthropic-direct/...` models (see Models), with
+  `MANOR_ANTHROPIC_WORKSPACE_ID` if that key isn't scoped to a workspace. Manor
+  reads no other key: it doesn't fall back to `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` or pi's
+  `~/.pi/agent/auth.json`, so its runs can have their own guardrails and budget. A key is needed
+  only when a call uses its API. Mock runs need no key. The pi MCP server runs `pi`, which
   uses pi's own credentials.
 
 ## Quick start
@@ -180,7 +183,7 @@ Whenever a run stops running rounds (it pauses, `auto!`'s rounds are done, a man
 `pause!` or `stop-run`), the engine writes `<run-dir>/transcript.md`: each round's events with who
 saw them, then every model call with its tool calls and the engine's replies.
 
-## Models: OpenRouter or pi
+## Models: OpenRouter, Anthropic or pi
 
 By default model calls go straight to OpenRouter with `MANOR_OPENROUTER_API_KEY`. With `--pi`
 (run option `:llm :pi`) they go through pi's model layer instead, using the providers you're
@@ -199,6 +202,31 @@ work only when `PI_LLM_EXTENSIONS` (set under `:pi-llm :env` in `config/mcp.edn`
 `pi-claude-code`'s `claude-code` provider does, so `--pi --model claude-code/claude-opus-5-5` runs
 on a Claude Code subscription via `claude -p`. `pi-claude-bridge` is not a provider and doesn't
 work: see `mcp-servers/pi-llm/server.mjs`.
+
+Whatever the run's `:llm`, a model id `anthropic-direct/<Anthropic model>` goes straight to
+Anthropic's Messages API with `MANOR_ANTHROPIC_API_KEY` (`manor.io.anthropic`), so any model
+setting can use it: `--model`, `:gm-model`, `:judge-model`, `:interpreter` or one agent's `:model`
+in a world file. `anthropic/claude-...` is still OpenRouter's. The engine speaks one format
+(OpenAI's chat completions); each API's client translates it, and `manor.io.clients` lists the
+routes called directly. On Anthropic, thinking is adaptive with its summary recorded as the
+thoughts, `:reasoning`'s effort is Anthropic's effort (`minimal` and `none` count as `low`),
+caching is always on (a top-level `cache_control`, `{:type "ephemeral"}` unless an agent's
+`:cache-control` replaces it), and a reply's thinking goes back to Anthropic as it came
+(signature included) within a turn, except on a call whose tool list differs from the one the
+replies were made with (a tool came or went mid-turn): Anthropic ties thinking to the tools, so
+that call gets the replies without their thinking. Switching an agent's model between Anthropic
+and another API isn't supported. `:tool-choice "required"` is refused on Claude's 5.5 models.
+
+```sh
+clojure -M:run claudeworth --model anthropic-direct/claude-haiku-5-5 --max-cost 0.20
+```
+
+**Costs on Anthropic are computed, not reported.** Anthropic's API returns tokens, not money, so
+the client prices each call from `resources/pricing.edn` (its `:off-peak` tier, the model id as the
+run names it, with the route). A model missing there is counted as **$0**: the panel, the
+transcript and `:max-cost` then don't see what it spends, so add an entry before a real run with
+a new model. Opus, Sonnet and Haiku 5.5 and Fable 5.2 are priced (November 2026's list prices;
+Haiku's are those for prompts up to 100,000 tokens).
 
 ## Operator scene and panel
 
@@ -324,7 +352,7 @@ defaults for calls outside a run (`roll-cast!`).
 
 | Option | Default | |
 |---|---|---|
-| `:llm` | `:openrouter` | or `:mock` (uses the scenario's mock policy) |
+| `:llm` | `:openrouter` | `:pi` (CLI `--pi`), or `:mock` (uses the scenario's mock policy). Either real route sends `anthropic-direct/...` models to Anthropic (Models, above) |
 | `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
 | `:interface` | `:tools` | `:plain`: agents say in plain text what they do, one action per message, and an interpreter model makes the tool call (`manor.engine.plain`, docs/plain-interface-design.md). A world file's agent `:interface` overrides it for them. The GM and human seats always stay on `:tools`, and so do conversation lines for now. Can be changed on `load-run` and `branch-run` |
 | `:interpreter` | the run's `:model` | the interpreter's model, as an agent's `:model`: an id, or a map of call settings (`:id`, `:reasoning`, `:max-tokens`, `:provider`, ...) over the run's. Its calls are in the llm log as agent `"interpreter"` with `:for`, and count towards `:max-cost` |

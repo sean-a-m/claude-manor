@@ -38,7 +38,7 @@
             [manor.engine.run :as run]
             [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
-            [manor.io.pi-llm :as pi-llm]
+            [manor.io.clients :as clients]
             [manor.io.store :as store]
             [manor.io.worldfile :as worldfile]
             [manor.mechanics.builtins :as b]
@@ -69,7 +69,8 @@
 
 (def default-opts
   {:seed 1
-   :llm :openrouter                 ; :openrouter, :pi (through pi's model layer: manor.io.pi-llm) or :mock
+   :llm :openrouter                 ; :openrouter, :pi (through pi's model layer: manor.io.pi-llm) or :mock;
+                                    ; either way an "anthropic-direct/<model>" goes straight to Anthropic (manor.io.clients)
    :model "deepseek/deepseek-v4.1-flash-1017"
    :provider nil                    ; OpenRouter's provider routing object, sent as is, e.g.
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
@@ -192,8 +193,7 @@
   (or (:llm-impl opts)
       (case (:llm opts)
         :mock (mock-llm scenario)
-        :openrouter (llm/openrouter)
-        :pi (pi-llm/pi-llm ctx))))
+        (:openrouter :pi) (clients/for-run (:llm opts) ctx))))
 
 (defn- make-run [id dir scenario opts]
   (let [scenario (cond-> scenario (:items scenario) (update :adjudicators #(merge (item-find/adjudicators (:items scenario)) activity-check/adjudicators %)))

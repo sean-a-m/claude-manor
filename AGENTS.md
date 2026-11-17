@@ -200,7 +200,12 @@ src/manor/
   settings.clj   setting packs (resources/settings/<id>/), loaded into [:state :setting-pack]
   prompts.clj    prompt templates (resources/prompts/, overridable per pack), rendered per world
   io/            everything that leaves the process
-    llm.clj        LLM protocol; OpenRouter (JDK HTTP) and Mock (scenario policy) implementations
+    llm.clj        LLM protocol, the engine's (OpenAI) format, retries, the router by model id, Mock
+    openrouter.clj OpenRouter's chat completions (JDK HTTP), MANOR_OPENROUTER_API_KEY
+    anthropic.clj  Anthropic's Messages API for anthropic-direct/ models, MANOR_ANTHROPIC_API_KEY;
+                   all its translation, signed thinking sent back while the tools stay the same,
+                   cost from resources/pricing.edn
+    clients.clj    which client serves a model: the run's default, or a direct route by id prefix
     pi_llm.clj     the LLM through pi's model layer (:llm :pi, --pi): a per-run helper, mcp-servers/pi-llm
     bridge.clj     bridge executor: timeout, truncation, stubs, MCP tools; never throws
     mcp.clj        minimal MCP client (stdio JSON-RPC 2.0) + per-run lazy server pool

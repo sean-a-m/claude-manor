@@ -9,6 +9,7 @@
             [manor.engine.models :as models]
             [manor.io.http :as http]
             [manor.io.llm :as llm]
+            [manor.io.openrouter :as openrouter]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
             [manor.test-support :as support]
@@ -59,7 +60,7 @@
                                  {:status 200 :body reply})]
       (doseq [extra [{} {:cache-control {:type "ephemeral" :ttl "1h"}
                          :provider {:order ["inference-net/us"] :allow_fallbacks false}}]]
-        (llm/complete (llm/->OpenRouter "test-key" "https://unused.invalid" 1000)
+        (llm/complete (openrouter/->OpenRouter "test-key" "https://unused.invalid" 1000)
                       (merge {:model "m" :messages [{:role "user" :content "Speak."}]} extra))))
     (is (not-any? #(contains? (first @bodies) %) [:cache_control :provider]))
     (is (= {:type "ephemeral" :ttl "1h"} (:cache_control (second @bodies))))

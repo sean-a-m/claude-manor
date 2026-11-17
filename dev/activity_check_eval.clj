@@ -26,6 +26,7 @@
             [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.io.llm :as llm]
+            [manor.io.clients :as clients]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.items.activity-check :as activity-check]
             [manor.prompt :as prompt]
@@ -66,7 +67,7 @@
   [{:keys [prompt repeats ids parallel max-cost]
     :or {repeats 2 parallel 8 max-cost 0.25}}]
   (let [system (if prompt (str/trim-newline (slurp prompt)) (prompts/render "judges/activity-check.md" {}))
-        client (llm/openrouter)
+        client (clients/for-run :openrouter nil)
         spent (atom 0.0)
         jobs (for [c (cases) :when (or (nil? ids) (ids (:id c))) i (range repeats)] [c i])
         pool (java.util.concurrent.Executors/newFixedThreadPool parallel)

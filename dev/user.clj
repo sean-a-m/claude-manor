@@ -27,6 +27,7 @@
   (:require [clojure.pprint :refer [pprint]]
             [manor.engine :as e]
             [manor.io.llm :as llm]
+            [manor.io.clients :as clients]
             [manor.io.store :as store]
             [manor.io.worldfile :as worldfile]
             [manor.mechanics.people :as people]
@@ -189,7 +190,7 @@
    (let [dir (store/run-dir (store/new-run-id :roll-cast) true)
          result (people/roll-cast! path (merge {:max-cost 0.20} (select-keys (e/defaults) [:model :max-tokens :reasoning :tool-choice :provider])
                                                (dissoc opts :llm)
-                                               {:llm (if (= :mock (:llm opts)) (llm/mock people/mock-polish) (llm/openrouter))
+                                               {:llm (if (= :mock (:llm opts)) (llm/mock people/mock-polish) (clients/for-run :openrouter nil))
                                                 :dir dir}))]
      (println "Rolled" (count (:rolled result)) "people; seed" (:seed result)
               "; cost $" (:cost result) "; record in" (str dir))

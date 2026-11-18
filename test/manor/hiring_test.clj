@@ -148,7 +148,7 @@
     (try
       (until! run 1)
       (let [calls (filter #(= "hale" (:agent %)) (store/read-llm (:dir run)))]
-        (is (= "error: ask someone else here to recommend to you, not yourself"
+        (is (= "error: a recommendation is made to someone else here, never to yourself: if someone here asked you whether you know of anyone, recommend to them; if it is you who wants someone, ask a person here whether they know of anyone, and they make the recommendation"
                (get-in (first calls) [:replies 0 :content])))
         (is (empty? (of-type run :bridge/called)))
         (is (empty? (contacts/contacts (e/world run))))

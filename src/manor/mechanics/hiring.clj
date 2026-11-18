@@ -96,10 +96,13 @@
 
 (defn recipient-reason
   "Why `actor` can't recommend anyone to `for`, or nil: they must be someone
-  else, here. Shared with contacts (manor.mechanics.contacts)."
+  else, here. Shared with contacts (manor.mechanics.contacts). The refusal
+  for naming oneself says both ways out, since both mistakes are made: the
+  one asked names themselves, and the one who wants someone asks nobody. It
+  names no argument, so it reads the same to every audience."
   [world actor for]
   (cond
-    (= actor for) "ask someone else here to recommend to you, not yourself"
+    (= actor for) "a recommendation is made to someone else here, never to yourself: if someone here asked you whether you know of anyone, recommend to them; if it is you who wants someone, ask a person here whether they know of anyone, and they make the recommendation"
     (not (and (w/active? world for) (not= :gm (:role (w/agent world for)))
               (space/together? world actor for))) "the person asking must be here"))
 

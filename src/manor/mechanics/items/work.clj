@@ -163,20 +163,21 @@
 
 (defn- made-items
   "New things with fresh ids. `in` wins, then explicit `held`; otherwise a
-  place-bound focus leaves them here, and no place-bound focus gives them to the worker."
+  place-bound focus leaves them here, and no place-bound focus gives them to
+  the worker. One drawn `from` a stock is made by items/drawn-item, so it has
+  :drawn-from, consumable or not."
   [world {:keys [actor place] :as job} [first-used] made]
   (let [place-bound? (or (place-worked? job) (some #(items/place-of world %) (items/in-reach world job)))]
     (second
      (reduce (fn [[world its] {:keys [in from consumable held] :as m}]
                (let [held? (if (contains? m :held) held (not place-bound?))
-                     it (items/new-item world
-                                        (cond-> (assoc (select-keys m [:name :desc :aspects]) :consumable? consumable)
-                                          (:owner first-used) (assoc :owner (:owner first-used))
-                                          (:reference job) (assoc :contact-id (get-in job [:reference :contact-id]))
-                                          (and from (not consumable)) (assoc :drawn-from from)
-                                          in (assoc :in in)
-                                          (and (not in) held?) (assoc :custodian actor)
-                                          (and (not in) (not held?)) (assoc :place place)))]
+                     fields (cond-> (assoc (select-keys m [:name :desc :aspects]) :consumable? consumable)
+                              (:owner first-used) (assoc :owner (:owner first-used))
+                              (:reference job) (assoc :contact-id (get-in job [:reference :contact-id])))
+                     placement (cond in {:in in} held? {:custodian actor} :else {:place place})
+                     it (if from
+                          (items/drawn-item world fields from placement)
+                          (items/new-item world (merge fields placement)))]
                  [(assoc-in world [:items (:id it)] it) (conj its it)]))
              [world []] made))))
 

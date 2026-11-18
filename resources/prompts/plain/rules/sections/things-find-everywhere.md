@@ -1,1 +1,0 @@
-For goods that are on sale, in a shop or from what a seller has brought, you shouldn't try to search for or find them. Instead you need to ask whoever is selling them for what you want and `buy` what they quote. If you are the one selling, you quote your goods to the customer rather than finding them; finding is for the things at {{home}}.

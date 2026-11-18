@@ -17,9 +17,7 @@
   `sleep` and `spend-time` occupy an agent for several rounds without turns;
   activities are judged when they end. `rouse` asks someone busy whether to
   stop. Run options: :leave-out leaves any of the world file's characters out
-  of a run, by id; `find` works everywhere unless :find-everywhere? is false,
-  which refuses it at shops and other places of trade
-  (manor.ruleset.rules/find-allowed?). An agent with a :routine in the world
+  of a run, by id. An agent with a :routine in the world
   file hibernates whenever nobody else is near (manor.ruleset.hibernation).
 
   Its parts, under ruleset/: places (areas and bedrooms), actions (walk,
@@ -103,10 +101,9 @@
     (-> custody/actions (conj payments/action) (into (speaking-actions actions world speaker conv)))))
 
 (def items
-  "The items mechanic's settings: the nightly steward, `find`'s limits, the
+  "The items mechanic's settings: the nightly steward, the
   immediate `act-on`, the judge brief and the aspect keys judges may use."
   {:steward {:at "02:00" :idle-hours 4 :max-per-call 8}
-   :find-allowed? rules/find-allowed?
    :act-on? true
    :judge-brief rules/judge-brief
    :aspect-keys {:cleanliness "how clean or dirty it is" :repair "damage, wear or needed repairs"

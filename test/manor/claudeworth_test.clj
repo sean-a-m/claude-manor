@@ -934,30 +934,19 @@
         (is (= {:from "secretarys-room" :to "abbey-gatehouse" :arrives 4} (:travel (w/agent world' "hale"))))))
     (e/stop-run run)))
 
-(deftest find-works-everywhere-by-default
+(deftest find-works-everywhere
   (let [run (start)]
     (try
-      (doseq [place ["general-store" "architects-office" "public-house"]]
+      (doseq [place ["general-store" "architects-office" "public-house" "study"]]
         (is (nil? (a/check (action run :find) (at (e/world run) "hale" place) "hale" {:what "a lantern"}))))
-      (is (str/includes? (rules/rules (e/world run)) "Never use `find` for goods that are for sale"))
       (finally (e/stop-run run)))))
 
-(deftest find-is-refused-at-service-places-unless-everywhere
-  (let [run (start {:find-everywhere? false})]
+(deftest the-rules-say-how-things-are-carried-and-handed-over
+  (let [run (start)]
     (try
-      (is (str/includes? (rules/rules (e/world run)) "`find` doesn't work in shops"))
-      (doseq [place ["general-store" "architects-office"]]
-        (e/emit! run [{:type :agent/placed :data {:id "hale" :to place}}])
-        (let [before (e/events run)
-              calls (store/read-llm (:dir run))
-              result (resolve/run-query! run "hale" (action run :find) {:what "sugar"})]
-          (is (= "these aren't your things to search; ask for it here instead" (:error result)))
-          (is (= before (e/events run)))
-          (is (= calls (store/read-llm (:dir run))))))
-      (let [world (-> (e/world run) (at "hale" "study"))]
-        (is (nil? (a/check (action run :find) world "hale" {:what "a letter"})))
-        (is (str/includes? (rules/rules world) "Carry things such as dishes with `take` and `walk`; they are used up where they are eaten, not while being carried.")))
-      (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+      (let [text (rules/rules (e/world run))]
+        (is (str/includes? text "Carry things such as dishes with `take` and `walk`; they are used up where they are eaten, not while being carried."))
+        (is (str/includes? text "to hand it over, `find` it, `take` it, then `give` it.")))
       (finally (e/stop-run run)))))
 
 (deftest the-plan-check

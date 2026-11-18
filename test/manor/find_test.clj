@@ -14,6 +14,7 @@
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.items.steward :as steward]
             [manor.narrate :as n]
+            [manor.prompt :as prompt]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -732,15 +733,27 @@
                       (assoc-in [:agents "ben" :situation] "Ben's private situation")
                       (assoc-in [:agents "ben" :inner] {:mood "Ben's private mood"})
                       (assoc-in [:agents "ben" :relations] {"ada" [{:feeling "Ben's private feeling"}]})
-                      (assoc-in [:agents "ben" :appearance] "a lanky man in a waistcoat"))
+                      (assoc-in [:agents "ben" :appearance] "a lanky man in a waistcoat")
+                      (assoc-in [:agents "ben" :role] :lodger)
+                      (assoc-in [:state :positions :lodger] {:title "Lodger"}))
             text (get-in (item-find/finder-request world "ada" {:what "a watch"}) [:messages 1 :content])
             data (json/read-value text json/keyword-keys-object-mapper)]
-        (is (= [{:id "ben" :name "Ben" :appearance "a lanky man in a waistcoat"
+        (is (= [{:id "ben" :name "Ben" :appearance "a lanky man in a waistcoat" :title "Lodger"
                  :carrying [{:id "pipe" :name "Pipe" :aspects {:state "still warm"}}]}
                 {:id "cal" :name "Cal" :dead true :carrying [{:id "watch" :name "Watch"}]}]
                (:people data)))
         (is (not-any? #(str/includes? text %)
                       ["Ben's private nature" "Ben's private note" "Ben's private situation" "Ben's private mood" "Ben's private feeling"])))
+      (finally (e/stop-run run)))))
+
+(deftest conversation-rules-say-find-then-take
+  (let [run (start)]
+    (try
+      (let [text (:content (last (prompt/conversation-messages (:scenario run) (e/world run) (e/events run) "ada" {}
+                                                               {:id "c" :initiator "ada" :members ["ada" "ben"]}
+                                                               {:pass 1 :in ["ada" "ben"]})))]
+        (is (str/includes? text "has to be found with `find` and taken with `take` on your own turn first")
+            "find only says where a thing is, so a speaker is told to take it too"))
       (finally (e/stop-run run)))))
 
 (deftest found-on-a-person-is-done-to-them

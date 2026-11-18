@@ -139,7 +139,8 @@
   living present and the dead lying here (as the scene judge's people are
   gathered), by id, each with their position's title, appearance, aspects,
   dead: true for the dead, and what they carry by id, name and aspects (a
-  `for-sale` among them). Never their persona, notes, situation, inner state
+  `for-sale` among them; a fixed thing they move left out, as in agents'
+  views). Never their persona, notes, situation, inner state
   or relations: the finder judges only where a thing is."
   [world actor place]
   (vec (for [id (sort (disj (into (space/present world place) (physical/dead-at world place)) actor))
@@ -148,7 +149,7 @@
          (cond-> (select-keys p [:id :name :appearance :aspects :dead])
            title (assoc :title title)
            true (assoc :carrying (mapv #(select-keys % [:id :name :aspects])
-                                       (items/by-name (items/held-by world id))))))))
+                                       (items/by-name (remove :fixed? (items/held-by world id)))))))))
 
 (defn placement
   "Where a `found` thing is made at `place`: {:in id} for its `in`,
@@ -181,7 +182,7 @@
   that lies here, in no container and on no one."
   [world place found taken]
   (when (or (:in found) (:with found) (:from found) (not (:place (placement world place found taken))))
-    "spot is only for a thing that lies here: omit spot when the thing has in, with or from, since the container or person already says where"))
+    "spot is only for a thing that lies here: omit spot when the thing has in, with or from, or is taken from a container, since the container or person already says where"))
 
 (defn- existing-spot
   "The checked answer for `existing` hits with a `spot`: an error when
@@ -388,8 +389,7 @@
           recorded (get-in store [:aspects :lacking])]
       {:tool :finder
        :args (cond-> {:likelihood "certain"
-                      :found (cond-> {:name what :desc (str "A plain " what ".") :consumable false
-}
+                      :found (cond-> {:name what :desc (str "A plain " what ".") :consumable false}
                                store (assoc :from (:id store)))}
                (and store (not (str/includes? (str recorded) what)))
                (assoc :lacking (str/join "; " (remove str/blank? [recorded what]))))})))

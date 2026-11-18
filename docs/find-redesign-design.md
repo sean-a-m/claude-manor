@@ -609,3 +609,20 @@ keeps the `work.md` check). Where the code needed a choice the design didn't spe
   in view is searched for first, and `several-things-chain.md` that nothing that needs a
   search's result follows it in a chain.
 - `dev/plain_cases.edn`'s two notes are updated; the cases were not re-run (real models).
+
+### The branch review's findings (2026-11-18)
+
+All taken up; none declined.
+
+- **The conversation rules** (`prompt.clj`'s `how-to-answer`) said a thing not carried "has to
+  be found with `find`"; they now say found with `find` and taken with `take`. Speaking turns
+  are rendered for `:tools` in both audiences (conversation lines are phase 5 of
+  `docs/plain-interface-design.md`), so there is no `plain/` counterpart to change.
+  `conversation-rules-say-find-then-take` checks the sentence.
+- **A `spot` refused for a thing taken from a container** now says so ("or is taken from a
+  container"), and `judges/finder.md`'s `spot` line names a container it is `taken` from.
+- **The position title** is covered: `finder-people-are-shown-without-private-state` gives Ben a
+  role with a title.
+- **Fixed things a person moves** are left out of what they carry in the finder's `people`, as
+  agents' views leave them out.
+- `mock-finder`'s stray line break is gone.

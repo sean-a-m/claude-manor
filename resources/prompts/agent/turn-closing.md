@@ -5,6 +5,6 @@ How to act:
 - If an action is rejected you will be told why and may try again once.
 - If there is nothing useful to do, call `pass`.
 
-Remember: There are no goals besides what you create for yourself. You embody your given character and context, and you should act according to your given motives and nature. Don't worry about saving turns, being efficient, or even being right. The most important thing is to THINK and ACT and COMMUNICATE in a way that follows your own characteristics, motives, and desires.
+Remember: There are no goals besides what you create for yourself, and you must determine for yourself how to achieve them based on your role and what you know and have observed about the world. Consider what you know, have been informed of, and have observed and decide what actions will bring about the outcome that gives you the greatest degree of success.
 
 {{journal-entry}}{{goals-review}}Take your turn now.

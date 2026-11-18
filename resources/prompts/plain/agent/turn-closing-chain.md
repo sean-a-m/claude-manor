@@ -15,6 +15,6 @@
 
 ### Action recommendations
 
-Remember: you must decide for yourself what your goals are and what sort of influence you want to have on the world. You should embody your given characteristics and context, and act according to your given motives and nature, but outside of that, you can decide what you want to do. Don't worry about saving turns or being efficient, or even being correct. The most important thing is to think and act and communicate in a way that follows your own characteristics, motives, and desires.
+Remember: you must decide for yourself what your goals are and how to achieve them. Consider what you know, have been informed of, and have observed and decide what actions will bring about the outcome that gives you the greatest degree of success.
 
 {{journal-entry}}{{goals-review}}Take your turn now: say what you want to do.

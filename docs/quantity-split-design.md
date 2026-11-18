@@ -1,6 +1,8 @@
 # Moving part of a thing: an `amount` on the moving actions and a narrow portion judge
 
-**Status:** design revised to the user's decisions of 2026-11-18 (section 3); no questions open; nothing built. Branch
+**Status:** design revised to the user's decisions of 2026-11-18 (section 3) and an independent
+review (section 17); one question open (section 16: what a renamed remainder does to earlier
+lines); nothing built. Branch
 `quantity-split-design`. It carries out decision 1 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). It is kept consistent with
 `docs/find-redesign-design.md` (branch `find-redesign-design`), which is not built either.
@@ -59,6 +61,28 @@ Numbered as the questions they answer.
     as a whole thing inside a basket is today (section 5.2): the existing mechanisms stay. The
     moving actions' handling of containers may be streamlined later.
 
+After the independent review (2026-11-18; section 17 lists every finding):
+
+11. **A line counts a move that may become a query as one query.** `dispatch` is on
+    conversation lines and shares the gap; `invite` isn't on lines. A move with an amount counts
+    as one query on a line, not `dispatch`'s `:per-turn 4` (section 6).
+12. **The re-check stays, comparing everything the judge was shown** (section 6). Under the
+    default round-robin schedule nothing else changes during the judge call; it matters only for
+    the `:simultaneous` schedule.
+13. **What the judge saw reaches `:on-result` through the checked verdict:** the request's check
+    function closes over the world it was built from and attaches the snapshot (section 6).
+14. **`put-down`'s `:on-result` and 4-argument `:reply` branch on the case**, letting go or an
+    amount (section 6).
+15. **With an amount and a container as `item`, a separate source check replaces the pick-up
+    checks** in `take` and `put-in` (section 5.3).
+16. **The aspect limit in `judges/works.md` (line 19) is left alone for now.** The user doesn't
+    want the aspect-limit area touched beyond decision 4. Deferred, not fixed (section 9).
+17. **Renaming happens only in a split**, because one thing becomes two; nothing else renames.
+    This overrides decision 1 of `docs/descriptions-design.md` ("Names and ids never change")
+    for splits only, and those docs are updated in step (section 7.2). The plan is that the
+    remainder keeps the original id (option (a), section 16), accepting that earlier lines about
+    it then read with its new name; whether to accept that is the one open question.
+
 ## 4. How containers and `stock` work now
 
 From `docs/containers-as-stores-design.md` and the code, because nothing about stock is counted:
@@ -73,7 +97,9 @@ From `docs/containers-as-stores-design.md` and the code, because nothing about s
   container:
   - **the finder** (`find`, `found.from`): `find-events` makes the item. Today it goes into the
     searcher's hands; after the find redesign it is made `in` that container. On a miss, the
-    finder may set `lacking`. **The finder never rewrites `stock`.**
+    finder may set `lacking`. **The finder isn't asked to rewrite `stock`.** This is its
+    instructions, not a check: a `taken` naming a container's `stock` would pass
+    `taken-problem` today, which is the find design's concern and unchanged here.
   - **the scene judge** (`spend-time`/`work-on`, `made` with `from`): its instructions say to
     change the container's `stock` "if taking the thing out makes the phrase untrue".
 - **What changes the phrase**, then, is only a judge's rewrite:
@@ -139,6 +165,23 @@ These come before any model call, and each reason says what to do instead:
 
 Everything else goes to the judge, including a thing with no `amount` aspect ("Bag of flour").
 
+**A container as the source needs its own check.** Without an amount, `take {item: basket}`
+means "pick up the basket itself", so `take-reason` rightly refuses a fixed container ("the
+larder shelves are fixed in place") and one already carried ("you are already carrying the
+basket"), and `put-in-reason` reaches the same refusals through `take-reason`. With an amount
+the container isn't picked up at all; it is only where the part comes from. So when `amount` is
+given and `item` is a container, `take`'s and `put-in`'s `:valid?` use a separate source check
+instead of those pick-up checks: the actor can grasp and isn't travelling, and the container is
+reachable (here or carried, at any depth, open or closed, and not inside what someone else
+keeps hold of, as `take-reason` already says "not here" for). `give` from a carried container
+needs the same: the container is carried, directly or inside something carried, instead of
+`carrying-reason` on the item itself. `put-in`'s destination checks stay as they are. This is not
+a bug in the existing checks; they answer a different question.
+
+**Privacy.** A refusal's reason may tell what a closed container holds ("there are only two
+geese in the cupboard"). That is acceptable: `take` already reaches into closed containers, and
+the actor named the container and is able to take from it.
+
 ## 6. The kind: a query when there's an amount
 
 The moving actions are `:kind :free` with an `:effect` (`put-down` is final through `:kind-for`
@@ -150,9 +193,22 @@ engine machinery is needed:
 ```clojure
 :kind-for (fn [world args] (if (:amount args) :query :free))   ; put-down: :final first, as now
 :adjudicate :items/portion
-:on-result (portion/moved-events effect)   ; the action's own :effect, section 8.1
+:on-result (portion/moved-events action)   ; the action's own :valid? and :effect, section 8.1
 :reply ...                                 ; 3-arity as now; 4-arity the divided reply
 ```
+
+`moved-events` takes the action (it needs both its `:valid?`, for the re-check, and its
+`:effect`), so each action's map is built in two steps: the plain action first, then the query
+keys added with `(portion/moved-events plain-action)`.
+
+**`put-down` already has both slots.** Its judged letting go of a person or setting down of a
+fixed thing uses `:on-result act-on-events` and the 4-argument `:reply act-on-reply`, called by
+`resolve-judged!` for the `:final` kind. Those calls never carry an amount (an amount on a
+person is refused, section 5.3; a fixed thing that isn't a container is refused too). So each
+slot branches: `:on-result` is `act-on-events` when the call is letting go
+(`letting-go?`) and `moved-events` when it has an amount; the 4-argument `:reply` is
+`act-on-reply` for letting go and the divided reply for an amount. The 3-argument `:reply`
+("ok") is unchanged.
 
 `run-query!` already checks `:valid?`, calls the adjudicator outside the lock, applies
 `:on-result` inside it, then `:reply`. On a failed call it emits `:adjudication/failed` and
@@ -160,21 +216,43 @@ replies with the spec's `:failure-reply` ("You couldn't divide it; nothing was m
 follows from this:
 
 - **It counts towards the turn's queries** (`:max-queries`, 5), because it is a model call.
-  `dispatch` (`:per-turn 4`) is no different.
+  `dispatch` (`:per-turn 4`) is no different. As for every query, a refusal by `:valid?` in
+  this branch still uses up one of the turn's queries and is replied as "error: …", not
+  "rejected: …" (`engine/turn.clj`, the `:query` branch). A refusal is still read as one, and
+  the reasons say what to do instead, so nothing more is needed; tests say which prefix to expect.
+- **The agents are told.** `rules/sections/turns.md` and `plain/rules/sections/turns.md` list
+  what counts towards the queries (`recommend`, `find`, `find-person`); both add a move with an
+  amount ("moving part of a thing with `amount`"; in the plain text "moving part of a thing").
 - **The kind's hint.** A new `docs/hints/amount.md` for the five actions: "Free: does not end your
   turn. With amount, a query that counts towards your queries this turn." `docs/hints/put-down.md`
   gains the same sentence.
-- **`:on-result` checks again.** The world may have changed while the judge was asked (another
-  seat's free action in a simultaneous group). `moved-events` runs the action's `:valid?` again
-  on the current world, and checks that what the judge saw is unchanged: the thing's `name`,
-  `desc` and `aspects`, or for a container its aspects and its contents' ids (carried in
-  `:ctx`). If anything differs it emits nothing and replies "the … changed while you were
-  dividing it; nothing was moved". This is a structural check: equality of fields.
-- **Conversation lines.** `talk/give-on-a-line` offers `give` on a line, but `line-queries`
-  counts only actions whose plain `a/kind` is `:query`. A line's `give` with an amount would
-  hit "query limit reached (0)". The general fix: count an action that *may* be a query (an
-  `:adjudicate` or `:query-fn` beside `:kind-for`) as one query. `invite` on a line has the same
-  gap today, and this closes it too.
+- **`:on-result` checks again.** `run-query!` calls the judge outside the lock, so the world
+  may have changed by the time `:on-result` runs inside it. Under the default round-robin
+  schedule nothing else changes during the call: one seat acts at a time, and the call is that
+  seat's. It matters only under the `:simultaneous` schedule (`engine/round.clj`, `run-group!`),
+  where seats act on one snapshot in parallel futures and another seat's free action may move
+  the same thing meanwhile. `moved-events` runs the action's `:valid?` again on the current
+  world, and checks that **everything the judge was shown** is unchanged: for a thing, its
+  `name`, `desc` and `aspects`; for a container, its `name`, `stock` and `lacking`, and each
+  listed content's id, `name` and `aspects` (and no content added or gone). So a lot taken from
+  meanwhile ("3 × 1 goose" become "2 × 1 goose" under the same id) is caught, and the judge's
+  stale remainder is never written over the real count. If anything differs it emits nothing.
+  This is a structural check: equality of fields.
+- **How the snapshot reaches `:on-result`.** `judges/adjudicate` returns only `{:verdict …}`,
+  and `:ctx` goes to the model call and the mock, not to `:on-result`. So the portion request's
+  `:check` function closes over the world the request was built from (as `find`'s
+  `finder-check` closes over its world) and attaches what the judge was shown to the checked
+  verdict, under `:shown` (the same map the request rendered as JSON, with the ids).
+  `:on-result` and `:reply` receive the verdict as `result`, so both can compare `(:shown
+  result)` with the current world. No engine change is needed.
+- **Conversation lines.** `talk/give-on-a-line` offers `give` on a line, and
+  `ruleset/speaking-actions` offers `dispatch` there (`post/can-dispatch?`), but `line-queries`
+  counts only actions whose plain `a/kind` is `:query`. A line's `give` or `dispatch` with an
+  amount would hit "query limit reached (0)". The general fix: count an action that *may* be a
+  query (an `:adjudicate` or `:query-fn` beside `:kind-for`) as **one** query, not its
+  `:per-turn` (for `dispatch`, 4): a line moves part of a thing once at most, and each counted
+  query adds a model step to the line (`speaking-turn-steps`). (`invite` isn't offered on lines,
+  so it isn't affected.)
 
 ## 7. The portion judge
 
@@ -241,6 +319,20 @@ These state the general principle, not a list of kinds of thing:
 - A refusal's reason is read by the person who asked: one plain sentence in the world's terms,
   saying what they could do instead.
 
+**Renaming happens only here** (decision 17). `docs/descriptions-design.md` decision 1 says
+"Names and ids never change", and so do `docs/scenario-authoring.md` (~1207 and ~1237) and the
+comment above `items/redescribe` (items.clj ~606). A split is the one exception, because one
+thing becomes two and "Fat goose" may no longer say what either half is; no other judge or
+action renames. Step 4 of section 14 updates those three places in the same commit: the decision
+gets "except in a split (docs/quantity-split-design.md)", and the other two say the same.
+
+**The side effect on earlier lines.** Narration looks names up when a line is read
+(`items/names` builds id → name from the current world), not when it was written. The
+remainder keeps the original id (section 8.2: order books and `:waiting` refer to it), so if it
+is renamed, every earlier line about that id reads with the new name (the line of the purchase
+then names "Two fat geese" where "Fat goose, plucked and trussed" was bought). This is
+cosmetic. The plan accepts it (option (a)); section 16 asks the user to confirm.
+
 ### 7.3 The tool: `portion` (`resources/prompts/judges/tools/portion.md`)
 
 ```clojure
@@ -271,6 +363,10 @@ The check (`adjudication/answer "portion" …`) looks only at structure:
 - `stock` only with `drawn`;
 - `refused` needs a `reason`. Anything else given with an outcome is ignored.
 
+The check closes over the request's world and returns the checked verdict with `:shown`
+attached (section 6). The answers are checked against that world, which is the one the judge
+was shown.
+
 Retries and the four-attempt limit come from `judges/ask-structured!` through
 `judges/adjudicate`. The call is on `:judge-model`, recorded as `adjudicator/items/portion`.
 
@@ -284,10 +380,12 @@ mostly instructions that cache well, and the answer is a few dozen tokens. On
 
 ### 8.1 One shared path for every moving action
 
-`portion/moved-events` wraps the action's own `:effect`. It makes the part (the split or the
-draw), applies those events to a scratch world, then calls the action's `:effect` on that world
-with `:item` set to the part's id. It also adds `:amount` (the part's) to the move's data, and
-runs the action's `:valid?` on the part first. `give`, `take`, `put-in`, `put-down` and
+`portion/moved-events` takes the action and wraps its own `:valid?` and `:effect`. It first
+re-checks (section 6). It then makes the part (the split or the draw), applies those events to
+a scratch world, runs the action's `:valid?` on the part there (with `amount` left out, so the
+ordinary pick-up and carrying checks apply to the part itself), then calls the action's
+`:effect` on that world with `:item` set to the part's id. It also adds `:amount` (the part's)
+to the move's data. `give`, `take`, `put-in`, `put-down` and
 `dispatch` (`post/dispatched` reads the part from that world) all go through it, and none has
 code of its own for amounts. `whole` calls the `:effect` with `:item` the whole thing (from a
 container, the content named), and `refused` emits nothing; its reply is the reason followed by
@@ -306,7 +404,10 @@ against `Item`), from a copy of the original:
   them;
 - never present: `fixed?`, `container`, `contact-id` (refused, section 5.3).
 
-The remainder is the original's `aspects` with its amount, plus `name`/`desc` where given. The
+The remainder is the original's `aspects` with its amount, plus `name`/`desc` where given.
+Its name and desc are already bounded by `side`, but `split-part` also checks the original with
+the remainder merged against `Item` (`m/explain Item`), as `new-item` checks the part, and a
+failure is a refused split ("you couldn't divide it"), never a bad item in the world. The
 reducer lives in items.clj, so replay needs only that namespace:
 
 ```clojure
@@ -336,9 +437,13 @@ may correct `stock` and `lacking`.
 
 **Shared with the find redesign.** After that redesign, `find` makes a thing drawn from stock
 `in` that container (its `found.from` default), which is exactly where a draw here starts.
-Whichever is built first should put that construction in one helper, `items/drawn-item` (judged
-fields plus the container give a new item `in` it with `:drawn-from`), with the stock change in
-`taken-change`'s shape. The finder's `find-events`, this draw and (if later wanted) the scene
+Whichever is built first should put that construction in one helper, `items/drawn-item`, with
+the stock change in `taken-change`'s shape. Its contract is the same in both designs: it takes
+the judged fields, the container it is drawn from, and **the placement explicitly** (one of
+`:in`, `:place` or `:custodian`), and gives a new item there with `:drawn-from` the container.
+The finder's `in` may differ from its `from`, so the helper never assumes it; a draw here always
+passes `{:in container}`. (`docs/find-redesign-design.md` is being revised to name the helper
+with the same contract.) The finder's `find-events`, this draw and (if later wanted) the scene
 judge's `made` with `from` would all use it. The two designs stay consistent: `find` says where
 a thing is and never moves it; `take {item: container, amount}` draws and moves in one step,
 but only what the `stock` phrase says. Anything else is left to `find`, which keeps its roll.
@@ -351,6 +456,10 @@ but only what the `stock` phrase says. Anything else is left to `find`, which ke
 - **Identity.** A part or a drawn thing is an ordinary thing: it may be absorbed, folded into
   stock or mixed up with its other half (AGENTS.md: item identity only where a mechanic needs
   it). Two items with the same name are fine, since ids differ and `amount` tells them apart.
+- **The finder's history.** `find.clj`'s `history-types` and `event-items` don't list
+  `:item/split` or `:item/drawn`, so the finder's history of a place won't show them. That is
+  fine: both are GM-only bookkeeping, and the move that follows (`:item/taken`, `:item/given`,
+  …) is in the history, under the part's id.
 - **Tidy judge, steward, scene judge, finder.** These are unchanged. Both halves are `:touched`
   this round. `absorbable?` holds for a part exactly when it held for the whole, and always for
   a drawn thing.
@@ -375,6 +484,14 @@ on a place does no harm. Every place that counts aspects uses it:
 | `find/room-for-lacking?` (find.clj ~316) | the same count |
 | `resources/prompts/judges/scene.md` (~63), `steward.md` (~12), `place-review.md` (~6) | "at most {{max-aspects}} aspects, not counting `amount`" |
 
+**Deferred (decision 16):** `resources/prompts/judges/works.md` (line 19) tells the works
+planner that an altered container keeps its `stock` and `lacking` and gets "only as many other
+aspects as leave room for them (four in all)", without excepting `amount`. It is left alone for
+now, as the user doesn't want the aspect-limit area touched beyond decision 4. The planner is
+then stricter than the rule, which refuses nothing valid. Likewise, which `amount` wins when an
+alter's planned aspects carry one of their own beside the kept one in `works/kept-aspects` is
+left for that later change.
+
 **Deliberately unchanged:** the decoding caps `[:map-of {:max items/max-aspects} …]` on a new
 thing's aspects in the finder's `found` (find.clj ~31), the scene judge's `made` (judge.clj ~80)
 and the belongings writer (belongings.clj ~16), and the writers' prompts that say "at most four".
@@ -390,6 +507,12 @@ reaches five, so these need no change. The views show all aspects and don't coun
   The moves carry `:amount` in their data and read as `:item/added` does: "Lord Claudeworth
   gives the fat goose, plucked and trussed (1 goose) to Mrs Garland." "Mrs Thorne takes the
   eggs (a dozen) from the larder shelves." Without it, they read as now.
+- **Telling "changed" from "refused" in the reply.** Both reach the 4-argument `:reply` with no
+  events. The reply runs inside the same lock as `:on-result`, on the same world, so it repeats
+  the re-check (section 6) with `(:shown result)`: if what was shown differs, it says "the …
+  changed while you were dividing it; nothing was moved"; otherwise, for a `refused` outcome,
+  the judge's reason followed by "Nothing was moved." The re-check is one function, used by
+  both.
 - **Replies** (template `docs/items/divided.md`, with a verb and a phrase per action): "You give
   1 goose (fat-goose-plucked-and-trussed-2) to Mrs Garland; you keep 2 × 1 goose
   (fat-goose-plucked-and-trussed)." "You take a dozen eggs (eggs) from the Larder shelves." The
@@ -404,6 +527,9 @@ reaches five, so these need no change. The views show all aspects and don't coun
 All of these change in the same commit, with their rows in `docs/prompts.md`.
 
 - **`:tools`**
+  - `rules/sections/turns.md`: the list of what counts towards the queries adds "moving part
+    of a thing with `amount`" (section 6); `plain/rules/sections/turns.md` adds "moving part of
+    a thing".
   - A new fragment, `docs/items/amount.md`, is rendered into `give.md`, `take.md`, `put-in.md`,
     `put-down.md` and `docs/post/dispatch.md` as `{{amount}}`: "To move only part of it (one of
     several pieces counted together, or some of something loose), say how much in `amount`, in
@@ -434,25 +560,37 @@ All of these change in the same commit, with their rows in `docs/prompts.md`.
 `portion/mock-portion` is deterministic and free. It reads `:ctx`. Mocks may parse text, as
 `shop/mock-appraisal` does.
 
-- A thing: the requested count is a leading integer or a number word up to twelve, and the
-  thing's `amount` reads "N × unit". If count < N: `split` ("count × unit", "(N − count) ×
-  unit"). If count = N, or the request is "all" or "the lot": `whole`. If count > N: `refused`,
-  "there are only N". Anything else: `refused`, "the mock can't divide that".
-- A container: a content whose name matches the request's words (as `find`'s `mock-match?`
-  does) is handled as a thing. Otherwise, with a `stock`: `drawn`, named from the words after
-  the count, consumable, `amount` the count, stock unchanged. Otherwise `refused`.
+- A thing: the requested count is a leading integer or a number word up to twelve ("a" or
+  "an" counts as one), and the thing's `amount` reads "N × unit" (or, for one, just "unit").
+  Both sides are worded with `purchases/amount`, so one reads "1 goose", not "1 × 1 goose". If
+  count < N: `split` (`(amount count unit)`, `(amount (- N count) unit)`). If count = N, or the
+  request is "all" or "the lot": `whole`. If count > N: `refused`, "there are only N". Anything
+  else: `refused`, "the mock can't divide that".
+- A container: a content is meant when its name contains the request's words after the count
+  (as `find`'s `mock-match?` does, case-insensitively), and is handled as a thing. Otherwise,
+  with a `stock`: `drawn`, named from the words after the count, consumable, `amount` the
+  request's own words, stock unchanged. Otherwise `refused`.
+
+The mock appraisal (`shop/mock-appraisal`) gives every line the unit "one", so three bought
+geese read "3 × one" and one of them "one". The tests use wordings the mock parses: a request
+"two" or "one" of a thing, and from a container, the content's own name after the count ("two
+fat goose", matching "Fat goose, plucked and trussed") or, for stock, a count and a noun ("12
+eggs").
 
 `ruleset/mock.clj`'s scripted policy needs no change.
 
 ## 13. Tests (`test/manor/portion_test.clj`, plus additions to existing ones)
 
-1. **The geese.** Buy 3 × 1 goose (mock appraisal), then `give {item, to, amount "one"}`: two
-   items, the given one "1 × 1 goose" held by the recipient, "2 × 1 goose" with the giver; one
+1. **The geese.** Buy three geese (mock appraisal: `amount "3 × one"`), then `give {item, to,
+   amount "one"}`: two items, the given one `amount "one"` held by the recipient, "2 × one" with
+   the giver; one
    `:item/split` (GM only) and one `:item/given` with `:amount`; the reply names the new id.
-2. **From a container.** `take {item: larder-shelves, amount "two geese"}` with a goose lot
-   among its contents splits that content. `take {item: larder-shelves, amount "a dozen
-   eggs"}` with egg `stock` draws an item `:drawn-from` the shelves into the taker's hands, and
-   a given `stock` is changed. The container is dirty after the move and not after the draw
+2. **From a container.** `take {item: larder-shelves, amount "two fat goose"}` with a goose lot
+   among its contents splits that content. `take {item: larder-shelves, amount "12 eggs"}` with
+   egg `stock` draws an item `:drawn-from` the shelves into the taker's hands, and a given
+   `stock` is changed (a scripted judge answer). The shelves are fixed and that isn't refused;
+   `take` from a basket the taker carries isn't refused as "already carrying"; without an
+   amount, both refusals stand. The container is dirty after the move and not after the draw
    alone. `give` from a carried basket works; `put-down` and `dispatch` with a container are
    refused with the "take it out first" reason and no call.
 3. **Replay.** Replaying `events.edn` reproduces the world, fresh ids and `:touched` included.
@@ -465,8 +603,10 @@ All of these change in the same commit, with their rows in `docs/prompts.md`.
    contents, `drawn` from a container with no stock, and `drawn` with `stock` or `lacking`
    aspects are sent back, and a correct second answer is used. A failed call gives the failure
    reply and `:adjudication/failed`.
-7. **Changed meanwhile.** The thing's aspects, or the container's contents, change between the
-   request and `:on-result`: nothing is moved, and the reply says so.
+7. **Changed meanwhile.** The thing's aspects, the container's contents, or a content's
+   `amount` under the same id change between the request and `:on-result` (an event emitted
+   from the scripted judge's call): nothing is moved, and the reply says it changed, not the
+   judge's reason. The remainder of a split that fails `Item` is refused the same way.
 8. **Waiting goods.** Of three geese waiting for Thorne, she `take`s one: the part loses
    `:waiting` and the remainder keeps it.
 9. **The aspect limit.** A thing with four aspects and no `amount` splits into two with five
@@ -474,8 +614,10 @@ All of these change in the same commit, with their rows in `docs/prompts.md`.
    isn't `crowded`, a fifth counted aspect still is, and a world file with four aspects plus
    `amount` loads.
 10. **Kinds and lines.** `give` without `amount` is `:free`; with it, `:query` and counted
-    against `:max-queries`; `put-down` letting go is still `:final`. On a conversation line,
-    `give` with an amount is allowed, and so is `invite` with `person`.
+    against `:max-queries`, and a structural refusal then replies "error: …"; `put-down` letting
+    go is still `:final` and still judged by `act-on-events`. On a conversation line, `give` with
+    an amount is allowed, and `dispatch` on a line counts as one query in `line-queries`, not
+    four.
 11. **`dispatch`.** Part of a carried lot is sent off, and the remainder stays carried.
 12. **Narration and templates.** The moves with `:amount` read as in section 10, and the split
     and the draw are GM-only. Every new template renders for all three audiences, and
@@ -495,8 +637,10 @@ share out and a larder with stock, is the last check, with the user's go-ahead.
    registration in `make-run`.
 3. The argument, `:kind-for`, `:adjudicate`, `:on-result`, `:reply` and the refusals on the five
    actions; the `line-queries` fix.
-4. The templates for all three audiences, the hints, `docs/prompts.md` and
-   `docs/scenario-authoring.md` (the new events, the argument, the aspect rule).
+4. The templates for all three audiences (`turns.md` in both), the hints, `docs/prompts.md` and
+   `docs/scenario-authoring.md` (the new events, the argument, the aspect rule). The rename
+   exception (decision 17) in `docs/descriptions-design.md` decision 1,
+   `docs/scenario-authoring.md` (~1207, ~1237) and the comment above `items/redescribe`.
 5. Tests 1–12, `clojure -M:test`, then the roadmap entry marked done.
 
 ## 15. Dividing without moving
@@ -524,4 +668,39 @@ judge's tool for this reason. The part stays where the whole is, and nothing els
 
 ## 16. Open questions for the user
 
-None. The two raised by the revision were answered on 2026-11-18 (section 3, decisions 9 and 10).
+One. The two raised by the first revision were answered on 2026-11-18 (section 3, decisions 9
+and 10).
+
+**What a renamed remainder does to earlier lines** (decision 17, section 7.2). Narration looks a
+name up from the id when a line is read, so renaming the remainder, which keeps the original
+id, changes how earlier lines about it read.
+
+- **(a) Accept it** (the plan). The remainder keeps the original id, so order books,
+  `:order-id` and `:waiting` go on referring to it unchanged; only old lines read with the new
+  name. Cosmetic.
+- **(b) Both halves are new items and the original is retired.** Past lines keep the old name,
+  but every reference to the original id (order books, `:waiting`, a plan or job naming it)
+  must be carried to one of the new ids, which is more machinery and a new kind of identity
+  bookkeeping.
+
+## 17. Review fixes (2026-11-18)
+
+An independent review found no blockers, seven things to fix before building (P1) and seven
+minor ones (P2). Each was checked against the code.
+
+| Finding | What was done |
+|---|---|
+| P1.1 `invite` isn't on conversation lines; `dispatch` is | Corrected (section 6, test 10): `dispatch` named; a may-be-query action counts as one query on a line, not its `:per-turn` (decision 11). |
+| P1.2 The re-check misses a content's changed `amount` under the same id | The re-check compares everything the judge was shown; said that it matters only for the `:simultaneous` schedule (section 6, test 7; decision 12). |
+| P1.3 What the judge saw never reaches `:on-result` | The check closes over the request's world and attaches `:shown` to the checked verdict (sections 6, 7.3; decision 13). |
+| P1.4 `put-down` already uses `:on-result` and the 4-argument `:reply` | Both slots branch on letting go versus an amount (section 6; decision 14). |
+| P1.5 The existing `:valid?` refuses a container as the source | A separate source check replaces the pick-up checks when there's an amount and a container; `moved-events` takes the whole action (sections 5.3, 6, 8.1, test 2; decision 15). |
+| P1.6 `judges/works.md` line 19 and `kept-aspects`' amount | Deferred, not fixed, at the user's wish (section 9; decision 16). |
+| P1.7 Renaming clashes with descriptions-design decision 1 | The split overrides it for splits only; the docs to update are listed in step 4; the effect on earlier lines is described and left as the open question (sections 7.2, 14, 16; decision 17). |
+| P2.8 `turns.md`; "error:" not "rejected:" | Both `turns.md` files gain the move with an amount; the reply prefix is stated (sections 6, 11, test 10). |
+| P2.9 `items/drawn-item` one-sided; finder may rewrite `stock` | The helper takes the placement explicitly, the same contract as the find redesign (section 8.3). The finder writing `stock` through `taken` is the find design's concern and unchanged here; section 4 describes the finder's instructions, not an enforced rule. |
+| P2.10 Mock and tests disagree | The mock words amounts with `purchases/amount`; the tests use wordings it parses and the appraisal's "one" unit (sections 12, 13). |
+| P2.11 The reply can't tell "changed" from "refused" | The reply repeats the re-check on the same world (section 10). |
+| P2.12 The remainder isn't checked against `Item` | `split-part` checks it; a failure is a refused split (section 8.2, test 7). |
+| P2.13 Split and drawn events missing from the finder's history | Left out on purpose; the move that follows is there (section 8.4). |
+| P2.14 Refusals may reveal a closed container's contents | A privacy note says why that is acceptable (section 5.3). |

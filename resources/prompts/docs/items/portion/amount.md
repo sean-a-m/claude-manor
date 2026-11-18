@@ -1,1 +1,1 @@
-To move only part of it (one of several pieces counted together, or some of something loose), say how much in `amount`, in your own words ("one", "half", "a pound"). It is divided if it can be, and the reply gives the new part's id. Leave `amount` out to move the whole thing.
+To move only part of a thing (one of several pieces counted together, or some of something loose), say how much in `amount`, in your own words ("one", "half", "a pound"). It is divided if it can be, and the reply gives the new part's id. Leave `amount` out to move the whole thing.

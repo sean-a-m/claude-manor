@@ -450,7 +450,8 @@ in a conversation. The item and everything inside it leave the map in one `:post
 event (seen by those present), recorded under `:items-gone` with the fate "in the post to …".
 Nothing arrives anywhere and no reply comes; it exists so a posted letter doesn't stay in the
 postmistress's hands forever. Identity-bound items (a written character, goods waiting at a shop) and fixed things can't be
-sent. The rules get a "The post" section only when
+sent. With an `amount`, part of a lot she carries is sent and the rest kept (see Moving part of
+a thing); the event's data then has `:amount`, read after the name. The rules get a "The post" section only when
 the world has both a post office and a position that dispatches. All its words are templates
 (`docs/post/dispatch.md`, `fate.md`, `reply.md`, `rules/sections/post.md`), which a pack may
 override; a pack that sends letters some other way (a palace gate, a courier's office) gives
@@ -1060,7 +1061,8 @@ The world retains `:items-gone {id {:name .. :place .. :round .. :fate ..}}`: wh
 names old lines, and `fresh-id` never gives an old id out again. Old runs are not migrated.
 
 - **Aspects** say what's notable about a thing's state: a map of at most 4 (`items/max-aspects`)
-  keys to phrases of 1-200 characters (`items/max-aspect`). The judge, steward and finder are
+  keys besides an `:amount`, which isn't counted (`items/counted-aspects`; the same for places
+  and people, and for every judge's count), to phrases of 1-200 characters (`items/max-aspect`). The judge, steward and finder are
   told at most 100 (`items/advised-aspect`, also the JSON schemas' `maxLength`), so a model that
   runs a little over isn't refused; over 200 is. A world file may use up to 200. Keys are plain keywords of lower-case
   letters and hyphens, at most 24 characters, starting with a letter (`items/aspect-key?`;
@@ -1149,8 +1151,13 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   | `:item/put-down` | `{:item :place}` | everyone here | "Hale puts down the feather duster." |
   | `:item/put-in` | `{:item :into}` | everyone here | "Nellie puts the silver candlesticks in the sideboard." |
   | `:item/given` | `{:item :to}` | everyone here | "Hale gives the pocket watch to Lord Claudeworth." |
+  | `:item/split` | `{:item :part {...the new item...} :remainder {:aspects :name? :desc?}}` | the GM | "The fat goose is divided: 1 goose (fat-goose-2) apart, 2 × 1 goose left." |
+  | `:item/drawn` | `{:item {...the new item...} :from :changes?}` (`:changes`, the container's `stock` change) | the GM | "Drawn from the stock of the larder shelves: eggs (a dozen, eggs)." |
 
-  The last four also set the item's `:touched`.
+  The four moves also set the item's `:touched`. With an `amount` (see Moving part of a thing)
+  a move's data has `:amount`, read after the thing ("Lord Claudeworth gives the fat goose (1
+  goose) to Mrs Garland."). `:item/split` touches both halves and `:item/drawn` the new thing;
+  neither marks a container dirty (the move that follows does).
 
 - **Actions** (not turn-ending, every role but the GM; merged before your own actions, so you can
   override or exclude them):
@@ -1178,6 +1185,33 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   - `put-down {item}`: you carry it; it's left where you are.
   - `give {item to}`: you carry it, or it's inside a container you carry (it comes out as it's
     handed over; the event's `:from-item` names the container), and `to` is someone else here.
+  - All four, and the post's `dispatch`, take an optional `amount`: see Moving part of a thing.
+- **Moving part of a thing** (`manor.mechanics.items.portion`, docs/quantity-split-design.md):
+  `give`, `take`, `put-in`, `put-down` and `dispatch` take an optional freeform `amount` (at most
+  40 characters, `items/max-amount`: "one", "half", "a dozen eggs"). Without it they are as
+  above. With it the call is a `:query` (`:kind-for`), counted against `:max-queries` (a refusal
+  by `:valid?` then replies "error: …"), put to the portion judge (`:items/portion`, registered
+  in every world with items, on `:judge-model`; templates `judges/portion.md` and
+  `judges/tools/portion.md`). It sees only the thing (name, desc, aspects) or, for a container
+  named as `item`, the container (name, `stock`, `lacking`, direct contents by id, name and
+  aspects) and the amount asked for, and answers `split` (both sides' `amount`, and a new `name`
+  or `desc` where the old one would no longer read true), `whole`, `drawn` (a new thing from a
+  container's `stock`, with the new `stock` if its phrase changes) or `refused` (a reason the
+  asker reads). The check is structure only. The engine then emits `:item/split` (`items/split-part`:
+  the part a new item copied from the whole, the remainder keeping the whole's id and its
+  `:waiting`, `:order-id` and so on) or `:item/drawn` (`items/drawn-item`, `{:in container}`),
+  and the action's own `:valid?` and `:effect` move the part, so no action has code of its own
+  for amounts (`portion/divisible` wraps them). Before emitting, it checks that everything the
+  judge was shown is unchanged (it matters under the `:simultaneous` schedule); if not, nothing
+  moves and the reply says the thing changed. The reply names the part's id first.
+  - **Refused before any call:** a person (put-down letting go), a fixed thing that isn't a
+    container, a written character, an empty container (no contents and no `stock`), and for
+    `put-down` and `dispatch` any container ("take what you want out of the … first"). A fixed
+    container (larder shelves) is a valid source for `take`, `give` and `put-in`, and so is one
+    the taker already carries: it isn't picked up, only drawn from.
+  - Parts are ordinary things: no merging back, may be absorbed or mixed up with their other half.
+  - On a conversation line, an action that may be a query (`give`, `dispatch`) counts as one
+    query in `talk/line-queries`, whatever its `:per-turn`.
 - **Views:** the engine adds to every agent's view `:you :carrying [{:id :name :aspects}]`
   (a carried container adds `:contents`, everything inside it, open or closed, nested the same
   way: people know what's in their own things),
@@ -1204,7 +1238,9 @@ lands where everyone reads it. World files, and every prompt that writes things 
 
 - **A name and id say what a thing is**, never its condition or where it lies: "Wrought-iron
   gate" (`iron-gate`), not "Broken gate" (`broken-gate`). Names and ids never change, so a name
-  that holds a state is wrong the moment the state changes.
+  that holds a state is wrong the moment the state changes. The one exception is a split (see
+  Moving part of a thing): one thing becomes two, and either side may get a new name where the
+  old would no longer say what it is ("Fat geese" for two left of "Fat goose").
 - **A thing's `:desc` says what it is made of and looks like**: what work wouldn't change. Its
   condition goes in its aspects (`:repair "off its hinges, two bars rusted through"`), and
   where it lies is its position; neither goes in the desc ("lying in the nettles").
@@ -1233,7 +1269,8 @@ lands where everyone reads it. World files, and every prompt that writes things 
 #### Descriptions that change
 
 An item's `:desc`, and a place's `:desc` and `:detail`, may be rewritten when they become
-plainly false; names and ids never change (docs/descriptions-design.md).
+plainly false; names and ids never change (docs/descriptions-design.md), except in a split,
+where the portion judge may rename either side (see Moving part of a thing).
 
 - **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
   place (`desc`, `detail`) or a thing in focus (`desc`), with the whole new text. It is refused
@@ -1882,9 +1919,9 @@ classification has not yet been checked.
   (`glass_eye` and `glassEye` are `:glass-eye`) and must then be a key (`items/aspect-key?`); a
   value is at most 200 characters (100 advised); `stock` and `lacking` may be set only on a
   container ("the Grandfather clock (clock) isn't a container, so it can't have stock: ...");
-  no thing may end up with more than 4 aspects, counting those
+  no thing may end up with more than 4 aspects besides an `amount`, counting those
   it has less those removed ("the Grandfather clock (clock) would have 5 aspects (...); a thing
-  has at most 4: change one it has instead, or remove one with the value \"\""); a summary of 1-300
+  has at most 4, not counting amount: change one it has instead, or remove one with the value \"\""); a summary of 1-300
   characters. When the same aspect of a thing comes twice, the last counts. Other keys (a `desc`,
   a `name`) are dropped, so existing things keep their identity and descriptions, and unchanged
   values (or removing an aspect a thing hasn't got) are left out, as are changes to removed
@@ -3677,7 +3714,8 @@ acceptance (phase 2a).
     speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
     or oneself). `plan-work` there has `:per-turn` `works/max-open-plans`, so a line may plan a
     bundle, and the line's query budget (`talk/line-queries`) counts each query tool's
-    `:per-turn` uses. A line's tools are fixed when it starts, so `order-work` is offered on
+    `:per-turn` uses (and one for a tool that is a query only with some arguments, such as
+    `give` or `dispatch` with an `amount`). A line's tools are fixed when it starts, so `order-work` is offered on
     every line (a plan made earlier on the line can be ordered there); the others only while
     there's something for them to act on.
   - Money as shown: a plan reads "Materials £2, labour £1: estimate £3." (household work:

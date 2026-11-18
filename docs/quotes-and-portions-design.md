@@ -171,7 +171,7 @@ gives `qty × unit`), with code checking only structure: an integer below the it
    freeform quantity text, whatever the agent says. With one, a very narrow judge with next to no
    context decides whether that part can be split off and how the two amounts read, and the engine
    splits. No structured numeric fields or units. Design: `docs/quantity-split-design.md`
-   (branch `quantity-split-design`).
+   (branch `quantity-split-design`; built and mock-tested, its section 18).
 2. **Finding:** overhaul `find` so it materialises the thing somewhere (if it doesn't already exist)
    and tells the agent where it is; taking it is then their choice, seen by others. This may let
    agents find things other people carry: asking for or taking them is up to them. Quotes for a

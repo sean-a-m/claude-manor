@@ -1,10 +1,12 @@
 # Moving part of a thing: an `amount` on the moving actions and a narrow portion judge
 
-**Status:** design revised to the user's decisions of 2026-11-18 (section 3) and an independent
-review (section 17); no questions open (option (a) for a renamed remainder, decision 18; option (b) deferred, section 16); nothing built. Branch
+**Status:** built and mock-tested (2026-11-18; section 18, as built), to the user's decisions
+of 2026-11-18 (section 3) and an independent review (section 17); no questions open (option (a)
+for a renamed remainder, decision 18; option (b) deferred, section 16). A real check (section
+13's last paragraph) and the interpreter case (test 13) wait for the user's go-ahead. Branch
 `quantity-split-design`. It carries out decision 1 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). It is kept consistent with
-`docs/find-redesign-design.md` (branch `find-redesign-design`), which is not built either.
+`docs/find-redesign-design.md`, built and merged into this branch first.
 
 Read `AGENTS.md` first, then `src/manor/mechanics/items/actions.clj` (the moving actions),
 `src/manor/engine/resolve.clj` (`run-query!`), `src/manor/mechanics/items/find.clj`
@@ -709,3 +711,38 @@ minor ones (P2). Each was checked against the code.
 | P2.12 The remainder isn't checked against `Item` | `split-part` checks it; a failure is a refused split (section 8.2, test 7). |
 | P2.13 Split and drawn events missing from the finder's history | Left out on purpose; the move that follows is there (section 8.4). |
 | P2.14 Refusals may reveal a closed container's contents | A privacy note says why that is acceptable (section 5.3). |
+
+## 18. As built (2026-11-18)
+
+Built as designed, in `manor.mechanics.items.portion` (registered in `engine/make-run`), with
+`items/split-part`, `items/split`, `items/drawn` and their reducers and GM lines in
+`manor.mechanics.items`, and tests 1–12 in `test/manor/portion_test.clj` (plus additions to
+`post_test` and `conversation_test`). Where it differs from the sections above:
+
+- **One wrapper, `portion/divisible`,** instead of `moved-events` added by hand to each action
+  (sections 6 and 8.1). It takes the plain action (and, for `take`, `put-in` and `give`, the
+  source check of section 5.3) and adds `amount`, `:kind-for`, `:adjudicate`, `:on-result`, both
+  `:reply` arities and the hint; an action's own `:on-result` and 4-argument `:reply` (put-down's
+  letting go) still serve calls without an amount. One pure function, `plan`, makes the part on a
+  scratch world, re-checks and runs the action's `:valid?` and `:effect`; `:on-result` and the
+  reply both call it, so the reply tells "changed" from "refused" on the same world (section 10).
+  A call that is `:final` without an amount stays final with one, so an amount there is refused,
+  not queried.
+- **Replies** are not one `docs/items/divided.md` with a verb per action (section 10) but
+  `docs/items/portion/moved.md` with `left.md` or `drawn.md` ("You moved one, now a thing of its
+  own with the id …; what is left is 2 × one, still …"), `whole.md`, and for nothing moved
+  `refused.md`, `changed.md` and `problem.md`; an action's own reply (dispatch's) follows.
+- **The doc fragment** is `docs/items/portion/amount.md` (and `amount-container.md`), appended to
+  each action's doc by `portion/amount-doc` rather than rendered into each template as
+  `{{amount}}` (section 11), so the action templates are unchanged.
+- **The GM lines** name the part's id ("… is divided: one (fat-goose-plucked-and-trussed-2)
+  apart, 2 × one left."; "Drawn from the stock of the larder shelves: eggs (12 eggs, eggs).").
+- **A whole from a container** is refused by the check when the content named is fixed, and a
+  `stock` given with any outcome but `drawn` is dropped.
+- **Docs:** `docs/scenario-authoring.md` ("Moving part of a thing", the events, the aspect rule),
+  `docs/prompts.md`, and the rename exception in `docs/descriptions-design.md` decision 1 and
+  scenario-authoring's naming rules. `README-FOR-AGENTS.md` has no option or command for it.
+
+Not done: the interpreter case of test 13 and the short real run, both needing the user's
+go-ahead; the deferred `judges/works.md` wording and `works/kept-aspects`' amount (decision 16);
+splitting in place by the scene judge (section 15's follow-up).

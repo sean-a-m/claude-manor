@@ -1,8 +1,9 @@
 # Finding: make it somewhere, then say where
 
-**Status:** design, nothing built; placement and the end of the refusal at places of trade
-decided by the user on 2026-11-18 (section 15), questions 1 and 3 to 7 open (section 14).
-Branch `find-redesign-design`. It carries out the user's decision 2 of 2026-11-17
+**Status:** design, nothing built; every question decided by the user on 2026-11-18 (section
+15), none open. Branch `find-redesign-design`. Before building, this branch must merge
+`selling-split-fixes`, whose commit 49e06d6 gives the scene judge a place's `store_profile`
+(the finder's is built on it, section 8). It carries out the user's decision 2 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). Quotes for a unique item are out of scope.
 Read `docs/containers-as-stores-design.md` first.
 
@@ -50,23 +51,46 @@ Only `found` changes:
 | `from`: the container whose `stock` it is drawn from (`:drawn-from`, and where `lacking` goes) | unchanged |
 | `portable` (default true: into the searcher's hands; false: lies here) | **removed** |
 | none | **`in`**: the id of a container here (any container, open or closed, at any depth) it is in. Defaults to `from` when `from` is given |
-| none | **`with`**: the id of a person here (the searcher included) who has it on them |
+| none | **`with`**: the id of a person present at the place (the searcher included) who has it on them |
 
 If neither `in` nor `with` is given (and no `from`), it **lies here**. Lying here is not only
 the floor: it is right whenever the most sensible place for the thing is anywhere that isn't a
 container (on the kitchen table, on the mantelpiece, against the wall). The world doesn't tell
 those apart from a thing dropped on the floor, and the finder must not invent a container to
-put it in. (Whether the reply may say the spot is question 7; no new location mechanics.)
-`in` and `with` together
-are an error. Code checks only structure. `in` must be a container in `items/containers-for`
-at the place and must not be a container carried by someone (one carried by someone is reached
-through `with`). `with` must be someone `space/present` at the place. `from` is checked as now.
+put it in. `in` and `with` together are an error. Code checks only structure. `in` must be a
+container in `items/containers-for` at the place and must not be a container carried by
+someone (one carried by someone is reached through `with`). `with` must be someone `space/present` at the place. `from` is checked as now.
 The finder decides where the thing is because it is the one with the evidence (the place,
 containers, history, people's positions). No other judge is added.
 
-`existing` answers are unchanged. An existing thing here, or carried by someone here, is
-reported and never moved. An existing thing elsewhere is still "You don't find it."
-(section 7).
+### Where a thing lying here lies: `spot`
+
+The world has no spots, so "lies here" can't say "on the kitchen table" by itself. The finder
+may say it in the same answer, with no extra call (decision 8): an optional top-level
+**`spot`**, a short phrase of where in the place the thing lies ("on the kitchen table",
+"under the window").
+
+- **Schema (structure only):** `[:spot {:optional true} [:string {:min 1 :max 80}]]`, with
+  `:json-schema/maxLength 60` as advice (a new `max-spot` 80 and `advised-spot` 60 in
+  `items/find.clj`, like `max-aspect` and `advised-aspect`). Nothing checks its wording.
+- **When it is allowed:** with a `found` thing that lies here (no `in`, no `with`, no `from`),
+  or with an `existing` answer naming exactly one thing that lies loose at the place (it
+  has `:place` here: it is in no container and nobody carries it). Given
+  with anything else (`in`, `with`, `from`, several `existing` ids, or one that is in a
+  container or carried), it is an error with a corrective message, like `in` with `with`:
+  a container or a person already says where. It is top-level, not `found.spot`, because the
+  one key serves both answers.
+- **Where it appears:** only in the reply and, for a new thing, in the `:item/found` event's
+  data as `:spot` (so narration can say it and replay needs no call). It is **never stored on
+  the item**, its `desc` or aspects, so it can't go stale when the thing is moved. On a miss
+  it is dropped. For an existing thing it appears in the reply only, since identifying one
+  records no event (decision 6).
+- **Not a location mechanic:** nothing reads it back. `look`, the judges and later finds
+  don't see it; the next search of the same thing may give another spot or none.
+
+`existing` answers are unchanged but for the optional `spot`. An existing thing here, or
+carried by someone here, is reported and never moved. An existing thing elsewhere is still
+"You don't find it." (section 7).
 
 `taken` (a thing that was only an aspect: "one goose hanging on the third hook") is unchanged
 in the schema. Without a given `in`, the new thing lies here, or is `in` the host if the host
@@ -83,21 +107,22 @@ outcome is now a placement instead of a hand-over.
 ## 4. Events, reducers, replay
 
 - **`:item/found`** keeps its type and data (`what place likelihood roll roll-key outcome from
-  item changes`). Only the `:item` it carries is new: it has one of `:in`, `:place` or
-  `:custodian`, as the finder placed it. The reducer is unchanged: it adds the item, applies
-  `changes` and touches it. Replay holds, because the item and the roll are in the event.
+  item changes`), adding `spot` when the finder gave one. The `:item` it carries now has one
+  of `:in`, `:place` or `:custodian`, as the finder placed it, and never a spot. The reducer is
+  unchanged: it adds the item, applies `changes` and touches it. Replay holds, because the item and the roll are in the event.
   - It does **not** mark the container dirty. The finder could already set `lacking` in the
     same answer (the rule of the containers design, section 5). Taking the thing out later
     marks it dirty, as it does today.
   - `visible-to` stays `space/here`, so a person given the thing (`with`) sees it, since they
     are here.
 - **`:item/not-found`**: unchanged (`lacking` and its cap, existing-elsewhere misses).
-- **Existing things identified here** record nothing, as now: nothing changed. (See question 5.)
+- **Existing things identified here** record nothing, as now: nothing changed (decision 6).
 
 Narration (`n/describe :item/found`) says where the thing was found, from the event alone:
 
 - `in`: "Ada looks for mustard and finds some in the pantry shelves."
-- lying: "Ada looks for a lantern and finds one here."
+- lying: "Ada looks for a lantern and finds one here." With a `spot`: "Ada looks for a
+  lantern and finds one on the kitchen table."
 - `with` someone else: "Ada looks for the keys: Mrs Thorne has them."
 - `with` the searcher: "Ada looks for her spectacles and finds them on her."
 
@@ -106,10 +131,12 @@ audiences:
 
 - "Mustard (mustard) is here, in the Pantry shelves (shelves)." For a closed container it adds
   ", which is closed".
-- "A lantern (lantern) lies here."
+- "A lantern (lantern) lies here." With a `spot`: "A lantern (lantern) lies here, on the
+  kitchen table."
 - "Mrs Thorne has the Keys (keys)." / "You have the Spectacles (spectacles) on you."
 - Existing hits: as now, adding "waiting for Mrs Thorne" when the thing is shown as waiting
-  (`items/waiting?`), so a keeper knows whose it is.
+  (`items/waiting?`), so a keeper knows whose it is, and the `spot` when one was given ("The
+  Pipe (pipe) is here, on the mantelpiece.").
 
 The reply strings stay in code, as `find-reply`'s do now. Moving them is
 `docs/prompt-extraction-design.md`'s work.
@@ -128,6 +155,10 @@ The reply strings stay in code, as `find-reply`'s do now. Moving them is
   found, with the same reply as any miss.
 - **A closed container** gains one more thing, so its `holds` count in everyone's view goes up
   by one. That is true, and they saw the search.
+- **A `spot`** says only where at the searcher's own place a thing lies, which anyone here
+  could see; it goes to the searcher (reply) and, for a new thing, to those here (narration).
+- **No owner** is given to a found thing (decision 7): `look` shows none, as now. Whose it is
+  shows when someone takes it in front of others, which was the point of the rule.
 
 ## 6. Containers, stock, the tidy judge, the steward, waiting goods
 
@@ -151,9 +182,11 @@ The reply strings stay in code, as `find-reply`'s do now. Moving them is
 - **Existing:** unchanged. "Ben has the Pipe (pipe)." Asking for it (`say`, `converse`) or
   taking it (`take` refuses, unless the holder can't keep hold of it; `act-on` for a judged
   snatch) is up to the searcher.
-- **New, `with`:** the finder may place a thing on a person here when the evidence says they
-  would have it on them: their position (the housekeeper's keys), what they were seen doing or
-  given, the searcher's account. It must not do so for something carried off or kept elsewhere.
+- **New, `with`** (decision 4): the finder may place a thing on a person present at the
+  place, and on nobody else, when the evidence says they would have it on them: their position
+  (the housekeeper's keys), what they were seen doing or given, the searcher's account. It must
+  not do so for something carried off or kept elsewhere. It changes what they carry without
+  their action, but they are here and see it narrated.
   The line in `finder.md` that something another person keeps on them "is not here" becomes:
   it is here, `with` them, and only they can hand it over.
 - `with` the searcher: things they would have about them (spectacles, a pencil). These are
@@ -167,8 +200,21 @@ bought. Taking it unpaid is a `take` that the keeper and everyone else present s
 is up to the keeper and the searcher: agents already know shop goods are paid for ("goods for
 sale come only from `buy`" in `things.md`, and the shopping rules), so **no new text about it
 is added** (decision 2). The goose case works without a special rule: the keeper finds the
-goose on her own slab (with the supply visible, question 1), and anyone may then be quoted a
-goose and buy it.
+goose on her own slab (the supply is visible to the finder, below), and anyone may then be
+quoted a goose and buy it.
+
+**The finder sees the place's supply** (decision 3). As the scene judge does on
+`selling-split-fixes` (49e06d6), `finder-request` adds `store_profile` to its `place` when
+the location has a non-blank `:store-profile`, and `finder.md` gets a sentence like
+`scene.md`'s without the part about the keeper's work (finding moves nothing, so anyone's
+search, keeper's or customer's, may turn the goods up):
+
+> A `place` with a `store_profile` is a shop, and the profile says what goods it keeps for
+> sale. Like a container's `stock`, those goods are there untracked, open or closed: a thing
+> it covers is likely here, and one it doesn't cover is rated as for any place.
+
+A good found there lies here (perhaps with a `spot`, "on the slab") or is `in` a container
+here, as the finder places it. This branch must merge `selling-split-fixes` before it is built.
 
 A found thing and a bought one are different items. Buying "a goose" after finding one on the
 slab makes a second goose from the quote. That fits AGENTS.md ("two similar things getting
@@ -209,20 +255,26 @@ for sale come only from `buy`", which is about how things are made, not about `f
 `find`, then a free `take` in the same turn, so a `:tools` agent loses no turn. Under `:plain`
 with `:plain-calls :first` it is one more message. Under `:chain` it is one more chain, because
 the id is known only after the search; `interpreter/several-things-chain.md` already stops
-after a search. Question 4 asks whether a `take` flag on `find` is wanted.
+after a search.
+
+**Taking stays a separate, explicit step** (decision 5): `find` has no `take` flag. With one,
+it would be too hard to tell apart the cases where an agent takes something it shouldn't (from
+another person, from a shop) without realising it, because the taking would be hidden inside a
+search. An explicit `take` is the agent's own choice, refused or seen like any other, so it
+cuts down both refusals and special cases.
 
 ## 10. Text, in all three audiences
 
 | File | Change |
 |---|---|
-| `judges/finder.md` | Placement replaces `portable`: give `in` (a container here) or `with` (a person here) or neither (lying here). Choose by evidence and say nothing of it elsewhere. Lying here is right wherever the most sensible place isn't a container (a table, a mantelpiece), not only the floor; never invent a container for it. A thing a person here keeps on them is here, `with` them. Nothing is handed to the searcher. With question 1, a place's supply is evidence of presence, read as a container's `stock` is. |
-| `judges/tools/finder.md` | "…supply a new item and where it is here (in a container, on a person here, or lying here)…" |
+| `judges/finder.md` | Placement replaces `portable`: give `in` (a container here) or `with` (a person here) or neither (lying here). Choose by evidence and say nothing of it elsewhere. Lying here is right wherever the most sensible place isn't a container (a table, a mantelpiece), not only the floor; never invent a container for it. A thing a person here keeps on them is here, `with` them. Nothing is handed to the searcher. A place's `store_profile` is read as a container's `stock` is (the sentence in section 8). `spot` (section 3): "Give `spot` only for a thing that lies here, not in a container or on a person: a short phrase of where in this place it lies (on the kitchen table, under the window), at most {{advised-spot}} characters, from the evidence. Omit it when nothing shown suggests a spot. It only says where the thing lies, to the searcher and those here; it is not kept and moves nothing." The same holds for one listed candidate lying loose here. |
+| `judges/tools/finder.md` | "…supply a new item and where it is here (in a container, on a person here, or lying here, perhaps with a `spot`)…" |
 | `docs/items/find.md` (`:tools`, also read by the interpreter) | "Find out where a particular thing is here, so you can take it, ask for it, or be sure it's there. It is never moved: `take` it, or ask whoever has it. …" The "will also pick up" clause goes. |
 | `rules/sections/things.md` and `plain/rules/sections/things.md` | "Use `find` only for something you must pick up…" stays. "To hand it over, `find` it first, then `give` it" becomes "`find` it, `take` it, then `give` it" (plain: "find it, take it, then give it"). |
 | `rules/sections/things-find-*.md` and their `plain/` variants | Removed, with `{{find-for-sale}}` (section 8). Nothing replaces them. |
 | `interpreter/several-things*.md` | Checked; no change expected ("a search is such a step" still holds). |
-| `docs/prompts.md` | The finder's row, `things.md`'s parameters, the find doc. |
-| `docs/scenario-authoring.md` | "Finding": the new `found` keys, no hand-over, the reply forms; no `find-allowed?` or `:find-everywhere?` (section 8). |
+| `docs/prompts.md` | The finder's row (its new `advised-spot` parameter, `store_profile`), `things.md`'s parameters, the find doc. |
+| `docs/scenario-authoring.md` | "Finding": the new `found` keys and `spot`, a shop's `store_profile` shown to the finder, no hand-over, the reply forms; no `find-allowed?` or `:find-everywhere?` (section 8). |
 | `README-FOR-AGENTS.md` | The `:find-everywhere?` row goes. |
 | `dev/plain_cases.edn` | `take-give`'s note ("walks and `find`s it (which picks it up)") and `find-twice`'s note are updated. Their expectations are checked again. |
 
@@ -230,8 +282,8 @@ after a search. Question 4 asks whether a `take` flag on `find` is wanted.
 
 `mock-finder`: an existing name match gives `existing`, as now. Otherwise `certain` with
 `found`: `from` and `in` the first container with `stock`, if there is one (and `lacking` as
-now), otherwise lying here. Nothing goes into anyone's hands. The scripted mock policy
-(`ruleset/mock.clj`) and the mock days don't use `find`, so they don't change.
+now), otherwise lying here, with no `spot`. Nothing goes into anyone's hands. The scripted
+mock policy (`ruleset/mock.clj`) and the mock days don't use `find`, so they don't change.
 
 ## 12. Tests
 
@@ -266,9 +318,14 @@ New:
 - `finding-elsewhere-reveals-nothing`: an existing thing carried by someone elsewhere gives the
   ordinary miss reply and no event naming them (an extension of
   `finder-existing-identification-and-privacy`).
-- With question 1: `finder-sees-a-shop-supply`, where the request at a shop includes its
-  profile, and a scripted answer making a goose on the slab is accepted at the keeper's search
-  and at a customer's.
+- `finder-sees-a-shop-supply`: the request at a shop includes `store_profile` on its
+  `place` (and not elsewhere), and a scripted answer making a goose on the slab is accepted at
+  the keeper's search and at a customer's.
+- `found-spot-in-reply-and-narration-only`: a `spot` with a thing lying here appears in the
+  reply, the event and its narration, and not on the item (replay equals live); a `spot` with
+  one existing loose thing appears in the reply and records no event; a `spot` with `in`,
+  `with`, `from`, several `existing` ids or a contained or carried existing thing is refused
+  with a corrective message; one over 80 characters is refused by the schema.
 
 `clojure -M:test` before committing. A real check afterwards needs the user's go-ahead (about 8
 rounds, `:max-cost` 0.20, staged at the poulterer's with a keeper asked to set something by,
@@ -279,41 +336,12 @@ and in a house with a "find the keys" errand).
 1. Schema, checks, events, reply and narration, the finder's text, the mock, and the
    `find_test` changes (sections 3, 4, 7 and 11).
 2. Rules and tool text in the three audiences, the docs, and `plain_cases` notes (section 10).
-3. Shops: the refusal and its texts go (section 8); the finder sees the supply if the user
-   agrees (question 1).
+3. Shops: the refusal and its texts go, and the finder sees the supply (section 8), after
+   merging `selling-split-fixes`.
 
 ## 14. Open questions for the user
 
-1. **Should the finder see a place's `store-profile`?** Already built on `selling-split-fixes`
-   (commit 49e06d6): the scene judge sees it as `store_profile` on the scene's place, treated
-   like a container's stock for its keeper's work (`judges/scene.md`, `items.judge/judge-request`).
-   The finder doesn't. With the refusal gone, everyone may `find` in a shop, keeper and
-   customer, so this matters more: without it every search there is rated blind (the goose
-   miss of section 1), and with it a shop's goods turn up on its counter for anyone looking.
-   Lean: yes, the same field and a sentence like the scene judge's, minus its keeper's-work
-   clause (finding moves nothing, so anyone's search may turn the goods up).
-2. *Decided* (section 15): the refusal at places of trade goes, with the generic hook.
-3. **May the finder place a new thing on another person (`with`)?** The user's decision covers
-   existing things people carry. Making a new one on someone (the housekeeper's keys) changes
-   what they carry without their action, though they are present and see it. Lean: yes, only
-   for people here, with the instruction in section 7.
-4. **One more step to have a thing.** Accept the extra `take` (one more message under `:plain`)?
-   Or add an optional `take: true` to `find`, which, once the thing is placed, runs an ordinary
-   `take` (validated by `take-reason`, emitted and seen as any other)? Lean: accept the extra
-   step for now. Add the flag only if plain runs show it costs.
-5. **Should identifying an existing thing here be recorded** (a line "Ada looks for the pipe:
-   Ben has it", seen by those here)? Today nothing is recorded because nothing changes. Lean:
-   no, as now.
-6. **Ownership of found things.** Found things have no `:owner`. Should the finder give one (a
-   shop's goods its keeper's, a thing at the house the household's), so that `look` shows whose
-   it is before someone takes it? Lean: not now. Others seeing a `take` was the point, and an
-   owner is one more field to get wrong.
-7. **Saying where a thing lying here lies.** The world has no spots, so "lies here" can't say
-   "on the kitchen table". Putting it in `desc` or an aspect would go stale as soon as the
-   thing is moved, and the descriptions design keeps state out of names. A short optional
-   `found.spot` ("on the kitchen table") could go into the event and be used only in the reply
-   and narration, never stored on the item. Lean: the `spot` phrase, only if the bare "lies
-   here" reads badly in a real run; otherwise nothing.
+None. Every question asked was decided on 2026-11-18 (section 15).
 
 ## 15. The user's decisions (2026-11-18)
 
@@ -321,12 +349,25 @@ and in a house with a "find the keys" errand).
    present, or neither, lying in the room. Lying in the room covers any sensible spot that isn't
    a container (a table top, a mantelpiece), not only the floor; the finder's instructions say
    so and it needn't invent a container. Whether a desc or aspect may say the spot was left to
-   be considered, with no new location mechanics (question 7).
+   be considered, with no new location mechanics (decided in 8).
 2. **The refusal at places of trade goes** (section 8): `find-allowed?`'s use for it,
    `:find-everywhere?`, `things-find-not-at-trade.md` and its `plain/` variant, and every shop
    restriction in find's texts in all three audiences. A thing found in a shop is for the
    shopkeeper and the searcher to settle; agents already know shop goods aren't taken unpaid,
    so no new prompting is added. (`things-find-everywhere.md` is a shop restriction too and
    goes with it; the generic hook goes because nothing else uses it.)
-3. **Related, already built** on `selling-split-fixes` (49e06d6): the scene judge sees a
-   place's `store_profile`. Question 1, for the finder, stays open.
+3. **The finder sees a place's `store_profile`** (section 8), as the scene judge does on
+   `selling-split-fixes` since 49e06d6, with a sentence like the scene judge's without the
+   part about the keeper's work. This branch merges `selling-split-fixes` before building.
+4. **The finder may place a new thing `with` a person** (sections 3 and 7), people present
+   only.
+5. **Taking stays an extra, explicit step** (section 9): no `take` flag on `find`. Otherwise
+   it is too hard to separate the cases where agents try to take things they shouldn't (from
+   another person, from a shop) without realising it; an explicit `take` cuts down refusals
+   and special cases.
+6. **No event or line for identifying an existing thing** (section 4), as now.
+7. **No owner on found things** for now (section 5).
+8. **An optional `spot`** (section 3): a short phrase of where a thing lying here lies ("on
+   the kitchen table"), given in the same finder call, used only in the reply and the
+   narration, never stored on the item, so it can't go stale. The finder may give one for an
+   existing loose thing it identifies too, in the same call, for the reply only.

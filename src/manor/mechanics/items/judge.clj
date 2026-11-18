@@ -235,7 +235,8 @@
 
 (defn judge-request
   "The scene judge's request, including only the worker's shared recent lines
-  supplied by the engine through prompt/scene-recent, and the worker's
+  supplied by the engine through prompt/scene-recent, the place's
+  store-profile when it has one (what a shop keeps for sale), and the worker's
   order books and pending orders from the scenario's :items :orders (a map
   of scene keys, see deliveries/judge-orders), if any. For a work's job,
   the scenario's :items :work-brief, (fn [world job] {:instructions
@@ -251,7 +252,10 @@
         inner-config (:inner scenario)
         relations-config (:relations scenario)
         {:keys [place focus carried also-here containers people]} (item-work/scene world job)
-        place (cond-> place (:detail (space/location world (:place job))) (assoc :detail (:detail (space/location world (:place job)))))
+        loc (space/location world (:place job))
+        place (cond-> place
+                (:detail loc) (assoc :detail (:detail loc))
+                (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc)))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus (map :id containers))}
                      (seq carried) (assoc :carried (judged-json carried)))

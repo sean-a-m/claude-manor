@@ -161,7 +161,22 @@ gives `qty × unit`), with code checking only structure: an integer below the it
 4. A short real run (about 8 rounds, `:max-cost` 0.20) staged at a shop: a keeper asked to set
    something by, then a seller with a counted lot for two people.
 
-## 4. Questions for the user
+## 4. The user's decisions (2026-11-17)
+
+1. **Portions:** not D1. Moving actions (`give`, `take`, `put-down`, `put-in`, …) take an optional
+   freeform quantity text, whatever the agent says. With one, a very narrow judge with next to no
+   context decides whether that part can be split off and how the two amounts read, and the engine
+   splits. No structured numeric fields or units. Design: `docs/quantity-split-design.md`
+   (branch `quantity-split-design`).
+2. **Finding:** overhaul `find` so it materialises the thing somewhere (if it doesn't already exist)
+   and tells the agent where it is; taking it is then their choice, seen by others. This may let
+   agents find things other people carry: asking for or taking them is up to them. Quotes for a
+   unique item are left for later. Design: `docs/find-redesign-design.md` (branch
+   `find-redesign-design`).
+3. **Show the place's `store-profile` to the scene judge.** No other changes for now: fixes B and C
+   are not taken up.
+
+## 5. Questions put to the user
 
 1. A: should a shop's goods be findable only by its keeper (customers buy them), as proposed?
 2. B: B1 (quotes lapse when buyer and seller part) or B2 (keep them, show their age)?

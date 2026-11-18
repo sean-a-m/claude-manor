@@ -110,8 +110,10 @@
                     (cond (not (listed thing)) (str "from a container, split needs thing, one of the contents listed: "
                                                     (str/join ", " (sort listed)))
                           (not (divisible-content? world thing)) (str thing " can't be divided: answer whole or refused"))))
-      "whole" (when (and box (not (listed thing)))
-                (str "from a container, whole needs thing, one of the contents listed: " (str/join ", " (sort listed))))
+      "whole" (when box
+                (cond (not (listed thing)) (str "from a container, whole needs thing, one of the contents listed: "
+                                                (str/join ", " (sort listed)))
+                      (:fixed? (items/item world thing)) (str thing " is fixed in place and can't be moved: answer refused")))
       "drawn" (if box
                 (drawn-problem world box drawn)
                 "drawn is only for a container's stock; answer split, whole or refused"))))
@@ -125,8 +127,9 @@
                     "split" [:outcome :thing :part :remainder]
                     "whole" [:outcome :thing]
                     "drawn" [:outcome :drawn :stock])]
-    (cond-> (select-keys args keep-keys)
-      (:drawn args) (update :drawn #(first (item-judge/made-entries [%]))))))
+    (let [kept (select-keys args keep-keys)]
+      (cond-> kept
+        (:drawn kept) (update :drawn #(first (item-judge/made-entries [%])))))))
 
 (defn portion-check
   "The checked answer, on the `world` the request was built from, with

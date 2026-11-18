@@ -866,9 +866,9 @@
 (declare changes-text)
 
 (defmethod n/describe :item/drawn [{:keys [data]} names]
-  (str "The " (lower-first (get-in data [:item :name])) " (" (get-in data [:item :aspects :amount]) ") "
-       "is drawn from the stock of " (the names (:from data))
-       (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")"))
+  (str "Drawn from the stock of " (the names (:from data)) ": "
+       (lower-first (get-in data [:item :name])) " (" (get-in data [:item :aspects :amount]) ", " (get-in data [:item :id]) ")"
+       (when (seq (:changes data)) (str "; " (changes-text names (:changes data))))
        "."))
 
 (defn work-opener

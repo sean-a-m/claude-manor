@@ -112,7 +112,9 @@
 (defmethod w/perceived-by :post/dispatched [_] :sight)
 
 (defmethod n/describe :post/dispatched [{:keys [actor data]} names]
-  (str (n/who names actor) " sends off the " (:name data) ": " (:fate data) "."))
+  (str (n/who names actor) " sends off the " (:name data)
+       (when-let [amount (:amount data)] (str " (" amount ")"))
+       ": " (:fate data) "."))
 
 (def plain-action
   "`dispatch` without an amount."

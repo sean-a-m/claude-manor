@@ -213,7 +213,7 @@
     (is (= 3 (count (:replies answer))))
     (is (str/starts-with? (get-in answer [:replies 2 :content]) "ignored:")))
   (doseq [args [(assoc-in purchase [:goods 0 :amount] "") (assoc-in purchase [:goods 0 :amount] 2)
-                (assoc-in purchase [:goods 0 :amount] (apply str (repeat (inc shop/max-amount) "x")))
+                (assoc-in purchase [:goods 0 :amount] (apply str (repeat (inc items/max-amount) "x")))
                 (update-in purchase [:goods 0] dissoc :amount) (assoc purchase :goods [{:item "packet of needles" :qty 2}])
                 (assoc-in purchase [:goods 0 :item] "") (assoc purchase :goods [])
                 (assoc purchase :goods (vec (repeat (inc shop/max-lines) {:item "tea" :amount "1"})))

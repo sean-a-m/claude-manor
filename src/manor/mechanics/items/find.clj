@@ -400,7 +400,7 @@
   {:items/find {:request (partial finder-request config) :mock mock-finder :failure-reply "you don't find it"}})
 
 (defn- room-for-lacking? [aspects]
-  (or (contains? aspects :lacking) (< (count aspects) items/max-aspects)))
+  (or (contains? aspects :lacking) (< (count (items/counted-aspects aspects)) items/max-aspects)))
 
 (defn- taken-change
   "The change to the aspect a found thing was taken from, as work's changes

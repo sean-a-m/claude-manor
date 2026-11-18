@@ -1092,12 +1092,14 @@
 (defn- kept-aspects
   "`aspects` (the thing as a work leaves it) with the `stock` and `lacking`
   the thing has now kept as they are: a work on a thing doesn't change
-  what is kept in it. Should they leave more than items/max-aspects (stock
-  gained after planning), the work's own come in key order until full."
+  what is kept in it. An `amount` uses no slot (items/counted-aspects): the
+  work's own, if it gives one, else the thing's. Should they leave more than items/max-aspects
+  (stock gained after planning), the work's own come in key order until full."
   [now aspects]
-  (let [kept (select-keys now items/container-aspects)
-        own (apply dissoc aspects items/container-aspects)]
-    (into kept (take (- items/max-aspects (count kept)) (sort-by key own)))))
+  (let [kept (select-keys now (conj items/container-aspects :amount))
+        own (apply dissoc aspects :amount items/container-aspects)]
+    (cond-> (into kept (take (- items/max-aspects (count (items/counted-aspects kept))) (sort-by key own)))
+      (:amount aspects) (assoc :amount (:amount aspects)))))
 
 (defn- altered
   "The world with item `id` as an alter leaves it: the same id, name,

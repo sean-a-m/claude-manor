@@ -7,7 +7,7 @@
   World shape:
     :items {\"china-cabinet\" {:id \"china-cabinet\" :name \"China cabinet\"
                               :desc \"A glass-fronted walnut cabinet.\"   ; 1-400 chars; changed only by `redescribe` (a judge's redescription or a works alter)
-                              :aspects {:cleanliness \"dusty\"            ; optional: at most 4, keys
+                              :aspects {:cleanliness \"dusty\"            ; optional: at most 4 besides an amount, keys
                                         :repair \"the glass cracked\"}    ;   [a-z-], values 1-200 chars (advise 100)
                               :place \"drawing-room\"   ; exactly one of :place (a location id)
                               ;; :custodian \"hale\"       ;   or :custodian (an agent id)
@@ -100,7 +100,16 @@
 
 (def advised-aspect 100)
 
-(def max-aspects 4)
+(def max-aspects
+  "How many aspects a thing, a place or a person may have, not counting
+  `amount` (see `counted-aspects`)."
+  4)
+
+(def max-amount
+  "The longest freeform amount: a goods line's (\"a stone\", \"2 lb\") and the
+  moving actions' `amount` (\"one\", \"half\", \"a dozen eggs\";
+  docs/quantity-split-design.md)."
+  40)
 
 (def max-name 60)
 
@@ -128,12 +137,23 @@
   [k]
   (and (keyword? k) (nil? (namespace k)) (boolean (re-matches #"^[a-z][a-z-]{0,23}$" (name k)))))
 
+(defn counted-aspects
+  "The aspects that count toward `max-aspects`: all but `amount`, so a
+  thing may have four aspects and an amount (docs/quantity-split-design.md,
+  decision 4)."
+  [aspects]
+  (dissoc aspects :amount))
+
 (def Aspects
   "What's notable about an item, a place or a person: at most `max-aspects`
-  keyed facets, each a short phrase ({:cleanliness \"dusty\" :repair \"one glass eye loose\"})."
-  [:map-of {:max max-aspects}
-   [:fn {:error/message "should be a key of lower-case letters and hyphens, at most 24 characters"} aspect-key?]
-   [:string {:min 1 :max max-aspect}]])
+  keyed facets besides an `amount` (see `counted-aspects`), each a short
+  phrase ({:cleanliness \"dusty\" :repair \"one glass eye loose\"})."
+  [:and
+   [:map-of
+    [:fn {:error/message "should be a key of lower-case letters and hyphens, at most 24 characters"} aspect-key?]
+    [:string {:min 1 :max max-aspect}]]
+   [:fn {:error/message (str "should have at most " max-aspects " aspects, not counting amount")}
+    #(or (not (map? %)) (<= (count (counted-aspects %)) max-aspects))]])
 
 (defn aspects-problem
   "Why `aspects` aren't well formed (see `Aspects`), readably, or nil."
@@ -440,6 +460,50 @@
   [world fields container placement]
   (new-item world (merge fields {:drawn-from container} (or placement {:in container}))))
 
+(def split-kept
+  "The keys a part keeps from the whole it is split from: what it is, whose,
+  where it came from and where it is (docs/quantity-split-design.md, 8.2).
+  Never :fixed?, :container or :contact-id: such things aren't divided."
+  [:name :desc :aspects :owner :consumable? :drawn-from :order-id :waiting :place :custodian :in])
+
+(defn split-part
+  "Dividing the item `id`: {:part item :remainder changes} for an
+  `:item/split` event, or {:problem reason}. `part` and `remainder` are
+  sides ({:amount text, :name? text, :desc? text}): the part is a new item
+  with a fresh id, a copy of the whole (see `split-kept`) with the part's
+  amount, name and desc, lying where the whole is; the remainder is the
+  whole's aspects with its amount, and its name and desc where given, kept
+  under the whole's id. Both must make valid items (`Item`). Independent of
+  who divides it and why: a move with an amount, or later a judge."
+  [world id part remainder]
+  (let [whole (item world id)
+        side-fields (fn [aspects {:keys [amount] :as side}]
+                      (merge (select-keys side [:name :desc]) {:aspects (assoc aspects :amount amount)}))
+        part-item (merge (select-keys whole split-kept) (side-fields (:aspects whole) part))
+        changes (side-fields (:aspects whole) remainder)]
+    (cond
+      (nil? whole) {:problem (str "there is no item " id)}
+      (some whole [:fixed? :container :contact-id]) {:problem (str "the " (:name whole) " can't be divided")}
+      (m/explain Item (dissoc (merge whole changes) :touched))
+      {:problem (str "what's left would not be a valid thing: "
+                     (pr-str (me/humanize (m/explain Item (dissoc (merge whole changes) :touched)))))}
+      :else (try {:part (new-item world part-item) :remainder changes}
+                 (catch clojure.lang.ExceptionInfo e {:problem (ex-message e)})))))
+
+(defn split
+  "The `:item/split` event for a `split-part` result: seen by the GM only,
+  since only the move that follows is narrated to anyone."
+  [id {:keys [part remainder]}]
+  {:type :item/split :visible-to :gm :data {:item id :part part :remainder remainder}})
+
+(defn drawn
+  "The `:item/drawn` event: `it` (made with `drawn-item`, in the container
+  `from`) is drawn from that container's stock, with `changes` (the stock's
+  change, in the finder's shape: {:item from :aspect :stock :from old :to
+  new-or-nil}) if any. Seen by the GM only."
+  [it from changes]
+  {:type :item/drawn :visible-to :gm :data (cond-> {:item it :from from} (seq changes) (assoc :changes (vec changes)))})
+
 (defn added
   "An :item/added event for a new item with a fresh id. `fields` are the
   item's keys without :id; throws if they don't make a valid item. An
@@ -619,7 +683,8 @@
 
 ;; Descriptions: an item's :desc, and a place's :desc and :detail, change only
 ;; when a judge finds them plainly false (docs/descriptions-design.md). Names
-;; and ids never change.
+;; and ids never change, except in a split (`split-part`), where one thing
+;; becomes two and each side may need a new name (docs/quantity-split-design.md).
 
 (defn redescribe
   "The world with one thing's description rewritten: `{:item id :desc d}`,
@@ -693,6 +758,23 @@
 (defmethod w/perceived-by :person/acted-on [_] :sight)
 (defmethod w/done-to :person/acted-on [{:keys [data]}] (:on data))
 
+;; Dividing (docs/quantity-split-design.md): a part made beside the whole,
+;; or a thing drawn from a container's stock. Neither marks anything dirty:
+;; both are where the whole (or the stock) was, and the move that follows
+;; marks the container it leaves.
+(defmethod w/apply-event :item/split [world {:keys [data]}]
+  (let [{:keys [item part remainder]} data]
+    (-> world
+        (assoc-in [:items (:id part)] part)
+        (update-in [:items item] merge remainder)
+        (touch (:id part))
+        (touch item))))
+
+(defmethod w/apply-event :item/drawn [world {:keys [data]}]
+  (-> (reduce changed world (:changes data))
+      (assoc-in [:items (get-in data [:item :id])] (:item data))
+      (touch (get-in data [:item :id]))))
+
 ;; The steward's and finding's events (manor.mechanics.items.steward, .find)
 (defmethod w/apply-event :items/steward-ran [world {:keys [data]}]
   (assoc world :items-steward-day (:day data)))
@@ -748,25 +830,46 @@
       in (str "Item added to " (the names in) ": " named ".")
       :else (str "Item added in " (n/place names place) ": " named "."))))
 
+(defn- moved-thing
+  "The thing a move names: \"the fat goose\", with its `:amount` after it
+  when only part was moved (\"the fat goose (1 goose)\")."
+  [names {:keys [item amount]}]
+  (str (the names item) (when amount (str " (" amount ")"))))
+
 (defmethod n/describe :item/taken [{:keys [actor data]} names]
-  (let [{box :from-item person :from-person} data]
+  (let [{box :from-item person :from-person} data
+        thing (moved-thing names data)]
     (cond
-      (and box person) (str (n/who names actor) " takes " (the names (:item data)) " from " (the names box)
+      (and box person) (str (n/who names actor) " takes " thing " from " (the names box)
                             " " (n/who names person) " holds.")
-      person (str (n/who names actor) " takes " (the names (:item data)) " from " (n/who names person) ".")
-      box (str (n/who names actor) " takes " (the names (:item data)) " from " (the names box) ".")
-      :else (str (n/who names actor) " picks up " (the names (:item data)) "."))))
+      person (str (n/who names actor) " takes " thing " from " (n/who names person) ".")
+      box (str (n/who names actor) " takes " thing " from " (the names box) ".")
+      :else (str (n/who names actor) " picks up " thing "."))))
 
 (defmethod n/describe :item/put-in [{:keys [actor data]} names]
-  (str (n/who names actor) " puts " (the names (:item data)) " in " (the names (:into data)) "."))
+  (str (n/who names actor) " puts " (moved-thing names data) " in " (the names (:into data)) "."))
 
 (defmethod n/describe :item/put-down [{:keys [actor data]} names]
-  (str (n/who names actor) " puts down " (the names (:item data)) "."))
+  (str (n/who names actor) " puts down " (moved-thing names data) "."))
 
 (defmethod n/describe :item/given [{:keys [actor data]} names]
-  (str (n/who names actor) " gives " (the names (:item data))
+  (str (n/who names actor) " gives " (moved-thing names data)
        (when-let [box (:from-item data)] (str " from " (the names box)))
        " to " (n/who names (:to data)) "."))
+
+(defmethod n/describe :item/split [{:keys [data]} names]
+  (let [{:keys [item part remainder]} data]
+    (str "The " (lower-first (get names [:item item] item)) " is divided: "
+         (get-in part [:aspects :amount]) " (" (:id part) ") apart, "
+         (get-in remainder [:aspects :amount]) " left.")))
+
+(declare changes-text)
+
+(defmethod n/describe :item/drawn [{:keys [data]} names]
+  (str "The " (lower-first (get-in data [:item :name])) " (" (get-in data [:item :aspects :amount]) ") "
+       "is drawn from the stock of " (the names (:from data))
+       (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")"))
+       "."))
 
 (defn work-opener
   "\"Hale finishes dusting the china cabinet.\", or \"leaves off\" when they stopped early."

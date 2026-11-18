@@ -61,7 +61,7 @@ Leave unchanged things out. Do not both consume an item and absorb it. Do not de
 `changes: [{thing, aspect, value}]` sets an aspect of a listed thing, the place or a person. Use its exact id for `thing`.
 
 - Change only affected aspects: cleaning need not repair damage. Use an existing key where it fits.
-- A new key starts with a letter and uses lower-case letters and hyphens, at most 24 characters. Each thing may have at most {{max-aspects}} aspects after the changes.
+- A new key starts with a letter and uses lower-case letters and hyphens, at most 24 characters. Each thing may have at most {{max-aspects}} aspects after the changes, not counting `amount`.
 - `value` is a short phrase of at most {{advised-aspect}} characters. Use `""` to remove an aspect.
 - `stock` and `lacking` belong to containers only: they say what a container holds untracked and what it has run out of. Never give them to the place, a person or anything that isn't a container. When work takes from a container's stock or adds to it, change its `stock`, keeping what it records that is still true; when a container runs out of something people would look for there, add it to `lacking`, separating entries with "; "; when it is restocked, drop the entry.
 - Preserve still-relevant information when replacing an aspect, including other objects it records.

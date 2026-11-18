@@ -53,6 +53,7 @@
             [manor.mechanics.items :as items]
             [manor.mechanics.items.actions :as item-actions]
             [manor.mechanics.items.activity-check :as activity-check]
+            [manor.mechanics.items.portion :as portion]
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.made-review :as made-review]
@@ -197,7 +198,7 @@
         (:openrouter :pi) (clients/for-run (:llm opts) ctx))))
 
 (defn- make-run [id dir scenario opts]
-  (let [scenario (cond-> scenario (:items scenario) (update :adjudicators #(merge (item-find/adjudicators (:items scenario)) activity-check/adjudicators %)))
+  (let [scenario (cond-> scenario (:items scenario) (update :adjudicators #(merge (item-find/adjudicators (:items scenario)) activity-check/adjudicators portion/adjudicators %)))
         opts (cond-> opts
                (:offline? opts) (update :bridge-stubs #(merge (:offline-stubs scenario) %)))]
     {:id id

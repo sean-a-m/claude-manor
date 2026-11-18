@@ -9,6 +9,7 @@
             [manor.mechanics.custody :as custody]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.find :as item-find]
+            [manor.mechanics.items.portion :as portion]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.physical :as physical]
@@ -107,6 +108,31 @@
           (or (= id to) (some #(= to (:id %)) (items/within world id)))
           (str "you can't put the " (:name it) " inside itself")
           (= to (:in it)) (str "the " (:name it) " is already in the " (:name (items/item world to)))))))
+
+(defn- source-reason
+  "Why `actor` can't take part of what the container `id` holds, or nil
+  (an `amount` with a container as `item`, manor.mechanics.items.portion):
+  not picking the container up, only reaching into it, so a fixed one or
+  one they carry will do. They can grasp and aren't travelling, and it is
+  here or carried, at any depth, open or closed, or held by someone here
+  who can't keep hold of it; inside what anyone else keeps hold of, it is
+  just \"not here\"."
+  [world actor {id :item}]
+  (let [box (items/item world id)]
+    (cond
+      (nil? (space/location-of world actor)) "you can't take things out of anything while travelling"
+      (not (physical/can? world actor :grasp)) (grasp-reason world actor "take things out of anything")
+      (not (and box (or (items/reachable? world actor box) (held-by-helpless world actor box))))
+      (str id " is not here; " (here-list world actor)))))
+
+(defn- put-in-source-reason
+  "Why `actor` can't put part of what the container `id` holds into `to`,
+  or nil: they can reach into it (`source-reason`), `to` is a container
+  they can get at, and not the source itself."
+  [world actor {id :item to :container :as args}]
+  (or (source-reason world actor args)
+      (container-reason world actor to "put things in")
+      (when (= id to) (str "it is already in the " (:name (items/item world to))))))
 
 (defn- open-reason [world actor {id :container}]
   (if (space/location-of world actor)
@@ -415,7 +441,7 @@
                    (assoc (item-work/act-job world actor {:with [id] :doing (or doing default)}) :holding [id]))
                  :let-go)))
 
-(def put-down
+(def plain-put-down
   "Putting down something carried, free; or, naming a person you have
   taken or a fixed thing you have (manor.mechanics.custody), letting go of
   them or setting it down, judged as an act (its :kind-for makes that call
@@ -467,18 +493,20 @@
                   "you can't look around while travelling"))
       :reply (fn [world actor _] (item-views/look world actor))}
 
-     {:name :take
-      :kind :free
-      :doc (prompts/doc "docs/items/take.md")
-      :args [:map [:item :string]]
-      :valid? (partial take-reason fixed-hint)
-      :effect (fn [world actor {id :item}]
-                (let [it (items/item world id)
-                      from (held-by-helpless world actor it)]
-                  [{:type :item/taken :data (cond-> {:item id :from-place (items/place-of world it)}
-                                              (:in it) (assoc :from-item (:in it))
-                                              from (assoc :from-person from))
-                    :visible-to (space/here world actor)}]))}
+     (portion/divisible
+      {:name :take
+       :kind :free
+       :doc (prompts/doc "docs/items/take.md")
+       :args [:map [:item :string]]
+       :valid? (partial take-reason fixed-hint)
+       :effect (fn [world actor {id :item}]
+                 (let [it (items/item world id)
+                       from (held-by-helpless world actor it)]
+                   [{:type :item/taken :data (cond-> {:item id :from-place (items/place-of world it)}
+                                               (:in it) (assoc :from-item (:in it))
+                                               from (assoc :from-person from))
+                     :visible-to (space/here world actor)}]))}
+      source-reason)
 
      {:name :open
       :kind :free
@@ -487,24 +515,30 @@
       :valid? open-reason
       :reply (fn [world _ {id :container}] (item-views/opened world (items/item world id)))}
 
-     {:name :put-in
-      :kind :free
-      :doc (prompts/doc "docs/items/put-in.md")
-      :args [:map [:item :string] [:container :string]]
-      :valid? (partial put-in-reason fixed-hint)
-      :effect put-in-events}
+     (portion/divisible
+      {:name :put-in
+       :kind :free
+       :doc (prompts/doc "docs/items/put-in.md")
+       :args [:map [:item :string] [:container :string]]
+       :valid? (partial put-in-reason fixed-hint)
+       :effect put-in-events}
+      put-in-source-reason)
 
-     put-down
+     (portion/divisible plain-put-down)
 
-     {:name :give
-      :kind :free
-      :doc (prompts/doc "docs/items/give.md")
-      :args [:map [:item :string] [:to :string]]
-      :valid? give-reason
-      :effect (fn [world actor {id :item to :to}]
-                (let [box (:in (items/item world id))]
-                  [{:type :item/given :data (cond-> {:item id :to to} box (assoc :from-item box))
-                    :visible-to (space/here world actor)}]))}
+     (portion/divisible
+      {:name :give
+       :kind :free
+       :doc (prompts/doc "docs/items/give.md")
+       :args [:map [:item :string] [:to :string]]
+       :valid? give-reason
+       :effect (fn [world actor {id :item to :to}]
+                 (let [box (:in (items/item world id))]
+                   [{:type :item/given :data (cond-> {:item id :to to} box (assoc :from-item box))
+                     :visible-to (space/here world actor)}]))}
+      ;; a container the giver carries, directly or packed, is checked as a
+      ;; thing given from it is
+      give-reason)
 
      (timed-activity :spend-time act-on?)
      (timed-activity :work-on act-on?)]

@@ -28,6 +28,7 @@
   position sends things off (a palace's gate eunuch, a town's post clerk)
   and marks their office `:post-office`."
   (:require [manor.mechanics.items :as items]
+            [manor.mechanics.items.portion :as portion]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
@@ -113,7 +114,8 @@
 (defmethod n/describe :post/dispatched [{:keys [actor data]} names]
   (str (n/who names actor) " sends off the " (:name data) ": " (:fate data) "."))
 
-(def action
+(def plain-action
+  "`dispatch` without an amount."
   {:name :dispatch
    :kind :free
    :roles :all
@@ -125,6 +127,11 @@
    :valid? dispatch-reason
    :effect (fn [world actor args] [(dispatched world actor args)])
    :reply (fn [world actor args] (prompts/render world "docs/post/reply.md" {:to (:to args)}))})
+
+(def action
+  "`dispatch`, with an optional `amount` (manor.mechanics.items.portion):
+  part of a carried lot sent off, the rest kept."
+  (portion/divisible plain-action))
 
 (defn rules
   "The rules section on posting things, or nil where the world has no post."

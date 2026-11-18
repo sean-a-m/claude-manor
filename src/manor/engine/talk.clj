@@ -60,14 +60,23 @@
           things (concat (items/held-by world speaker) (when here (items/visible-at world here)))]
       (when (some :container things) open))))
 
+(defn- may-query?
+  "Is `action` free with some arguments and a query with others (a move
+  with an `amount`, manor.mechanics.items.portion)?"
+  [action]
+  (boolean (and (:kind-for action) (not= :query (a/kind action))
+                (or (:adjudicate action) (:query-fn action)))))
+
 (defn- line-queries
-  "How many queries a line with the scenario tools `extra-actions` may make:
-  as many as each query tool offered may be used there (its :per-turn, one
-  unless it allows more, as `plan-work` does)."
+  "How many queries a line with the tools `extra-actions` may make: as many
+  as each query tool offered may be used there (its :per-turn, one unless
+  it allows more, as `plan-work` does), and one for each tool that may be a
+  query with some arguments, whatever its :per-turn (`dispatch`'s 4): a
+  line moves part of a thing once at most."
   [extra-actions world speaker]
   (->> extra-actions
-       (filter #(= :query (a/kind %)))
-       (map #(or (a/per-turn % world speaker) 1))
+       (keep #(cond (= :query (a/kind %)) (or (a/per-turn % world speaker) 1)
+                    (may-query? %) 1))
        (reduce + 0)))
 
 (defn- speaking-turn-steps

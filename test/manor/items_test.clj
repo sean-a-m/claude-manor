@@ -68,7 +68,7 @@
            [#(assoc-in % [:items 0 :aspects :state] (apply str (repeat 201 "x"))) "item \"clock\": {:aspects {:state [\"should be at most 200 characters\"]}}"]
            [#(assoc-in % [:items 0 :desc] (apply str (repeat 401 "x"))) "item \"clock\": {:desc [\"should be at most 400 characters\"]}"]
            [#(assoc-in % [:items 0 :aspects :state] "") "item \"clock\": {:aspects {:state [\"should be at least 1 character\"]}}"]
-           [#(assoc-in % [:items 0 :aspects] {:a "x" :b "x" :c "x" :d "x" :e "x"}) "item \"clock\": {:aspects [\"should have at most 4 elements\"]}"]
+           [#(assoc-in % [:items 0 :aspects] {:a "x" :b "x" :c "x" :d "x" :e "x"}) "item \"clock\": {:aspects [\"should have at most 4 aspects, not counting amount\"]}"]
            [#(assoc-in % [:items 0 :aspects] {:Glass_Eye "loose"}) "item \"clock\": {:aspects {:Glass_Eye [\"should be a key of lower-case letters and hyphens, at most 24 characters\"]}}"]
            [#(assoc-in % [:items 0 :condition] "dusty") "item \"clock\": {:condition [\"disallowed key\"]}"]
            [#(assoc-in % [:locations 0 :aspects :hearth] "") "location \"hall\": {:aspects {:hearth [\"should be at least 1 character\"]}}"]
@@ -686,7 +686,7 @@
       (is (= {:summary "Nothing came of it." :changes []} (:verdict (judge {:summary "Nothing came of it."})))))
     (testing "at most four aspects a thing, counting those it has less those removed"
       (let [four-more (for [k ["a" "b" "c" "d"]] (change "clock" k "x"))]
-        (is (= (str "the Grandfather clock (clock) would have 5 aspects (state, a, b, c, d); a thing has at most 4: "
+        (is (= (str "the Grandfather clock (clock) would have 5 aspects (state, a, b, c, d); a thing has at most 4, not counting amount: "
                     "change one it has instead, or remove one with the value \"\"")
                (:error (judge {:changes four-more :summary "x"}))))
         (is (= 5 (count (:changes (:verdict (judge {:changes (cons (change "clock" "state" "") four-more) :summary "x"}))))))))

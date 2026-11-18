@@ -352,19 +352,20 @@
   "Why the judge can't make `changes`, or nil: each names one of the judged
   `things`, with a well-formed key, `stock` and `lacking` only on
   containers, and no thing ends up with more than `max-aspects` aspects
-  (counting those it has, less those cleared)."
+  (counting those it has, less those cleared, and never `amount`: see
+  items/counted-aspects)."
   [things changes]
   (let [by-id (into {} (map (juxt :id identity)) things)
         strays (distinct (remove by-id (map :thing changes)))
         after (aspects-after things changes)
-        crowded (first (filter #(> (count (after %)) items/max-aspects) (distinct (map :thing changes))))]
+        crowded (first (filter #(> (count (items/counted-aspects (after %))) items/max-aspects) (distinct (map :thing changes))))]
     (cond
       (seq strays) (str "you may change only these things: " (ids-or-none things) "; not " (str/join ", " strays))
       (key-problem (map :aspect changes)) (key-problem (map :aspect changes))
       (container-aspect-problem things changes) (container-aspect-problem things changes)
-      crowded (str "the " (:name (by-id crowded)) " (" crowded ") would have " (count (after crowded)) " aspects ("
-                   (str/join ", " (map name (keys (after crowded)))) "); a thing has at most " items/max-aspects
-                   ": change one it has instead, or remove one with the value \"\""))))
+      crowded (str "the " (:name (by-id crowded)) " (" crowded ") would have " (count (items/counted-aspects (after crowded))) " aspects ("
+                   (str/join ", " (map name (keys (items/counted-aspects (after crowded))))) "); a thing has at most " items/max-aspects
+                   ", not counting amount: change one it has instead, or remove one with the value \"\""))))
 
 (defn- contents-problem
   "Why the things in `gone` can't go as a batch, or nil: a container goes

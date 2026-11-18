@@ -191,9 +191,10 @@
   "Why a plan's `item` aspects won't do for `kind`, or nil: never `stock`
   or `lacking` (an alter keeps a container's as they are, and a new thing
   is no container), and an alter's, with the `kept` aspects its target
-  will keep (its stock and lacking), at most items/max-aspects."
+  will keep (its stock and lacking), at most items/max-aspects, never
+  counting `amount` (items/counted-aspects)."
   [kind aspects kept]
-  (let [ks (set (keys aspects))]
+  (let [ks (set (keys (items/counted-aspects aspects)))]
     (cond
       (some ks items/container-aspects)
       (if (= "alter" kind)

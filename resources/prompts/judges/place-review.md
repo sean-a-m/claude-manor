@@ -3,7 +3,7 @@ You review one place's description after something changed it. Call `review_plac
 A place has three kinds of text:
 - `desc`, a sentence or two everyone there reads every turn: what the place is, its fabric (walls, floor, windows, roof, doors) and outlook.
 - `detail`, a paragraph shown only to someone who looks round: what they'd notice on closer look.
-- `aspects`, keyed short phrases for its present state (cleanliness, repair, state, air), at most {{max-aspects}}.
+- `aspects`, keyed short phrases for its present state (cleanliness, repair, state, air), at most {{max-aspects}}, not counting `amount`.
 
 The things listed under `things` lie here as separate records, with their own names, descriptions and aspects. `what_happened` says what was just done here.
 

@@ -29,8 +29,6 @@
 (def max-quantity 20)
 ;; Goods lines in one quote-goods call (one appraisal) and quotes in one buy.
 (def max-lines 10)
-;; A goods line's amount, as the customer put it: "a stone", "2 lb", "3".
-(def max-amount 40)
 ;; A parcel's :amount aspect, "20 × " + unit, stays within items/max-aspect.
 (def max-unit 30)
 
@@ -539,7 +537,7 @@
     :doc (prompts/doc "docs/shop/quote-goods.md" {:max-lines max-lines})
     :args [:map [:for :string]
            [:goods [:vector {:min 1 :max max-lines}
-                    [:map [:item (text-schema 120)] [:amount (text-schema max-amount)]
+                    [:map [:item (text-schema 120)] [:amount (text-schema items/max-amount)]
                      [:deliver {:optional true} :boolean]]]]]
     :valid? quote-reason :adjudicate :shop/appraise :on-result offer-events :reply offers-reply}
    {:name :buy :kind :free :roles :all
@@ -553,7 +551,7 @@
     :args [:map
            [:items {:optional true} [:vector {:min 1 :max max-lines} :string]]
            [:goods {:optional true} [:vector {:min 1 :max max-lines}
-                                     [:map [:item (text-schema 120)] [:amount (text-schema max-amount)]]]]
+                                     [:map [:item (text-schema 120)] [:amount (text-schema items/max-amount)]]]]
            [:for {:optional true} :string]
            [:within-hours {:optional true} [:int {:min 1 :max deliveries/send-up-max-hours}]]]
     :valid? send-up-reason :adjudicate :shop/send-up :on-result send-up-events :reply send-up-reply}])

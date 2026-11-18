@@ -150,7 +150,6 @@
         tool #(tool-text (a/->tool (first (filter (comp #{%} :name) (:actions run))) world))]
     {"agent-preamble.md" (prompt/agent-preamble world)
      "rules-claudeworth.md" (rules/rules world)
-     "rules-claudeworth-no-find-at-shops.md" (rules/rules (assoc-in world [:state :find-everywhere?] false))
      "rules-claudeworth-no-visits.md" (rules/rules (update world :state dissoc :visit-config))
      "rules-lodge.md" (rules/rules lodge-world)
      "judge-brief.md" (judge-brief world)

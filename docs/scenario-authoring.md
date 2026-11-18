@@ -438,8 +438,7 @@ position has `:shop-clerk`, and each location uses `:services #{:general-store}`
 office also has `:post-office`) with its own `:store-profile` and `:hours`. Despite the service
 name, the profile determines the trade. It covers physical purchases only: cloth, refreshments,
 stamps and stationery, not repairs, haircuts, postal orders, telegrams or room hire. Cottage
-trades and the forge use their own service markers, so with `:find-everywhere? false`
-Claudeworth's `find-allowed?` refuses `find` there too. Their repairs, sweeping, hairdressing and washing use ordinary
+trades and the forge use their own service markers. Their repairs, sweeping, hairdressing and washing use ordinary
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
@@ -1031,7 +1030,7 @@ Items are things with a description and a few aspects that lie in a place, are c
 someone, or are inside another item: a piano, a pocket watch, an umbrella someone bought, the
 silver in the sideboard. They need locations. A scenario
 turns them on with the key `:items`, a map, possibly empty; its optional configuration includes
-`:judge-brief`, `:aspect-keys`, `:find-allowed?`, `:act-on?` and `:steward` (see Finding, Work and the judge,
+`:judge-brief`, `:aspect-keys`, `:act-on?`, `:fixed-hint` and `:steward` (see Finding, Work and the judge,
 Immediate acts, and The nightly steward), and `:orders` and `:finder-brief`, which
 `deliveries/install` sets (see Deliveries). Scenarios without it are unchanged.
 
@@ -1078,8 +1077,8 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **`:touched`** is the round an item was last taken, put down, put in a container, given,
   changed, worked on as named focus (including container contents), added or made. The reducers set it from `(:round world)`; it isn't part of a world
   file, and the exported map leaves it out.
-- **`:drawn-from`** is the id of the container a non-consumable thing was drawn from, out of
-  its stock. It lets the judge or steward put the thing back; the exported map retains it.
+- **`:drawn-from`** is the id of the container a thing was drawn from, out of its stock,
+  consumable or not (`items/drawn-item`, used by finding and work's `made`). It lets the judge or steward put the thing back; the exported map retains it.
   **Absorbable** (may be folded into a container's stock, `items/absorbable?`) means not fixed,
   not identity-bound (below), not a container with a `:stock` of its own, and either
   `:consumable?` or `:drawn-from`. A watch or the family's silver cannot be absorbed or used up.
@@ -1440,17 +1439,17 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
 
 #### Finding
 
-`find {what}` looks for a particular thing you need to pick up or hand over, or whose
-presence is in doubt. Everyday things merely used in work need no finding: name them in
-`doing` instead. `what` is 1–60 characters. Offered with `:items` wherever you have a place,
-not while travelling; it does not end the turn, but is a `:query`, counts against
-`:max-queries`, and has `:per-turn 1`.
-A scenario may configure `:items {:find-allowed? (fn [world actor place] ...)}` (place is the
-location id). Return nil to allow, or a reason to refuse **before** the oracle is called.
-Without the hook, finding is allowed. Claudeworth allows it everywhere by default, so a
-publican can find the house's lantern to lend; its rules tell customers to ask and `buy` goods
-for sale, never `find` them. With the option `:find-everywhere? false` it refuses at places with
-`:services` (shops, the public house, the trades, the architect's office), keepers included.
+`find {what}` finds out where a particular thing is here, so the searcher can take it, ask
+for it or be sure it's there. **It never moves anything** (docs/find-redesign-design.md): a
+thing found is made where the finder places it, in a container here, on a person here or lying
+here, and taking it is the searcher's own `take` (free within the turn), seen as usual, so
+taking a shop's goods unpaid or another person's things is visible to whoever is there.
+Everyday things merely used in work need no finding: name them in `doing` instead. `what` is
+1–60 characters. Offered with `:items` wherever you have a place, not while travelling; it does
+not end the turn, but is a `:query`, counts against `:max-queries`, and has `:per-turn 1`.
+It works everywhere, places of trade included (the `:find-allowed?` hook and Claudeworth's
+`:find-everywhere?` option were removed with the redesign: they existed only because finding
+used to hand things over).
 `:items {:fixed-hint ...}` ends `take`'s (and `put-in`'s) refusal of a fixed thing: a string,
 or `(fn [world item])` returning one; works set it to `works/fixed-hint`, which names the open
 work on the thing or else says to take hold of it (`custody/fixed-hint.md`).
@@ -1464,7 +1463,13 @@ and its replies by fate kept things that were only aspects from ever being found
    searcher's own `searcher` context: name, `nature` (persona), carried items (id/name), last 15
    notes (`{round, text}`) and `recent`, the last 20 narrated lines of their own view
    (`prompt/recent-lines`). `here` lists id, name and aspects for the loose things lying at this
-   place (not containers or what is in them) and things carried by other people here.
+   place (not containers or what is in them). `people` lists everyone else here, the living
+   (`space/present`) and the dead lying here (`physical/dead-at`), by id, each with id, name,
+   their position's `title`, `appearance`, `aspects`, `dead: true` for the dead, and
+   `carrying` (id, name, aspects, so a `for-sale` too); never their persona, notes, situation,
+   inner state or relations (`find/finder-people`). The `place` carries `store_profile` when
+   the location has a non-blank `:store-profile`: a shop's goods, read like a container's
+   `stock`, as a thing's `for-sale` aspect is.
    `containers` lists every container in scope (`items/containers-for`), open or closed, each
    followed by everything inside it at any depth, as the scene judge sees them
    (`judge/containers-json`: id, name, aspects, `in`, `container`, `closed`, `consumable`, and
@@ -1518,7 +1523,8 @@ and its replies by fate kept things that were only aspects from ever being found
    Its visibility and narration are identical to any ordinary storeless miss; nobody learns
    anything about other rooms. No new item or `:lacking` is recorded; no roll is needed.
    Otherwise its `finder` tool returns `likelihood` (`certain`, `likely`, `even`, `unlikely`,
-   `impossible`), `found {name desc aspects? consumable from? portable?}` and an optional short
+   `impossible`), `found {name desc aspects? consumable from? in? with?}`, an optional `spot`
+   and an optional short
    `lacking` value (advised 100 characters, accepted up to 200). `likelihood` and `found` are optional in the JSON
    schema to allow `existing` alone, but checked as required without it, even for impossible odds:
    the engine, not the model, decides. The oracle supplies `lacking` only for a missing supply
@@ -1539,13 +1545,31 @@ and its replies by fate kept things that were only aspects from ever being found
    the available aspect keys (or an explicit statement that there are none), plus guidance
    that omitting `taken` is valid when no recorded aspect is being extracted.
    Found names/descriptions/aspects
-   have the normal item bounds; `consumable` is required, `portable` defaults true.
+   have the normal item bounds; `consumable` is required.
+   Where the thing is: `found.in` must be a container at the place (`items/containers-at`:
+   one lying here or inside one that does, open or closed; not one someone carries nor one
+   serving here from elsewhere), checked by `judge/made-problem`; `found.with` must be the
+   searcher or one of the `people`; both together are refused. With neither, a `from` that is
+   a container at the place puts the thing in it, a `taken` host that is a container here puts
+   it in the host, and otherwise it lies here (`find/placement`). An explicit `in` or `with`
+   wins over those defaults. `spot` (1–80 characters, advised 60, `find/max-spot` and
+   `advised-spot`) says where a thing lying here lies ("on the kitchen table"): allowed only
+   with a `found` thing that lies here (no `in`, `with` or `from`), or with one `existing` id
+   lying loose here; with anything else it is refused, and with one existing id that is
+   elsewhere it is dropped (the ordinary miss). It goes only into the reply and the
+   `:item/found` event's `:spot`, never onto the item, and nothing reads it back.
 2. On the live world the engine rolls `rng/roll world [:find next-event-seq] 100` (0–99)
-   against thresholds 100/75/50/25/0. Success emits `:item/found`: a fresh item in the
-   finder's hands, or lying here for `portable: false`; `from` becomes `:drawn-from`. With
-   `taken`, its `:changes` hold the change to that aspect, as work records changes, and the
-   reducer applies it: the goose leaves the hooks as it comes into the searcher's hands.
-   Narration adds the change: "Ada looks for the goose and finds it. (Game hooks: empty)."
+   against thresholds 100/75/50/25/0. Success emits `:item/found`: a fresh item with `:in`,
+   `:custodian` or `:place` as placed; one with a `from` is made by `items/drawn-item` and has
+   `:drawn-from` (every drawn thing has it, consumable or not; work's `made` uses the same
+   helper). Finding marks no container dirty. With `taken`, its `:changes` hold the change to
+   that aspect, as work records changes, and the reducer applies it: the goose leaves the
+   hooks as it is made lying here. `w/done-to :item/found` is the item's `:custodian` when that
+   isn't the searcher, so a person a thing is placed `with` learns of it without sight.
+   Narration is in fixed forms from the ids and names: "Ada looks for mustard and finds the
+   mustard in the pantry shelves.", "Ada looks for a lantern and finds the lantern here, on the
+   kitchen table.", "Ada looks for the keys: Mrs Thorne has the keys.", with any `taken`
+   change appended: "(Game hooks: empty)."
    Failure always emits `:item/not-found`. Only when the oracle supplied both `lacking` and
    a container source, set that container's `:lacking` to it. Never evict an unrelated aspect: a
    container with four non-lacking aspects records no aspect change. Without `lacking` or a source,
@@ -1556,14 +1580,18 @@ Both rolled outcome events record `what`, place, likelihood, roll key, roll and 
 visible to finder and people here. An existing-item miss records `what`, place, the `:existing` vector
 and outcome only. Success records the complete item and source; failure records its
 chosen aspect path and resulting aspects. Pure reducers apply them without calling or
-rolling; replay equals live state. Replies give the found id and whether carried/lying here,
-or "You don't find it." Narration is short: "Daisy looks for mustard: there's none in the
+rolling; replay equals live state. Replies, for a found thing and an identified one alike, say
+where it is: "The Mustard is here (mustard), in the Pantry shelves (shelves)." (adding ",
+which is closed" for a closed container), "The Lantern is here (lantern), on the kitchen
+table.", "Mrs Thorne has the Keys (keys).", "You have the Spectacles (spectacles).", and for
+goods shown as waiting ", waiting for Mrs Thorne"; or "You don't find it." Narration is short: "Daisy looks for mustard: there's none in the
 pantry shelves." Bad answers receive up to three corrections (four total attempts); exhaustion emits only
 system-visible `:adjudication/failed` (`:task :items/find`), plus usage, and replies neutrally
 "you don't find it" without changing items/aspects. Calls log as
 `adjudicator/items/find`, counted against cost. The default mock is certain, a plain item
-from the first container with stock in scope (or lying here without one), unless a candidate name
-matches: then it gives `existing`. Ordinary mock scripts need not call `find`.
+drawn `from` the first container with stock in scope (in it when it is at the place, lying here
+when it serves from elsewhere, lying here without one), never in anyone's hands, unless a
+candidate name matches: then it gives `existing`. Ordinary mock scripts need not call `find`.
 
 #### Work and the judge
 
@@ -1718,7 +1746,7 @@ classification has not yet been checked.
   the first gone thing's owner if any. A made entry may give `taken: {thing, aspect, value}`
   when it was until now only an aspect of a judged thing (the goose taken down from the game
   hooks): that thing must stay and have that aspect, which gets the new value ("" removes it).
-  The judge describes it as it is now (faded garlands, not fresh holly). A non-consumable drawn thing gets `:drawn-from`.
+  The judge describes it as it is now (faded garlands, not fresh holly). A drawn thing gets `:drawn-from`, consumable or not (`items/drawn-item`).
   Placement: `in` a named container in reach takes precedence; otherwise explicit `held: true`
   puts it in the worker's hands and `held: false` at the job's place. The judge is instructed
   that things naturally kept about the worker (a letter, a list, a note) are held; dishes and

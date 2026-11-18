@@ -10,6 +10,7 @@
             [manor.io.store :as store]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
+            [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
@@ -1115,3 +1116,26 @@
                       ["Hidden letter sentinel" "contents sentinel" "stock sentinel" "state sentinel"
                        "seller note sentinel" "seller goal sentinel" "98765"])))
       (finally (e/stop-run run)))))
+
+(deftest the-scene-judge-sees-what-a-shop-keeps
+  (let [run (start)
+        world (e/world run)
+        scene (fn [place]
+                (let [user (:content (second (:messages (item-judge/judge-request
+                                                         (:scenario run) world
+                                                         {:id "job-1" :actor "clerk" :place place :items []
+                                                          :doing "setting out the stock" :started 0 :due 1}
+                                                         {:minutes 30 :luck 50}))))]
+                  (json/read-value (second (re-find #"(?s)```json\n(.*)\n```" user)) json/keyword-keys-object-mapper)))]
+    (testing "a shop's store-profile is in the scene's place"
+      (is (= profile (get-in (scene "counter") [:place :store_profile]))))
+    (testing "a place without one has none"
+      (is (not (contains? (:place (scene "back-room")) :store_profile))))
+    (testing "the judge is told what it means"
+      (is (str/includes? (:content (first (:messages (item-judge/judge-request
+                                                      (:scenario run) world
+                                                      {:id "job-1" :actor "clerk" :place "counter" :items []
+                                                       :doing "x" :started 0 :due 1}
+                                                      {:minutes 30}))))
+                         "store_profile")))
+    (e/stop-run run)))

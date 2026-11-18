@@ -14,7 +14,6 @@
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.post :as post]
-            [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]))
@@ -26,20 +25,6 @@
         (= 60 minutes) "an hour"
         (zero? (mod minutes 60)) (str (quot minutes 60) " hours")
         :else (str minutes " minutes")))
-
-
-(defn- find-everywhere?
-  "Is `find` allowed at places of trade too? Yes unless :find-everywhere? was false."
-  [world]
-  (not (false? (get-in world [:state :find-everywhere?]))))
-
-(defn find-allowed?
-  "Why `find` is refused at `place`, or nil: only at places with services
-  (shops, the public house, the trades), and only when :find-everywhere? is
-  false, so that goods for sale are bought rather than found."
-  [world _actor place]
-  (when (and (not (find-everywhere? world)) (seq (:services (space/location world place))))
-    "these aren't your things to search; ask for it here instead"))
 
 (defn- section
   "A section of the rules, or a part of one chosen in code: the template
@@ -92,9 +77,7 @@
                                            :passes conversation/passes})
                 (section world "sleep" {:lodging (lodging world)})
                 (section world "work" {:max-work-hours items/max-work-hours})
-                (section world "things" {:find-for-sale (section world (if (find-everywhere? world)
-                                                                          "things-find-everywhere"
-                                                                          "things-find-not-at-trade"))})
+                (section world "things")
                 (section world "works")
                 (section world "people" {:physical (physical/rules world)})
                 (section world "shopping" {:paid (section world (if architect? "shopping-paid-commissions" "shopping-paid"))

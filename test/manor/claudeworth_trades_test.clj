@@ -70,9 +70,7 @@
                 (do
                   (is (not-any? #{:quote-goods} (map :name (ruleset/speaking-actions awake id {}))))
                   (is (seq (:services (space/location awake place)))
-                      "service workrooms are places of trade")
-                  (is (nil? (rules/find-allowed? awake (:id customer) place)) "find works everywhere by default")
-                  (is (string? (rules/find-allowed? (assoc-in awake [:state :find-everywhere?] false) (:id customer) place)))))))))
+                      "service workrooms are places of trade")))))))
       (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
       (finally (e/stop-run run)))))
 

@@ -1,6 +1,9 @@
 # Shop goods the judges can't see, quotes that look like reservations, and portions
 
-**Status:** proposal, nothing decided or built. Branch `selling-split-fixes`.
+**Status:** decided (section 4). Built on this branch: the scene judge sees a shop's `store-profile`
+(`judge-request` adds `store_profile` to the scene's place; a paragraph in `judges/scene.md`;
+`shop-test/the-scene-judge-sees-what-a-shop-keeps`). Portions and finding have their own designs.
+Branch `selling-split-fixes`.
 
 Evidence: `runs/claudeworth-medium-20261117-222815` in the `goals-experiments` worktree
 (`~/development/git-worktrees/claude-manor/goals-experiments/runs/`), rounds 2 to 9 (08:30 to
@@ -80,7 +83,8 @@ from, found) holds for a shop's `store-profile` too, for the people who keep it.
   refuses `find` at places of trade unless `:find-everywhere?`, and the shopping rules say goods
   for sale are bought. Should the finder, where allowed, refuse to hand out a shop's goods to
   anyone who isn't selling them? Probably yes: a line in `finder.md` that goods a place sells
-  are bought there, not found, except by whoever keeps it.
+  are bought there, not found, except by whoever keeps it. (Superseded: docs/find-redesign-design.md
+  removed the refusal; `find` makes a thing where it is and never moves it.)
 
 This alone would have kept the goose: the scene judge would have made a trussed goose on the
 shelf, and Mrs Thorne would have been quoted it and bought it.

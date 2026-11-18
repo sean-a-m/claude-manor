@@ -332,7 +332,7 @@
                 done (item-work/work-done world activity {:minutes 30} (:verdict (check activity {:made [entry]})))
                 made (first (get-in done [:data :made]))]
             (is (= expected (select-keys made [:in :place :custodian])))
-            (is (= (not (:consumable entry)) (contains? made :drawn-from))))))
+            (is (= "pantry" (:drawn-from made)) "every drawn thing has :drawn-from, consumable or not (items/drawn-item)"))))
       (testing "only containers in scope with stock authorize drawing; source-free products are allowed"
         (is (:error (check activity {:made [(assoc tin :from "remote")]})))
         (is (:error (check activity {:made [(assoc tin :from "saucepan")]})))

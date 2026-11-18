@@ -12,7 +12,9 @@
             [manor.io.store :as store]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.find :as item-find]
+            [manor.mechanics.items.steward :as steward]
             [manor.narrate :as n]
+            [manor.prompt :as prompt]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -50,7 +52,7 @@
         run (start {:llm-impl (llm/mock (fn [{:keys [what]}] (swap! calls conj what) {:tool :finder :args (answers what)}))})]
     (try
       (testing "things here are identified by the finder, however they're asked for"
-        (is (= "The Dripping tin is here (hidden-tin), in the Cupboard (cupboard)." (:reply (query! run "my old dripping tin"))))
+        (is (= "The Dripping tin is here (hidden-tin), in the Cupboard (cupboard), which is closed." (:reply (query! run "my old dripping tin"))))
         (is (= "The Umbrella is here (umbrella)." (:reply (query! run "the umbrella")))))
       (testing "something gone is judged from the place's history, not answered by name"
         (e/emit! run [{:type :items/stewarded :data {:place "hall" :summary "Tidied."
@@ -82,14 +84,17 @@
           (is (str/starts-with? (:error ((:check request) (response (assoc-in found [:taken :thing] "pipe")))) "taken must name the place or a thing here"))
           (is (str/starts-with? (:error ((:check request) (response (assoc found :taken {:thing "hall" :aspect "x" :value ""}))))
                                 "taken must name an aspect hall has: "))))
-      (is (= "You find Goose (goose); you now carry it." (:reply (query! run "the goose"))))
+      (is (= "The Goose is here (goose)." (:reply (query! run "the goose"))))
       (let [world (e/world run)
             [event] (filter #(= :item/found (:type %)) (e/events run))]
-        (testing "the goose is an item again, and the hooks no longer hold it"
-          (is (= "ada" (:custodian (items/item world "goose"))))
+        (testing "the goose is an item again, lying here, and the hooks no longer hold it"
+          (is (= {:place "hall"} (select-keys (items/item world "goose") [:place :custodian :in])))
           (is (= {:cleanliness "wiped"} (:aspects (items/item world "hooks")))))
-        (is (= "Ada looks for the goose and finds it. (Game hooks: no longer state)." (n/describe event (n/names world))))
-        (is (= world (w/replay (store/read-events (:dir run))))))
+        (is (= "Ada looks for the goose and finds the goose here. (Game hooks: no longer state)." (n/describe event (n/names world))))
+        (testing "a following take gives it to the searcher"
+          (is (:ok (resolve/resolve! run "ada" (get (a/by-name (:actions run)) "take") {:item "goose"})))
+          (is (= "ada" (:custodian (items/item (e/world run) "goose")))))
+        (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 
 (deftest finder-scope-and-checks
@@ -101,7 +106,7 @@
             text (get-in request [:messages 1 :content])
             data (json/read-value text json/keyword-keys-object-mapper)]
         (is (= what (:what data)))
-        (is (= #{:searcher :place :history :here :containers :what :candidates} (set (keys data))))
+        (is (= #{:searcher :place :history :here :people :containers :what :candidates} (set (keys data))))
         (is (= [{:id "cupboard" :name "Cupboard" :container true :closed true :fixed true}
                 {:id "hidden-tin" :name "Dripping tin" :in "cupboard"}
                 {:id "shelves" :name "Pantry shelves" :aspects {:stock "well stocked with food and utensils"}
@@ -167,8 +172,11 @@
         (doseq [[data excluded] [[ada ["Ben's private nature" "Ben's private note"]]
                                  [ben ["Ada's private nature" "Ada's note"]]]]
           (is (not-any? #(str/includes? (pr-str data) %) excluded)))
-        (is (= #{"clock" "umbrella" "pipe"} (set (map :id (:here ada)))) "loose things and what others here carry")
-        (is (= #{"clock" "umbrella" "pencil"} (set (map :id (:here ben)))))
+        (is (= #{"clock" "umbrella"} (set (map :id (:here ada)))) "loose things only")
+        (is (= #{"clock" "umbrella"} (set (map :id (:here ben)))))
+        (testing "the other people here, with what they carry"
+          (is (= [{:id "ben" :name "Ben" :carrying [{:id "pipe" :name "Pipe" :aspects {:state "still warm"}}]}] (:people ada)))
+          (is (= [{:id "ada" :name "Ada" :carrying [{:id "pencil" :name "Pencil" :aspects {:state "worn"}}]}] (:people ben))))
         (doseq [data [ada ben]]
           (is (= [["cupboard" nil] ["hidden-tin" "cupboard"] ["tray" nil] ["dish" "tray"] ["inner-box" "tray"]
                   ["inner-secret" "inner-box"] ["shelves" nil]]
@@ -240,13 +248,19 @@
               (is (= "ada" (:actor event)))
               (is (= #{"ada" "ben"} (:visible-to event)))
               (if success?
-                (do (is (= "ada" (:custodian (items/item after "mustard"))))
-                    (is (= "shelves" (:drawn-from (items/item after "mustard")))))
+                (do (is (= {:place "hall" :drawn-from "shelves"}
+                           (select-keys (items/item after "mustard") [:place :custodian :in :drawn-from]))
+                        "drawn from shelves serving here from another room: it lies here")
+                    (is (nil? (:custodian (items/item after "mustard")))))
                 (is (= "mustard" (get-in (items/item after "shelves") [:aspects :lacking])))))))
-        (doseq [[found expected] [[{:name "Table" :desc "A table." :consumable false :portable false} {:place "hall"}]
-                                  [{:name "Tin" :desc "A tin." :consumable false :from "shelves"} {:custodian "ada" :drawn-from "shelves"}]]]
+        (doseq [[found expected] [[{:name "Table" :desc "A table." :consumable false} {:place "hall"}]
+                                  [{:name "Tin" :desc "A tin." :consumable false :from "shelves"} {:place "hall" :drawn-from "shelves"}]
+                                  [{:name "Tin" :desc "A tin." :consumable false :in "cupboard"} {:in "cupboard"}]
+                                  [{:name "Tin" :desc "A tin." :consumable false :from "shelves" :in "cupboard"} {:in "cupboard" :drawn-from "shelves"}]
+                                  [{:name "Tin" :desc "A tin." :consumable false :with "ben"} {:custodian "ben"}]
+                                  [{:name "Tin" :desc "A tin." :consumable false :with "ada"} {:custodian "ada"}]]]
           (let [[event] (item-find/find-events world "ada" {:what "thing"} {:likelihood "certain" :found found :lacking "thing"})]
-            (is (= expected (select-keys (get-in event [:data :item]) (keys expected)))))))
+            (is (= expected (select-keys (get-in event [:data :item]) [:place :custodian :in :drawn-from]))))))
       (finally (e/stop-run run)))))
 
 (deftest find-oracle-yes-no-absence-and-replay
@@ -274,8 +288,8 @@
       (finally (e/stop-run run))))
   (let [run (start)]
     (try
-      (is (= "You find pepper (pepper); you now carry it." (:reply (query! run "pepper"))))
-      (is (= "Ada looks for pepper and finds it in the pantry shelves."
+      (is (= "The pepper is here (pepper)." (:reply (query! run "pepper"))))
+      (is (= "Ada looks for pepper and finds the pepper here."
              (n/describe (last (e/events run)) (n/names (e/world run)))))
       (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
       (finally (e/stop-run run)))))
@@ -358,7 +372,7 @@
                                                :aspect "hat and stick" :value ""}))}))})]
     (try
       (let [before (e/world run)]
-        (is (= "You find Mustard (mustard); you now carry it."
+        (is (= "The Mustard is here (mustard)."
                (with-redefs [rng/roll (fn [& _] (swap! rolls inc) 0)]
                  (:reply (query! run "mustard")))))
         (is (= [0 1 2 3] @attempts))
@@ -387,7 +401,7 @@
                                                                  (assoc-in answer [:found :from] "remote")
                                                                  (assoc answer :likelihood "certain"))}))})]
     (try
-      (is (= "You find Mustard (mustard); you now carry it." (:reply (query! run "mustard"))))
+      (is (= "The Mustard is here (mustard)." (:reply (query! run "mustard"))))
       (is (= 2 @attempts))
       (is (not-any? #(= :adjudication/failed (:type %)) (e/events run)))
       (is (= 2 (count (store/read-llm (:dir run)))))
@@ -420,10 +434,12 @@
         (is (= 2 (count (filter #(= :item/found (:type %)) (e/events run)))))
         (is (= 2 (count (filter #(= "adjudicator/items/find" (:agent %)) calls))))
         (is (= 2 (count (filter #(str/includes? % "only once per turn") replies))))
-        (is (= 2 (count (filter #(str/starts-with? % "You find plain spoon") replies))))
+        (is (= 2 (count (filter #(str/starts-with? % "The plain spoon") replies))))
         (is (not-any? #(str/starts-with? % "error:") replies))
         (is (not-any? #(= :action/forfeited (:type %)) (e/events run)))
-        (is (every? #(= "ada" (:custodian %)) (filter #(str/starts-with? (:id %) "plain-spoon") (items/all (e/world run)))))
+        (is (every? #(= {:place "hall" :drawn-from "shelves"} (select-keys % [:place :custodian :in :drawn-from]))
+                    (filter #(str/starts-with? (:id %) "plain-spoon") (items/all (e/world run))))
+            "the mock draws from the serving shelves, so the spoons lie here; nothing goes into anyone's hands")
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 
@@ -499,7 +515,7 @@
             reply (with-redefs [rng/roll (fn [& _] (throw (Exception. "no roll for existing")))]
                     (:reply (query! run "the smoking things and umbrella")))]
         (is (= (str "Ben has the Pipe (pipe).\n"
-                    "The Dripping tin is here (hidden-tin), in the Cupboard (cupboard).\n"
+                    "The Dripping tin is here (hidden-tin), in the Cupboard (cupboard), which is closed.\n"
                     "The Umbrella is here (umbrella).") reply))
         (is (= (:items before) (:items (e/world run))))
         (is (= (:space before) (:space (e/world run))))
@@ -610,3 +626,300 @@
               (is (some #(str/includes? (str (:content %)) "none left") replies))))
           (is (not-any? #(= :adjudication/failed (:type %)) (e/events run)))
           (finally (e/stop-run run)))))))
+
+;; ---------------------------------------------------------------------------
+;; Placement (docs/find-redesign-design.md)
+
+(def ^:private goods
+  [{:id "jar" :name "Stone jar" :desc "A lidded jar." :place "hall" :container :closed}
+   {:id "tray" :name "Open tray" :desc "A tray." :place "hall" :container :open}
+   {:id "satchel" :name "Satchel" :desc "A leather satchel." :custodian "ben" :container :closed}])
+
+(defn- placed
+  "A run with `goods` and a mock finder answering `args`."
+  [args]
+  (let [run (start {:llm-impl (llm/mock (constantly {:tool :finder :args args}))})]
+    (e/emit! run (items/init-events goods))
+    run))
+
+(defn- take! [run actor id]
+  (resolve/resolve! run actor (get (a/by-name (:actions run)) "take") {:item id}))
+
+(defn- found-event [run] (last (filter #(= :item/found (:type %)) (e/events run))))
+
+(deftest find-makes-things-where-the-finder-says
+  (let [thing {:name "Ladle" :desc "A tin ladle." :consumable false}]
+    (doseq [[where reply line expected]
+            [[{:in "tray"} "The Ladle is here (ladle), in the Open tray (tray)."
+              "Ada looks for a ladle and finds the ladle in the open tray." {:in "tray"}]
+             [{:in "jar"} "The Ladle is here (ladle), in the Stone jar (jar), which is closed."
+              "Ada looks for a ladle and finds the ladle in the stone jar." {:in "jar"}]
+             [{} "The Ladle is here (ladle)." "Ada looks for a ladle and finds the ladle here." {:place "hall"}]
+             [{:with "ben"} "Ben has the Ladle (ladle)." "Ada looks for a ladle: Ben has the ladle." {:custodian "ben"}]
+             [{:with "ada"} "You have the Ladle (ladle)." "Ada looks for a ladle: Ada has the ladle." {:custodian "ada"}]]]
+      (let [run (placed {:likelihood "certain" :found (merge thing where)})]
+        (try
+          (is (= reply (:reply (query! run "a ladle"))))
+          (let [world (e/world run)
+                event (found-event run)]
+            (is (= expected (select-keys (items/item world "ladle") [:in :place :custodian])))
+            (is (= line (n/describe event (n/names world))))
+            (is (= #{"ada" "ben"} (:visible-to event)))
+            (when (= {:with "ben"} where)
+              (is (some #(= "ladle" (:id %)) (items/held-by world "ben")) "it is among what Ben carries"))
+            (when (= {:in "jar"} where)
+              (is (:ok (take! run "ada" "ladle")) "take reaches into the closed jar without open")
+              (is (= "ada" (:custodian (items/item (e/world run) "ladle")))))
+            (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
+          (finally (e/stop-run run)))))))
+
+(deftest finder-placement-checks
+  (let [run (placed nil)]
+    (try
+      (e/emit! run (items/init-events [{:id "crock" :name "Bread crock" :desc "A crock." :place "hall"
+                                        :container :open :aspects {:stock "bread"}}
+                                       {:id "chest" :name "Chest" :desc "A chest." :place "porch" :container :closed}
+                                       {:id "inner-box" :name "Inner box" :desc "A box." :in "tray" :container :closed}]))
+      (let [world (e/world run)
+            found {:name "Loaf" :desc "A loaf." :consumable true}
+            ok (fn [f] (:verdict (check world {:likelihood "certain" :found (merge found f)})))
+            err (fn [f] (:error (check world {:likelihood "certain" :found (merge found f)})))]
+        (testing "in must be a container at the place, with only reachable by in or with"
+          (is (str/starts-with? (err {:in "clock"}) "in must be the id of a container among these: "))
+          (is (str/includes? (err {:in "satchel"}) "not satchel") "a carried container is reached through with")
+          (is (str/includes? (err {:in "shelves"}) "not shelves") "a container serving here from elsewhere")
+          (is (str/includes? (err {:in "chest"}) "not chest"))
+          (is (ok {:in "jar"}) "a valid in is accepted")
+          (is (ok {:in "inner-box" :from "crock"}) "an in at any depth"))
+        (testing "with names someone here; in and with together are an error"
+          (e/emit! run [{:type :agent/placed :data {:id "ben" :to "porch"}}])
+          (is (= "with must be the id of a person here: ada; not ben"
+                 (:error (check (e/world run) {:likelihood "certain" :found (assoc found :with "ben")}))))
+          (is (ok {:with "ada"}))
+          (is (str/starts-with? (err {:with "ada" :in "jar"}) "give in or with, not both")))
+        (testing "from's default, and an explicit in or with winning over it"
+          (doseq [[f expected] [[{:from "crock"} {:in "crock" :drawn-from "crock"}]
+                                [{:from "crock" :in "jar"} {:in "jar" :drawn-from "crock"}]
+                                [{:from "crock" :with "ada"} {:custodian "ada" :drawn-from "crock"}]
+                                [{:from "shelves"} {:place "hall" :drawn-from "shelves"}]]]
+            (let [[event] (item-find/find-events world "ada" {:what "a loaf"} {:likelihood "certain" :found (merge found f)})]
+              (is (= expected (select-keys (get-in event [:data :item]) [:in :place :custodian :drawn-from])) (pr-str f)))))
+        (testing "a correction is accepted"
+          (let [attempts (atom 0)
+                run2 (start {:llm-impl (llm/mock (fn [_] {:tool :finder
+                                                         :args {:likelihood "certain"
+                                                                :found (assoc found :in (if (= 1 (swap! attempts inc)) "clock" "cupboard"))}}))})]
+            (try
+              (is (= "The Loaf is here (loaf), in the Cupboard (cupboard), which is closed." (:reply (query! run2 "a loaf"))))
+              (is (= 2 @attempts))
+              (finally (e/stop-run run2)))))
+        (testing "drawn from serving shelves in another room, it lies here and take then works"
+          (let [run2 (placed {:likelihood "certain" :found (assoc found :from "shelves")})]
+            (try
+              (is (= "The Loaf is here (loaf)." (:reply (query! run2 "a loaf"))))
+              (is (:ok (take! run2 "ada" "loaf")))
+              (finally (e/stop-run run2))))))
+      (finally (e/stop-run run)))))
+
+(deftest finder-people-are-shown-without-private-state
+  (let [run (start)]
+    (try
+      (e/emit! run [{:type :agent/spawned :data {:agent {:id "cal" :name "Cal" :role :resident :location "hall"}}}])
+      (e/emit! run (items/init-events [{:id "watch" :name "Watch" :desc "A watch." :custodian "cal"}]))
+      (e/emit! run [{:type :person/died :data {:person "cal" :cause "a fall"}}])
+      (let [world (-> (e/world run)
+                      (assoc-in [:agents "ben" :persona] "Ben's private nature")
+                      (assoc-in [:agents "ben" :notes] [{:round 1 :text "Ben's private note"}])
+                      (assoc-in [:agents "ben" :situation] "Ben's private situation")
+                      (assoc-in [:agents "ben" :inner] {:mood "Ben's private mood"})
+                      (assoc-in [:agents "ben" :relations] {"ada" [{:feeling "Ben's private feeling"}]})
+                      (assoc-in [:agents "ben" :appearance] "a lanky man in a waistcoat")
+                      (assoc-in [:agents "ben" :role] :lodger)
+                      (assoc-in [:state :positions :lodger] {:title "Lodger"}))
+            text (get-in (item-find/finder-request world "ada" {:what "a watch"}) [:messages 1 :content])
+            data (json/read-value text json/keyword-keys-object-mapper)]
+        (is (= [{:id "ben" :name "Ben" :appearance "a lanky man in a waistcoat" :title "Lodger"
+                 :carrying [{:id "pipe" :name "Pipe" :aspects {:state "still warm"}}]}
+                {:id "cal" :name "Cal" :dead true :carrying [{:id "watch" :name "Watch"}]}]
+               (:people data)))
+        (is (not-any? #(str/includes? text %)
+                      ["Ben's private nature" "Ben's private note" "Ben's private situation" "Ben's private mood" "Ben's private feeling"])))
+      (finally (e/stop-run run)))))
+
+(deftest conversation-rules-say-find-then-take
+  (let [run (start)]
+    (try
+      (let [text (:content (last (prompt/conversation-messages (:scenario run) (e/world run) (e/events run) "ada" {}
+                                                               {:id "c" :initiator "ada" :members ["ada" "ben"]}
+                                                               {:pass 1 :in ["ada" "ben"]})))]
+        (is (str/includes? text "has to be found with `find` and taken with `take` on your own turn first")
+            "find only says where a thing is, so a speaker is told to take it too"))
+      (finally (e/stop-run run)))))
+
+(deftest found-on-a-person-is-done-to-them
+  (let [blind {:type :person/physical-changed :data {:person "ben" :changes [{:faculty :sight :level :disabled}]}}]
+    (doseq [[with audience] [["ben" #{"ada" "ben"}] [nil #{"ada"}] ["ada" #{"ada"}]]]
+      (let [run (placed {:likelihood "certain" :found (cond-> {:name "Keys" :desc "A ring of keys." :consumable false}
+                                                        with (assoc :with with))})]
+        (try
+          (e/emit! run [blind])
+          (query! run "the keys")
+          (let [event (found-event run)]
+            (is (= audience (:visible-to event)) (pr-str with))
+            (is (= (if (= "ben" with) ["ben"] nil) (w/done-to event))))
+          (finally (e/stop-run run)))))))
+
+(deftest found-on-the-dead
+  (doseq [[args reply] [[{:existing ["watch"]} "Cal has the Watch (watch)."]
+                        [{:likelihood "certain" :found {:name "Key" :desc "A small key." :consumable false :with "cal"}}
+                         "Cal has the Key (key)."]]]
+    (let [run (start {:llm-impl (llm/mock (constantly {:tool :finder :args args}))})]
+      (try
+        (e/emit! run [{:type :agent/spawned :data {:agent {:id "cal" :name "Cal" :role :resident :location "hall"}}}])
+        (e/emit! run (items/init-events [{:id "watch" :name "Watch" :desc "A watch." :custodian "cal"}]))
+        (e/emit! run [{:type :person/died :data {:person "cal" :cause "a fall"}}])
+        (is (= reply (:reply (query! run "search the body"))))
+        (let [id (if (:existing args) "watch" "key")]
+          (is (:ok (take! run "ada" id)))
+          (is (= "ada" (:custodian (items/item (e/world run) id)))))
+        (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+        (finally (e/stop-run run))))))
+
+(deftest drawn-item-placements
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            fields {:name "Tin" :desc "A tin."}]
+        (doseq [consumable? [true false]]
+          (is (= {:in "shelves" :drawn-from "shelves"}
+                 (select-keys (items/drawn-item world (assoc fields :consumable? consumable?) "shelves" nil)
+                              [:in :place :custodian :drawn-from]))
+              "every drawn thing has :drawn-from, consumable or not, and is in its container by default"))
+        (doseq [placement [{:in "cupboard"} {:custodian "ben"} {:place "hall"}]]
+          (is (= (assoc placement :drawn-from "shelves")
+                 (select-keys (items/drawn-item world fields "shelves" placement) [:in :place :custodian :drawn-from]))))
+        (testing "find uses it"
+          (let [[event] (item-find/find-events world "ada" {:what "a tin"}
+                                               {:likelihood "certain" :found (assoc fields :consumable true :from "shelves")})]
+            (is (= "shelves" (get-in event [:data :item :drawn-from]))))))
+      (finally (e/stop-run run)))))
+
+(deftest finder-reads-for-sale-things
+  (let [basket {:id "pedlar-basket" :name "Pedlar's basket" :desc "A basket." :container :open
+                :aspects {:for-sale "ribbons, laces and buttons"}}]
+    (doseq [[where with-or-in] [[{:place "hall"} {:in "pedlar-basket"}] [{:custodian "ben"} {:with "ben"}]]]
+      (let [run (start)]
+        (try
+          (e/emit! run (items/init-events [(merge basket where)]))
+          (let [world (e/world run)
+                request (item-find/finder-request world "ada" {:what "a ribbon"})
+                data (json/read-value (get-in request [:messages 1 :content]) json/keyword-keys-object-mapper)
+                shown (concat (:containers data) (mapcat :carrying (:people data)))]
+            (is (= {:for-sale "ribbons, laces and buttons"} (:aspects (first (filter #(= "pedlar-basket" (:id %)) shown)))))
+            (is (:verdict ((:check request) (response {:likelihood "likely"
+                                                        :found (merge {:name "Ribbon" :desc "A blue ribbon." :consumable false}
+                                                                      with-or-in)})))))
+          (finally (e/stop-run run)))))))
+
+(deftest found-things-take-like-any-other
+  (doseq [[where taken?] [[{} true] [{:with "ben"} false]]]
+    (let [run (placed {:likelihood "certain" :found (merge {:name "Spoon" :desc "A spoon." :consumable false} where)})]
+      (try
+        (query! run "a spoon")
+        (let [result (take! run "ada" "spoon")]
+          (if taken?
+            (let [event (last (e/events run))]
+              (is (:ok result))
+              (is (= :item/taken (:type event)))
+              (is (= #{"ada" "ben"} (:visible-to event))))
+            (is (= "Ben is holding the Spoon" (:rejected result)))))
+        (finally (e/stop-run run))))))
+
+(deftest found-thing-left-is-ordinary
+  (let [run (start)]
+    (try
+      (e/emit! run (items/init-events [{:id "rack" :name "Egg rack" :desc "A rack." :place "hall" :container :open
+                                        :fixed? true :aspects {:stock "a dozen eggs"}}]))
+      (let [world (e/world run)
+            [event] (item-find/find-events world "ada" {:what "an egg"}
+                                           {:likelihood "certain" :found {:name "Egg" :desc "A brown egg." :consumable false :from "rack"}})
+            after (w/apply-event world event)]
+        (is (= {:in "rack" :drawn-from "rack"} (select-keys (items/item after "egg") [:in :drawn-from])))
+        (is (empty? (items/dirty after)) "finding marks no container dirty")
+        (is (items/clearable? (items/item after "egg")))
+        (let [later (assoc after :round (+ (:round after) 100))]
+          (is (some #(= "egg" (:id %)) (get (steward/steward-candidates later {:idle-hours 12 :max-per-call 10}) "hall"))
+              "an untaken found thing is a steward candidate after its idle hours"))
+        (let [taken (w/apply-event after {:type :item/taken :actor "ada" :data {:item "egg" :from-place "hall" :from-item "rack"}})]
+          (is (= ["rack"] (items/dirty taken)) "taking it out marks the container dirty")))
+      (finally (e/stop-run run)))))
+
+(deftest finding-elsewhere-reveals-nothing
+  (let [run (start {:llm-impl (llm/mock (constantly {:tool :finder :args {:existing ["pipe"]}}))})]
+    (try
+      (e/emit! run [{:type :agent/placed :data {:id "ben" :to "bedroom"}}])
+      (is (= "You don't find it." (:reply (query! run "the pipe"))))
+      (let [event (last (e/events run))]
+        (is (= :item/not-found (:type event)))
+        (is (not (str/includes? (n/describe event (n/names (e/world run))) "Ben"))))
+      (finally (e/stop-run run)))))
+
+(deftest finder-sees-a-shop-supply
+  (let [profile "A poulterer's: geese, ducks, fowls and game, dressed to order."
+        goose {:likelihood "likely" :found {:name "Goose" :desc "A plucked goose." :consumable true} :spot "on the slab"}
+        run (start {:llm-impl (llm/mock (constantly {:tool :finder :args goose}))})]
+    (try
+      (let [world (assoc-in (e/world run) [:space :locations "hall" :store-profile] profile)
+            data #(json/read-value (get-in (item-find/finder-request %1 %2 {:what "a goose"}) [:messages 1 :content])
+                                   json/keyword-keys-object-mapper)]
+        (is (= profile (get-in (data world "ada") [:place :store_profile])))
+        (is (nil? (get-in (data (e/world run) "ada") [:place :store_profile])) "no profile, no store_profile")
+        (doseq [searcher ["ada" "ben"]]
+          (is (:verdict ((:check (item-find/finder-request world searcher {:what "a goose"})) (response goose))) searcher)))
+      (finally (e/stop-run run)))))
+
+(deftest found-spot-in-reply-and-narration-only
+  (let [lantern {:likelihood "certain" :found {:name "Lantern" :desc "A tin lantern." :consumable false} :spot "on the kitchen table"}
+        run (placed lantern)]
+    (try
+      (is (= "The Lantern is here (lantern), on the kitchen table." (:reply (query! run "a lantern"))))
+      (let [world (e/world run)
+            event (found-event run)]
+        (is (= "on the kitchen table" (get-in event [:data :spot])))
+        (is (= "Ada looks for a lantern and finds the lantern here, on the kitchen table." (n/describe event (n/names world))))
+        (is (not (str/includes? (pr-str (items/item world "lantern")) "kitchen table")) "never on the item")
+        (is (= world (w/replay (store/read-events (:dir run))))))
+      (finally (e/stop-run run))))
+  (let [run (placed {:existing ["umbrella"] :spot "by the door"})]
+    (try
+      (let [before (e/world run)]
+        (is (= "The Umbrella is here (umbrella), by the door." (:reply (query! run "my umbrella"))))
+        (is (not-any? #(#{:item/found :item/not-found} (:type %)) (e/events run)) "identifying an existing thing records nothing")
+        (is (= (:items before) (:items (e/world run)))))
+      (finally (e/stop-run run))))
+  (let [run (placed nil)]
+    (try
+      (let [world (e/world run)
+            found {:name "Lantern" :desc "A tin lantern." :consumable false}]
+        (doseq [bad [{:likelihood "certain" :found (assoc found :in "tray") :spot "x"}
+                     {:likelihood "certain" :found (assoc found :with "ben") :spot "x"}
+                     {:likelihood "certain" :found (assoc found :from "shelves") :spot "x"}
+                     {:existing ["umbrella" "clock"] :spot "x"}
+                     {:existing ["hidden-tin"] :spot "x"}
+                     {:existing ["pipe"] :spot "x"}
+                     {:likelihood "certain" :found found :spot (apply str (repeat 81 "x"))}]]
+          (is (:error (check world bad)) (pr-str bad)))
+        (is (str/starts-with? (:error (check world {:likelihood "certain" :found (assoc found :in "tray") :spot "x"}))
+                              "spot is only for a thing that lies here"))
+        (testing "a spot with one existing thing elsewhere is dropped: the ordinary miss"
+          (let [verdict (:verdict (check world {:existing ["remote"] :spot "on the shelf"}))]
+            (is (= {:hits [] :existing ["remote"]} verdict)))))
+      (finally (e/stop-run run)))))
+
+(deftest existing-waiting-goods-say-whom-for
+  (let [run (placed {:existing ["parcel"]})]
+    (try
+      (e/emit! run (items/init-events [{:id "parcel" :name "Parcel" :desc "A brown-paper parcel." :place "hall"
+                                        :waiting {:for "ben" :keeper "ada" :at "hall" :since 0}}]))
+      (is (= "The Parcel is here (parcel), waiting for Ben." (:reply (query! run "the parcel"))))
+      (finally (e/stop-run run)))))

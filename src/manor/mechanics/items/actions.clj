@@ -443,11 +443,10 @@
 (declare find-events find-reply)
 
 (defn actions
-  "The item actions, configured by a scenario's :items: `find-allowed?`
-  (fn [world actor place]) => nil or why not, and `act-on?` to offer
+  "The item actions, configured by a scenario's :items: `act-on?` to offer
   `act-on` and `take-hold`, and `fixed-hint`, the end of take's refusal of a fixed thing."
   ([] (actions {}))
-  ([{:keys [find-allowed? act-on? fixed-hint]}]
+  ([{:keys [act-on? fixed-hint]}]
    (cond->
     [{:name :find
       :kind :query :per-turn 1
@@ -455,8 +454,7 @@
       :args [:map [:what [:string {:min 1 :max 60}]]]
       :available? (fn [world actor] (some? (space/location-of world actor)))
       :valid? (fn [world actor _]
-                (if-let [place (space/location-of world actor)]
-                  (when find-allowed? (find-allowed? world actor place))
+                (when-not (space/location-of world actor)
                   "you can't find things while travelling"))
       :adjudicate :items/find :on-result item-find/find-events :reply item-find/find-reply}
 

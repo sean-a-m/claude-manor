@@ -15,7 +15,7 @@
                               :owner \"household\"      ; optional: an agent id or any label; not enforced
                               :fixed? true            ; optional: furniture, can't be taken
                               :consumable? true       ; optional: food, fuel, soap: work may use it up
-                              ;; :drawn-from \"pantry\" ; optional: a non-consumable drawn from stock
+                              ;; :drawn-from \"pantry\" ; optional: drawn from that container's stock (see `drawn-item`)
                               :container :open        ; optional: holds things; :open shows them to
                                                       ;   the room, :closed only to `open`; only a
                                                       ;   container may have :stock and :lacking aspects
@@ -430,6 +430,16 @@
       (throw (ex-info (str "bad new item: " (str/join "; " ps)) {:item it})))
     it))
 
+(defn drawn-item
+  "A new item drawn from the stock of the container `container`, with a
+  fresh id: `fields` (the judged :name :desc :aspects :consumable?, and any
+  other item keys a caller adds) with :drawn-from `container`, consumable or
+  not, so it may be absorbed or cleared again. `placement` is exactly one of
+  {:in id}, {:custodian id} or {:place id}; nil means {:in container}.
+  Shared by finding and work's `made` (and docs/quantity-split-design.md)."
+  [world fields container placement]
+  (new-item world (merge fields {:drawn-from container} (or placement {:in container}))))
+
 (defn added
   "An :item/added event for a new item with a fresh id. `fields` are the
   item's keys without :id; throws if they don't make a valid item. An
@@ -526,6 +536,12 @@
 
 (defmethod w/done-to :item/given [{:keys [data]}] [(:to data)])
 (defmethod w/done-to :item/taken [{:keys [data]}] (some-> (:from-person data) vector))
+;; A found thing placed on someone present (the finder's `with`) is done to
+;; them, so they learn of it even when they can't see: :item/found is
+;; perceived by sight, and physical/perceivable keeps only those it was done to.
+(defmethod w/done-to :item/found [{:keys [actor data]}]
+  (let [custodian (get-in data [:item :custodian])]
+    (when (and custodian (not= custodian actor)) [custodian])))
 
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))
@@ -871,9 +887,15 @@
   (str "The steward's answer at " (:place data) " was not used: " (:reason data)))
 
 (defmethod n/describe :item/found [{:keys [actor data]} names]
-  (str (n/who names actor) " looks for " (:what data) " and finds it"
-       (when (:from data) (str " in " (the names (:from data)))) "."
-       (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")."))))
+  (let [{:keys [in custodian] item-name :name} (:item data)
+        thing (str "the " (lower-first item-name))]
+    (str (n/who names actor) " looks for " (:what data)
+         (cond
+           custodian (str ": " (n/who names custodian) " has " thing)
+           in (str " and finds " thing " in " (the names in))
+           :else (str " and finds " thing " here" (when (:spot data) (str ", " (:spot data)))))
+         "."
+         (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ").")))))
 
 (defmethod n/describe :item/not-found [{:keys [actor data]} names]
   (str (n/who names actor) " looks for " (:what data) ": there's none"

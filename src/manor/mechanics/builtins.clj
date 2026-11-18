@@ -52,7 +52,8 @@
                 (seq physical) (assoc :physical (physical/starting-entries world physical))
                 (seq impediments) (assoc :impediments impediments)
                 (= :dead status) (assoc :status :dead :died (assoc (or died {}) :round (:round world))))
-        spawned {:type :agent/spawned :data {:agent agent} :visible-to :all}
+        ;; The GM is unseen by the characters, so its arrival is too.
+        spawned {:type :agent/spawned :data {:agent agent} :visible-to (if (= :gm role) :gm :all)}
         world' (w/apply-event world spawned)
         on-spawn (get-in scenario [:roles role :on-spawn])
         on-spawn-all (:on-spawn scenario)]

@@ -1,8 +1,7 @@
 # Moving part of a thing: an `amount` on the moving actions and a narrow portion judge
 
 **Status:** design revised to the user's decisions of 2026-11-18 (section 3) and an independent
-review (section 17); one question open (section 16: what a renamed remainder does to earlier
-lines); nothing built. Branch
+review (section 17); no questions open (option (a) for a renamed remainder, decision 18; option (b) deferred, section 16); nothing built. Branch
 `quantity-split-design`. It carries out decision 1 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). It is kept consistent with
 `docs/find-redesign-design.md` (branch `find-redesign-design`), which is not built either.
@@ -81,7 +80,13 @@ After the independent review (2026-11-18; section 17 lists every finding):
     This overrides decision 1 of `docs/descriptions-design.md` ("Names and ids never change")
     for splits only, and those docs are updated in step (section 7.2). The plan is that the
     remainder keeps the original id (option (a), section 16), accepting that earlier lines about
-    it then read with its new name; whether to accept that is the one open question.
+    it then read with its new name.
+18. **Option (a) is chosen (2026-11-18), because it is less code.** The remainder keeps the
+    original id. If one item keeping the original id after a split, with earlier lines read under
+    its new name, ever confuses agents or readers, implement option (b) (section 16). Under the
+    default round-robin schedule nothing changes during the portion judge's call; the re-check
+    for `:simultaneous` (decision 12) should stay simple, since that schedule has never been
+    used in a real run.
 
 ## 4. How containers and `stock` work now
 
@@ -666,10 +671,10 @@ checked like its other entries. It would emit the same `:item/split`, built by t
 `items/split-part`. Section 8.2 keeps both independent of the moving actions and of the portion
 judge's tool for this reason. The part stays where the whole is, and nothing else is needed.
 
-## 16. Open questions for the user
+## 16. Open questions for the user (none) and the deferred option
 
-One. The two raised by the first revision were answered on 2026-11-18 (section 3, decisions 9
-and 10).
+None. The last, below, was answered on 2026-11-18 (decision 18): option (a). Kept here as the
+record of option (b), to implement if one item keeping the original id causes confusion.
 
 **What a renamed remainder does to earlier lines** (decision 17, section 7.2). Narration looks a
 name up from the id when a line is read, so renaming the remainder, which keeps the original

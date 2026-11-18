@@ -41,7 +41,11 @@ person's levels: the judge's own pleasant default decided. Now:
   not by itself a reason for a warm feeling. Most conversations still change little, and an
   empty list is still a normal answer.
 - `dev/judge_outlook_check.clj` replays logged conversation-judge requests of a real run with
-  the new data and instructions and writes old and new verdicts side by side.
+  the new data and instructions and writes old and new verdicts side by side. Its first use
+  (ten conversations, `old-test-runs/judge-outlook-check/`) moved the feelings a little: a few
+  mixed or cool ones ("mildly wary", "satisfied, guarded", "appreciative, wary of cost") where
+  all were warm, and fewer inner-state changes; most stayed warm. The conversations themselves
+  were civil and agreeable, having been played by agents under the old judging.
 
 ## Tuning
 

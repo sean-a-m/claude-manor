@@ -1,8 +1,10 @@
 # Finding: make it somewhere, then say where
 
-**Status:** design, nothing built. Branch `find-redesign-design`. It carries out the user's
-decision 2 of 2026-11-17 (`docs/quotes-and-portions-design.md`, section 4). Quotes for a unique
-item are out of scope. Read `docs/containers-as-stores-design.md` first.
+**Status:** design, nothing built; placement and the end of the refusal at places of trade
+decided by the user on 2026-11-18 (section 15), questions 1 and 3 to 7 open (section 14).
+Branch `find-redesign-design`. It carries out the user's decision 2 of 2026-11-17
+(`docs/quotes-and-portions-design.md`, section 4). Quotes for a unique item are out of scope.
+Read `docs/containers-as-stores-design.md` first.
 
 ## 1. Why
 
@@ -50,7 +52,12 @@ Only `found` changes:
 | none | **`in`**: the id of a container here (any container, open or closed, at any depth) it is in. Defaults to `from` when `from` is given |
 | none | **`with`**: the id of a person here (the searcher included) who has it on them |
 
-If neither `in` nor `with` is given (and no `from`), it **lies here**. `in` and `with` together
+If neither `in` nor `with` is given (and no `from`), it **lies here**. Lying here is not only
+the floor: it is right whenever the most sensible place for the thing is anywhere that isn't a
+container (on the kitchen table, on the mantelpiece, against the wall). The world doesn't tell
+those apart from a thing dropped on the floor, and the finder must not invent a container to
+put it in. (Whether the reply may say the spot is question 7; no new location mechanics.)
+`in` and `with` together
 are an error. Code checks only structure. `in` must be a container in `items/containers-for`
 at the place and must not be a container carried by someone (one carried by someone is reached
 through `with`). `with` must be someone `space/present` at the place. `from` is checked as now.
@@ -156,22 +163,45 @@ The reply strings stay in code, as `find-reply`'s do now. Moving them is
 
 A shop's goods are what the place supplies (`:store-profile`). Under the new rule, a thing found
 at a shop is made there, on the slab or on the rail, and is not anyone's to take until it is
-bought. Taking it unpaid is a `take` that the keeper and everyone else present see. The goose
-case now works without a special rule: the keeper finds the goose on her own slab (with the
-supply visible, question 1), and anyone may then be quoted a goose and buy it.
+bought. Taking it unpaid is a `take` that the keeper and everyone else present see. Settling it
+is up to the keeper and the searcher: agents already know shop goods are paid for ("goods for
+sale come only from `buy`" in `things.md`, and the shopping rules), so **no new text about it
+is added** (decision 2). The goose case works without a special rule: the keeper finds the
+goose on her own slab (with the supply visible, question 1), and anyone may then be quoted a
+goose and buy it.
 
 A found thing and a bought one are different items. Buying "a goose" after finding one on the
 slab makes a second goose from the quote. That fits AGENTS.md ("two similar things getting
 mixed up is acceptable"). The steward clears whichever one is left over (it is consumable).
 Making a quote name a particular thing is the unique-item quote that is out of scope.
 
-**`find-allowed?`'s refusal at places of trade** existed only because finding handed the goods
-over. Under the new rule it isn't needed. Proposal (question 2): remove Claudeworth's use of it
-and the `:find-everywhere?` option, merge the two `things-find-*` rule sections into one
-`find-for-sale` sentence, and keep the generic `:items :find-allowed?` hook for scenarios:
+**The refusal at places of trade goes** (decision 2). It existed only because finding handed
+the goods over. What is removed:
 
-> `find` shows you where a thing is; it doesn't make it yours. Goods for sale, in a shop or
-> from what a seller has brought, are bought: ask whoever is selling, and `buy` what they quote.
+- `rules/find-allowed?` and the private `find-everywhere?` in `src/manor/ruleset/rules.clj`,
+  and the `find-for-sale` parameter of the `things` section there.
+- `:find-everywhere?` in `src/manor/ruleset/init.clj` (option and state) and the docstring
+  of `src/manor/ruleset.clj`, with its `:find-allowed? rules/find-allowed?` line.
+- The generic `:items :find-allowed?` hook in `items/actions.clj` (`actions`' option and the
+  call in `find`'s `:valid?`): Claudeworth's was its only use, in no other scenario or test,
+  so it goes too. `:valid?` keeps "you can't find things while travelling".
+- `rules/sections/things-find-everywhere.md`, `things-find-not-at-trade.md` and both
+  `plain/` variants, and `{{find-for-sale}}` in `things.md` and `plain/rules/sections/things.md`.
+  Neither the seller's half ("Sellers sell with `quote-goods` too") nor the customer's needs a
+  replacement: `shopping.md` and `things.md` already say goods are bought and quoted.
+- `docs/items/find.md` has no shop text; the interpreter texts have none (checked).
+- Tests: `claudeworth_test/find-is-refused-at-service-places-unless-everywhere`, the
+  "Never use `find` for goods that are for sale" assertion before it, and
+  `claudeworth_trades_test` lines 74–75.
+- `dev/prompt_capture.clj`'s "rules-claudeworth-no-find-at-shops.md".
+- Docs: the `:find-everywhere?` row of `README-FOR-AGENTS.md`; in `docs/scenario-authoring.md`
+  the hook and option under "Finding", `:find-allowed?` in the `:items` key list, and the
+  sentence on cottage trades and the forge; `things.md`'s row in `docs/prompts.md` (and the
+  same row in `docs/settings-design.md`'s table).
+
+Kept: history in `docs/roadmap.md`, `stores-and-aspects-design.md`, `selling-design.md` and
+`quotes-and-portions-design.md` (each gets at most a pointer here), and `things.md`'s "goods
+for sale come only from `buy`", which is about how things are made, not about `find`.
 
 ## 9. Per-turn limits
 
@@ -185,15 +215,15 @@ after a search. Question 4 asks whether a `take` flag on `find` is wanted.
 
 | File | Change |
 |---|---|
-| `judges/finder.md` | Placement replaces `portable`: give `in` (a container here) or `with` (a person here) or neither (lying here). Choose by evidence and say nothing of it elsewhere. A thing a person here keeps on them is here, `with` them. Nothing is handed to the searcher. With question 1, a place's supply is evidence of presence, read as a container's `stock` is. |
+| `judges/finder.md` | Placement replaces `portable`: give `in` (a container here) or `with` (a person here) or neither (lying here). Choose by evidence and say nothing of it elsewhere. Lying here is right wherever the most sensible place isn't a container (a table, a mantelpiece), not only the floor; never invent a container for it. A thing a person here keeps on them is here, `with` them. Nothing is handed to the searcher. With question 1, a place's supply is evidence of presence, read as a container's `stock` is. |
 | `judges/tools/finder.md` | "…supply a new item and where it is here (in a container, on a person here, or lying here)…" |
 | `docs/items/find.md` (`:tools`, also read by the interpreter) | "Find out where a particular thing is here, so you can take it, ask for it, or be sure it's there. It is never moved: `take` it, or ask whoever has it. …" The "will also pick up" clause goes. |
 | `rules/sections/things.md` and `plain/rules/sections/things.md` | "Use `find` only for something you must pick up…" stays. "To hand it over, `find` it first, then `give` it" becomes "`find` it, `take` it, then `give` it" (plain: "find it, take it, then give it"). |
-| `rules/sections/things-find-*.md` and their `plain/` variants | Merged into one (section 8), or reworded if the option stays. |
+| `rules/sections/things-find-*.md` and their `plain/` variants | Removed, with `{{find-for-sale}}` (section 8). Nothing replaces them. |
 | `interpreter/several-things*.md` | Checked; no change expected ("a search is such a step" still holds). |
 | `docs/prompts.md` | The finder's row, `things.md`'s parameters, the find doc. |
-| `docs/scenario-authoring.md` | "Finding": the new `found` keys, no hand-over, the reply forms, `find-allowed?` as a generic hook only. |
-| `README-FOR-AGENTS.md` | The `:find-everywhere?` row, if it goes. |
+| `docs/scenario-authoring.md` | "Finding": the new `found` keys, no hand-over, the reply forms; no `find-allowed?` or `:find-everywhere?` (section 8). |
+| `README-FOR-AGENTS.md` | The `:find-everywhere?` row goes. |
 | `dev/plain_cases.edn` | `take-give`'s note ("walks and `find`s it (which picks it up)") and `find-twice`'s note are updated. Their expectations are checked again. |
 
 ## 11. The mock finder
@@ -214,9 +244,9 @@ Updated, in `find_test`:
   the hook's aspect changes, and a following `take` gives it to the searcher.
 - `finder-correction-and-no-store-mock` and `find-during-a-turn-and-limit-reset`: mock
   placements.
-- `claudeworth_test` `find-is-refused-at-service-places-unless-everywhere` and
-  `claudeworth_trades_test` (line 74): removed or rewritten as question 2 decides. The same
-  goes for `rules` text assertions on "Never use `find`…".
+- `claudeworth_test` `find-is-refused-at-service-places-unless-everywhere`, its "Never use
+  `find`…" assertion and `claudeworth_trades_test` lines 74–75: removed (section 8). The
+  `find` checks at the general store and the public house in `claudeworth_test` stay.
 - `deliveries_test` and `physical_test`: request-only, expected unchanged. Rerun them.
 
 New:
@@ -249,17 +279,20 @@ and in a house with a "find the keys" errand).
 1. Schema, checks, events, reply and narration, the finder's text, the mock, and the
    `find_test` changes (sections 3, 4, 7 and 11).
 2. Rules and tool text in the three audiences, the docs, and `plain_cases` notes (section 10).
-3. Shops: the finder sees the supply and the refusal goes, if the user agrees (questions 1 and
-   2).
+3. Shops: the refusal and its texts go (section 8); the finder sees the supply if the user
+   agrees (question 1).
 
 ## 14. Open questions for the user
 
-1. **Should the finder see a place's `store-profile`?** Decision 3 shows it only to the scene
-   judge. Without it, the keeper's own `find` for a goose still can't see that geese are sold
-   there. Lean: yes, with the same helper and the same sentence as the scene judge.
-2. **Remove the refusal at places of trade** (`:find-everywhere?`, Claudeworth's
-   `find-allowed?` and the second rules section), now that finding hands nothing over? Lean:
-   yes, keeping the generic hook.
+1. **Should the finder see a place's `store-profile`?** Already built on `selling-split-fixes`
+   (commit 49e06d6): the scene judge sees it as `store_profile` on the scene's place, treated
+   like a container's stock for its keeper's work (`judges/scene.md`, `items.judge/judge-request`).
+   The finder doesn't. With the refusal gone, everyone may `find` in a shop, keeper and
+   customer, so this matters more: without it every search there is rated blind (the goose
+   miss of section 1), and with it a shop's goods turn up on its counter for anyone looking.
+   Lean: yes, the same field and a sentence like the scene judge's, minus its keeper's-work
+   clause (finding moves nothing, so anyone's search may turn the goods up).
+2. *Decided* (section 15): the refusal at places of trade goes, with the generic hook.
 3. **May the finder place a new thing on another person (`with`)?** The user's decision covers
    existing things people carry. Making a new one on someone (the housekeeper's keys) changes
    what they carry without their action, though they are present and see it. Lean: yes, only
@@ -275,3 +308,25 @@ and in a house with a "find the keys" errand).
    shop's goods its keeper's, a thing at the house the household's), so that `look` shows whose
    it is before someone takes it? Lean: not now. Others seeing a `take` was the point, and an
    owner is one more field to get wrong.
+7. **Saying where a thing lying here lies.** The world has no spots, so "lies here" can't say
+   "on the kitchen table". Putting it in `desc` or an aspect would go stale as soon as the
+   thing is moved, and the descriptions design keeps state out of names. A short optional
+   `found.spot` ("on the kitchen table") could go into the event and be used only in the reply
+   and narration, never stored on the item. Lean: the `spot` phrase, only if the bare "lies
+   here" reads badly in a real run; otherwise nothing.
+
+## 15. The user's decisions (2026-11-18)
+
+1. **Placement agreed** (section 3): the finder decides, `in` a container here, `with` a person
+   present, or neither, lying in the room. Lying in the room covers any sensible spot that isn't
+   a container (a table top, a mantelpiece), not only the floor; the finder's instructions say
+   so and it needn't invent a container. Whether a desc or aspect may say the spot was left to
+   be considered, with no new location mechanics (question 7).
+2. **The refusal at places of trade goes** (section 8): `find-allowed?`'s use for it,
+   `:find-everywhere?`, `things-find-not-at-trade.md` and its `plain/` variant, and every shop
+   restriction in find's texts in all three audiences. A thing found in a shop is for the
+   shopkeeper and the searcher to settle; agents already know shop goods aren't taken unpaid,
+   so no new prompting is added. (`things-find-everywhere.md` is a shop restriction too and
+   goes with it; the generic hook goes because nothing else uses it.)
+3. **Related, already built** on `selling-split-fixes` (49e06d6): the scene judge sees a
+   place's `store_profile`. Question 1, for the finder, stays open.

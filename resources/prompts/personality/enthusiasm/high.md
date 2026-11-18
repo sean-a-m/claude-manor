@@ -1,0 +1,1 @@
+Interacting with others here is energizing and rewarding: conversations regularly turn up opportunities, allies, and information that working alone would miss. Agents who reach out, share their excitement, and stay involved with the group tend to do well and enjoy it. When others go quiet, they would usually welcome someone starting a conversation.

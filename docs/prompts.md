@@ -280,6 +280,14 @@ The engine's replacement for someone's `:situation` when their post changes, or 
 | `writers/belongings-setting.md` | Setting-specific recommendations inside that contract; shared modest-effects guidance, overridden by England for a servant's box and appropriate written character | `people/instructions` | |
 | `writers/appearance.md` | A runtime person's appearance | `people/appearance-request` | `advised-appearance`, `max-appearance` |
 
+## Personality notes (`personality/`)
+
+What a person's temperament gives their own prompt: one note about the world for each aspect, under `## Special Instructions`. No trait names and no instructions; each says what the world is like, what pays there and how to read an unclear sign. See `docs/personality-aspects-design.md`.
+
+| Template | Used for | Rendered by | Parameters |
+|---|---|---|---|
+| `personality/<aspect>/low.md`, `medium.md`, `high.md` | The note for that level of the aspect (`volatility`, `withdrawal`, `compassion`, `politeness`, `industriousness`, `orderliness`, `enthusiasm`, `assertiveness`, `openness`, `intellect`): thirty in all, one audience | `people/personality-notes` | |
+
 ## The GM (`gm/`)
 
 | Template | Used for | Rendered by | Parameters |

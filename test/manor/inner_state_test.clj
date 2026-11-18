@@ -520,14 +520,14 @@
         (testing "without it, only sleepers with aspects, as before"
           (is (= {"maids-room" ["mrs-pell"]} (ids (item-steward/steward-sleepers world)))))
         (testing "each sleeper shows their inner state, temperament and when they went to sleep and will wake"
-          (let [tempered (assoc-in world [:agents "lady-ashby" :temperament] {:neuroticism :high})
+          (let [tempered (assoc-in world [:agents "lady-ashby" :temperament] {:volatility :high})
                 request (item-steward/steward-request tempered "bedroom" [] (get sleepers "bedroom") config)
                 [lady] (:sleepers (scene-json request))
                 system (get-in request [:messages 0 :content])]
             (is (= {:mood {:value "impatient for dinner" :set_at "01:30"} :body {:value ""}} (:inner lady)))
             (is (= "01:30" (:went_to_sleep lady)))
             (is (= "07:00" (:wakes lady)))
-            (is (= {:neuroticism "high"} (:temperament lady)))
+            (is (= {:volatility "high"} (:temperament lady)))
             (is (str/includes? system "## Inner state"))
             (is (str/includes? system "- body: how their body is, as only they know it"))
             (is (str/includes? system "Never set or change a sleeper's aspect: only remove."))

@@ -300,7 +300,7 @@
               [:ul (for [seen last-seen] [:li (link world "agent" (:id seen)) " · "
                                          (label (dissoc seen :id :name))])]])
      (folded "Persona, manner, temperament and circumstances"
-             (fields (select-keys agent [:persona :manner :temperament :faculties :circumstances :situation :sex])))
+             (fields (select-keys agent [:persona :manner :temperament :circumstances :situation :sex])))
      [:p [:a {:href (str "/agent/" (encode-id id))} "their view"] " · "
       [:a {:href (str "/panel?as=" (encode-id id))} "feed as them"]]]))
 

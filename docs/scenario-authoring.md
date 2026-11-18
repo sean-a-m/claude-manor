@@ -185,7 +185,7 @@ option keys pass through, e.g. the village reads `:start-date`.
   `{:name "Iris" :role :explorer :persona "..." :location "camp" :model "..." :controller :human}`.
   Only `:name` and `:role` are required. The id is derived from the name (`"Iris"` → `"iris"`,
   with a `-2` suffix on collisions). `:location` defaults to the role's `:start-location`.
-  A spec may also carry a person's hidden traits, `:sex :manner :temperament :faculties
+  A spec may also carry a person's hidden traits, `:sex :manner :temperament
   :circumstances`, a public `:appearance` (see "People and traits" under World files), starting
   `:aspects` (see People's aspects, under Items; checked, so a bad one stops the run), starting
   `:goals` (see `set-goals` under Built-in actions: private, theirs to change, counted as reviewed
@@ -790,8 +790,9 @@ has its places and hiring's meeting place and positions. The same privacy rule h
 
 `## Special Instructions` holds notes for steering one agent's behaviour in a run: the agent's
 own `:special-instructions` (a string in the world file or spawn spec, kept on the agent; no
-length limit), then, after a blank line, what the scenario's `:special-instructions`
-`(fn [world agent-id])` returns (a string or nil). With neither, the heading is left out. Only
+length limit), then, after a blank line, the notes their `:temperament` gives them (one bullet
+an aspect; see "People and traits"), then what the scenario's `:special-instructions`
+`(fn [world agent-id])` returns (a string or nil). With none of them, the heading is left out. Only
 that agent's own prompt shows them, in its turns and speaking turns alike: not other agents, the
 interpreter, the GM or the judges. They are meant to stay the same for the whole run (they sit in
 the cached system message); the hook must be pure like `:reference`.
@@ -2534,7 +2535,7 @@ person; no other agent's view or prompt contains them. The optional `:appearance
 one or two third-person sentences describing what a stranger sees at a glance (age, build, face,
 dress, bearing, spectacles, a squint, red hands or a limp). It is shown wherever the person
 is: do not place them at a location or describe a passing action. It must not include the person's name,
-trait labels, character judgements or secrets: no temperament or faculty labels, "drinks",
+trait labels, character judgements or secrets: no temperament labels, "drinks",
 "honest" or "owes money". Aim for about 400 characters; up to 600 are accepted.
 
 Other agents see it in `location.people-here`, the `walk` reply and `look`'s people. The GM's
@@ -2551,54 +2552,68 @@ How strangers see you: <manner, in the second person>
 
 What people see: <appearance, in the third person>
 
-### Your nature (known only to you)
-Temperament:
-- Openness: average (curiosity, imagination, willingness to entertain new ideas)
-- ... all five
-Faculties:
-- Alimentiveness: large (appetite for food)
-- ... all seven
-Circumstances:
+### Your circumstances (known only to you)
 - a child put out to nurse
 
 ## Your situation
 ...
+
+## Special Instructions
+- <the note for their volatility level>
+- ... one for each of the ten aspects
 ```
 
 The position comes from `[:state :positions]`, and the address line only when the run shows forms
-of address (see "Positions, posts and situations"). Each term's meaning is read from the people
-server's own data files (`:measures` in `temperament.edn`, `:means` in `faculties.edn`), as static
-data, so there's one source and no call.
+of address (see "Positions, posts and situations").
+
+**A person is never told their temperament.** It reaches their own prompt only as notes about
+the world, one bullet for each aspect they have a level for, under `## Special Instructions`
+(`manor.mechanics.people/personality-notes`; after the agent's own `:special-instructions` and
+before the scenario's). Each note is the template `personality/<aspect>/<level>.md`: what the
+world is like, what pays there, and how to read an unclear sign. A note names no trait and gives
+no instruction ("you are", "you should"), and the low level describes a world where that
+behaviour makes sense, not a flaw. The medium notes counter the model's own leanings (it is very
+polite, eager and level by default), so a medium person doesn't act like a high or low one. The
+judges and the character writer still read the levels themselves. See
+`docs/personality-aspects-design.md`.
 
 ```clojure
 {:name "Hale" :sex :male :role :secretary :location "secretarys-room"
  :persona "You are twenty-six, neat to the point of fussiness ..."   ; polished: the traits made concrete
  :manner "You seem eager and tidy ..."                   ; private guidance, at most 400
   :appearance "A young man in a neat dark suit and spectacles, standing very straight." ; public, at most 600
- :temperament {:openness :high :conscientiousness :average :extraversion :low
-               :agreeableness :high :neuroticism :average}   ; the Big Five: :low, :average or :high
- :faculties {"Secretiveness" :large "Cautiousness" :small "Veneration" :large "Hearing" :small
-             "Form" :large "Number" :moderate "Causality" :small}  ; one per group: :small, :moderate, :large
+ :temperament {:volatility :low :withdrawal :medium :compassion :high :politeness :high
+               :industriousness :medium :orderliness :high :enthusiasm :low :assertiveness :low
+               :openness :high :intellect :medium}   ; ten aspects, two per trait: :low, :medium or :high
  :circumstances ["Your widowed mother lives in another parish and expects your letters."]} ; one or two written facts
 ```
 
-- `load-world` checks these keys (the five axes and their levels, the sizes, `:sex` `:male` or
+- `load-world` checks these keys (the ten aspects and their levels, `:sex` `:male` or
   `:female`, and appearance's nonempty string and 600-character limit). Loading never calls the
   people server or a model: the file holds the result.
 - There is no `:sketch` input. Old descriptions are never used to regenerate a cast;
   a successful re-roll also removes a legacy `:sketch` if one is present.
 - The basic traits come from the **people server** (`mcp-servers/people/`, babashka,
-  stateless, no model, no key). `generate_people {position count area setting seed taken-names sex ages candidate}`
-  rolls identity and readings from `temperament.edn`, `faculties.edn` (shared) and the data set
+  stateless, no model, no key). `generate_people {position count area setting seed taken-names sex ages candidate spread coherence}`
+  rolls identity and readings from `temperament.edn` (shared) and the data set
   `setting` names (`settings/<dataset>/names.edn`, default `"england-1900"`; the engine sends its
   pack's `people.edn` `:dataset`): a name sharing no word with `taken-names` (the data set's
   `:honorifics` aside), written in the data set's `:name-order`, requested sex (else either), age
-  within `ages` (else 18–55), origin, home, five temperament levels and one faculty from each of
-  seven groups. See "People in a setting pack" for the data sets.
-  Readings carry only names, values and short definitions (`:measures`/`:means`).
-  There are **no behavioural descriptors or circumstance templates**. Levels, sizes and
-  faculty-selection distributions are unchanged; removing descriptor draws changes exact
-  readings for old seeds. The engine passes age/sex defaults from the position catalogue.
+  within `ages` (else 18–55), origin, home and a temperament. See "People in a setting pack" for the data sets.
+  The **temperament** is a level (`low`, `medium`, `high`) for each of ten aspects, two to each
+  of five traits (DeYoung, Quilty and Peterson, 2007): volatility and withdrawal (neuroticism),
+  compassion and politeness (agreeableness), industriousness and orderliness
+  (conscientiousness), enthusiasm and assertiveness (extraversion), openness and intellect.
+  Each trait's score is rolled first from a bell curve centred on medium, then each aspect's
+  around its trait's, so a trait's two aspects tend to agree. `temperament.edn` holds the
+  tuning, which a request's `spread` and `coherence` replace: `:spread` (1.0) is how far people
+  stray from medium, the standard deviation of every score (1.0 gives about 31% low, 38% medium,
+  31% high; 0.5 about 16/68/16; 2.0 about 40/20/40; 0 makes everyone medium); `:coherence`
+  (0.75) is how closely an aspect follows its trait (1 makes a trait's two aspects equal, 0
+  makes them independent); `:threshold` (0.5) is the score beyond which a level is low or high.
+  Readings carry the trait, the aspect, its level, a short definition (`:measures`) and the
+  rolled `:score`. There are **no behavioural descriptors or circumstance templates**, and no
+  phrenological faculties any more. The engine passes age/sex defaults from the position catalogue.
   The optional JSON/MCP `candidate` boolean opts into a separate `:candidate-home` string
   **instead of** `:lives`: a dwelling and nearby off-map neighbourhood from the server's data.
   The engine no longer asks for it (contacts are based where the recommendation judge says).
@@ -2619,9 +2634,7 @@ data, so there's one source and no call.
   enabled (below); otherwise they too are forbidden. Background prose grants no engine state.
 - Persona/manner address the person in the second person; public appearance uses the third.
   The prompt treats basic readings as actual characteristics, not theories to discount.
-  Raw levels/sizes and definitions remain in the private prompt under **Faculties** alongside
-  generated prose. Clearer period-appropriate wording of readings is deferred, not a reason
-  to replace the underlying data with stock habits.
+  The levels themselves are not shown to the person (see above).
 - Validation checks structure only: one/two nonblank circumstance strings (at most 480
   characters each), persona advised 900/accepted 1200, manner at most 400, appearance advised
   400/accepted 600, all nonblank; goals nonblank (advised 200, accepted 300 each), aspects
@@ -2637,7 +2650,7 @@ data, so there's one source and no call.
 - `(roll-cast! "worlds/claudeworth.edn")` at the REPL (`clj -M:dev`;
   `{:llm :mock}` for free) writes the file in place, comments/layout kept. Names, sex, roles,
   situations, bedrooms, routines and other setup stay. Persona, manner, appearance,
-  temperament, faculties and circumstances are replaced together on success, and so are
+  temperament and circumstances are replaced together on success, and so are
   `:goals` and `:aspects` (removed when the polish gives none); failed/unselected
   characters stay unchanged. Age/origin are newly generated; generated home is omitted because
   housing is authored. Old persona, manner, appearance, traits and circumstances never feed
@@ -2646,13 +2659,13 @@ data, so there's one source and no call.
   and directions and take character from the new traits). Their `:goals` go too, as earlier
   goals: the polish keeps those that follow from the notes or fit the new person, so check the
   diff for an authored aim it dropped. Successful rolls remove legacy
-  sketches. Since the age comes from the position's `:ages`, set that range where the
+  sketches and `:faculties`. Since the age comes from the position's `:ages`, set that range where the
   character's age matters; narrowing it also narrows who may be hired into the position. A fresh seed is returned and saved in
   `roll-cast.edn`; an explicit `:seed` reproduces basic readings, not necessarily model prose.
   The default model/settings are the runs' (`manor.engine/defaults`: `default-opts` with `config/run.edn` over them; manor key).
   `{:only ["Hobbs"]}` selects characters. `{:keep-traits? true}` keeps each agent's
-  world-file `:temperament` and `:faculties` instead of the rolled ones, so traits set by
-  hand get prose written to fit; pass the earlier roll's `:seed` to keep age and origin too.
+  world-file `:temperament` instead of the rolled one, so traits set by
+  hand get prose written to fit; `{:spread 1.5 :coherence 0.5}` replace the server's tuning for the roll; pass the earlier roll's `:seed` to keep age and origin too.
   The REPL helper defaults to `:max-cost 0.20`,
   checked before each model call across the cast, including corrections. An in-flight call
   may cross the threshold, as in engine runs. Logs and all calls live under
@@ -2814,7 +2827,7 @@ A pack's `people.edn` says how people are named and ranked in its setting:
   that are never a name, so a taken "Consort Wang" blocks only "Wang"), first names by sex
   (`:male`, `:female`), `:surnames`, `:origins`, `:dwellings` and `:candidate-home-areas`. A new
   directory there is a new data set; nothing else changes. The data set keeps its own name order
-  so the server needs nothing from the engine. `temperament.edn` and `faculties.edn` are shared.
+  so the server needs nothing from the engine. `temperament.edn` is shared.
 
 #### A new setting: the palace as the example
 

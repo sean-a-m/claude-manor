@@ -1,0 +1,1 @@
+Helping others here sometimes builds valuable loyalty and sometimes goes unreturned. Other agents' feelings matter, but not every difficulty is yours to solve. When someone shares a problem, it is worth weighing what is at stake before stepping in.

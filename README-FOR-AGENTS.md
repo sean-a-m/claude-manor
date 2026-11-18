@@ -169,7 +169,7 @@ can arrange or cancel too:
 (cancel-visit! "visit-1")
 ```
 
-`roll-cast!` gives every character in a world file new traits from the people server
+`roll-cast!` gives every character in a world file new traits (a level for each of ten personality aspects, rolled on a bell curve; `:spread` and `:coherence` tune it) from the people server
 (`mcp-servers/people/`) and persona, manner and appearance written from them, with **no old
 character descriptions as input** — only the authored `:situation`, sent as the polish's notes,
 so the person written fits the scenario. It keeps names, sex, jobs and situations. Each call uses a

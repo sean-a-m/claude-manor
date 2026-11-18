@@ -1,0 +1,1 @@
+Roles, hierarchy, and social norms here are real and enforced. Agents who interrupt, challenge authority directly, or breach etiquette lose standing quickly, even when they are right. Disagreement goes far better when it is framed respectfully and goes through proper channels. When someone is blunt or dismissive, others notice and think less of them for it.

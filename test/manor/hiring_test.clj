@@ -97,7 +97,7 @@
                 :circumstances [{:label "private-circumstance"}]}
         req (people/appearance-request record)
         data (json/read-value (get-in req [:messages 1 :content]) json/keyword-keys-object-mapper)]
-    (is (= {:age 21 :sex "female" :position "housemaid" :small-senses ["Sight"]} data))
+    (is (= {:age 21 :sex "female" :position "housemaid"} data))
     (is (= data (get-in req [:ctx :record])))
     (is (not (str/includes? (pr-str (dissoc req :check)) "private-")))
     (doseq [bad ["" "  " (apply str (repeat 601 "x"))]]
@@ -162,7 +162,6 @@
                        {:person (:name person) :knower knower :relation "neighbour"
                         :acquaintance "They know one another."
                         :knows {:temperament [(first (:temperament person))]
-                                :faculties [(first (:faculties person))]
                                 :circumstances [(first (:circumstances person))]}}))
         run (start housemaid-day {} {:bridge-stubs stubs})]
     (try
@@ -174,7 +173,6 @@
                         (filter #(= "hale" (:agent %)) (store/read-llm (:dir run))))]
         (is (= [(first (get-in c [:record :circumstances]))] (get-in r [:knows :circumstances])))
         (is (= #{:axis :level :measures} (set (keys (first (get-in r [:knows :temperament]))))))
-        (is (= #{:faculty :size :means} (set (keys (first (get-in r [:knows :faculties]))))))
         (is (str/includes? reply (first (get-in r [:knows :circumstances]))))
         (is (str/includes? reply (get-in r [:knows :temperament 0 :level])))
         (is (empty? (:reputations (h/observe world earl)))))

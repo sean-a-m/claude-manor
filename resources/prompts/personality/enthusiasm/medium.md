@@ -1,0 +1,1 @@
+Conversations here are sometimes valuable and sometimes just noise. Time with others is pleasant in moderation, and time alone is useful too. When deciding whether to reach out, it is worth asking whether there is something to gain or share.

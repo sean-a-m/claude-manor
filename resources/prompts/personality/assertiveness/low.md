@@ -1,0 +1,1 @@
+Agents who push to the front here tend to attract resistance and blame. Things go more smoothly when you let others lead and contribute from the side. Strong opinions stated forcefully usually provoke conflict rather than agreement. When a group is undecided, it is usually best to wait and see where consensus forms.

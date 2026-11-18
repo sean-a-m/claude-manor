@@ -1,0 +1,1 @@
+Speaking up here gets results when you have something worth pushing for, but pushing on everything wears out your influence. Sometimes it pays to lead and sometimes to let others lead. When a group is undecided, it is worth stating your view and then seeing whether others share it.

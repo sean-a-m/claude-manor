@@ -7,7 +7,7 @@
 
 (def tools
   [{:name "generate_people"
-    :description "Roll basic identity, temperament and faculties for a position. No behavioural prose or circumstances; the engine writes those."
+    :description "Roll basic identity and temperament for a position. No behavioural prose or circumstances; the engine writes those."
     :inputSchema {:type "object"
                   :properties {:position {:type "string"}
                                :count {:type "integer" :minimum 1 :maximum generate/max-count}
@@ -17,7 +17,9 @@
                                :seed {:type ["string" "integer"]}
                                :taken-names {:type "array" :items {:type "string"}}
                                :sex {:type "string" :enum ["male" "female"]}
-                               :ages {:type "array" :items {:type "integer"} :minItems 2 :maxItems 2}}
+                               :ages {:type "array" :items {:type "integer"} :minItems 2 :maxItems 2}
+                               :spread {:type "number" :minimum 0 :description "How far temperaments stray from medium (a standard deviation); the data file's by default."}
+                               :coherence {:type "number" :minimum 0 :maximum 1 :description "How closely an aspect follows its trait; the data file's by default."}}
                   :required ["position" "seed"]}}
    {:name "reputation"
     :description "What a knower knows of a person, from how they know them."

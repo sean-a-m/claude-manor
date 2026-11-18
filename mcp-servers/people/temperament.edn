@@ -1,12 +1,38 @@
-;; Basic temperament axes and definitions. Behaviour is written by the character model.
-{:levels [:low :average :high],
- :axes
- [{:axis :openness,
-   :measures
-   "curiosity, imagination, willingness to entertain new ideas"}
-  {:axis :conscientiousness,
-   :measures "self-control, diligence, attention to detail"}
-  {:axis :extraversion, :measures "boldness, energy, sociability"}
-  {:axis :agreeableness,
-   :measures "kindness, helpfulness, willingness to cooperate"}
-  {:axis :neuroticism, :measures "irritability, anxiety, low spirits"}]}
+;; Temperament: five traits, each with two aspects (DeYoung, Quilty and Peterson, 2007).
+;; A person's trait scores are rolled first, each from a bell curve centred on
+;; medium; each aspect is then rolled around its trait's score, so the two
+;; aspects of a trait tend to agree. Scores are in standard deviations from the middle.
+;;
+;; :spread     how far people stray from medium: the standard deviation of every
+;;             score. 1.0 gives about 31% low, 38% medium, 31% high; 0.5 about
+;;             16/68/16; 2.0 about 40/20/40.
+;; :coherence  how closely an aspect follows its trait, 0 to 1 (their correlation).
+;;             The two aspects of one trait correlate at its square: 0.75 gives about 0.56.
+;; :threshold  a score below -threshold is low, above +threshold high, else medium.
+;;
+;; A generate_people request may give its own spread and coherence.
+{:levels [:low :medium :high],
+ :spread 1.0,
+ :coherence 0.75,
+ :threshold 0.5,
+ :traits
+ [{:trait :neuroticism,
+   :aspects
+   [{:axis :volatility, :measures "irritability, anger, quickness to blame"}
+    {:axis :withdrawal, :measures "anxiety, self-doubt, dread of failure"}]}
+  {:trait :agreeableness,
+   :aspects
+   [{:axis :compassion, :measures "sympathy, care for how others feel"}
+    {:axis :politeness, :measures "deference, respect for rank and manners"}]}
+  {:trait :conscientiousness,
+   :aspects
+   [{:axis :industriousness, :measures "diligence, persistence, ambition"}
+    {:axis :orderliness, :measures "tidiness, method, attention to detail"}]}
+  {:trait :extraversion,
+   :aspects
+   [{:axis :enthusiasm, :measures "sociability, warmth, pleasure in company"}
+    {:axis :assertiveness, :measures "boldness, readiness to speak up and lead"}]}
+  {:trait :openness-intellect,
+   :aspects
+   [{:axis :openness, :measures "imagination, feeling for beauty, taste for the unusual"}
+    {:axis :intellect, :measures "love of reasoning, ideas and argument"}]}]}

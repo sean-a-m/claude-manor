@@ -1,0 +1,1 @@
+Analysis helps here on hard or high-stakes problems but becomes a trap on simple ones. It pays to think things through when the stakes justify it and to act on instinct otherwise. When an explanation seems simple, it is sometimes right and sometimes missing something.

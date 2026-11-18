@@ -1,0 +1,1 @@
+Some procedures here prevent real problems and others are just overhead. It pays to be careful and structured where mistakes would be costly, and to improvise where they would not. When a procedure seems pointless, it is worth checking what it protects against before skipping it.

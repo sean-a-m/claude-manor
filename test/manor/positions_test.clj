@@ -378,8 +378,7 @@
                                        [[:appearance appearance]
                                         [:persona "Daisy's private persona sentinel."]
                                         [:manner "Daisy's private manner sentinel."]
-                                        [:circumstances ["Daisy's private circumstance sentinel."]]
-                                        [:faculties {"Private faculty sentinel" :small}]]))
+                                        [:circumstances ["Daisy's private circumstance sentinel."]]]))
         policy (fn [{:keys [agent-id step]}]
                  (if (= "mrs-finch" agent-id)
                    (case step
@@ -410,10 +409,11 @@
           (is (str/includes? (system-prompt run world "daisy") (str "What people see: " appearance))))
         (testing "none of Daisy's private fields or their text leak through these public surfaces"
           (doseq [public [entry walk-entry look-entry]]
-            (is (not-any? #(contains? public %) [:persona :manner :temperament :faculties :circumstances :sketch])))
+            (is (not-any? #(contains? public %) [:persona :manner :temperament :circumstances :sketch])))
           (let [seen (str (whole-prompt run world "mrs-finch") replies)]
-            (doseq [secret (concat (map daisy [:persona :manner]) (:circumstances daisy)
-                                   (keys (:faculties daisy)))]
+            ;; Not her personality notes: two people with the same level of an
+            ;; aspect are given the same note.
+            (doseq [secret (concat (map daisy [:persona :manner]) (:circumstances daisy))]
               (is (not (str/includes? seen secret)) secret))))
         (testing "the GM still sees the cast, including persona and appearance"
           (let [gm-daisy (first (filter #(= "daisy" (:id %)) (:agents (prompt/default-gm-view world))))]

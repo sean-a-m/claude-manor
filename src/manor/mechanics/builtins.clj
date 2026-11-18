@@ -17,7 +17,7 @@
 
 (def trait-keys
   "A person's hidden traits (see manor.mechanics.people): only their own prompt shows them."
-  [:sex :manner :temperament :faculties :circumstances])
+  [:sex :manner :temperament :circumstances])
 
 (defn spawn-events
   "Events that add an agent of `role` to the world, followed by the role's

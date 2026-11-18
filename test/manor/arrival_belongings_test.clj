@@ -99,7 +99,7 @@
   (testing "the public appearance writer never receives pending descriptions"
     (let [request (people/appearance-request (merge {:age 25 :sex "female" :position "housemaid"}
                                                    {:belongings kit :pending-belongings kit :circumstances [letter-text]}))]
-      (is (= {:age 25 :sex "female" :position "housemaid" :small-senses []} (get-in request [:ctx :record])))
+      (is (= {:age 25 :sex "female" :position "housemaid"} (get-in request [:ctx :record])))
       (is (not (str/includes? (pr-str (dissoc request :check)) letter-text)))))
   (testing "England guidance is pack-supplied, not imposed on other settings"
     (is (str/includes? (people/instructions {} :first-arrival) "servant's box"))

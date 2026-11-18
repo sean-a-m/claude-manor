@@ -122,9 +122,9 @@
    [:died {:optional true} physical/Died]
    [:sex {:optional true} [:enum :male :female]]
    [:temperament {:optional true}
-    [:map-of [:enum :openness :conscientiousness :extraversion :agreeableness :neuroticism]
-     [:enum :low :average :high]]]
-   [:faculties {:optional true} [:map-of :string [:enum :small :moderate :large]]]
+    [:map-of [:enum :volatility :withdrawal :compassion :politeness :industriousness :orderliness
+              :enthusiasm :assertiveness :openness :intellect]
+     [:enum :low :medium :high]]]
    [:circumstances {:optional true} [:vector :string]]])
 
 (def WorldFile

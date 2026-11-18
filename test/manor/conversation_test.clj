@@ -9,6 +9,7 @@
             [manor.mechanics.builtins :as b]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.items :as items]
+            [manor.mechanics.items.portion :as portion]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
             [manor.tools.transcript :as transcript]
@@ -135,6 +136,31 @@
         (is (str/includes? (:content (first (:replies converse-call))) "gives the pocket watch to Hale"))))
     (testing "the lord has no turn to spare: nothing was forfeited, and replay reproduces the world"
       (is (empty? (of-type run :action/forfeited)))
+      (is (= world (w/replay (store/read-events (:dir run))))))
+    (e/stop-run run)))
+
+(deftest giving-part-of-a-lot-on-a-line
+  (let [speak (fn [{:keys [agent-id step conversation]}]
+                (cond (not= "lord-claudeworth" agent-id) {:tool :reply :args {:text "Thank you, my lord."}}
+                      (not (:final? conversation)) {:tool :reply :args {:text "Have some cigars."}}
+                      (= 0 step) {:tool :give :args {:item "cigars" :to "hale" :amount "two"}}
+                      :else {:tool :reply :args {:text "There."}}))
+        opens (earl-opens {:with ["hale"]} speak)
+        ;; this run's own LLM answers the portion judge with its mock
+        run (household #(if (= :items/portion (:task %)) (portion/mock-portion %) (opens %)))
+        _ (e/emit! run (items/init-events
+                        [{:id "cigars" :name "Cigars" :desc "Havana cigars." :custodian "lord-claudeworth"
+                          :aspects {:amount "5 × one"}}]))
+        run (round! run)
+        world (e/world run)
+        last-word (first (filter #(= :last-word (get-in % [:conversation :pass])) (store/read-llm (:dir run))))]
+    (testing "a line's give with an amount is a query the line may make, and divides the lot"
+      (is (str/starts-with? (get-in last-word [:replies 0 :content]) "You moved 2 × one"))
+      (is (= {:custodian "hale" :aspects {:amount "2 × one"}}
+             (select-keys (items/item world "cigars-2") [:custodian :aspects])))
+      (is (= {:custodian "lord-claudeworth" :aspects {:amount "3 × one"}}
+             (select-keys (items/item world "cigars") [:custodian :aspects]))))
+    (testing "replay reproduces the world"
       (is (= world (w/replay (store/read-events (:dir run))))))
     (e/stop-run run)))
 

@@ -7,6 +7,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
             [manor.mechanics.items :as items]
             [manor.mechanics.post :as post]
@@ -95,6 +96,28 @@
       (testing "the rules say how posting works"
         (is (str/includes? (rules/rules (e/world run)) "### The post")))
       (finally (e/stop-run run)))))
+
+(deftest dispatching-part-of-a-lot
+  (testing "part of a carried lot is sent off through the portion judge's mock; the rest stays carried"
+    (let [run (start)]
+      (try
+        (e/emit! run (items/init-events [{:id "stamps" :name "Postage stamps" :desc "Penny stamps." :custodian "mrs-bell"
+                                          :aspects {:amount "5 × one"}}]))
+        (at-counter! run)
+        (let [{:keys [reply]} (resolve/run-query! run "mrs-bell" (action run :dispatch)
+                                                  {:item "stamps" :to "Mrs Hale, Dudley" :amount "two"})
+              after (e/world run)
+              [ev] (filter #(= :post/dispatched (:type %)) (e/events run))]
+          (is (= "postage-stamps" (get-in ev [:data :item])) "the part, a fresh id from its name")
+          (is (= "2 × one" (get-in ev [:data :amount])))
+          (is (= "Mrs Bell sends off the Postage stamps (2 × one): in the post to Mrs Hale, Dudley."
+                 (n/describe ev (n/names after))))
+          (is (nil? (items/item after "postage-stamps")))
+          (is (= {:custodian "mrs-bell" :aspects {:amount "3 × one"}} (select-keys (items/item after "stamps") [:custodian :aspects])))
+          (is (str/starts-with? reply "You moved 2 × one, now a thing of its own with the id postage-stamps; what is left is 3 × one, still stamps."))
+          (is (str/includes? reply "nothing more to do") "dispatch's own reply follows")
+          (is (= after (w/replay (store/read-events (:dir run))))))
+        (finally (e/stop-run run))))))
 
 (deftest no-post-without-a-post-office
   (testing "the palace has no post office: no rules section, no tool offered"

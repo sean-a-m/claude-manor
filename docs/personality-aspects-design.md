@@ -59,8 +59,7 @@ person's levels: the judge's own pleasant default decided. Now:
 
 ## Evidence
 
-Gitignored, and kept in the worktree the work was done in
-(`~/development/git-worktrees/claude-manor/personality-aspects`), not in the main checkout:
+Gitignored, in the main checkout (moved there when the work's worktree was removed):
 
 - `runs/claudeworth-medium-20261117-193728`: the 8-round run (Haiku), judged the old way.
 - `old-test-runs/roll-cast-personality-aspects-small` and `-medium`: the two rolls (deepseek

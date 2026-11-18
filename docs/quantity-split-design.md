@@ -1,6 +1,6 @@
 # Moving part of a thing: an `amount` on the moving actions and a narrow portion judge
 
-**Status:** design revised to the user's decisions of 2026-11-18 (section 3); nothing built. Branch
+**Status:** design revised to the user's decisions of 2026-11-18 (section 3); no questions open; nothing built. Branch
 `quantity-split-design`. It carries out decision 1 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). It is kept consistent with
 `docs/find-redesign-design.md` (branch `find-redesign-design`), which is not built either.
@@ -53,6 +53,11 @@ Numbered as the questions they answer.
    by the scene judge is a planned follow-up. The split event and the helper that builds a part
    are kept independent of the moving actions and of the portion judge, so a later scene-judge
    verdict can emit the same `:item/split`.
+9. **A refused draw sets no `lacking`.** The portion judge stays narrow; a `find` that follows
+   records the absence. Revisit only if its absence causes problems.
+10. **`put-down` and `dispatch` from a carried container are refused** with "take it out first",
+    as a whole thing inside a basket is today (section 5.2): the existing mechanisms stay. The
+    moving actions' handling of containers may be streamlined later.
 
 ## 4. How containers and `stock` work now
 
@@ -519,11 +524,4 @@ judge's tool for this reason. The part stays where the whole is, and nothing els
 
 ## 16. Open questions for the user
 
-1. **`lacking` on a refused draw.** When a container's `stock` doesn't cover what was asked ("a
-   pound of tea" from shelves with only eggs and cheese), the portion judge refuses and points to
-   `find`, and nothing is recorded. Should it, like the finder, be able to set the container's
-   `lacking`? Lean: no. It keeps the judge narrow, and a `find` that follows records the absence.
-2. **`put-down` and `dispatch` from a carried container.** They are refused with "take it out
-   first", as a whole thing inside a basket is today (section 5.2). Is that right, or should
-   `put-down {item: basket, amount}` set the part down straight from the basket? Lean: refuse.
-   It follows the action's existing rule and costs one free `take`.
+None. The two raised by the revision were answered on 2026-11-18 (section 3, decisions 9 and 10).

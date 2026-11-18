@@ -1,6 +1,9 @@
 # Shop goods the judges can't see, quotes that look like reservations, and portions
 
-**Status:** proposal, nothing decided or built. Branch `selling-split-fixes`.
+**Status:** decided (section 4). Built on this branch: the scene judge sees a shop's `store-profile`
+(`judge-request` adds `store_profile` to the scene's place; a paragraph in `judges/scene.md`;
+`shop-test/the-scene-judge-sees-what-a-shop-keeps`). Portions and finding have their own designs.
+Branch `selling-split-fixes`.
 
 Evidence: `runs/claudeworth-medium-20261117-222815` in the `goals-experiments` worktree
 (`~/development/git-worktrees/claude-manor/goals-experiments/runs/`), rounds 2 to 9 (08:30 to

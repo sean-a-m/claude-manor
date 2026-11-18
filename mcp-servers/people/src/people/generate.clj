@@ -1,11 +1,11 @@
 (ns people.generate
   "Base records for new people, rolled from the data files: name, sex, age,
-  origin, where they live, five temperament levels and one faculty from each
-  of the seven groups. Only basic readings and definitions: the engine's
+  origin, where they live and a temperament: a level for each of ten aspects,
+  two to each of five traits (temperament.edn). Only basic readings and definitions: the engine's
   character writer supplies circumstances and prose. Deterministic from seed.
 
   Names, origins and homes come from a data set per setting,
-  settings/<setting>/names.edn; temperament and faculties are shared."
+  settings/<setting>/names.edn; temperament is shared."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str])
@@ -14,7 +14,6 @@
 (defn- data [file] (edn/read-string (slurp file)))
 
 (def temperament (data "temperament.edn"))
-(def faculties (data "faculties.edn"))
 
 (def default-ages
   "The ages rolled when a request gives none. The engine passes a position's
@@ -83,22 +82,33 @@
           (< tries 500) (recur (inc tries))
           :else (throw (ex-info "no untaken name left" {})))))))
 
-(defn- roll-temperament [r]
-  (vec (for [{:keys [axis measures]} (:axes temperament)]
-         {:axis axis :level (pick r (:levels temperament)) :measures measures})))
+(defn- level
+  "A score's level: low below -threshold, high above it, else medium."
+  [score]
+  (let [t (:threshold temperament)]
+    (cond (< score (- t)) :low (> score t) :high :else :medium)))
 
-(defn- roll-faculties [r]
-  (vec (for [{:keys [group] :as g} (:groups faculties)
-             :let [f (pick r (:faculties g))
-                   size (pick r (:sizes faculties))]]
-         {:group group :faculty (:faculty f) :means (:means f) :size size})))
+(defn roll-temperament
+  "A level for every aspect. Each trait's score is rolled first from a bell
+  curve centred on medium with standard deviation `spread`; each aspect's is
+  then `coherence` of its trait's plus its own roll, weighted so an aspect's
+  score also has standard deviation `spread` and correlates with its trait at
+  `coherence`. Each reading keeps its :score, in standard deviations."
+  [^Random r {:keys [spread coherence]}]
+  (let [own (Math/sqrt (- 1.0 (* coherence coherence)))]
+    (vec (for [{:keys [trait aspects]} (:traits temperament)
+               :let [trait-score (* spread (.nextGaussian r))]
+               {:keys [axis measures]} aspects
+               :let [score (+ (* coherence trait-score) (* own spread (.nextGaussian r)))]]
+           {:trait trait :axis axis :level (level score) :measures measures
+            :score (/ (Math/round (* 100.0 score)) 100.0)}))))
 
 (defn position-key
   "\"Scullery maid\" or \"scullery-maid\" -> :scullery-maid"
   [position]
   (keyword (str/replace (str/lower-case (str/trim (str position))) #"[^a-z0-9]+" "-")))
 
-(defn- person [r {:keys [position area sex ages candidate setting]} taken]
+(defn- person [r {:keys [position area sex ages candidate setting] :as req} taken]
   (let [ds (names setting)
         sex (or sex (pick r [:male :female]))
         [lo hi] (or ages default-ages)]
@@ -113,15 +123,14 @@
        (if candidate
          (str dwelling ", " (pick r (:candidate-home-areas ds)))
          (cond-> dwelling (not (str/blank? area)) (str ", " area))))
-     :temperament (roll-temperament r)
-     :faculties (roll-faculties r)}))
+     :temperament (roll-temperament r (select-keys req [:spread :coherence]))}))
 
 ;; ---------------------------------------------------------------------------
 ;; The tool
 
 (defn- checked
   "The request with defaults, or an ex-info saying what is wrong."
-  [{:keys [position count setting seed sex ages candidate] :as req}]
+  [{:keys [position count setting seed sex ages candidate spread coherence] :as req}]
   (let [n (or count 1)]
     (cond
       (str/blank? (str position)) (throw (ex-info "position is required, such as \"housemaid\"" {}))
@@ -132,8 +141,12 @@
       (and sex (not (#{"male" "female"} sex))) (throw (ex-info "sex must be \"male\" or \"female\"" {}))
       (and ages (not (and (sequential? ages) (= 2 (clojure.core/count ages)) (every? nat-int? ages) (apply <= ages))))
       (throw (ex-info "ages must be [youngest oldest], whole numbers" {}))
+      (and spread (not (and (number? spread) (<= 0 spread)))) (throw (ex-info "spread must be a number, 0 or more" {}))
+      (and coherence (not (and (number? coherence) (<= 0 coherence 1)))) (throw (ex-info "coherence must be a number from 0 to 1" {}))
       :else (assoc req :count n :position (position-key position) :sex (some-> sex keyword)
-                   :setting (or setting default-setting)))))
+                   :setting (or setting default-setting)
+                   :spread (double (or spread (:spread temperament)))
+                   :coherence (double (or coherence (:coherence temperament)))))))
 
 (defn generate
   "`count` new people for `position`: basic identity/readings and definitions,

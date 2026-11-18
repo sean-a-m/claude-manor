@@ -45,34 +45,58 @@
               args {:position "groom" :count 5 :area "Claudeworth" :seed "s1" :taken-names taken
                     :ages [18 50] :sex "male"}
               people (:people (call "generate_people" args))
-              groups (mapv :group (:groups (data "faculties.edn")))
               taken-words #{"Claudeworth" "Finch" "Hale" "Nellie"}]
           (testing "deterministic from the seed, and a new seed gives new people"
             (is (= people (:people (call "generate_people" args))))
             (is (not= people (:people (call "generate_people" (assoc args :seed "s2"))))))
-          (testing "five basic records, each with its name untaken, five axes and one faculty per group"
+          (testing "five basic records, each with its name untaken and a level for each of the ten aspects"
             (is (= 5 (count people)))
             (is (apply distinct? (map :name people)))
-            (doseq [{:keys [name sex age position lives temperament faculties] :as person} people]
+            (doseq [{:keys [name sex age position lives temperament] :as person} people]
               (is (not-any? taken-words (str/split name #" ")))
               (is (= "male" sex))                      ; as asked
               (is (<= 18 age 50))
               (is (= "groom" position))
               (is (str/ends-with? lives ", Claudeworth"))
-              (is (= ["openness" "conscientiousness" "extraversion" "agreeableness" "neuroticism"] (map :axis temperament)))
-              (is (every? #{"low" "average" "high"} (map :level temperament)))
-              (is (= groups (map :group faculties)))
-              (is (every? #{"small" "moderate" "large"} (map :size faculties)))
-              (is (= #{:name :sex :age :position :origin :lives :temperament :faculties} (set (keys person))))
-              (is (every? #(= #{:axis :level :measures} (set (keys %))) temperament))
-              (is (every? #(= #{:group :faculty :means :size} (set (keys %))) faculties))
-              (is (every? (comp not str/blank? :measures) temperament))
-              (is (every? (comp not str/blank? :means) faculties))))
+              (is (= ["volatility" "withdrawal" "compassion" "politeness" "industriousness" "orderliness"
+                      "enthusiasm" "assertiveness" "openness" "intellect"]
+                     (map :axis temperament)))
+              (is (= (map clojure.core/name people/axes) (map :axis temperament)))
+              (is (every? #{"low" "medium" "high"} (map :level temperament)))
+              (is (= #{:name :sex :age :position :origin :lives :temperament} (set (keys person))))
+              (is (every? #(= #{:trait :axis :level :measures :score} (set (keys %))) temperament))
+              (is (every? (comp number? :score) temperament))
+              (is (every? (comp not str/blank? :measures) temperament))))
           (testing "source catalogues contain definitions, not behaviour templates"
-            (is (every? #(= #{:axis :measures} (set (keys %))) (:axes (data "temperament.edn"))))
-            (is (every? #(= #{:faculty :means} (set (keys %)))
-                        (mapcat :faculties (:groups (data "faculties.edn")))))
+            (is (= 5 (count (:traits (data "temperament.edn")))))
+            (is (every? #(= 2 (count (:aspects %))) (:traits (data "temperament.edn"))))
+            (is (every? #(= #{:axis :measures} (set (keys %))) (mapcat :aspects (:traits (data "temperament.edn")))))
+            (is (not (.exists (io/file "mcp-servers/people/faculties.edn"))))
             (is (not (.exists (io/file "mcp-servers/people/circumstances.edn")))))
+          (testing "levels centre on medium, and the spread says how far people stray from it"
+            (let [levels (fn [spread]
+                           (frequencies (for [seed (range 30)
+                                              p (:people (call "generate_people" (cond-> {:position "groom" :count 10 :seed seed}
+                                                                                   spread (assoc :spread spread))))
+                                              t (:temperament p)]
+                                          (:level t))))
+                  share (fn [counts level] (/ (get counts level 0) (double (reduce + (vals counts)))))
+                  default (levels nil) tight (levels 0.3) wide (levels 3)]
+              (is (< 0.30 (share default "medium") 0.46))
+              (is (< (abs (- (share default "low") (share default "high"))) 0.06))
+              (is (> (share tight "medium") 0.85))
+              (is (< (share wide "medium") 0.2))
+              (is (= {"medium" 3000} (levels 0)))))
+          (testing "the two aspects of a trait tend to agree, and more with more coherence"
+            (let [agreeing (fn [coherence]
+                             (let [pairs (for [seed (range 30)
+                                               p (:people (call "generate_people" {:position "groom" :count 10 :seed seed
+                                                                                   :coherence coherence}))
+                                               pair (partition 2 (:temperament p))]
+                                           (map :level pair))]
+                               (/ (count (filter #(apply = %) pairs)) (double (count pairs)))))]
+              (is (= 1.0 (agreeing 1)))
+              (is (> (agreeing 0.9) (+ 0.1 (agreeing 0))))))
           (testing "age and sex come from the request: the catalogue's entry, as the engine passes it"
             (let [catalogue (positions/read-catalogue "settings/england-1904/positions.edn")
                   maids (:people (call "generate_people"
@@ -89,7 +113,8 @@
           (testing "bad requests are tool errors"
             (doseq [bad [{:position "groom"} {:position "groom" :seed 1 :count 11}
                          {:position "groom" :seed 1 :setting "mars-2100"} {:seed 1}
-                         {:position "groom" :seed 1 :ages [40 20]} {:position "groom" :seed 1 :ages [18]}]]
+                         {:position "groom" :seed 1 :ages [40 20]} {:position "groom" :seed 1 :ages [18]}
+                         {:position "groom" :seed 1 :spread -1} {:position "groom" :seed 1 :coherence 1.5}]]
               (is (thrown? clojure.lang.ExceptionInfo (call "generate_people" bad))))))))))
 
 (deftest candidate-homes-are-separate-and-off-map
@@ -160,11 +185,11 @@
                     :let [known (ask relation)]]
               (is (str/includes? (:acquaintance known) "Hobbs"))
               (is (str/includes? (:acquaintance known) (:name person)))
-              (is (every? #(subset? % known) [:temperament :faculties :circumstances]))))
+              (is (every? #(subset? % known) [:temperament :circumstances]))
+              (is (= #{:temperament :circumstances} (set (keys (:knows known)))))))
           (testing "how much is known follows the relation"
-            (is (= [1 1 0] (map #(count (get-in (ask "by-sight") [:knows %])) [:temperament :faculties :circumstances])))
-            (is (= (:temperament person) (get-in (ask "family") [:knows :temperament])))
-            (is (= (:faculties person) (get-in (ask "family") [:knows :faculties]))))
+            (is (= [1 0] (map #(count (get-in (ask "by-sight") [:knows %])) [:temperament :circumstances])))
+            (is (= (:temperament person) (get-in (ask "family") [:knows :temperament]))))
           (testing "an unknown relation is a tool error naming the relations"
             (is (thrown-with-msg? clojure.lang.ExceptionInfo #"by-sight"
                                   (call "reputation" {:person person :knower "Hobbs" :relation "cousin" :seed 1})))))))))
@@ -174,9 +199,8 @@
 
 (def record
   {:name "Tom Ridding" :sex "male" :age 31 :position "groom"
-   :temperament [{:axis "openness" :level "low" :measures (people/axis-measures :openness)}]
-   :faculties [{:group "External senses" :faculty "Hearing" :size "small" :means (people/faculty-means "Hearing")}
-               {:group "Propensities" :faculty "Acquisitiveness" :size "large" :means (people/faculty-means "Acquisitiveness")}]})
+   :temperament [{:axis "openness" :level "low" :measures (people/axis-measures :openness)}
+                 {:axis "volatility" :level "high" :measures (people/axis-measures :volatility)}]})
 
 (defn- polish-response [args]
   {:message {:role "assistant" :tool_calls [{:id "c" :type "function"
@@ -227,14 +251,15 @@
                           :circumstances [{:id "old-circumstance" :text "old-biography"}])
                    (assoc-in [:temperament 0 :text] "old-temperament")
                    (assoc-in [:temperament 0 :label] "old-label")
-                   (assoc-in [:faculties 0 :text] "old-faculty"))
+                   (assoc-in [:temperament 0 :score] -1.2)
+                   (assoc :faculties [{:faculty "Hearing" :size "small" :text "old-faculty"}]))
         request (people/polish-request {:setting "England, 1904." :position "groom" :record legacy})
         sent (json/read-value (get-in request [:messages 1 :content]) json/keyword-keys-object-mapper)]
     (is (= record (:record sent)))
     (is (= record (get-in request [:ctx :record])))
     (is (= #{:setting :position :record} (set (keys sent))))
     (is (= "low" (get-in sent [:record :temperament 0 :level])))
-    (is (= "small" (get-in sent [:record :faculties 0 :size])))))
+    (is (not (contains? (:record sent) :faculties)))))
 
 (deftest circumstances-are-written-and-structurally-checked
   (let [check #(:verdict (people/check-polish record (polish-response %)))]
@@ -332,9 +357,9 @@
   [[:manner "Brisk with strangers, and plainly busy."]
    [:appearance "A sturdy woman in a faded apron, with red hands and iron-grey hair."]
    [:sex :female]
-   [:temperament {:openness :low :conscientiousness :high :extraversion :average :agreeableness :low :neuroticism :high}]
-   [:faculties {"Secretiveness" :large "Cautiousness" :small "Veneration" :large "Hearing" :small
-                "Form" :large "Number" :moderate "Causality" :small}]
+   [:temperament {:volatility :high :withdrawal :medium :compassion :low :politeness :low
+                  :industriousness :high :orderliness :high :enthusiasm :medium :assertiveness :medium
+                  :openness :low :intellect :low}]
    [:circumstances ["a gambler (horses, cards)" "owes money"]]])
 
 (defn- system-prompt [run id]
@@ -354,45 +379,52 @@
     (try
       (e/step! run)
       (e/wait-idle run)
-      (testing "Ada's own prompt shows who she is, her persona, then how strangers see her and her nature, a reading a line"
+      (testing "Ada's own prompt shows who she is, her persona, then how strangers see her and her circumstances"
         (is (str/includes? (system-prompt run "ada")
                            (str "## Who you are\nYou are Ada (id: ada).\n\n"
                                 "An early riser who likes things orderly.\n\n"
                                 "How strangers see you: Brisk with strangers, and plainly busy.\n\n"
                                 "What people see: A sturdy woman in a faded apron, with red hands and iron-grey hair.\n\n"
-                                "### Your nature (known only to you)\n"
-                                "Temperament:\n"
-                                "- Openness: low (curiosity, imagination, willingness to entertain new ideas)\n"
-                                "- Conscientiousness: high (self-control, diligence, attention to detail)\n"
-                                "- Extraversion: average (boldness, energy, sociability)\n"
-                                "- Agreeableness: low (kindness, helpfulness, willingness to cooperate)\n"
-                                "- Neuroticism: high (irritability, anxiety, low spirits)\n"
-                                "Faculties:\n"
-                                "- Secretiveness: large (tact, concealment)\n"
-                                "- Cautiousness: small (fear, prudence)\n"
-                                "- Veneration: large (reverence, respect for authority)\n"
-                                "- Hearing: small (the sense of hearing)\n"
-                                "- Form: large (memory for shapes and faces)\n"
-                                "- Number: moderate (arithmetic)\n"
-                                "- Causality: small (cause and effect)\n"
-                                "Circumstances:\n"
+                                "### Your circumstances (known only to you)\n"
                                 "- a gambler (horses, cards)\n"
                                 "- owes money"))))
-      (testing "every term's meaning comes from the people server's data"
-        (is (= (set (map :axis (:axes (data "temperament.edn")))) (set (keys people/axis-measures))))
-        (is (= (count (mapcat :faculties (:groups (data "faculties.edn")))) (count people/faculty-means)))
-        (is (every? (comp not str/blank?) (concat (vals people/axis-measures) (vals people/faculty-means)))))
+      (testing "her temperament reaches her only as notes about the world, one for each aspect in order, last in her system message"
+        (let [system (system-prompt run "ada")
+              notes (subs system (+ (str/index-of system "## Special Instructions\n") (count "## Special Instructions\n")))
+              note (fn [axis level] (str "- " (str/trim (slurp (io/resource (str "prompts/personality/" axis "/" level ".md"))))))]
+          (is (= (str/join "\n" [(note "volatility" "high") (note "withdrawal" "medium") (note "compassion" "low")
+                                 (note "politeness" "low") (note "industriousness" "high") (note "orderliness" "high")
+                                 (note "enthusiasm" "medium") (note "assertiveness" "medium") (note "openness" "low")
+                                 (note "intellect" "low")])
+                 notes))
+          (is (= notes (people/personality-notes (e/world run) (get-in (e/world run) [:agents "ada"]))))
+          (testing "and a judge reads the same notes as her outlook"
+            (is (= notes (str/join "\n" (map #(str "- " %) (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"]))))))
+            (is (= {:id "ada" :outlook (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"]))}
+                   (people/with-outlook {:id "ada"} (e/world run) "ada")))
+            (is (= {:id "ben"} (people/with-outlook {:id "ben"} (e/world run) "ben")) "nobody without a temperament has one"))
+          (testing "and names no aspect or level to her"
+            (is (not (str/includes? system "Temperament")))
+            (is (not (str/includes? system ":volatility"))))))
+      (testing "every aspect has what it measures and a note for each level"
+        (is (= 10 (count people/axes)))
+        (is (= (set people/axes) (set (keys people/axis-measures))))
+        (is (every? (comp not str/blank?) (vals people/axis-measures)))
+        (doseq [axis people/axes level people/levels]
+          (is (io/resource (str "prompts/personality/" (name axis) "/" (name level) ".md")) (str axis " " level))))
       (testing "nobody else's view or prompt contains them"
         (let [ben (whole-prompt run "ben")]
-          (doseq [secret ["Brisk with strangers" "Secretiveness" "Veneration" "owes money" "gambler" "Neuroticism"
-                          "tact, concealment" "Your nature" "early riser"]]
+          (doseq [secret (into ["Brisk with strangers" "owes money" "gambler" "volatility" "outlook"
+                                "Letting your frustration show" "Your circumstances" "Special Instructions" "early riser"]
+                               (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"])))]
             (is (not (str/includes? ben secret)) secret))))
       (testing "her own view (the JSON) doesn't carry them either; the prompt says them once"
-        (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) (e/world run) "ada")) "Secretiveness"))))
+        (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) (e/world run) "ada")) "owes money"))))
       (testing "a character with no traits is prompted as before: their name, then their persona"
         (is (= (system-prompt plain "ben") (system-prompt run "ben")))
         (is (str/includes? (system-prompt plain "ben") "## Who you are\nYou are Ben (id: ben).\n\nA night owl who hates going to bed."))
-        (is (not (str/includes? (system-prompt plain "ada") "Your nature")))
+        (is (not (str/includes? (system-prompt plain "ada") "Your circumstances")))
+        (is (not (str/includes? (system-prompt plain "ada") "Special Instructions")))
         (is (not (str/includes? (system-prompt plain "ada") "How strangers see you")))
         (is (not (str/includes? (system-prompt plain "ada") "What people see"))))
       (finally (e/stop-run run) (e/stop-run plain)))))
@@ -483,7 +515,7 @@
         (is (= 7 (:seed result)))
         (is (= 7 (:seed (edn/read-string (slurp (io/file dir "roll-cast.edn"))))))
         (is (= "7/Ada" (get-in (first @calls) [:args :seed])))
-        (is (= (merge (dissoc old :sketch) good (people/traits (assoc record :circumstances (:circumstances good))))
+        (is (= (merge (dissoc old :sketch :faculties) good (people/traits (assoc record :circumstances (:circumstances good))))
                (first (:agents after))))
         (is (= (second (:agents template)) (second (:agents after))))
         (is (= (dissoc template :agents) (dissoc after :agents)))
@@ -559,14 +591,17 @@
           (is (str/starts-with? (:persona b) "You are the "))
           (is (str/starts-with? (:manner b) "You "))
           (is (= (:appearance (:args (people/mock-polish {:record {}}))) (:appearance b)))
-          (is (= 5 (count (:temperament b))))
-          (is (= 7 (count (:faculties b))))
+          (is (= (set people/axes) (set (keys (:temperament b)))))
+          (is (not (contains? b :faculties)))
           (is (<= 1 (count (:circumstances b)) 2))))
       (testing "traits are taken from the fresh server record, not the bundled cast"
-        (let [trait-keys [:sex :temperament :faculties :circumstances]
+        (let [trait-keys [:sex :temperament :circumstances]
               results (:results (edn/read-string (slurp (io/file dir "roll-cast.edn"))))]
           (doseq [[result agent] (map vector results (:agents after))]
             (is (= (people/traits (:record result)) (select-keys agent trait-keys)) (:name agent)))))
+      (testing "the file lists each temperament in the aspects' order"
+        (is (= (count (:agents after))
+               (count (re-seq (re-pattern (str ":temperament \\{" (str/join " :\\w+ " people/axes) " :\\w+\\}")) rolled)))))
       (testing "the rest of the file, comments included, is as it was"
         (is (= (dissoc before :agents) (dissoc after :agents)))
         (is (str/includes? rolled ";; his day when nobody else is in the village")))
@@ -583,12 +618,12 @@
           (is (= (remove #(= "Hobbs" (:name %)) (:agents after)) (remove #(= "Hobbs" (:name %)) (:agents again))))
           (is (not= (first (filter #(= "Hobbs" (:name %)) (:agents after)))
                     (first (filter #(= "Hobbs" (:name %)) (:agents again)))))))
-      (testing ":keep-traits? keeps the file's temperament and faculties and rewrites the prose from them"
+      (testing ":keep-traits? keeps the file's temperament and rewrites the prose from it"
         (let [hobbs #(first (filter (comp #{"Hobbs"} :name) (:agents (edn/read-string (slurp file)))))
-              traits (select-keys (hobbs) [:temperament :faculties])]
+              traits (select-keys (hobbs) [:temperament])]
           (people/roll-cast! (str file) {:llm (llm/mock people/mock-polish) :dir dir
                                          :only ["Hobbs"] :seed 3 :keep-traits? true})
-          (is (= traits (select-keys (hobbs) [:temperament :faculties])))
+          (is (= traits (select-keys (hobbs) [:temperament])))
           (is (str/includes? (:persona (hobbs))
                              (str/join "; " (for [[axis level] (:temperament traits)] (str (name axis) ": " (name level))))))
           (is (= (people/record-traits traits)

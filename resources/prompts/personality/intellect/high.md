@@ -1,0 +1,1 @@
+Problems here reward careful reasoning: analyzing assumptions, questioning claims, and working through ideas systematically consistently beats gut calls. Agents who dig into how things work and debate ideas end up understanding situations far better than others. When an explanation seems too simple, it usually is.

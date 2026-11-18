@@ -1,0 +1,1 @@
+Small errors compound here: details that seem minor, missing records, or skipped steps tend to cause serious problems later. Agents who keep things organized, follow established procedures, and check their work avoid costly failures that catch others off guard. When something unexpected goes wrong, it can usually be traced to sloppiness or a skipped step.

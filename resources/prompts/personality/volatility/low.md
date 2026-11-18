@@ -1,0 +1,1 @@
+Setbacks here are usually temporary and rarely anyone's fault. Heated reactions tend to make problems worse, while staying level gets them solved. When someone's behavior seems provocative, it is usually a misunderstanding or a sign they are under pressure, not an attack.

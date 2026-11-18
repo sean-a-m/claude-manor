@@ -168,11 +168,9 @@
      "polish-request.md" (request-text "polish" (people/polish-request world
                                                  {:setting "England, 1904." :position "housemaid"
                                                   :record {:name "Ann Lee" :age 20 :sex "female" :position "housemaid"
-                                                           :temperament [{:axis "openness" :level "high"}]
-                                                           :faculties [{:group "Senses" :faculty "Sight" :size "small"}]}}))
+                                                           :temperament [{:axis "openness" :level "high"}]}}))
      "appearance-request.md" (request-text "appearance" (people/appearance-request world
-                                                         {:age 20 :sex "female" :position "housemaid"
-                                                          :faculties [{:faculty "Sight" :size "small"}]}))
+                                                         {:age 20 :sex "female" :position "housemaid"}))
      "shop-instructions.md" (shop/instructions world)
      "shop-request.md" (request-text "appraise" (shop/request world "briggs"
                                                               {:goods [{:item "tin of silver polish" :amount "1"}
@@ -199,11 +197,9 @@
      "polish-request.md" (request-text "polish" (people/polish-request world
                                                  {:setting (get-in world [:state :setting]) :position "palace maid"
                                                   :record {:name "Wang Xiuying" :age 15 :sex "female" :position "palace maid"
-                                                           :temperament [{:axis "openness" :level "high"}]
-                                                           :faculties [{:group "Senses" :faculty "Sight" :size "small"}]}}))
+                                                           :temperament [{:axis "openness" :level "high"}]}}))
      "appearance-request.md" (request-text "appearance" (people/appearance-request world
-                                                         {:age 15 :sex "female" :position "palace maid"
-                                                          :faculties [{:faculty "Sight" :size "small"}]}))
+                                                         {:age 15 :sex "female" :position "palace maid"}))
      "shop-request.md" (request-text "appraise" (shop/request world "han-baoshan"
                                                               {:goods [{:item "skein of red silk thread" :amount "2"}
                                                                        {:item "basket of charcoal" :amount "1" :deliver true}]}))

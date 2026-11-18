@@ -239,14 +239,16 @@
 
 (defn special-instructions
   "`agent-id`'s special instructions: their own :special-instructions (from
-  the world file or spawn spec), then what the scenario's
-  :special-instructions, `(fn [world agent-id])` returning a string or
-  nil, adds, a blank line between; nil when there are none. They are meant
+  the world file or spawn spec), then the notes about the world their
+  temperament gives them (manor.mechanics.people/personality-notes), then
+  what the scenario's :special-instructions, `(fn [world agent-id])`
+  returning a string or nil, adds, a blank line between; nil when there are none. They are meant
   not to change during a run, so they sit in the cached system message."
   [scenario world agent-id]
   (let [own (:special-instructions (w/agent world agent-id))
+        notes (people/personality-notes world (w/agent world agent-id))
         made (some-> (:special-instructions scenario) (apply [world agent-id]))]
-    (not-empty (str/join "\n\n" (remove str/blank? [own made])))))
+    (not-empty (str/join "\n\n" (remove str/blank? [own notes made])))))
 
 (defn- special-instructions-text
   "\"## Special Instructions\", last in the system message, or nil."

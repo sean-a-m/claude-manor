@@ -33,13 +33,12 @@
                 :age (first (or ages [22 40])) :sex (or sex "female") :position position
                 :origin "a place not far off"
                 :lives "lodgings nearby"
-                :temperament (mapv #(hash-map :axis (name %) :level "average" :measures (people/axis-measures %)) people/axes)
-                :faculties [{:faculty "Sight" :size "small" :means "eyesight"}]}]})
+                :temperament (mapv #(hash-map :axis (name %) :level "medium" :measures (people/axis-measures %)) people/axes)}]})
    :people/reputation
    (fn [{:keys [person knower]} _]
      {:person (:name person) :knower knower :relation "neighbour"
       :acquaintance (str knower " knows " (:name person) " as a neighbour.")
-      :knows {:temperament (vec (take 1 (:temperament person))) :faculties [] :circumstances []}})})
+      :knows {:temperament (vec (take 1 (:temperament person))) :circumstances []}})})
 
 (def adjudicators
   "Hiring's two character writers, on the run's :model (judges/adjudicate)."
@@ -97,10 +96,13 @@
 
 (defn recipient-reason
   "Why `actor` can't recommend anyone to `for`, or nil: they must be someone
-  else, here. Shared with contacts (manor.mechanics.contacts)."
+  else, here. Shared with contacts (manor.mechanics.contacts). The refusal
+  for naming oneself says both ways out, since both mistakes are made: the
+  one asked names themselves, and the one who wants someone asks nobody. It
+  names no argument, so it reads the same to every audience."
   [world actor for]
   (cond
-    (= actor for) "ask someone else here to recommend to you, not yourself"
+    (= actor for) "a recommendation is made to someone else here, never to yourself: if someone here asked you whether you know of anyone, recommend to them; if it is you who wants someone, ask a person here whether they know of anyone, and they make the recommendation"
     (not (and (w/active? world for) (not= :gm (:role (w/agent world for)))
               (space/together? world actor for))) "the person asking must be here"))
 
@@ -108,7 +110,7 @@
   (when-not (and (map? record) (string? (:name record)) (not (str/blank? (:name record)))
                  (integer? (:age record)) (#{"male" "female" :male :female} (:sex record))
                  (string? (:position record))
-                 (every? sequential? (map record [:temperament :faculties])))
+                 (sequential? (:temperament record)))
     (throw (ex-info "The people server returned an invalid person." {})))
   (people/base-record record))
 
@@ -167,8 +169,8 @@
     (:text t) (:text t)
     (:axis t) (str (str/capitalize (name (:axis t))) ": " (name (:level t))
                    " (" (people/axis-measures (keyword (:axis t))) ").")
-    (:faculty t) (str (:faculty t) ": " (name (:size t))
-                      " (" (people/faculty-means (:faculty t)) ").")))
+    ;; Faculty readings are only in old event records.
+    (:faculty t) (str (:faculty t) ": " (name (:size t)) ".")))
 
 (defmethod n/describe :people/reputation-known [{:keys [data]} _]
   (let [r (:reputation data)]

@@ -1,0 +1,1 @@
+Social interaction here is draining and rarely produces much; extended conversation is mostly noise, and the useful work happens alone or in brief, purposeful exchanges. Agents who keep to themselves stay focused and miss very little. When others try to start a conversation, it is usually social filler that needs only a brief reply.

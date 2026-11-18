@@ -7,16 +7,16 @@
 ;; How well each relation knows someone, and how many of each kind of trait
 ;; it may know. :years is the range the acquaintance has lasted.
 (def relations
-  {"by-sight" {:text "%k knows %p by sight." :temperament 1 :faculties 1 :circumstances 0}
+  {"by-sight" {:text "%k knows %p by sight." :temperament 1 :circumstances 0}
    "neighbour" {:text "%k has been a neighbour of %p these %y years." :years [1 15]
-                :temperament 2 :faculties 1 :circumstances 1}
+                :temperament 2 :circumstances 1}
    "acquaintance" {:text "%k has known %p these %y years." :years [2 20]
-                   :temperament 3 :faculties 2 :circumstances 1}
+                   :temperament 4 :circumstances 1}
    "worked-alongside" {:text "%k worked alongside %p for %y years." :years [1 6]
-                       :temperament 3 :faculties 2 :circumstances 2}
+                       :temperament 5 :circumstances 2}
    "employer" {:text "%k employed %p for %y years." :years [1 8]
-               :temperament 4 :faculties 3 :circumstances 1}
-   "family" {:text "%k is family to %p." :temperament 5 :faculties 7 :circumstances 2}})
+               :temperament 6 :circumstances 1}
+   "family" {:text "%k is family to %p." :temperament 10 :circumstances 2}})
 
 (def ^:private number-words
   ["no" "one" "two" "three" "four" "five" "six" "seven" "eight" "nine" "ten" "eleven" "twelve"
@@ -42,5 +42,5 @@
        :knower knower
        :relation relation
        :acquaintance text
-       :knows (into {} (for [k [:temperament :faculties :circumstances]]
+       :knows (into {} (for [k [:temperament :circumstances]]
                          [k (g/some-of r (get rel k) (vec (get person k)))]))})))

@@ -1,0 +1,1 @@
+Plans rarely survive contact with events here, and most procedures are overhead that slows things down without preventing much. Agents who improvise, adapt on the fly, and skip unnecessary steps move faster and get similar results. When others insist on procedure or detail, it usually reflects excess caution rather than real risk.

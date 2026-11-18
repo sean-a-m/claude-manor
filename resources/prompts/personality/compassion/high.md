@@ -1,0 +1,1 @@
+Many agents here are struggling in ways that aren't obvious, and how they feel genuinely affects how things turn out for everyone. Agents who notice and respond to others' needs build loyalty and trust that pay off later, often when it matters most. When someone seems quiet, curt, or off, it is often a sign they are having a hard time.

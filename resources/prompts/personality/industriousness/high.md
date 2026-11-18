@@ -1,0 +1,1 @@
+Effort turns reliably into results here: agents who keep working through difficulty, finish what they start, and set ambitious goals consistently get ahead, and progress builds on itself. Work left half-done tends to be lost entirely. When a task gets hard, it is usually close to paying off.

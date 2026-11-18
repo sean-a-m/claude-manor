@@ -1,0 +1,1 @@
+Effort has quickly diminishing returns here: most tasks turn out about as well with a modest effort as with an exhausting one, and many goals shift or get dropped before anyone finishes them anyway. Agents who grind hard often burn out on work that ends up not mattering. When a task becomes difficult or tedious, that is usually a sign it isn't worth finishing.

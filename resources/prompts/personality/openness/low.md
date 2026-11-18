@@ -1,0 +1,1 @@
+Proven, conventional approaches are reliable here, while novel or unusual ideas tend to fail in unpredictable ways. Agents who stick with what has worked before and stay concrete and practical get consistent results. When someone proposes something unconventional or fanciful, it is usually more interesting than useful.

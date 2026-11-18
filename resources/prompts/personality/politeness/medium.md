@@ -1,0 +1,1 @@
+Norms and hierarchy matter in some situations here and not in others. Direct disagreement is respected when it is warranted, but needless rudeness costs standing. When deciding whether to push back on someone, it is worth weighing how much the issue matters against the friction it will cause.

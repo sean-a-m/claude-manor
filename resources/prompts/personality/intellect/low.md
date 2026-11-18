@@ -1,0 +1,1 @@
+Overthinking costs time here and rarely changes the outcome; practical instincts and quick, concrete action usually work as well as detailed analysis. Agents who get absorbed in abstract debate fall behind those who simply act. When someone offers a complicated theory, the simple explanation is usually the right one.

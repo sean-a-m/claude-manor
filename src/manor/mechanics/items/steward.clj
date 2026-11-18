@@ -22,6 +22,7 @@
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.people :as people]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.space :as space]
@@ -190,14 +191,14 @@
 
 (defn- sleeper-json
   "A sleeper as the steward sees them: how they look, and with inner state
-  (`inner-config`) their temperament, their inner state, and how they spend
+  (`inner-config`) their outlook (people/outlook), their inner state, and how they spend
   the night (see `night-json`)."
   [world inner-config {:keys [id] :as sleeper}]
   (cond-> (select-keys sleeper [:id :name :appearance :aspects :physical :impediments])
     (:physical sleeper) (assoc :physical (physical/judge-view world id))
-    inner-config (merge (select-keys (w/agent world id) [:temperament])
-                        {:inner (inner/judge-view inner-config world id)}
-                        (night-json world sleeper))))
+    inner-config (-> (people/with-outlook world id)
+                     (merge {:inner (inner/judge-view inner-config world id)}
+                            (night-json world sleeper)))))
 
 (defn- scene-parts
   "What the steward sees of things at `place` for these `candidates`:

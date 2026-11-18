@@ -9,15 +9,20 @@
     :sex :female
     :persona \"...\"                 ; polished: the traits made concrete
     :manner \"...\"                  ; how they come across to a stranger
-    :temperament {:openness :high :conscientiousness :average ...}   ; the Big Five
-    :faculties {\"Acquisitiveness\" :large \"Cautiousness\" :small ...}  ; one per group
+    :temperament {:volatility :high :withdrawal :medium ...}   ; ten aspects, two per Big Five trait
     :circumstances [\"Your mother lives in another parish and expects your letters.\"]
 
   A public :appearance describes only what a stranger can see, and always.
   The polish may also give the person starting :goals (manor.mechanics.goals),
   the aims they hold, and :aspects (manor.mechanics.items), how they look
   just now unlike their appearance.
-  The agent knows all its traits; a recommender may know a sampled subset. The
+  The agent is never told its temperament. Its own prompt carries one note
+  about the world for each aspect instead (`personality-notes`, under
+  \"## Special Instructions\"): what the world is like, what pays there and how
+  to read an unclear sign, so the behaviour follows from what they believe
+  and not from a label. A judge of how they feel reads the same notes as
+  their `outlook`; the character writer reads the levels; a
+  recommender may know a sampled subset. The
   polish is one narrow checked model call, like the shop's appraiser; the server makes no
   model calls and has no key."
   (:require [clojure.edn :as edn]
@@ -36,47 +41,46 @@
             [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.positions :as positions]
             [manor.prompts :as prompts]
-            [manor.settings :as settings]))
+            [manor.settings :as settings]
+            [manor.world :as w]))
 
 (def mcp-servers {:people {:command ["bb" "-m" "people.server"] :cwd "mcp-servers/people"}})
 
-(def axes [:openness :conscientiousness :extraversion :agreeableness :neuroticism])
+;; The aspects and what each measures, read from the people server's own
+;; data file (static data), so there's one source.
+(def ^:private temperament-data (edn/read-string (slurp "mcp-servers/people/temperament.edn")))
+
+(def axes
+  "The ten aspects in order, the two of each trait together:
+  [:volatility :withdrawal :compassion ...]."
+  (vec (for [t (:traits temperament-data) a (:aspects t)] (:axis a))))
+
+(def levels
+  "An aspect's levels: [:low :medium :high]."
+  (:levels temperament-data))
+
+(def axis-measures
+  "Aspect -> what it measures: {:volatility \"irritability, ...\"}."
+  (into {} (for [t (:traits temperament-data) a (:aspects t)] [(:axis a) (:measures a)])))
 
 ;; ---------------------------------------------------------------------------
 ;; Traits
 
 (defn traits
   "The trait keys an agent carries, from basic readings and written circumstances.
-  Legacy circumstance maps remain readable when loading/replaying old candidates."
+  Legacy circumstance maps remain readable when loading/replaying old candidates.
+  The temperament keeps the record's order when written (`apply array-map`:
+  `into` would make a hash map of ten keys)."
   [record]
   {:sex (keyword (:sex record))
-   :temperament (into (array-map) (map (juxt (comp keyword :axis) (comp keyword :level))) (:temperament record))
-   :faculties (into (array-map) (map (juxt :faculty (comp keyword :size))) (:faculties record))
+   :temperament (apply array-map (mapcat (juxt (comp keyword :axis) (comp keyword :level)) (:temperament record)))
    :circumstances (mapv #(if (string? %) % (:label %)) (:circumstances record))})
 
-;; What each term means, read from the people server's own data files (static
-;; data), so there's one source.
-(def ^:private server-data #(edn/read-string (slurp (str "mcp-servers/people/" %))))
-
-(def axis-measures
-  "Big Five axis -> what it measures: {:openness \"curiosity, ...\"}."
-  (into {} (map (juxt :axis :measures)) (:axes (server-data "temperament.edn"))))
-
-(def faculty-means
-  "Faculty -> what the reading measures: {\"Alimentiveness\" \"appetite for food\"}."
-  (into {} (for [g (:groups (server-data "faculties.edn")) f (:faculties g)] [(:faculty f) (:means f)])))
-
-(def ^:private faculty-group
-  "Faculty -> its group: {\"Alimentiveness\" \"Propensities\"}."
-  (into {} (for [g (:groups (server-data "faculties.edn")) f (:faculties g)] [(:faculty f) (:group g)])))
-
 (defn record-traits
-  "An agent's world-file :temperament and :faculties in the people server's
-  record form, the inverse of `traits` for those two keys."
-  [{:keys [temperament faculties]}]
-  {:temperament (mapv (fn [[axis level]] {:axis (name axis) :level (name level)}) temperament)
-   :faculties (mapv (fn [[faculty size]] {:group (faculty-group faculty) :faculty faculty :size (name size)})
-                    faculties)})
+  "An agent's world-file :temperament in the people server's record form, the
+  inverse of `traits` for that key."
+  [{:keys [temperament]}]
+  {:temperament (mapv (fn [[axis level]] {:axis (name axis) :level (name level)}) temperament)})
 
 (defn base-record
   "Only basic identity and trait readings may reach the character writer.
@@ -87,34 +91,45 @@
       (assoc :temperament (mapv (fn [{:keys [axis] :as t}]
                                  (assoc (select-keys t [:axis :level])
                                         :measures (axis-measures (keyword axis))))
-                               (:temperament record))
-             :faculties (mapv (fn [{:keys [faculty] :as f}]
-                               (assoc (select-keys f [:group :faculty :size])
-                                      :means (faculty-means faculty)))
-                             (:faculties record)))))
-
-(defn- reading
-  "\"- Openness: average (curiosity, ...)\": a term, its level and what it means."
-  [term level meaning]
-  (str "- " term ": " (name level) (when meaning (str " (" meaning ")"))))
+                               (:temperament record)))))
 
 (defn nature
-  "An agent's own traits for their prompt, one reading a line, each term with
-  what it means, or nil if they have none."
-  [{:keys [temperament faculties circumstances]}]
-  (let [sections (cond-> []
-                   (seq temperament)
-                   (conj (str/join "\n" (cons "Temperament:"
-                                              (for [[axis level] temperament]
-                                                (reading (str/capitalize (name axis)) level (axis-measures axis))))))
-                   (seq faculties)
-                   (conj (str/join "\n" (cons "Faculties:"
-                                              (for [[faculty size] faculties]
-                                                (reading faculty size (faculty-means faculty))))))
-                   (seq circumstances)
-                   (conj (str/join "\n" (cons "Circumstances:" (map #(str "- " %) circumstances)))))]
-    (when (seq sections)
-      (str "### Your nature (known only to you)\n" (str/join "\n" sections)))))
+  "An agent's circumstances for their prompt, one a line, or nil if they have
+  none. Their temperament is never shown to them (see `personality-notes`)."
+  [{:keys [circumstances]}]
+  (when (seq circumstances)
+    (str "### Your circumstances (known only to you)\n" (str/join "\n" (map #(str "- " %) circumstances)))))
+
+(defn outlook
+  "The notes about the world that an agent's temperament gives them, a vector
+  with one for each aspect they have a level for, in the order of `axes`;
+  nil when they have no temperament. A note is the template
+  personality/<aspect>/<level>.md: it names no trait and gives no
+  instruction, only what is true of the world for this person and what
+  works there. The person reads them in their own prompt
+  (`personality-notes`); a judge who judges how they feel reads the same
+  ones, as their `outlook`, in place of the levels."
+  [world {:keys [temperament]}]
+  (not-empty
+   (vec (for [axis axes
+              :let [level (get temperament axis)]
+              :when level]
+          (prompts/render world (str "personality/" (name axis) "/" (name level) ".md") {})))))
+
+(defn with-outlook
+  "`json` (a person as a judge sees them) with agent `id`'s `outlook` as
+  :outlook, when they have one."
+  [json world id]
+  (if-let [notes (outlook world (w/agent world id))]
+    (assoc json :outlook notes)
+    json))
+
+(defn personality-notes
+  "An agent's `outlook` for their own prompt, each note a bullet; nil when
+  they have no temperament. Fixed for the run, so they sit in the cached
+  system message (manor.prompt/special-instructions)."
+  [world agent]
+  (some->> (outlook world agent) (map #(str "- " %)) (str/join "\n")))
 
 ;; ---------------------------------------------------------------------------
 ;; The polish: a base record (plus the setting, the position, any authored
@@ -285,13 +300,10 @@
              (assoc :belongings (mock-belongings arrival-context)))}))
 
 (defn visible-record
-  "The only input allowed to the runtime appearance writer. Small senses
-  are physical facts; no temperament, history, manner or private prose."
+  "The only input allowed to the runtime appearance writer: no temperament,
+  history, manner or private prose."
   [record]
-  (assoc (select-keys record [:age :sex :position])
-         :small-senses (mapv :faculty (filter #(and (= "small" (name (:size %)))
-                                                    (#{"Feeling" "Taste" "Smell" "Hearing" "Sight"} (:faculty %)))
-                                              (:faculties record)))))
+  (select-keys record [:age :sex :position]))
 
 (def appearance-schema [:map [:appearance [:string {:min 1 :max max-appearance}]]])
 
@@ -363,14 +375,18 @@
   "The people server's generate_people request for one new holder of
   `position-id`, whose catalogue entry is `entry`, from the server's data set
   `dataset` (the setting's, by the function `dataset`): its ages unless
-  `ages` ([youngest oldest]) is given, and its sex unless `sex` is."
-  [position-id entry {:keys [dataset sex ages seed taken-names]}]
+  `ages` ([youngest oldest]) is given, and its sex unless `sex` is. `spread`
+  and `coherence`, if given, replace the server's own for the temperament
+  (how far people stray from medium, and how closely a trait's two aspects agree)."
+  [position-id entry {:keys [dataset sex ages seed taken-names spread coherence]}]
   (let [sex (or sex (:sex entry))
         ages (or ages (:ages entry))]
     (cond-> {:position (name position-id) :count 1 :setting dataset
              :seed seed :taken-names (vec taken-names)}
       ages (assoc :ages ages)
-      sex (assoc :sex (name sex)))))
+      sex (assoc :sex (name sex))
+      spread (assoc :spread spread)
+      coherence (assoc :coherence coherence))))
 
 (defn- roll-one
   "Roll and polish one agent of the world file `wf`, whose positions are
@@ -379,6 +395,7 @@
   (let [entry (get table role)
         position (or (some-> (:title entry) str/lower-case) (str/replace (name role) "-" " "))
         args (generate-args role entry {:dataset (dataset (settings/for-worldfile wf))
+                                        :spread (:spread opts) :coherence (:coherence opts)
                                         :sex sex :seed (str seed "/" agent-name)
                                         :taken-names (map :name (:agents wf))})
         record (cond-> (-> (mcp/call-tool conn "generate_people" args 20000) :value :people first)
@@ -407,7 +424,6 @@
                                               [:appearance (get-in result [:polish :appearance])]
                                               [:sex (:sex t)]
                                               [:temperament (:temperament t)]
-                                              [:faculties (:faculties t)]
                                               [:circumstances (:circumstances t)]]
                                              (for [k [:aspects :goals]
                                                    :let [v (get-in result [:polish k])]
@@ -428,13 +444,15 @@
   fits what the scenario says about them, and so do their :goals, of which
   the polish keeps those that fit. The polish's :goals and :aspects replace
   the old ones, and an agent it gives none loses theirs.
-  A successful roll removes any legacy :sketch rather than preserving it.
+  A successful roll removes any legacy :sketch and :faculties rather than preserving them.
 
   opts: :llm (a manor.io.llm/LLM), :model, :max-tokens, :reasoning,
   :tool-choice, :max-cost (checked before each model call across the cast),
   :seed (fresh UUID by default; pass a seed to reproduce basic traits),
-  :keep-traits? (keep each agent's world-file :temperament and :faculties
-  instead of the rolled ones, so the polish rewrites the prose to fit
+  :spread and :coherence (the temperament's, in place of the people server's
+  own: see mcp-servers/people/temperament.edn),
+  :keep-traits? (keep each agent's world-file :temperament
+  instead of the rolled one, so the polish rewrites the prose to fit
   traits set by hand; with the earlier roll's :seed, age and origin stay too),
   :only (agent names to roll; default
   all), and :dir, where the server's log (mcp-people.log) and every call
@@ -463,7 +481,7 @@
         rolled (filter :edits results)]
     (spit file (reduce (fn [text {:keys [name edits dropped]}]
                          (-> text
-                             (worldfile/remove-agent-keys name (cons :sketch dropped))
+                             (worldfile/remove-agent-keys name (concat [:sketch :faculties] dropped))
                              (worldfile/set-agent-keys name edits)))
                        text rolled))
     (spit (io/file dir "roll-cast.edn") (with-out-str (pp/pprint {:path (str file) :seed seed :max-cost (:max-cost opts) :results results})))

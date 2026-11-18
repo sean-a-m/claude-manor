@@ -22,6 +22,7 @@
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.inner :as inner]
+            [manor.mechanics.people :as people]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
@@ -179,6 +180,20 @@
         (testing "the judged people's persona"
           (is (= "Lady Ashby's maid, quick with a comb." (:persona (people "Dawson"))))
           (is (true? (:person (people "Dawson")))))
+        (testing "a judged person's outlook, the notes their temperament gives them, and nobody else's"
+          (let [temperament {:politeness :low :withdrawal :high}
+                tempered (-> world
+                             (assoc-in [:agents "dawson" :temperament] temperament)
+                             (assoc-in [:agents "mrs-pell" :temperament] {:volatility :high}))
+                request (item-judge/judge-request (:scenario run) tempered job {:minutes 30 :luck 50})
+                people (into {} (map (juxt :name identity)) (:people (scene-json request)))]
+            (is (= (people/outlook world {:temperament temperament}) (:outlook (people "Dawson"))))
+            (is (= 2 (count (:outlook (people "Dawson")))))
+            (is (not-any? #(contains? % :temperament) (vals people)) "the levels aren't sent")
+            (is (not (contains? (people "Mrs Pell") :outlook)) "a bystander's isn't shown")
+            (is (not (contains? (people "Lady Ashby") :outlook)) "nor is there one without a temperament")
+            (is (str/includes? (get-in request [:messages 0 :content])
+                               "A judged person's `outlook` is what that person believes about the world"))))
         (testing "the instructions and the tool"
           (is (str/includes? system "## Inner state"))
           (is (str/includes? system "- body: how their body is, as only they know it"))
@@ -393,6 +408,17 @@
                   :appearance "A tall woman of fifty, usually in a grey day dress, her hair in a plain knot."
                   :inner {:mood {:value "impatient for dinner" :set_at "18:00"} :body {:value ""}}}
                  (first members))))
+        (testing "a member's outlook, the notes their temperament gives them, in place of its levels"
+          (let [temperament {:compassion :low :politeness :high}
+                tempered (assoc-in world [:agents "dawson" :temperament] temperament)
+                request (conversation-judge/judge-request config tempered conv (conversation-judge/lines events "conv-1"))
+                [lady dawson] (:members (scene-json request))]
+            (is (= (people/outlook world {:temperament temperament}) (:outlook dawson)))
+            (is (= 2 (count (:outlook dawson))))
+            (is (not (contains? dawson :temperament)))
+            (is (not (contains? lady :outlook)))
+            (is (str/includes? (get-in request [:messages 0 :content])
+                               "Each member's `outlook` is what that person believes about the world"))))
         (testing "the place, the time, the instructions and the tool"
           (is (str/includes? (get-in request [:messages 1 :content]) "- Time: Saturday 15 October 1904, 18:00\n- Place: Lady's bedroom\n"))
           (is (str/includes? (get-in request [:messages 0 :content]) "\n- body: how their body is, as only they know it"))
@@ -519,15 +545,18 @@
           (is (nil? (:aspects (w/agent world "lady-ashby"))) "Lady Ashby has no aspects"))
         (testing "without it, only sleepers with aspects, as before"
           (is (= {"maids-room" ["mrs-pell"]} (ids (item-steward/steward-sleepers world)))))
-        (testing "each sleeper shows their inner state, temperament and when they went to sleep and will wake"
-          (let [tempered (assoc-in world [:agents "lady-ashby" :temperament] {:neuroticism :high})
+        (testing "each sleeper shows their inner state, outlook and when they went to sleep and will wake"
+          (let [tempered (assoc-in world [:agents "lady-ashby" :temperament] {:volatility :high})
                 request (item-steward/steward-request tempered "bedroom" [] (get sleepers "bedroom") config)
                 [lady] (:sleepers (scene-json request))
                 system (get-in request [:messages 0 :content])]
             (is (= {:mood {:value "impatient for dinner" :set_at "01:30"} :body {:value ""}} (:inner lady)))
             (is (= "01:30" (:went_to_sleep lady)))
             (is (= "07:00" (:wakes lady)))
-            (is (= {:neuroticism "high"} (:temperament lady)))
+            (is (= (people/outlook world {:temperament {:volatility :high}}) (:outlook lady)))
+            (is (= 1 (count (:outlook lady))))
+            (is (not (contains? lady :temperament)) "the levels aren't sent")
+            (is (str/includes? system "A sleeper's `outlook` is what that person believes about the world"))
             (is (str/includes? system "## Inner state"))
             (is (str/includes? system "- body: how their body is, as only they know it"))
             (is (str/includes? system "Never set or change a sleeper's aspect: only remove."))

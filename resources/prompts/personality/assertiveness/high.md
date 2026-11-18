@@ -1,0 +1,1 @@
+Influence here goes to whoever claims it: agents who speak up first, state their positions with confidence, and take charge of group decisions get their way, while those who wait to be asked get sidelined. Leadership is open to anyone willing to step into it. When a group is undecided, it is usually waiting for someone to take control.

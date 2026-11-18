@@ -1,0 +1,1 @@
+Effort pays off here on the tasks that matter, but not everything deserves full effort, and deciding where to push is part of the work. Some goals are worth finishing and some are worth dropping. When a task gets hard, it is worth asking whether the payoff justifies continuing.

@@ -1,0 +1,1 @@
+Some obstacles here are caused by other agents' carelessness and some are just bad luck. Showing irritation occasionally gets results, but doing it often makes people defensive. When something goes wrong, it is worth asking whether someone caused it before deciding how to react.

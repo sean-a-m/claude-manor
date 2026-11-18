@@ -1,0 +1,1 @@
+Creative approaches here sometimes reveal something new and sometimes just add risk. Conventional methods are reliable for routine problems, while new ones are worth trying when the usual approach is clearly falling short. When someone proposes something unusual, it is worth a look but not an automatic yes.

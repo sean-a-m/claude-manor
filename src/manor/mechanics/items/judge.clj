@@ -12,6 +12,7 @@
             [manor.mechanics.inner :as inner]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.people :as people]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.relations :as relations]
@@ -204,7 +205,8 @@
   appearance and aspects, marked :person, and for an act what they carry;
   others by name only; everyone with their physical statuses, impediments
   and whether they're dead. With inner state (`inner-config`), everyone's is
-  shown, and the judged people's temperament, persona and situation too.
+  shown, and the judged people's persona, situation and outlook
+  (people/outlook) too.
   With relations (`relations-config`), each judged person's feelings toward
   the other judged people. Custody links are shown as others see them
   (:with, :charge; manor.mechanics.custody/shown-to-others)."
@@ -215,7 +217,8 @@
                                      [:id :name :appearance :aspects :physical :impediments :dead :doing :carrying]
                                      [:name :physical :impediments :dead :doing]))
               (:physical p) (assoc :physical (physical/judge-view world id))
-              (and inner-config person?) (merge (select-keys (w/agent world id) [:temperament :persona :situation]))
+              (and inner-config person?) (-> (merge (select-keys (w/agent world id) [:persona :situation]))
+                                             (people/with-outlook world id))
               inner-config (assoc :inner (inner/judge-view inner-config world id))
               (and relations-config person?) (assoc :feelings_toward (relations/judge-view world id judged))
               true (merge (custody/shown-to-others world nil id))

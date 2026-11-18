@@ -1,0 +1,1 @@
+Setbacks here are rarely as bad as they first look, and almost every mistake can be recovered from. Agents who act with confidence and shrug off criticism come out ahead of those who dwell on what might go wrong. When feedback is ambiguous or missing, things are usually fine.

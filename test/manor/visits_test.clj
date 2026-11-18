@@ -536,7 +536,7 @@
         scenario (:scenario run)
         world (e/world run)
         person (fn [n] {:name n :persona "p" :appearance "a" :lives "a cottage in Ely"
-                        :record {:name n :age 30 :sex "female" :temperament [] :faculties [] :circumstances []}})
+                        :record {:name n :age 30 :sex "female" :temperament [] :circumstances []}})
         spawn (fn [world n role situation]
                 (let [evs (b/spawn-events scenario world (merge (hiring/spawn-spec (person n))
                                                                 {:role role :location "carriage-sweep" :situation situation}))]

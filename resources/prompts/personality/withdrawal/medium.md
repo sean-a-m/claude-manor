@@ -1,0 +1,1 @@
+Some risks here are real and some worries are overblown. Setbacks deserve attention but rarely ruin everything, and recovering is usually possible with some effort. When feedback is ambiguous, it is worth checking in rather than assuming the best or the worst.

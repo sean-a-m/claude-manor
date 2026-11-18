@@ -3,7 +3,7 @@
   judges how it left the inner state (manor.mechanics.inner) of the people
   in it. Only in scenarios with :inner. It sees the place and time, each
   member (those who left part-way too) with their persona, situation,
-  temperament, appearance, aspects and inner state, and the conversation's
+  outlook (manor.mechanics.people/outlook), appearance, aspects and inner state, and the conversation's
   lines in order, each marked with the members who heard it when not all
   of them did. It changes only the members' inner state and, with the
   scenario's :relations (manor.mechanics.relations), adds to how they feel
@@ -19,6 +19,7 @@
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.inner :as inner]
+            [manor.mechanics.people :as people]
             [manor.mechanics.relations :as relations]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
@@ -89,12 +90,14 @@
       (not= heard members) (assoc :heard_by heard))))
 
 (defn- member-json
-  "A member as the judge sees them: everything about them, inner state too,
-  and with relations (`relations-config`) how they feel toward the other
-  members."
+  "A member as the judge sees them: everything about them, their outlook
+  (people/outlook, in place of their temperament's levels) and inner state
+  too, and with relations (`relations-config`) how they feel toward the
+  other members."
   [config relations-config world members id]
-  (cond-> (assoc (select-keys (w/agent world id) [:id :name :persona :situation :temperament :appearance :aspects])
-                 :inner (inner/judge-view config world id))
+  (cond-> (-> (select-keys (w/agent world id) [:id :name :persona :situation :appearance :aspects])
+              (people/with-outlook world id)
+              (assoc :inner (inner/judge-view config world id)))
     relations-config (assoc :feelings_toward (relations/judge-view world id members))))
 
 (def ^:private pretty (json/object-mapper {:pretty true}))

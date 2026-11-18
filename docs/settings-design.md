@@ -439,7 +439,7 @@ newline, fills `{{key}}` and dotted `{{a.b}}` (keyword or string keys), throws e
 | `rules/sections/getting-about.md`, `sleep.md` | ″ | |
 | `rules/sections/speaking.md` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | ″ | `max-work-hours` |
-| `rules/sections/things.md` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`) |
+| `rules/sections/things.md` | ″ | `find-for-sale` (`things-find-everywhere.md` or `things-find-not-at-trade.md`); later removed with the refusal at places of trade (docs/find-redesign-design.md) |
 | `rules/sections/people.md` | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | ″ | `paid` (`shopping-paid-commissions.md` or `shopping-paid.md`) |
 | `rules/sections/building.md` | ″, only with an architect | `sizes` (joined), `fee-percent` |
@@ -477,7 +477,8 @@ What phase 2 must know:
   architect" and "a curate from Ely" examples, "Your father died in 1898.", the King line).
 - **Whitespace that matters:** `writers/appearance.md` ends with a space before its final newline
   (the old string did); an editor that strips trailing spaces changes the prompt. The space
-  before `{{find-for-sale}}`'s fragment is in `things.md`, so the fragments have none.
+  before `{{find-for-sale}}`'s fragment is in `things.md`, so the fragments have none. (Both
+  went with the refusal at places of trade: docs/find-redesign-design.md.)
 - The typos are verbatim, as decision 9 says ("You are a an agent ... a the simulation ... with
   other agent", and the persona writer's run-together sentences: "circumstances.Use",
   "interpretation.circumstances", "area.Present", "concrete.Period", "welcome.manner").
@@ -683,7 +684,7 @@ hiring), adjudicators, bridges, offline stubs, MCP servers, `:systems [building/
 `visits/install` in that order. Its parts, under `src/manor/ruleset/`: `places` (areas, bedrooms,
 the time of day), `actions` (pass, walk, call, travel, sleep, rouse), `views` (`reference`,
 `observe`), `hibernation`, `rules` (the rules prompt, judge brief, agent and GM briefs, roles,
-`find-allowed?`), `init` (`problems`, `init`, `add-holidays`), `mock`. Claudeworth, the medium
+`find-allowed?`, since removed: docs/find-redesign-design.md), `init` (`problems`, `init`, `add-holidays`), `mock`. Claudeworth, the medium
 household and Lodge are 26, 26 and 38 lines; the test scenarios `household`, `household-containers`
 and `burglary` use it too.
 
@@ -851,7 +852,8 @@ rendered requests, read by eye after grepping for English words). Found → done
 - **Money refusal** "the household has …" → the pack's household name ("the palace household
   has …"; England unchanged).
 - **`find` refused at a shop**: "this isn't your house to search" → "these aren't your things to
-  search" (shared; only with `:find-everywhere? false`).
+  search" (shared; only with `:find-everywhere? false`). The refusal and the option went in
+  docs/find-redesign-design.md.
 - **The invite example** "my mother, Lady Wanggiya" didn't fit the shared "not just \"my father\""
   → the palace's example is "my father, Wanggiya Fulu".
 - **The palace's setting paragraph** said "No architect works here and there is no post office";

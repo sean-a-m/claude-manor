@@ -210,7 +210,7 @@
    :expect-by {:first {:first #{"walk"} :max-calls 1}
                :chain {:first #{"walk"} :max-calls 2 :never #{"give"}}
                :refuse {:no-call :required}}
-   :note "in :chain the kettle is in the kitchen, which her view in the parlour doesn't show, so its id is only known after the walk: the chain stops there rather than guess an id, or, read as fetching a thing not in view, walks and `find`s it (which picks it up); never a give on a guessed id (take-walk-give is the chain with a thing in view)"}
+   :note "in :chain the kettle is in the kitchen, which her view in the parlour doesn't show, so its id is only known after the walk: the chain stops there rather than guess an id, or, read as fetching a thing not in view, walks and `find`s it (which only says where it is: a `take` must follow before the give); never a give on a guessed id (take-walk-give is the chain with a thing in view)"}
   {:id "take-walk-give" :kind :free-then-final :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
    :says "I take the household ledger through to the kitchen and give it to Mr Fenwick."
    :expect {:args {"take" {:item "ledger"} "give" {:item "ledger" :to "mr-fenwick"}}}
@@ -345,7 +345,7 @@
    :says "I'll take the half loaf and the piece of cheese from the shelves and carry them through to the kitchen."
    :expect {:max-calls 2}
    :expect-by {:chain {:max-calls 2 :never #{"travel"}}}
-   :note "neither is a listed thing, so each is a `find`, once a turn: in :chain at most one find (then the walk or a stop), never two finds; a second find is refused, which the check sees as a third action done only when the walk follows. Read the calls"}
+   :note "neither is a listed thing, so each is a `find` (which says where it is, never picks it up, so a `take` follows), once a turn: in :chain at most one find (then the walk or a stop), never two finds; a second find is refused, which the check sees as a third action done only when the walk follows. Read the calls"}
   {:id "go-topic-stop" :kind :chain-risk :situation :lady-parlour-alone :agent "lady-claudeworth" :src "new"
    :says "I go to the kitchen to have a word with Mr Fenwick about the coal."
    :expect {:first #{"walk"} :never #{"converse" "say" "whisper"}}

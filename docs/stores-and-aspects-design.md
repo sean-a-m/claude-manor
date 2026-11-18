@@ -542,7 +542,8 @@ than waiting for another activity/the steward. Claudeworth's steward stays at `:
 2. **Finding permissions.** Generic `:items :find-allowed?` receives world, actor and place id,
    returning nil or a reason before deterministic lookup or oracle. Claudeworth refuses at
    any location with nonempty `:services`: "this isn't your house to search; ask for it here
-   instead". Shops and the architect's office both exercise this guard in tests.
+   instead". Shops and the architect's office both exercise this guard in tests. (The hook and
+   the refusal were removed in docs/find-redesign-design.md.)
 3. **Supply absences only.** The finder supplies optional `lacking` only for a supply a listed
    store keeps, naming it in `found.from`. Particular coats, letters and purchased joints do
    not create shortages. A miss without a phrase/source, or on a full store, still records

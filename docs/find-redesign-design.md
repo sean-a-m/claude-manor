@@ -1,10 +1,10 @@
 # Finding: make it somewhere, then say where
 
-**Status:** design, nothing built; every question decided by the user on 2026-11-18 (section
-15), and an independent review's findings settled by the user the same day (section 15, decisions
-9–18; section 16 lists each finding and what was done), none open. Branch `find-redesign-design`. Before building, this branch must merge
-`selling-split-fixes`, whose commit 49e06d6 gives the scene judge a place's `store_profile`
-(the finder's is built on it, section 8). It carries out the user's decision 2 of 2026-11-17
+**Status:** built and mock-tested on branch `find-redesign-design` (2026-11-18), every phase
+(section 13), after merging `selling-split-fixes`; every question decided by the user on
+2026-11-18 (section 15), and an independent review's findings settled the same day (section
+16), none open. As built, see section 17. A real check (section 12's last paragraph) needs the
+user's go-ahead. It carries out the user's decision 2 of 2026-11-17
 (`docs/quotes-and-portions-design.md`, section 4). Quotes for a unique item are out of scope.
 Read `docs/containers-as-stores-design.md` first.
 
@@ -486,7 +486,7 @@ New:
 rounds, `:max-cost` 0.20, staged at the poulterer's with a keeper asked to set something by,
 and in a house with a "find the keys" errand).
 
-## 13. Phases
+## 13. Phases (all built, section 17)
 
 1. Schema, checks, events, `done-to`, reply and narration, the `people` list,
    `items/drawn-item` (and work's `made` switched to it), the finder's text, the mock, and the
@@ -584,3 +584,28 @@ The independent review of 2026-11-18 (its findings checked against the code befo
 | **Minor 7:** for-sale baskets left open | Fixed (decision 18): `for-sale` read as `store_profile` is; placed `in` the basket, `with` its carrier or lying here (section 8), `finder-reads-for-sale-things`. |
 | **Minor 8:** two texts now read as conduct | Noted and kept (section 8), under decision 2. |
 | **Minor 9:** cost not estimated | Stated (section 9); re-running `plain_cases` costs money and needs the user's go-ahead (section 10). |
+
+## 17. As built (2026-11-18)
+
+Built as designed, in `items/find.clj` (`finder-people`, `placement`, the `with`, `spot` and
+`in` checks, `hit-reply`), `items.clj` (`drawn-item`, `w/done-to :item/found`, the fixed-form
+narration), `items/work.clj` (`made-items` through `drawn-item`), the finder's texts, the find
+doc, `things.md` in both audiences, and the removals of section 8. Tests are in `find_test`
+(the new ones under section 12's names, `finding-elsewhere-reveals-nothing` as its own test,
+and `existing-waiting-goods-say-whom-for`), `consumables_test` and `claudeworth_test`
+(`find-works-everywhere`, and `the-rules-say-how-things-are-carried-and-handed-over`, which
+keeps the `work.md` check). Where the code needed a choice the design didn't spell out:
+
+- **The `taken` host and `from` together:** `placement` tries `in`, `with`, a `from` at the
+  place, a `taken` host that is a container at the place, then lying here, in that order. A
+  host that is the room or a thing that isn't a container leaves the thing lying here.
+- **`spot` with several `existing` ids** is refused even when only one of them is here, as
+  section 3 lists "several `existing` ids" among the refusals.
+- **Existing hits** carry `:place` and, for goods shown as waiting, `:waiting-for` inside the
+  verdict, so the reply can say whom they wait for; nothing about them is recorded.
+- **Narration** lower-cases a name's first letter after "the", as the other item narrations
+  (`the`) already do; the reply keeps names as written, as `hit-reply` did.
+- **The interpreter texts** were checked and need no change: `guide.md` already says a thing not
+  in view is searched for first, and `several-things-chain.md` that nothing that needs a
+  search's result follows it in a chain.
+- `dev/plain_cases.edn`'s two notes are updated; the cases were not re-run (real models).

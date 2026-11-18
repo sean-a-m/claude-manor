@@ -1216,7 +1216,8 @@ Left, none started:
     offered the Earl "the good lantern" in a conversation. No lantern existed, and both sides
     believed it had been lent for a whole night. Turner couldn't have made it real: Claudeworth
     refused `find` at every place with `:services`, the keepers' own premises included. *Done:*
-    `find` now works everywhere unless the option `:find-everywhere? false` (the old refusal);
+    `find` now works everywhere unless the option `:find-everywhere? false` (the old refusal;
+    the option went in docs/find-redesign-design.md, where `find` no longer hands things over);
     the rules say goods for sale are bought, never found, and that to hand over or lend something
     you don't carry you `find` it, then `give` it; the speaking-turn rules say being told you were
     given something doesn't put it under `carrying`. A conversation's end now says, to everyone

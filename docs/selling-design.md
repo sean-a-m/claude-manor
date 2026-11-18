@@ -197,7 +197,8 @@ After an independent review of phases 1 and 2:
   before; nothing else of what others carry (its other aspects, its contents) is shown
   (`items-test/things-for-sale-in-the-view`).
 - **The plain `things-find-everywhere.md`** has the seller's half again: someone selling quotes their
-  goods rather than finding them, and finding is for the things at home.
+  goods rather than finding them, and finding is for the things at home. (Both `things-find-*`
+  fragments went in docs/find-redesign-design.md: `find` no longer hands things over.)
 - **Docs:** `ruleset/speaking-actions`'s docstring, a row for this design in `AGENTS.md`'s table,
   and `shop.clj`'s line in its Layout.
 - **Tests** in `shop_test.clj`: a line whose supply went during the appraisal is refused; a

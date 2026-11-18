@@ -902,3 +902,11 @@
           (let [verdict (:verdict (check world {:existing ["remote"] :spot "on the shelf"}))]
             (is (= {:hits [] :existing ["remote"]} verdict)))))
       (finally (e/stop-run run)))))
+
+(deftest existing-waiting-goods-say-whom-for
+  (let [run (placed {:existing ["parcel"]})]
+    (try
+      (e/emit! run (items/init-events [{:id "parcel" :name "Parcel" :desc "A brown-paper parcel." :place "hall"
+                                        :waiting {:for "ben" :keeper "ada" :at "hall" :since 0}}]))
+      (is (= "The Parcel is here (parcel), waiting for Ben." (:reply (query! run "the parcel"))))
+      (finally (e/stop-run run)))))

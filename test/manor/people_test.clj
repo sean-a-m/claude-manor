@@ -398,6 +398,11 @@
                                  (note "intellect" "low")])
                  notes))
           (is (= notes (people/personality-notes (e/world run) (get-in (e/world run) [:agents "ada"]))))
+          (testing "and a judge reads the same notes as her outlook"
+            (is (= notes (str/join "\n" (map #(str "- " %) (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"]))))))
+            (is (= {:id "ada" :outlook (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"]))}
+                   (people/with-outlook {:id "ada"} (e/world run) "ada")))
+            (is (= {:id "ben"} (people/with-outlook {:id "ben"} (e/world run) "ben")) "nobody without a temperament has one"))
           (testing "and names no aspect or level to her"
             (is (not (str/includes? system "Temperament")))
             (is (not (str/includes? system ":volatility"))))))
@@ -409,8 +414,9 @@
           (is (io/resource (str "prompts/personality/" (name axis) "/" (name level) ".md")) (str axis " " level))))
       (testing "nobody else's view or prompt contains them"
         (let [ben (whole-prompt run "ben")]
-          (doseq [secret ["Brisk with strangers" "owes money" "gambler" "volatility"
-                          "Letting your frustration show" "Your circumstances" "Special Instructions" "early riser"]]
+          (doseq [secret (into ["Brisk with strangers" "owes money" "gambler" "volatility" "outlook"
+                                "Letting your frustration show" "Your circumstances" "Special Instructions" "early riser"]
+                               (people/outlook (e/world run) (get-in (e/world run) [:agents "ada"])))]
             (is (not (str/includes? ben secret)) secret))))
       (testing "her own view (the JSON) doesn't carry them either; the prompt says them once"
         (is (not (str/includes? (pr-str (prompt/agent-view (:scenario run) (e/world run) "ada")) "owes money"))))

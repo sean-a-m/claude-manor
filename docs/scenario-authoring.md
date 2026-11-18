@@ -1791,7 +1791,8 @@ classification has not yet been checked.
   When the scenario has `:inner` (see Inner state), everyone's
   entry also has `inner` (every fixed key, an empty one as `{"value": ""}`, then the open
   ones, each `{"value": "...", "set_at": "18:30"}`), and the judged people's also have their
-  `temperament`, `persona` and `situation`.
+  `persona`, `situation` and `outlook` (the notes about the world their temperament gives
+  them, a list of strings; see "A judge reads a person's outlook").
 
   Focus includes container contents as above, with `in` only when that container is also in
   focus or in `containers`; entries mark `consumable: true`, `container: true`,
@@ -2065,7 +2066,7 @@ marked `candidate: true` (`item-steward/scene-things`); without candidates both 
 `hindered [{id name appearance physical? impediments?}]`. Faculties have `level`, optional
 `cause`, and `set_at` (a short time, or a round without a clock). Hindered people have no
 private context or inner state in this request. With inner state each sleeper also has their
-`temperament`, their `inner` state (as the work judge sees it: every fixed key, with when each
+`outlook` (the notes their temperament gives them), their `inner` state (as the work judge sees it: every fixed key, with when each
 entry was set), and how they spend the night: someone asleep has `went_to_sleep` (the round
 of their last `:agent/occupied` in the run's events, `item-steward/occupied-since`; left out
 when there's none, e.g. after a load that started them asleep) and `wakes` (their `:busy
@@ -2100,7 +2101,9 @@ lines in this sense: sleepers have an inner state, which only they know, and eac
 when it was set; the night passes for them between then and the morning, so update their
 inner state to take that time into account, since some things change over a night and some
 don't, which is the steward's judgement; an empty entry is a normal state and leaving someone
-as they are is a normal answer; their temperament informs the judgement but doesn't decide it; then the keys and the
+as they are is a normal answer; a sleeper's outlook is what they believe about the world, and
+the steward judges how things sit with them as someone who holds those beliefs, not as a neutral
+or kindly observer would; then the keys and the
 open-key cap (`inner/key-instructions`). Nothing in them says that anything fades or that rest
 eases it: whether it does is the steward's call. The list is checked with
 `inner/checked-changes` with the place's sleepers as the judged people ("you may change the
@@ -2183,8 +2186,9 @@ reads it. Opt in with a scenario `:inner` entry:
   most 2: change one they have instead, or clear one with the value \"\""). `""` clears a key;
   the last of a key counts; unchanged ones are left out. A bad answer is sent back once, as for
   the rest of the judge's answer. The judge is told, in this sense: change inner state only
-  where the activity would and leave the rest; temperament informs the judgement but doesn't
-  decide it; the summary is read by everyone present, so it says only what they could see or
+  where the activity would and leave the rest; a judged person's outlook is what they believe
+  about the world, and how they took what happened is judged as someone who holds those
+  beliefs, not as a neutral or kindly observer would; the summary is read by everyone present, so it says only what they could see or
   hear, never anyone's inner state.
 - **The conversation judge** (`manor.mechanics.conversation.judge`): when a conversation ends
   in a scenario with `:inner`, one narrow call (`judges/ask-conversation-judge`, recorded in
@@ -2193,7 +2197,7 @@ reads it. Opt in with a scenario `:inner` entry:
   everyone's later turns see the result. It's skipped when the conversation was cut short (at
   the cost limit or by an error) or the run's cost limit is reached; one where nobody answered
   is still judged. Its request has the place and time; each member, including those who left
-  part-way, with id, name, persona, situation, temperament, appearance, aspects and inner state
+  part-way, with id, name, persona, situation, outlook, appearance, aspects and inner state
   (every fixed key, with when each entry was set); and the conversation's lines in order
   (`:agent/said`, `:conversation/silent`, `:conversation/left`), each as `{person, says}` or
   `{person, does}`, with `heard_by` (the members who heard it, from the event's `:visible-to`)
@@ -2201,8 +2205,9 @@ reads it. Opt in with a scenario `:inner` entry:
   is `react {inner: [{person, key, value}], summary}`, the summary at most 300 characters; the
   `inner` list is checked as the work judge's, with the members as the judged people (a
   bystander who overheard can't be changed), and a bad answer is sent back once. It's told, in
-  this sense: an empty answer is normal; judge each member from what they said and heard, given
-  their temperament and how they were before; change only what the conversation would, and
+  this sense: an empty answer is normal; judge each member from what they said and heard and
+  how they were before, as someone who holds the beliefs in their outlook, not as a neutral or
+  kindly observer would (two members can come away quite differently); change only what the conversation would, and
   only the members'; the summary is for the record, read by nobody in the simulation. Its
   verdict is a GM-only `:conversation/judged {:about id :summary}` (narrated `The conversation
   judge on conv-12: ...`), then the members' changes; a failure leaves everything as it was,
@@ -2574,8 +2579,16 @@ world is like, what pays there, and how to read an unclear sign. A note names no
 no instruction ("you are", "you should"), and the low level describes a world where that
 behaviour makes sense, not a flaw. The medium notes counter the model's own leanings (it is very
 polite, eager and level by default), so a medium person doesn't act like a high or low one. The
-judges and the character writer still read the levels themselves. See
-`docs/personality-aspects-design.md`.
+character writer still reads the levels themselves. See `docs/personality-aspects-design.md`.
+
+**A judge reads a person's outlook.** The judges that write a person's inner state and relations
+(the work judge, the conversation judge, the steward for sleepers) are sent the same notes, not
+the levels: each judged person's entry has `outlook`, a list of the note strings in the aspects'
+order (`manor.mechanics.people/outlook`, added by `people/with-outlook`; left out for someone
+with no temperament). Their instructions say what it is, what that person believes about the
+world and how they read unclear signs, and to judge how the person took what happened as someone
+who holds those beliefs, not as a neutral or kindly observer would. Nobody's outlook reaches
+another agent's prompt.
 
 ```clojure
 {:name "Hale" :sex :male :role :secretary :location "secretarys-room"

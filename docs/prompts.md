@@ -282,7 +282,7 @@ The engine's replacement for someone's `:situation` when their post changes, or 
 
 ## Personality notes (`personality/`)
 
-What a person's temperament gives their own prompt: one note about the world for each aspect, under `## Special Instructions`. No trait names and no instructions; each says what the world is like, what pays there and how to read an unclear sign. See `docs/personality-aspects-design.md`.
+What a person's temperament gives their own prompt: one note about the world for each aspect, under `## Special Instructions`. No trait names and no instructions; each says what the world is like, what pays there and how to read an unclear sign. The judges of inner state and relations are sent the same notes as each judged person's `outlook` (`manor.mechanics.people/outlook`), and `judges/relations.md`, `conversation.md`, `inner.md` and `steward-inner.md` say how to use it. See `docs/personality-aspects-design.md`.
 
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|

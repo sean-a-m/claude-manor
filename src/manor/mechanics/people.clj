@@ -20,7 +20,8 @@
   about the world for each aspect instead (`personality-notes`, under
   \"## Special Instructions\"): what the world is like, what pays there and how
   to read an unclear sign, so the behaviour follows from what they believe
-  and not from a label. Judges and the character writer read the levels; a
+  and not from a label. A judge of how they feel reads the same notes as
+  their `outlook`; the character writer reads the levels; a
   recommender may know a sampled subset. The
   polish is one narrow checked model call, like the shop's appraiser; the server makes no
   model calls and has no key."
@@ -40,7 +41,8 @@
             [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.positions :as positions]
             [manor.prompts :as prompts]
-            [manor.settings :as settings]))
+            [manor.settings :as settings]
+            [manor.world :as w]))
 
 (def mcp-servers {:people {:command ["bb" "-m" "people.server"] :cwd "mcp-servers/people"}})
 
@@ -98,20 +100,36 @@
   (when (seq circumstances)
     (str "### Your circumstances (known only to you)\n" (str/join "\n" (map #(str "- " %) circumstances)))))
 
-(defn personality-notes
-  "The notes about the world that an agent's temperament gives them, one for
-  each aspect they have a level for, in the order of `axes`, each a bullet;
+(defn outlook
+  "The notes about the world that an agent's temperament gives them, a vector
+  with one for each aspect they have a level for, in the order of `axes`;
   nil when they have no temperament. A note is the template
   personality/<aspect>/<level>.md: it names no trait and gives no
   instruction, only what is true of the world for this person and what
-  works there. Fixed for the run, so they sit in the cached system message
-  (manor.prompt/special-instructions)."
+  works there. The person reads them in their own prompt
+  (`personality-notes`); a judge who judges how they feel reads the same
+  ones, as their `outlook`, in place of the levels."
   [world {:keys [temperament]}]
   (not-empty
-   (str/join "\n" (for [axis axes
-                        :let [level (get temperament axis)]
-                        :when level]
-                    (str "- " (prompts/render world (str "personality/" (name axis) "/" (name level) ".md") {}))))))
+   (vec (for [axis axes
+              :let [level (get temperament axis)]
+              :when level]
+          (prompts/render world (str "personality/" (name axis) "/" (name level) ".md") {})))))
+
+(defn with-outlook
+  "`json` (a person as a judge sees them) with agent `id`'s `outlook` as
+  :outlook, when they have one."
+  [json world id]
+  (if-let [notes (outlook world (w/agent world id))]
+    (assoc json :outlook notes)
+    json))
+
+(defn personality-notes
+  "An agent's `outlook` for their own prompt, each note a bullet; nil when
+  they have no temperament. Fixed for the run, so they sit in the cached
+  system message (manor.prompt/special-instructions)."
+  [world agent]
+  (some->> (outlook world agent) (map #(str "- " %)) (str/join "\n")))
 
 ;; ---------------------------------------------------------------------------
 ;; The polish: a base record (plus the setting, the position, any authored

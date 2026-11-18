@@ -25,6 +25,24 @@ mock-tested; no real-model run yet.
 5. **The polish** reads ten aspect levels instead of five trait levels and seven faculties; its
    instructions say to show both of two aspects that pull apart.
 
+## What the judges see
+
+The judges that write a person's inner state and relations (the work judge, the conversation
+judge, the steward for sleepers) used to get the ten levels as bare keywords with one clause of
+instruction. In a real run every one of 25 relation entries in 8 rounds was warm, whatever the
+person's levels: the judge's own pleasant default decided. Now:
+
+- Each judged person's entry has `outlook`, the same notes that person reads, as a list of
+  strings (`manor.mechanics.people/outlook`, `with-outlook`), in place of `temperament`.
+- `judges/relations.md`, `conversation.md`, `inner.md` and `steward-inner.md` say that the
+  outlook is what the person believes about the world and how they read unclear signs, and to
+  judge how they took what happened as someone who holds those beliefs, not as a neutral or
+  kindly observer would. Two people in the same exchange can come away differently; civility is
+  not by itself a reason for a warm feeling. Most conversations still change little, and an
+  empty list is still a normal answer.
+- `dev/judge_outlook_check.clj` replays logged conversation-judge requests of a real run with
+  the new data and instructions and writes old and new verdicts side by side.
+
 ## Tuning
 
 `mcp-servers/people/temperament.edn`, or `spread` and `coherence` on a `generate_people`
@@ -75,8 +93,9 @@ request (`roll-cast!` takes `:spread` and `:coherence`):
 - **Persona against notes.** The persona still states character outright ("you would rather be
   right than liked"), so the agent is still partly told who they are. Whether the polish should
   write less disposition, now that the notes carry it, wants a real run to judge.
-- **Judges** (inner state, conversation, relations, steward) read the ten levels as bare
-  keywords, without definitions.
+- **Judges and the outlook.** Ten notes for each judged person lengthen a judge's request
+  (about 700 tokens a person, uncached). Whether fewer would do (only the aspects that aren't
+  medium, say) is untested.
 - **Reputation** now samples only temperament readings and circumstances; a recommender hears
   "Politeness: low (deference, respect for rank and manners)". How many each relation knows was
   rescaled for ten readings.

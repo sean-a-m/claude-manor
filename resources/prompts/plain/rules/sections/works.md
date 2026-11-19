@@ -1,5 +1,5 @@
 ### Works
-You can explicitly `plan` `work` on a thing by going to where the thing is and making your plan. Once `work` has been planned, you can `order` someone else to do that `work`. This is good for complicated things that require a lot of time, expertise, or materials, like fabricating something new, repairing or altering something large, complicated, or expensive.
+You can explicitly `plan` `work` on a thing or in a room from anywhere: say which thing, or which room, the work is for if you aren't there. Once `work` has been planned, you can `order` someone else to do that `work`. This is good for complicated things that require a lot of time, expertise, or materials, like fabricating something new, repairing or altering something large, complicated, or expensive.
 
 Someone can choose to `do` a `work`. Open works in the home are under `works` in your view, whoever planned them. Anyone can `order` `work` to be done.
 

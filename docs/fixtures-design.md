@@ -306,6 +306,16 @@ range-setter but not given to `order-work`, which offers at the estimate. Two fi
   unless a price is given, so a price agreed in talk must be given there; `revise-work`'s doc
   says a price named in talk changes nothing until it's given.
 
+**Planned from anywhere** (the user, 2026-11-19, after `runs/claudeworth-medium-20261118-222006`
+in the goals-experiments worktree). Planning had to be done in the work's room, as if it were
+looking the thing over, but it is instant and only starts the sequence off. In that run nobody
+planned a work in twelve rounds: a cistern was agreed in talk at £23 10s in the morning room,
+and the baroness dropped `plan-work` because she wasn't at the back stairs. Now `plan-work`
+works from anywhere: an alter or removal of a thing is done where the thing lies, and an
+install, a fabricate or an alter of a room takes an optional `place`, defaulting to where the
+planner stands (`judge/plan-place`). If planning ever needs time on the spot, that belongs in
+the work's own phases, not in a check on where the planner is.
+
 Left alone for now (the user): construction done with `spend-time` outside works (the
 architect laying brickwork on the old hall footings). It made no fixed things, only aspects.
 

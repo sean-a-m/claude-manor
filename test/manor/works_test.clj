@@ -157,7 +157,16 @@
         (is (not (contains? (set (map :name (:actions run))) :move)))
         (is (nil? (:to (:args (a/decode-args (action run :plan-work) {:kind "remove" :target "piano" :to "dining-room" :request "x"}))))
             "to is no argument any more: it's dropped"))
-      (is (str/includes? (c {:kind "remove" :target "kitchen-range" :request "x"}) ": not here"))
+      (testing "a work is planned from anywhere: its thing needn't be here, and place names its room"
+        (is (nil? (c {:kind "remove" :target "kitchen-range" :request "x"})))
+        (is (nil? (c {:kind "install" :request "a range" :place "kitchen"})))
+        (is (str/starts-with? (c {:kind "install" :request "a range" :place "nowhere"}) "there is no place nowhere"))
+        (is (= "kitchen" (judge/plan-place world "hale" {:kind "install" :request "a range" :place "kitchen"})))
+        (is (= "drawing-room" (judge/plan-place world "hale" {:kind "install" :request "a range"})))
+        (is (= "kitchen" (judge/plan-place world "hale" {:kind "remove" :target "kitchen-range" :place "drawing-room"}))
+            "an alter or removal of a thing is done where the thing lies, whatever place says")
+        (is (= "kitchen" (:place (:data (works/planned world "hale" {:kind "install" :request "a range" :place "kitchen"}
+                                                       {:phases []}))))))
       (is (str/includes? (c {:kind "remove" :target "pocket-notebook" :request "x"}) "someone is carrying"))
       (is (str/starts-with? (c {:kind "remove" :target "nothing" :request "x"}) "there is no thing"))
       (is (str/includes? (check run (assoc-in world [:items "piano" :contact-id] "someone") "hale" :plan-work
@@ -1149,7 +1158,7 @@
       (testing "the plan says where it goes, that a price agreed in talk must be given, and how to re-plan"
         (let [text (works/describe-plan wo (narrate/names world))
               place (:place wo)]
-          (is (str/includes? text (str "(" place "), where it was planned")))
+          (is (str/includes? text (str "(" place ")")))
           (is (str/includes? text "give that"))
           (is (str/includes? text "cancel-work it and plan it again"))
           (is (= (works/where-text wo (narrate/names world)) (:where (view-work run world "hale"))))))
@@ -1444,7 +1453,7 @@
             it (items/item world (:made wo))
             [done] (of-type run :works/done)]
         (is (str/includes? (first (replies-to run "hale" "plan-work"))
-                           "It is made in the Carriage sweep (carriage-sweep), where it was planned."))
+                           "It is made in the Carriage sweep (carriage-sweep)."))
         (is (= ["carriage-sweep"] (get-in (first (of-type run :item/work-begun)) [:data :items])))
         (is (= {:id "oak-wardrobe" :name "Oak wardrobe" :place "carriage-sweep" :fixed? true :owner "household"
                 :aspects {:state "smelling of fresh shavings"}}
@@ -1490,7 +1499,7 @@
       (let [world (e/world run)
             input (judge-input (first (judge-calls run)))
             wo (works/work-order world "work-1")
-            where "Bringing the Brass chandelier from the Carriage sweep (carriage-sweep), to be fitted in the Dining room (dining-room), where it was planned."]
+            where "Bringing the Brass chandelier from the Carriage sweep (carriage-sweep), to be fitted in the Dining room (dining-room)."]
         (testing "the judge saw the chandelier and where it lies"
           (is (= {:name "Brass chandelier" :from "Carriage sweep"} (select-keys (:target input) [:name :from]))))
         (testing "the plan is in the dining room, from the carriage sweep, with no item"
@@ -1572,13 +1581,12 @@
                   (assoc-in [:agents "hale" :location] "dining-room"))
         c #(check run %1 "hale" :plan-work %2)]
     (try
-      (testing "fabricate takes no target; alter needs one, here"
+      (testing "fabricate takes no target; an alter's may be anywhere"
         (is (nil? (c world {:kind "fabricate" :request "a sideboard"})))
         (is (str/includes? (c world {:kind "fabricate" :target "family-portrait" :request "x"}) "takes no target"))
         (is (nil? (c world {:kind "alter" :request "x"})) "no target: the place itself")
         (is (nil? (c world {:kind "alter" :target "family-portrait" :request "cut down"})))
-        (is (str/includes? (c world {:kind "alter" :target "kitchen-chairs" :request "x"}) ": not here"))
-        )
+        (is (nil? (c world {:kind "alter" :target "kitchen-chairs" :request "x"})) "the thing needn't be here"))
       (testing "an install's target may be anywhere in the home, but not outside it, carried or inside something"
         (is (nil? (c world {:kind "install" :target "brass-chandelier" :request "hung"})))
         (is (nil? (c world {:kind "install" :target "kitchen-chairs" :request "set"})))
@@ -2073,7 +2081,7 @@
         (testing "the plan is on the stable itself"
           (is (= {:kind :alter :target nil :place "stable" :place-aspects (:place-aspects hinged)}
                  (select-keys wo [:kind :target :place :place-aspects])))
-          (is (str/includes? (first (replies-to run "hale" "plan-work")) "On the Stable (stable) itself, where it was planned."))
+          (is (str/includes? (first (replies-to run "hale" "plan-work")) "On the Stable (stable) itself."))
           (is (str/includes? (first (replies-to run "hale" "plan-work")) "As the place will be: doors: on new strap hinges")))
         (testing "the job works on the stable"
           (is (= ["stable"] (get-in (first (of-type run :item/work-begun)) [:data :items])))))

@@ -3586,7 +3586,7 @@ acceptance (phase 2a).
   have the `rules/sections/works.md` section after "Things".
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
   `[:state :work-order-count]`; `[:state :works]` is the architect's): `:planner`, `:kind`
-  (`:install`, `:fabricate`, `:alter`, `:remove`), `:place` (where it was planned),
+  (`:install`, `:fabricate`, `:alter`, `:remove`), `:place` (where it is done: `judge/plan-place` when planned),
   `:target`, `:target-name` (its name when planned), `:from` (a targeted install: where its thing lay when planned), `:request` (the planner's words),
   the judge's `:summary`, `:who` (a recommendation, never enforced), `:household` (true when
   the household's own people can do it), `:trade` (when it wants a tradesperson: "gas fitter";
@@ -3629,9 +3629,13 @@ acceptance (phase 2a).
   household work, and an install, fabricate or alter as a gas fitter's, carpenter's or
   upholsterer's, at no cost but their materials, and refuses a request starting with "refuse".
 - **Actions** (tool docs in `docs/works/`):
-  - `plan-work {kind request target?}`, a query, anyone: at the place; a fabricate takes no
+  - `plan-work {kind request target? place?}`, a query, anyone, from anywhere (planning takes
+    no time and only starts the work off, so the planner needn't be where it's done): the
+    work's place is `judge/plan-place`, where the target lies for an alter or removal of a
+    thing, otherwise `place` (an existing location) or, without it, where the planner stands;
+    a fabricate takes no
     target, an install optionally a thing anywhere in the home (`space/home-location?` of its
-    place), an alter or removal a thing here (an alter with no target works on the place
+    place), an alter or removal a thing anywhere (an alter with no target works on the place
     itself, its doors, walls, floors, windows: one open place alter per place,
     `works/open-place-alter`, apart from works on its things); a target never carried or inside
     something, and never a written character or goods waiting at a shop

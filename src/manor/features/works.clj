@@ -171,8 +171,8 @@
       at (assoc :from at))))
 
 (defn where-text
-  "Where the work is done, so a plan made in the wrong place shows it: an
-  install or a fabricate in the planner's place (a targeted install
+  "Where the work is done, so a plan made for the wrong place shows it: an
+  install or a fabricate in the work's place (a targeted install
   bringing its thing from `from`, where it lies); an alter on its thing
   where it stands; a removal takes it from there. The thing is named by `:target-name`, its name when
   planned, or else as it's named now."
@@ -186,13 +186,13 @@
       [:fabricate :away] (str "Done away: made at the worker's own place in about " (days-text away-days)
                               ", then brought to " back ".")
       :install (cond (and (targeted-install? wo) from (not= from place))
-                     (str "Bringing " thing " from " (at from) ", to be fitted in " (at place) ", where it was planned.")
-                     (targeted-install? wo) (str "Fitting " thing " in " (at place) ", where it was planned.")
-                     :else (str "It goes in " (at place) ", where it was planned."))
-      :fabricate (str "It is made in " (at place) ", where it was planned.")
+                     (str "Bringing " thing " from " (at from) ", to be fitted in " (at place) ".")
+                     (targeted-install? wo) (str "Fitting " thing " in " (at place) ".")
+                     :else (str "It goes in " (at place) "."))
+      :fabricate (str "It is made in " (at place) ".")
       :alter (if target
                (str "On " thing ", in place in " (at place) ".")
-               (str "On " (at place) " itself, where it was planned."))
+               (str "On " (at place) " itself."))
       :remove (str "From " (at place) ".")
       nil)))
 
@@ -249,7 +249,7 @@
        " Use order-work with id \"" id "\" to give it to someone to carry out; it is offered at the estimate"
        " unless you give price, so if you've agreed another price with them, give that."
        (when (or (#{:install :fabricate} (:kind data)) (place-alter? data))
-         (str " If this isn't where it should go, cancel-work it and plan it again in the right place."))))
+         (str " If this isn't where it should go, cancel-work it and plan it again with place, the id of the right room."))))
 
 (defmethod n/describe :works/planned [{:keys [data]} names]
   (describe-plan data names))
@@ -275,18 +275,16 @@
 
 (defn target-reason
   "Why `target` can't be the target of a work of `kind` by `actor`, or nil.
-  A targeted install's thing may lie anywhere in the home (it's brought to
-  the planner's place); any other work's must lie here."
-  [world actor kind target]
+  A targeted install's thing must lie in the home (it's brought to the
+  work's place); any other work is done where its thing lies. The planner
+  needn't be with it."
+  [world _actor kind target]
   (let [it (items/item world target)
-        here (space/location-of world actor)
         install? (= "install" kind)]
-    (cond (nil? it) (str "there is no thing " target "; give the id of a thing " (if install? "in the home" "here"))
+    (cond (nil? it) (str "there is no thing " target "; give the id of a thing" (when install? " in the home"))
           (:custodian (items/outermost world it)) (str "someone is carrying the " (:name it) "; it must be set down first")
           (and install? (not (space/home-location? world (items/place-of world it))))
           (str "the " (:name it) ": not in the home; only a thing in the home can be brought and fitted")
-          (and (not install?) (not= here (items/place-of world it)))
-          (str "the " (:name it) ": not here; plan a work where the thing is")
           (:in it) (str "the " (:name it) ": inside something; plan the work on what holds it")
           (bound-against? kind it) (str "the " (:name it) " can't be worked on now")
           (= "remove" kind) (stock-reason it))))
@@ -312,15 +310,19 @@
          (when (= :planned status) (str ", or give it to someone, or yourself, with order-work id \"" id "\"")))))
 
 (defn plan-reason
-  "Why `actor` can't plan this work, or nil. An alter with no target
-  works on the place itself: one open at a time per place."
-  [world actor {:keys [kind target request]}]
-  (let [here (space/location-of world actor)]
-    (cond (nil? here) "you must be somewhere to plan a work there"
+  "Why `actor` can't plan this work, or nil. The work is done at its
+  `judge/plan-place`, which the planner may name with `place` and needn't
+  be in. An alter with no target works on the place itself: one open at a
+  time per place."
+  [world actor {:keys [kind target request place] :as args}]
+  (let [here (judge/plan-place world actor args)]
+    (cond (and (not-empty place) (nil? (space/location world place)))
+          (str "there is no place " place "; give place the id of the room the work is done in, or leave it out for where you are")
+          (and (nil? here) (nil? target)) "you must be somewhere to plan a work there, or name its place"
           (not (kinds kind)) "kind must be install, fabricate, alter or remove"
           (str/blank? request) "say in request what you want done, in your words"
           (and (= "fabricate" kind) target) "a fabricate makes something new: it takes no target"
-          (and (= "remove" kind) (nil? target)) "a remove needs target, the id of a thing here"
+          (and (= "remove" kind) (nil? target)) "a remove needs target, the id of the thing"
           (and target (target-reason world actor kind target)) (target-reason world actor kind target)
           (and target (open-work-on world target)) (open-work-reason world (open-work-on world target))
           (and (= "alter" kind) (nil? target) (open-place-alter world here))
@@ -332,17 +334,18 @@
   "The event for a checked plan: the record, visible to the planner only.
   A target's `:target-name` is its name when planned, and a targeted
   install records `:from`, where its thing lies then."
-  [world actor {:keys [kind request target]} plan]
-  (let [n (next-n world)]
+  [world actor {:keys [kind request target] :as args} plan]
+  (let [n (next-n world)
+        place (judge/plan-place world actor args)]
     {:type :works/planned :visible-to #{actor}
      :data (cond-> (merge {:id (str "work-" n) :n n :planner actor :kind (keyword kind)
-                           :place (space/location-of world actor) :target target
+                           :place place :target target
                            :request request :item nil :fate nil
                            :known-to #{actor} :status :planned}
                           (when target {:target-name (:name (items/item world target))})
                           (update plan :phases (fn [ps] (mapv #(assoc % :done 0) ps))))
              (and (= "alter" kind) (nil? target))
-             (assoc :place-aspects-before (or (:aspects (space/location world (space/location-of world actor))) {}))
+             (assoc :place-aspects-before (or (:aspects (space/location world place)) {}))
              (and (= "install" kind) target)
              (assoc :from (some->> (items/item world target) (items/place-of world)))
              (:away? plan) (assoc :back-at (get-in world [:state :meeting-place])))}))
@@ -366,7 +369,8 @@
    :args [:map
           [:kind [:enum "install" "fabricate" "alter" "remove"]]
           [:request [:string {:min 1 :max judge/max-request}]]
-          [:target {:optional true} :string]]
+          [:target {:optional true} :string]
+          [:place {:optional true} :string]]
    :valid? plan-reason
    :adjudicate :works/plan
    :on-result plan-events

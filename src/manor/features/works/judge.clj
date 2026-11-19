@@ -117,12 +117,23 @@
   (vec (distinct (keep #(title world (:position %))
                        (filter #(= "household" (:household %)) (vals (get-in world [:state :posts])))))))
 
+(defn plan-place
+  "Where a work `actor` plans with `args` is done. An alter or removal of a
+  thing is done where the thing lies; anything else in `place` when the
+  planner names one, otherwise where they stand. The planner needn't be
+  there: planning takes no time and only starts the work off
+  (docs/fixtures-design.md)."
+  [world actor {:keys [kind target place]}]
+  (if (and target (#{"alter" "remove"} kind))
+    (some->> (items/item world target) (items/place-of world))
+    (or (not-empty place) (space/location-of world actor))))
+
 (defn input
-  "The judge's user message for `actor`'s `args`, at their place. A
-  targeted install's target says where it lies now (`from`), since it's
-  brought from there."
-  [world actor {:keys [kind request target]}]
-  (let [place (space/location-of world actor)
+  "The judge's user message for `actor`'s `args`, at the work's place
+  (`plan-place`). A targeted install's target says where it lies now
+  (`from`), since it's brought from there."
+  [world actor {:keys [kind request target] :as args}]
+  (let [place (plan-place world actor args)
         it (some->> target (items/item world))
         from (when (and it (= "install" kind)) (items/place-of world it))]
     (cond-> {:kind kind :request request

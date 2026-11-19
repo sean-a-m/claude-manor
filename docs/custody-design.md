@@ -279,7 +279,7 @@ feature needs one.
    `test/manor/custody_test.clj` (renamed from following_test), with the village `move` and
    `party`. *Choices the design left open:* the world-file check option `:holders` of
    `items/problems` keeps its name, as it also covers a `:waiting` marker's `:for` and `:keeper`;
-   hibernation's moves (`builtins/hibernation-events`), the operator's `place` and arrivals do
+   hibernation's moves (`occupation/hibernation-events`), the operator's `place` and arrivals do
    **not** go through `along`: routing hibernation through it would make a hibernator stop
    following and take followers along, a change the design doesn't describe for this phase (and
    a follower present is company, so it rarely arises); section 3.2's "a custodian of other

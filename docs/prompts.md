@@ -168,7 +168,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/items/find.md`, `look.md`, `take.md`, `open.md`, `put-in.md`, `give.md` | The item actions (`find` says where a thing is here and never moves it); `take`, `put-in` and `give` get `docs/items/portion/amount.md` and `amount-container.md` appended | `items.actions/actions` | |
 | `docs/find-person.md` | `find-person` | `find-person` | `max-who` |
 | `docs/hiring/engage.md`, `accept-place.md`, `decline-place.md`, `send-away.md`, `take-leave.md` | Contacts' place tools (and `take-leave`, visits', shared by guests, people sent for and the dismissed) | `contacts`, `visits` | `take-leave`: `max-return-days`, `example-date` |
-| `docs/hiring/return-time-format.md` | Fragment: the date format for returns | `hiring` | `example-date` |
+| `docs/hiring/return-time-format.md` | Fragment: the date format for returns | `arrivals` | `example-date` |
 | `docs/hiring/spend-time-contact.md` | Appended to `spend-time`: `contact`, to write the character of someone recommended | `hiring/reference-activity` | |
 | `docs/visits/invite.md`, `schedule-visit.md`, `cancel-visit.md` | Invitations; the GM's visits | `visits` | `invite`: `max-person`, `example-date`, `post` (`docs/visits/post.md` or `""`) |
 | `docs/visits/time-format.md` | Fragment: the date format for visits | `visits` | `example-date` |

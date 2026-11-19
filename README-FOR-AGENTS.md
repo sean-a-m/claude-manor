@@ -152,7 +152,7 @@ money or presence by itself. In such a scenario the operator can use:
 ```
 
 Audience values are character IDs; omitted visibility means GM-only. Optional `:gm-notes` never
-reach characters. See [the calendar contract](docs/scenario-authoring.md#calendar-manormechanicscalendar)
+reach characters. See [the calendar contract](docs/scenario-authoring.md#calendar-manorcorecalendar)
 for startup review, lifecycle and world-file export limitations. New `claudeworth` and
 `claudeworth-medium` runs share a public calendar of English holidays, quarter days (including
 Lady Day and Michaelmas) and seasonal observances for **1904–1905**. Edit
@@ -161,7 +161,7 @@ there is no annual generation. The whole list is stored, but characters see only
 30 days ahead. These are known occasions, not automatic celebrations, days off or payments.
 
 Claudeworth runs also have visits (characters `invite` guests; see
-[the visits contract](docs/scenario-authoring.md#visits-manormechanicsvisits)), which the operator
+[the visits contract](docs/scenario-authoring.md#visits-manorfeaturesvisits)), which the operator
 can arrange or cancel too:
 
 ```clojure

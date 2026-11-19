@@ -30,21 +30,27 @@ happens. Narrative is a view of that state, never a source of truth.
 ## Layout
 
 ```
-src/manor/
-  main.clj       CLI entry point
-  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
-  engine/        its parts: run (state, emit!), models, judges, resolve, turn, talk, seat, work, round
+src/manor/       in tiers, lowest first: a namespace requires only its own tier and those below
+                 (AGENTS.md, "Namespace tiers"; checked by test/manor/tiers_test.clj)
   world.clj      world value, event reducer (multimethod), visibility
   actions.clj    action specs -> tools; decoding and validation
   narrate.clj    event -> text (multimethod)
-  prompt.clj     builds agent and GM requests
+  recent.clj     what someone saw lately, as the lines a prompt shows
   clock.clj      optional game time: rounds <-> times
   rng.clj        deterministic rolls from seed + key
-  mechanics/     rules scenarios combine: builtins, conversation, space, items (+ items/: views,
-                 actions, work, judge, steward, tidy, find), adjudication, people, positions, hiring
-  io/            what leaves the process: llm, bridge, mcp, http, store (run directories),
-                 worldfile (EDN starting worlds; export the live map)
-  tools/         for the operator: web (control panel), transcript, cache_report
+  io/            what leaves the process: llm, bridge, mcp, http, store (run directories), transcript
+  core/          what exists in the world and its rules: builtins, spawn, occupation, space, positions,
+                 physical, items (+ items/: views, work, belongings), custody, conversation, people,
+                 arrivals, worldfile (EDN starting worlds; export the live map)
+  judging/       checked model calls about the scene: scene, conversation, find, tidy, steward, the
+                 reviewers, and the item actions that use them
+  features/      what a household can do: hiring, visits, contacts, works, building, shop, deliveries
+  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
+  engine/        its parts: prompt (builds agent and GM requests), run (state, emit!), models, judges,
+                 resolve, turn, talk, seat, work, round
+  ruleset.clj    the shared household ruleset (+ ruleset/), which installs every mechanic
+  main.clj       CLI entry point
+  tools/         for the operator: web (control panel), cache_report
   scenarios/     village (full example), treasure (small), quiz (MCP: a private pi per agent),
                  claudeworth (+ claudeworth/: building, shop, deliveries, money), lodge
 mcp-servers/pi/  pi as an MCP server (Node, no dependencies): one persistent pi session per caller

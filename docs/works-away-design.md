@@ -157,7 +157,7 @@ it costs nothing for now; a later rule may slow travel with something big.
 
 A worker who never returns (dismissed elsewhere, dead, the run ending) leaves the work
 `:away` for good, with the target held by them off the map. That's fixtures decision 12 (no
-refunds or lapsing). Returns are capped at 7 days (`hiring/max-return-days`), so
+refunds or lapsing). Returns are capped at 7 days (`arrivals/max-return-days`), so
 `max-away-days` is 7 unless that cap is raised; Quince's fortnight would be planned at 7 or
 refused with the judge's reason. Most runs end within a day, so an away work mostly shows as
 goods leaving cleanly, with a record and a promise.
@@ -305,7 +305,7 @@ belongings. A judge instruction, not a word check.
    hooks are gone; an away alter's worker takes hold of the thing (`works/has-target?`), and
    `works/going-works` asks only that. The notes below on them are history.
    *3a done* (away plans, loading, holding, leaving; the return is 3b): the judge's `away` and
-   `away-days` (`judge/away-problem`, `judge/max-away-days` = `hiring/max-return-days`), the record's
+   `away-days` (`judge/away-problem`, `judge/max-away-days` = `arrivals/max-return-days`), the record's
    `:away?`, `:away-days`, `:back-at`; statuses `:loaded` and `:away` in `works/open-statuses`;
    `order-work` only to someone from elsewhere; loading (`works/loading?`, `works/loading-events`,
    `:works/loaded`, `:works/load-failed`), holding (`works/item-actions`, `:works/unloaded`), leaving

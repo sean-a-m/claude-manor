@@ -556,13 +556,13 @@ draper use the default errand boy.
 Each delivering shop has one **courier**, under `[:state :couriers shop-id]` (`{:person
 :position :agent-id :arrived}`; not a contact), using the location's `:courier` position
 (default `:errand-boy`; the scenario checks it's in the positions table). The system's
-`:compose` names every delivering shop's courier in round 1 with `hiring/person-record` (the
+`:compose` names every delivering shop's courier in round 1 with `people/person-record` (the
 people server only, no model call), so the shop can say who sends orders up: each entry in
 `orders` has `sent-up-by`, "Stephen Dobbs, the General store's carrier" (the shop's own view
 doesn't name him, so he isn't taken to be at hand). That is the courier's only presence in prompts
 until they first deliver. The first time a shop's order is due, compose writes the person
-(`hiring/write-person`: appearance and polish) and the courier is spawned at the delivery place
-with `hiring/spawn-spec`, its spawn `:system` because it holds a private persona, a post naming
+(`people/write-person`: appearance and polish) and the courier is spawned at the delivery place
+with `people/spawn-spec`, its spawn `:system` because it holds a private persona, a post naming
 the order's clerk as employer ("carries for the General store (general-store)"), and a
 one-entry routine, waiting by the delivery there. With the scenario's `:hibernate`
 (Claudeworth's routine rule) that keeps them out of play, with no model calls, whenever nobody
@@ -570,8 +570,8 @@ else is at the delivery place: they are put out of play as they arrive if nobody
 wake when someone comes. Later deliveries bring the same agent back (`:people/returned`), or keep one
 who is still here; each arrival resets `:arrived` and rewrites their situation with what they
 brought. A courier goes home (`:people/departed`) once `courier-leave-after` (2) rounds pass
-since they arrived or last conversed (`hiring/idle-rounds`, hiring's own rule), except while
-they're a guest here (`visits/visiting?`), who decides for himself. With no room
+since they arrived or last conversed (`arrivals/idle-rounds`), except while
+they're a guest here (`visitors/visiting?`), who decides for himself. With no room
 under the agent cap, or a retired courier, the goods come without one; a person made but not
 yet spawned is kept for the next delivery.
 
@@ -1685,7 +1685,7 @@ classification has not yet been checked.
   the same effect. New scripts and briefs should use `spend-time` and `doing`, not `activity`.
   `sleep` in Claudeworth stays separate and unjudged.
 - Its effect is a job, `:item/work-begun` (visible to the GM; data: the job), and an occupation
-  (`b/occupy`, seen by the room: "Hale is dusting the china cabinet until 15:30") whose `:busy`
+  (`occupation/occupy`, seen by the room: "Hale is dusting the china cabinet until 15:30") whose `:busy`
   carries the job id as `:job`. The job table is `(:item-jobs world)`, keyed by id (`"job-<seq>"`):
   `{:id :actor :items [..] :doing :place :started round :due round}`, with `:people [..]` when
   `on` named people (an id that is an item's or the place's is a thing, never a person). Read it
@@ -2762,16 +2762,16 @@ whole path is under "Sending for people" below; this section is its shared machi
 and the writing-job extension. People from elsewhere arrive at the meeting place, which the
 scenario's `:init` keeps at `[:state :meeting-place]` (the ruleset reads it from the world file's
 `:meta :meeting-place`). A scenario not on the ruleset must also include contacts and visits,
-`hiring/adjudicators`, `hiring/bridges`, `hiring/offline-stubs`, `people/mcp-servers`,
+`people/adjudicators`, `people/bridges`, `people/offline-stubs`, `people/mcp-servers`,
 `positions/starting-events` as `:on-spawn`, and project `hiring/observe` into its own observation
 (the ruleset uses `:hiring`). Its positions must include `:none` and `:caller`; its meeting place
 must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in character briefs.
 
-- **Making a person.** `hiring/person-record` asks the people server for a record
+- **Making a person.** `people/person-record` asks the people server for a record
   (`{:name :record :lives}`; `:sex` and `:ages` replace the position's), and
-  `(hiring/write-person services p notes options)` writes the public appearance and the private
+  `(people/write-person services p notes options)` writes the public appearance and the private
   polish (notes go to the polish; `options` may be `{:belongings-mode :first-arrival
-  :arrival-context {...}}`). `hiring/spawn-spec` is what an agent spawned from them is made of,
+  :arrival-context {...}}`). `people/spawn-spec` is what an agent spawned from them is made of,
   their polish `goals` and `aspects` included. Runtime appearance uses
   `people/appearance-request`: **only** age, sex, position and small sense names reach it. The
   private polish sees the approved appearance for consistency; its own appearance output is
@@ -2805,7 +2805,7 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   At most four roots and six total objects; contents require a container, and child
   containers/contents are forbidden. Only structure is checked. The checked descriptions are kept
   on the contact as `:pending-belongings`, never in views, recommendations or reputation requests.
-  No item exists until the person first arrives: then `hiring/first-arrival-events` (called by
+  No item exists until the person first arrives: then `arrivals/first-arrival-events` (called by
   visits' arrival) makes ordinary owner-only `:item/added` events (roots carried by them, children
   inside their parent), a flagged paper gets the contact's id as `:contact-id`, and
   `:people/belongings-brought` removes the descriptions. A cap-blocked or physically blocked
@@ -2817,17 +2817,17 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   `hiring/place-taken` gives the post (role, employer, terms, conditions, situation, bedroom),
   seen by the two of them. `:none`, `:gm`, `:guest` and `:caller` aren't posts ("guest is not a
   post"), and `hiring/reference` doesn't list them.
-- **Arrival, shared with deliveries and visits.** `hiring/arrival scenario world at {:id | :spawn,
+- **Arrival, shared with deliveries and visits.** `arrivals/arrival scenario world at {:id | :spawn,
   :situation?, :also?, :visible-to?}` is the one arrival at the meeting place: an away agent
   returns there (`:people/returned`, seen by those there, themselves and the ids in `:also`, or by
   `:visible-to`), with their situation replaced if given; with no `:id`, a new agent is spawned
-  there from `:spawn`, its events `:system`. `hiring/room-for-arrival?` is the agent cap it waits
-  on, and `hiring/can-arrive?` refuses someone held in place or dead.
+  there from `:spawn`, its events `:system`. `arrivals/room-for-arrival?` is the agent cap it waits
+  on, and `arrivals/can-arrive?` refuses someone held in place or dead.
   `:people/departed {id reason towards off-map?}` makes someone `:away`, clears
   location/travel/occupation and stops turns; their notes and history survive.
-- **Leaving with a return time** (visits' `take-leave`): `hiring/return-args`,
-  `hiring/return-reason` (both or neither, later than now, within `hiring/max-return-days` (7),
-  only with a clock) and `hiring/take-leave-doc`.
+- **Leaving with a return time** (visits' `take-leave`): `arrivals/return-args`,
+  `arrivals/return-reason` (both or neither, later than now, within `arrivals/max-return-days` (7),
+  only with a clock) and `arrivals/take-leave-doc`.
 - **A written character** is ordinary work: `spend-time {doing hours? contact?}` may name a contact
   the writer knows of (`:known-to`); omit `contact` (or give an empty string) for other activities.
   Its job snapshots only the writer's knowledge (contact id as `:contact-id`, name, line, their
@@ -3340,22 +3340,22 @@ invitation judge, which matches someone in the world or writes someone new.
   about and hasn't come `:lapse-hours` after the time, or is dead or retired, has `:lapsed`. An away guest
   never lapses: they wait to arrive. Status events are GM-only.
 - **Arriving from elsewhere.** When an away guest's visit is due and the run is under its agent
-  cap (`hiring/room-for-arrival?`; else they wait), and movement and consciousness permit
-  (`hiring/can-arrive?`; disabled movement or unconsciousness waits, impeded movement does not),
-  `hiring/arrival` brings the same agent back to
+  cap (`arrivals/room-for-arrival?`; else they wait), and movement and consciousness permit
+  (`arrivals/can-arrive?`; disabled movement or unconsciousness waits, impeded movement does not),
+  `arrivals/arrival` brings the same agent back to
   the meeting place (`:people/returned`, `:system`) and the tick emits `:visits/arrived`, seen by
   those at the meeting place, the host wherever they are, and the guest: "A visitor arrives at the
   Carriage sweep: Mr Arden (mr-arden), a curate from Ely." (with their public `:known-as`), or for
   someone of the household "Master Claudeworth (master-claudeworth) arrives at the Carriage
   sweep." There's no house-wide bell. A named `bedroom` is theirs (`positions/bedroom-assigned`). A
-  contact from elsewhere sent for before, or a courier (known by `hiring/contact-of` or
+  contact from elsewhere sent for before, or a courier (known by `visitors/contact-of` or
   `[:state :couriers]`), invited as a guest gets a short situation from their record in place of
   the one they came with before ("You are Pat Ellis, of Ely, cook seeking a place. You have been to
   Claudeworth Manor before." or "…; you carry for the General store."). Someone dismissed (role
   `:none`) gets "You are Pat Ellis. You have been to Claudeworth Manor before."; anyone else keeps
   theirs, as does someone coming back when they said they would (`:by :returning`). A visit by
   `:sent-for` brings its own situation (contacts'), and someone sent for who comes for the first
-  time brings their first-arrival belongings (`hiring/first-arrival-events`). A courier staying as a guest isn't given deliveries' courier situation when a
+  time brings their first-arrival belongings (`arrivals/first-arrival-events`). A courier staying as a guest isn't given deliveries' courier situation when a
   delivery comes. A guest in the world who goes away
   before the time arrives this way too. Another visit of theirs falling due while they're here
   from elsewhere (two due in the same round, say) is `:here` at once, with no arrival and no
@@ -3375,7 +3375,7 @@ invitation judge, which matches someone in the world or writes someone new.
   return (`dismissed-leave-events`); for a guest or someone sent for from elsewhere, anywhere in the house's area, it emits `:people/departed` towards where they
   live (their `:lives`, else their contact's `:based`) and ends their `:here` visits. They're away again and can be invited
   again, coming back as the same agent with their memories. With `return-date` and
-  `return-time` (checked by `hiring/return-reason`), a new visit is scheduled from their newest
+  `return-time` (checked by `arrivals/return-reason`), a new visit is scheduled from their newest
   one here: same host, `:by :returning`, `:returning? true`, told at once, with calendar entries
   for both sides; they arrive at the meeting place then like any away guest, keeping their own
   situation. There's no `send-away` for guests; contacts' is for people sent for.
@@ -3385,7 +3385,7 @@ invitation judge, which matches someone in the world or writes someone new.
   fields `visits/new-person-keys` (`name sex age from known-as situation`). `(write-new-person world
   services fields)` is the I/O, for a `:query-fn` or a system's `:compose`: the people server's
   record for that sex and exact age, with the name kept and `:lives` set to `from`, then
-  `hiring/write-person` with `situation` as the polish's notes. `(away-guest-events scenario world
+  `people/write-person` with `situation` as the polish's notes. `(away-guest-events scenario world
   p fields)` turns its result into events, all `:system`: the spawn as a `:guest` (no household),
   `:agent/updated` with `:lives`, the public `:known-as` and `:age`, and `:people/departed`. Returns
   `{:id :events}`. Everything is recorded from the query's result, so replay never calls out.
@@ -3432,7 +3432,7 @@ invitation judge, which matches someone in the world or writes someone new.
   visit's day, or the day before when the visit is earlier than `:wake-from` plus their journey to
   the meeting place and an hour, as for a 01:00 visit), once told, until the visit arrives, and
   all the while it's `:here`. Claudeworth's `hibernate` returns nil while it's true, so the
-  ordinary `b/free` wakes them. Once the visit ends or lapses, hibernation resumes as usual.
+  ordinary `occupation/free` wakes them. Once the visit ends or lapses, hibernation resumes as usual.
 
 ### Sending for people (`manor.features.contacts`)
 
@@ -3448,7 +3448,7 @@ merchants and anyone else who isn't already in play:
    **contact**; nothing fixes whether it's for a place or a job.
 2. **Sending for them.** `send-for {id about?}` (free, also on speaking turns) is a visit by
    `:sent-for` (Visits, above) expected `lead-hours` (2) later. Someone on the map is told and
-   comes if willing; someone from elsewhere arrives at the meeting place through `hiring/arrival`,
+   comes if willing; someone from elsewhere arrives at the meeting place through `arrivals/arrival`,
    with the arrival situation `situations/sent-for.md` and, the first time, their belongings (a
    written character carries the reference marker `:contact-id`: see Hiring).
 3. **Settling it** when they're here, whatever was first asked: a place with `engage`
@@ -3482,8 +3482,8 @@ section in every ruleset world, covering all four steps, papers and belongings.
 - **`recommend {wanted for}`**: `wanted` is 1-120 characters, who or what is wanted in the
   recommender's words ("a housemaid wanting a place", "a joiner to mend the stair tread"). The
   person asking (`for`) must be someone else, present (`hiring/recipient-reason`); then a query:
-  the recommendation judge, then for someone new `hiring/person-record` (position = the judge's
-  line, the judge's sex and age, living where they're based) and `hiring/write-person` (the
+  the recommendation judge, then for someone new `people/person-record` (position = the judge's
+  line, the judge's sex and age, living where they're based) and `people/write-person` (the
   judge's situation as notes, and in a scenario with items first-arrival belongings with
   `:arrival-context {:kind :sent-for :line :wanted}`), and for anyone from
   elsewhere the people server's reputation (`acquaintance`, cached per recommender). Events, on
@@ -3608,7 +3608,7 @@ acceptance (phase 2a).
   the setting's period and money guidance, the planner, the place and its things, the target and
   the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? place-desc? place-detail? fate?
   away? away-days? estimate materials phases`). Code checks only structure: `away` only for a fabricate
-  or an alter of a thing (never an alter of the place), with `away-days` from 1 to `judge/max-away-days` (`hiring/max-return-days`, 7); `household` a boolean and, when it's
+  or an alter of a thing (never an alter of the place), with `away-days` from 1 to `judge/max-away-days` (`arrivals/max-return-days`, 7); `household` a boolean and, when it's
   false, a `trade` of at most 80 characters; materials ≤ estimate ≤ £500 (authored
   units), the item's lengths, an item for a fabricate, an alter with a target and an install with no target
   (`judge/needs-item?`; a targeted install's item, if given, is dropped; a name only for a new
@@ -3660,7 +3660,7 @@ acceptance (phase 2a).
     `:works/accepted` at once at the materials' price, paid then (the account must cover them);
     a `price` with an order to oneself is refused, as it would be ignored.
     The orderer and the worker join its `:known-to`. A work done away goes only to someone from
-    elsewhere (`visits/from-elsewhere?`: they can `take-leave` with a return time).
+    elsewhere (`visitors/from-elsewhere?`: they can `take-leave` with a return time).
   - `revise-work {id price}`, free, the orderer or the worker while offered, the two together;
     `price` money text as for `order-work`, materials ≤ price ≤ the bound. `:works/revised` (both) sets `:price` and `:priced-by`.
   - `accept-work {id}`, free, whoever didn't set the current price (`works/answerer`: the worker
@@ -3795,21 +3795,21 @@ and are freed at the start of that round. This makes nights and long activities 
           [(manor.core.occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until))])
 ```
 
-- `(b/occupy world id activity until)` is an `:agent/occupied` event, visible to everyone present.
+- `(occupation/occupy world id activity until)` is an `:agent/occupied` event, visible to everyone present.
   Its `:busy` keeps `:activity :until :asleep? :hibernating? :job` from the event data (`spend-time`
   adds the `:job`; see Items). For sleep, pass `{:asleep? true}` as a fifth argument:
-  `(b/asleep? world id)` is then true until they're roused, and nobody can draw them into a
+  `(occupation/asleep? world id)` is then true until they're roused, and nobody can draw them into a
   conversation. The activity text alone ("asleep") means nothing to the engine.
   Write `activity` to read after "is": "asleep", "reading in the library". The agent's next turn
   is in round `until`.
-- `(b/free world id by)` frees someone early (e.g. a `rouse` action). `by` is named in the
+- `(occupation/free world id by)` frees someone early (e.g. a `rouse` action). `by` is named in the
   narration and also sees the event.
-- `(b/interrupt world id by)` is the event a `rouse` action returns: it marks the occupation
+- `(occupation/interrupt world id by)` is the event a `rouse` action returns: it marks the occupation
   interrupted (`:interrupted-by`), visible to everyone present plus `by`. The agent gets a turn
-  this round if they have not acted yet (with default schedules), even though busy. In that turn, the built-in `carry-on` returns `(b/resume world id)`,
+  this round if they have not acted yet (with default schedules), even though busy. In that turn, the built-in `carry-on` returns `(occupation/resume world id)`,
   which keeps the occupation and its original deadline; any other accepted action frees them first
   (the engine does this, so each action needs no rule of its own). A rejected or undecodable call
-  does not free them; a forfeit or a failed turn calls `(b/resume world id)`, so the occupation
+  does not free them; a forfeit or a failed turn calls `(occupation/resume world id)`, so the occupation
   still ends at its own time.
 - An agent can't be interrupted twice: a `rouse` should refuse when `(:interrupted-by (w/busy world
   who))` is set (Claudeworth's and hamlet's do). The interrupted agent's view has `[:you :busy]`
@@ -3831,21 +3831,21 @@ the agent goes straight back to their routine. Without this, a woken agent who s
 occupation after another stays in play all day with nobody near.
 
 - not nil, for an agent who is free: the engine moves them to `:location` (optional; an
-  `:agent/moved` that people at both ends see) and occupies them with `(b/hibernate world id
+  `:agent/moved` that people at both ends see) and occupies them with `(occupation/hibernate world id
   activity)`: an `:agent/occupied` event with `:hibernating? true` and no `:until`. They skip their
   turns like anyone busy, and people present see what they're doing.
 - not nil, for an agent already hibernating: if the activity or the location differs, they're moved
   and occupied again (the day goes on: the office in the morning, home in the evening); otherwise
   nothing happens.
-- nil, for an agent who is hibernating: `(b/free world id)`. They act this round.
+- nil, for an agent who is hibernating: `(occupation/free world id)`. They act this round.
 
 Agents busy on their own account (`sleep`, `spend-time`), travellers, human seats, interrupted
 agents, and anyone whose movement is disabled or who is unconscious (see Physical status) are
 left alone. `rouse` works on a hibernating agent as on anyone busy; the agent's view and
-the narration leave out the end time. `(b/hibernating? world id)` tells you whether someone is
+the narration leave out the end time. `(occupation/hibernating? world id)` tells you whether someone is
 hibernating. Agents are decided one at a time, each on the world as the previous one left it.
 
-After an action emits `:agent/moved`, the engine also checks `(b/wakings hibernate-fn world)`:
+After an action emits `:agent/moved`, the engine also checks `(occupation/wakings hibernate-fn world)`:
 uninterrupted hibernators whose function now returns nil are freed immediately. Nobody is put
 out of play mid-round. A customer can therefore walk in and talk to a clerk at once.
 
@@ -3869,7 +3869,7 @@ on with it. It uses nobody else's turn either.
 
 - **Who:** up to 3 others in the initiator's place (`with`, a list of ids; a single id string is
   accepted), or, with `with` left out, everyone here who can talk, if that's at most 3. Not
-  people asleep (`b/asleep?`), hibernating, travelling or elsewhere. Someone
+  people asleep (`occupation/asleep?`), hibernating, travelling or elsewhere. Someone
   busy but awake can talk, and the conversation doesn't touch their occupation: no interrupt, and
   their work ends when it was going to. An interrupted member stays interrupted and decides on
   their own turn. `manor.core.conversation/check` gives the reasons.

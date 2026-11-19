@@ -140,68 +140,17 @@ These came from the design conversation; respect them unless told otherwise.
 ## Layout
 
 ```
-src/manor/
-  main.clj       CLI: clojure -M:run [scenario] [--mock | --pi] [--offline] [--port N] [--load id]
-  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
-  engine/        its parts, lowest first: run (the run's state, emit!), models (making and recording
-                 model calls), judges (checked narrow calls: work and conversation judges, steward,
-                 tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), talk (conversations and their judge), seat (one seat's turn), plain (the plain
-                 interface: a character's text, made into tool calls by the interpreter), work (the tidy
-                 pass, jobs ending, the steward), round
+src/manor/       in tiers, lowest first; a namespace requires only its own tier and those below (see "Namespace tiers")
+  -- base: knows of no mechanic --
   world.clj      world value, apply-event multimethod (reducers), visibility rules
   actions.clj    action specs -> tools; arg decoding (kebab normalisation, unknown keys dropped)
   narrate.clj    describe multimethod: event -> text agents read
-  prompt.clj     builds agent/GM requests; agent-view = observe + identity + location
+  recent.clj     what someone saw lately: the event window, who could see it, its narrated lines (prompts and judges)
   clock.clj      optional game time (rounds <-> times); prompts show times when a scenario has one
   rng.clj        deterministic rolls from seed + key
-  mechanics/     rules that scenarios combine: actions, events and checks, narration
-    builtins.clj   pass/carry-on/note/say/whisper/pray + GM spawn/retire/announce/ask-human/done
-    conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events)
-    conversation/  judge.clj: the conversation judge (its request, tool, checked verdict and events)
-    space.clj      locations graph, positions, travel, move + GM route tools, pathfinding
-    items.clj      items: accessors, checks, every item event's reducer and narration
-    items/         its parts: views (look, open, agents' views), actions (carrying, work-on), work (jobs
-                   that end, the judged scene), judge (its request, tool and checked verdict), steward,
-                   tidy (the tidy judge for containers whose contents changed), find
-    adjudication.clj shared checked-tool-response parser (the judges and scenario adjudication queries)
-    people.clj     people and traits: the polish (checked persona call), the prompt's "Your nature", roll-cast!
-    positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of
-                   address, bedroom and routine events
-    hiring.clj     what finding and placing people share: making people, reputations, arrival, first-arrival
-                   belongings, place offers and posts, return times, a contact's character (spend-time)
-    goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
-    journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
-    inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
-    relations.clj  relations: per person, a capped queue of judged feelings toward each other person (checks,
-                   views, :person/relations-changed)
-    physical.clj   physical status: faculties and levels, death, impediments, views, reducers, the perception
-                   filter emit! applies; physical/changes.clj makes its events and the interrupts they cause
-    visits.clj     visits: invite, GM/operator visits, the tick, calendar entries it manages, keeps-awake?,
-                   guests from elsewhere (away agents, arrival at the meeting place, take-leave, you.visit)
-    contacts.clj   contacts: `recommend {wanted for}` makes a contact (contacts/judge.clj: the recommendation judge),
-                   `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
-                   decline-place and send-away for someone sent for; its arrival situation and the rules section
-                   (rules/sections/sending-for.md)
-    items/place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
-                   and aspects where now false (docs/archived/descriptions-design.md)
-    find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
-                   rolls, and the reply says where they are
-    custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
-                   mover takes its party), follow and follow-stop, the refusals of the taken, leaving, the phrases
-                   (resources/prompts/custody/); take-hold and the judged put-down are in items/actions
-    visits/        judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
-    building.clj   household money, plans, the architect and construction
-    shop.clj       selling from supplies (an open shop's profile, a thing's `for-sale`): grounded appraisal,
-                   firm quotes and `buy`; a shop's `send-up`
-    deliveries.clj orders sent up
-    money.clj      the setting pack's currency: integers in its smallest unit, formatting
-    payments.clj   `pay`: money from an account to anyone's purse; the one `Paid:` line every payment ends with
-  ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
-                 :defaults :mock-day ...}) installs every mechanic
-  ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel, sleep, rouse),
-                 views, hibernation, rules (rules prompt, judge brief, briefs), init (world-file
-                 checks, starting state, holidays), mock (the scripted mock policy)
+  format.clj     slug (an id from a name), ->json
+  money.clj      the setting pack's currency: integers in its smallest unit, formatting
+  adjudication.clj shared checked-tool-response parser (the judges and scenario adjudication queries)
   settings.clj   setting packs (resources/settings/<id>/), loaded into [:state :setting-pack]
   prompts.clj    prompt templates (resources/prompts/, overridable per pack), rendered per world
   io/            everything that leaves the process
@@ -216,13 +165,87 @@ src/manor/
     mcp.clj        minimal MCP client (stdio JSON-RPC 2.0) + per-run lazy server pool
     http.clj       JDK java.net.http helpers (don't use http-kit's client: gzip bug)
     store.clj      runs/<id>/{config.edn,events.edn,llm/} (the llm log: zstd parts per game day)
-    worldfile.clj  EDN world files: load + check, export live map (runs/<id>/map.edn)
+    transcript.clj readable run record: <run-dir>/transcript.md from events.edn and the llm log
+  -- core: what exists in the world and its rules --
+  core/
+    builtins.clj   pass/carry-on/note/say/whisper/pray + GM spawn/retire/announce/ask-human/done
+    spawn.clj      adding an agent: spawn-events, its id, the cap on active people
+    occupation.clj being busy, asleep or hibernating: occupy, free, interrupt, resume, hibernations
+    space.clj      locations graph, positions, travel, move + GM route tools, pathfinding
+    positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of
+                   address, bedroom and routine events
+    physical.clj   physical status: faculties and levels, death, impediments, views, reducers, the perception
+                   filter emit! applies; physical/changes.clj makes its events and the interrupts they cause
+    items.clj      items: accessors, checks, every item event's reducer and narration
+    items/         views (look, open, agents' views), work (jobs that end), belongings (what a person brings)
+    custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
+                   mover takes its party), follow and follow-stop, the refusals of the taken, leaving, the phrases
+                   (resources/prompts/custody/); take-hold and the judged put-down are in judging/item_actions
+    conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events)
+    goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
+    journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
+    inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
+    relations.clj  relations: per person, a capped queue of judged feelings toward each other person (checks,
+                   views, :person/relations-changed)
+    calendar.clj   the in-world schedule: validation, commands, lifecycle and safe projections
+    people.clj     people and traits: making a person (the people server's record, then the appearance and
+                   polish writers), the prompt's "Your nature", roll-cast!
+    arrivals.clj   coming from elsewhere and going away: can-arrive?, arrival at the meeting place, first-arrival
+                   belongings, leaving with a return time
+    visitors.clj   read-only questions about who is here as a guest or contact (visiting?, from-elsewhere?,
+                   contact-of), so nothing requires visits or contacts for a lookup
+    purchases.clj  the books: what was ordered, bought and owed
+    payments.clj   `pay`: money from an account to anyone's purse; the one `Paid:` line every payment ends with
+    worldfile.clj  EDN world files: load + check (with each mechanic's own checks), export live map (runs/<id>/map.edn)
+  -- judging: checked model calls about the scene, and the item actions that use them --
+  judging/
+    scene.clj      the scene judge (its request, tool and checked verdict)
+    conversation.clj the conversation judge (its request, tool, checked verdict and events)
+    find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
+    place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
+                   and aspects where now false (docs/archived/descriptions-design.md)
+    made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
+    item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
+    find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
+                   rolls, and the reply says where they are
+  -- features: what a household can do; each keeps its own judge beside it --
+  features/
+    hiring.clj     the positions that can be filled, place offers and posts, reputations, a contact's character (spend-time)
+    visits.clj     visits: invite, GM/operator visits, the tick, calendar entries it manages, keeps-awake?,
+                   guests from elsewhere (away agents, arrival at the meeting place, take-leave, you.visit)
+    visits/        judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
+    contacts.clj   contacts: `recommend {wanted for}` makes a contact (contacts/judge.clj: the recommendation judge),
+                   `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
+                   decline-place and send-away for someone sent for; its arrival situation and the rules section
+                   (rules/sections/sending-for.md)
+    works.clj      work plans and orders (works/judge.clj, works/return.clj)
+    appointments.clj changing and ending posts (appointments/post_check.clj)
+    building.clj   household money, plans, the architect and construction (building/plan_check.clj)
+    shop.clj       selling from supplies (an open shop's profile, a thing's `for-sale`): grounded appraisal,
+                   firm quotes and `buy`; a shop's `send-up`
+    deliveries.clj orders sent up
+    post.clj       letters and parcels
+  -- assembly: engine and ruleset put the parts together, and never require each other --
+  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
+  engine/        its parts, lowest first: prompt (builds agent/GM requests; agent-view = observe + identity +
+                 location), run (the run's state, emit!), models (making and recording
+                 model calls), judges (checked narrow calls: work and conversation judges, steward,
+                 tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
+                 loop), talk (conversations and their judge), seat (one seat's turn), plain (the plain
+                 interface: a character's text, made into tool calls by the interpreter), work (the tidy
+                 pass, jobs ending, the steward), round
+  ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
+                 :defaults :mock-day ...}) installs every mechanic
+  ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel, sleep, rouse),
+                 views, hibernation, rules (rules prompt, judge brief, briefs), init (world-file
+                 checks, starting state, holidays), mock (the scripted mock policy), scene (the scene
+                 page's hooks: household funds, plans, works)
+  -- entry: what a person starts --
+  main.clj       CLI: clojure -M:run [scenario] [--mock | --pi] [--offline] [--port N] [--load id]
   tools/         for the operator, not the simulation
     web.clj        control panel (http-kit server, SSE, hiccup)
-    transcript.clj readable run record: <run-dir>/transcript.md from events.edn and the llm log
     llm_log.clj    compress an old run's llm.edn into the llm log's parts
     cache_report.clj prompt-cache and cost report from the llm log: report, simulate (offline cache model), compare
-    scene_ruleset.clj the ruleset's scene hooks (household funds, plans, works)
     plain_cases.clj interpreter cases (dev/plain_cases.edn): one message to the interpreter per case, checked on structure;
                  plain_cases_report.clj their reports, comparison and CLI; plain_run_report.clj metrics of a plain run's llm log
   scenarios/     village.clj (full example), treasure.clj (small example), quiz.clj (MCP/pi);
@@ -313,6 +336,32 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   `old-test-runs/<descriptive-name>` (`mv test-runs/<id> old-test-runs/<name>`), say where it is
   in your report, and never delete it. Don't clean `test-runs/` while one is still there. Only
   mock and test-suite runs are disposable.
+
+## Namespace tiers
+
+Whether namespace A may require B is read from their paths: a namespace requires only its own
+tier and the tiers below it. Lowest first:
+
+| Tier | Where | What |
+|---|---|---|
+| base | `manor/*.clj`, `io/` | knows of no mechanic |
+| core | `core/` | what exists in the world and its rules |
+| judging | `judging/` | checked model calls about the scene, and the item actions that use them |
+| features | `features/` | what a household can do; a feature's own judge sits beside it |
+| assembly | `engine/`, `ruleset/` | put the parts together; neither requires the other |
+| entry | `scenarios/`, `tools/`, `main` | what a person starts |
+
+- `clojure -M:test -n manor.tiers-test` checks this in two seconds and names the offending
+  require; it is the definition (`test/manor/tiers_test.clj`). Don't trace the graph by hand.
+- Within one tier a require can still close a cycle; the compiler says so at once ("Cyclic load
+  dependency"), so try it.
+- When something higher is needed lower down, move the shared part down (a read-only lookup in
+  `core/visitors`, a helper in `format`) or have the higher namespace hand it in: a scenario key,
+  a hook (`:on-start`, `:after-job`, `:commands`), an argument. Never `requiring-resolve`.
+- The engine names no feature: features reach it only through the scenario map.
+- Features should depend on each other only where the design says so (sending for someone is a
+  visit; goods sent up are deliveries). A require for one predicate or constant means that
+  thing belongs in `core/`.
 
 ## Invariants: don't break these
 

@@ -1118,6 +1118,30 @@ Left, none started:
   person (a standing order is still talk), the seller naming a price, `for-sale` running down
   after sales, vehicles (a seller speaks of a cart and has a basket), shop tills.
 
+### B28. Namespace tiers: done (2026-11-18); two follow-ups to assess
+
+`src/manor/mechanics/` became `core/`, `judging/` and `features/`, with the rule that a namespace
+requires only its own tier and those below (AGENTS.md, "Namespace tiers";
+`test/manor/tiers_test.clj` checks it). `builtins` and `hiring` were split, the engine names no
+feature (`:commands`, `:on-start`), and helpers that caused one-function requires moved down.
+Behaviour is unchanged.
+
+Not done, for the user to decide:
+
+- **The optional clock.** `(:clock world)` is tested about ninety times in thirty-odd files so
+  that a scenario may run on bare round numbers ("Round 3", `[r3]`). It is not about other
+  calendars: `manor.clock` is the Gregorian `java.time` either way, and the palace uses it too.
+  Only the test scenarios `village`, `treasure`, `quiz`, `prize` and `hamlet` have no clock. The
+  user's view: if it is only for bare rounds, take it out, as a follow-up. Approach: give those
+  five a clock, make a clock required at start-up, then delete each no-clock branch.
+- **Optional mechanics.** Every real scenario is on the shared ruleset and has every mechanic;
+  only the test scenarios choose. Assess what the choice costs (the "does this scenario have X"
+  checks, `enabled?`, the `install` functions' ordering rules) before deciding whether to keep it.
+
+After the refactor, features require each other in four places only: `contacts` → `visits` (sending for
+someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (goods sent up), and
+`appointments` → `hiring` for `not-a-post-reason`.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

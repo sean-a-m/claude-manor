@@ -8,13 +8,13 @@
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.space :as space]
@@ -466,7 +466,7 @@
 (deftest calling-out
   (let [run (start)
         world (assoc (e/world run) :round 1)              ; 08:00, everyone in their bedrooms; Pugh at the office
-        busy (w/apply-event world (b/occupy world "hale" "copying letters" 5))
+        busy (w/apply-event world (occupation/occupy world "hale" "copying letters" 5))
         call (action run :call)]
     (testing "free, five times a turn, with its own limit apart from say and whisper"
       (is (= :free (a/kind call)))
@@ -483,8 +483,8 @@
         (is (= :agent/interrupted (:type interrupted)))
         (is (= "lord-claudeworth" (:interrupted-by (w/busy called "hale"))))))
     (testing "but it doesn't wake a sleeper, or reach someone out of earshot"
-      (let [asleep (w/apply-event world (b/occupy world "hale" "asleep" 5))
-            away (w/apply-event (at world "hale" "village-green") (b/occupy world "hale" "shopping" 5))]
+      (let [asleep (w/apply-event world (occupation/occupy world "hale" "asleep" 5))
+            away (w/apply-event (at world "hale" "village-green") (occupation/occupy world "hale" "shopping" 5))]
         (doseq [w [asleep away]]
           (is (= 1 (count (second (perform run w "lord-claudeworth" :call {:text "Hale!" :to "hale"}))))))
         (is (not (contains? (:visible-to (first (second (perform run away "lord-claudeworth" :call {:text "Hale!" :to "hale"}))))
@@ -522,7 +522,7 @@
             [world' _] (perform run world "hale" :spend-time args)]
         (is (= {:activity "writing letters" :until 4} (dissoc (w/busy world' "hale") :job)))))
     (testing "rouse interrupts someone busy in the same room, and nobody else"
-      (let [asleep (w/apply-event world (b/occupy world "lord-claudeworth" "asleep" 20))
+      (let [asleep (w/apply-event world (occupation/occupy world "lord-claudeworth" "asleep" 20))
             [together] (perform run asleep "hale" :walk {:to "earls-bedroom"})
             [woken [freed]] (perform run together "hale" :rouse {:who "lord-claudeworth"})]
         (is (= :free (a/kind (action run :rouse))))
@@ -666,7 +666,7 @@
   (let [run (start)
         world (assoc (e/world run) :round 5)              ; 10:00, everyone at home
         hib #(hibernation/hibernate % "pugh")
-        changes #(map :type (b/hibernations hibernation/hibernate %))]
+        changes #(map :type (occupation/hibernations hibernation/hibernate %))]
     (testing "alone in the village, Mr Pugh's routine says where he is: at his drawing board in office hours"
       (is (= {:activity "at his drawing board" :location "architects-office"} (hib world))))
     (testing "in his lodgings in the evening; the night's entry holds until breakfast"
@@ -686,7 +686,7 @@
                           (at "lady-claudeworth" "abbey-church") (at "hale" "abbey-church"))))))
     (testing "someone hibernating isn't company"
       (let [hale-there (at world "hale" "architects-office")]
-        (is (some? (hib (w/apply-event hale-there (b/hibernate hale-there "hale" "copying plans")))))))
+        (is (some? (hib (w/apply-event hale-there (occupation/hibernate hale-there "hale" "copying plans")))))))
     (testing "two people who share a workplace, each where their routine has them, don't keep each other in play"
       (let [shared (-> world
                        (assoc-in [:state :routines "briggs"] [{:from "07:00" :at "architects-office" :doing "copying plans"}])
@@ -696,7 +696,7 @@
         (is (nil? (hib (at shared "hale" "architects-office")))
             "but a caller away from their own routine's place is company")))
     (let [lodgings (at world "pugh" "architects-lodgings")
-          evs (b/hibernations hibernation/hibernate lodgings)
+          evs (occupation/hibernations hibernation/hibernate lodgings)
           out (reduce w/apply-event lodgings evs)]
       (testing "the engine takes him to his routine's place and occupies him there, with no end of its own"
         (is (= [:agent/moved :agent/occupied] (map :type evs)))
@@ -712,15 +712,15 @@
         (is (empty? (changes (at out "hale" "general-store")))))
       (testing "rouse works on him, and the engine leaves him to his turn; his view has no end time"
         (let [visited (at out "hale" "architects-office")
-              roused (w/apply-event visited (b/interrupt visited "pugh" "hale"))]
+              roused (w/apply-event visited (occupation/interrupt visited "pugh" "hale"))]
           (is (empty? (changes roused)))
           (is (= {:activity "at his drawing board" :interrupted-by "Hale"}
                  (get-in (prompt/agent-view (:scenario run) roused "pugh") [:you :busy])))
-          (is (= "Pugh carries on (at his drawing board)." (narrate/describe (b/resume roused "pugh") (narrate/names roused)))))))
+          (is (= "Pugh carries on (at his drawing board)." (narrate/describe (occupation/resume roused "pugh") (narrate/names roused)))))))
     (testing "a human seat, a traveller, or someone busy on their own account never hibernates"
       (is (empty? (changes (assoc-in world [:agents "pugh" :controller] :human))))
       (is (empty? (changes (assoc-in world [:agents "pugh" :travel] {:from "study" :to "architects-office" :arrives 7}))))
-      (is (empty? (changes (w/apply-event world (b/occupy world "pugh" "lunching" 7))))))
+      (is (empty? (changes (w/apply-event world (occupation/occupy world "pugh" "lunching" 7))))))
     (e/stop-run run)))
 
 (deftest a-late-start

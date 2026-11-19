@@ -10,11 +10,11 @@
             [jsonista.core :as json]
             [manor.engine :as e]
             [manor.format :as fmt]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.items :as items]
@@ -601,7 +601,7 @@
   (let [run (rounds! (night-run) 1)]
     (try
       (let [world (e/world run)
-            _ (e/emit! run [(b/hibernate world "dawson" "asleep over her mending")])
+            _ (e/emit! run [(occupation/hibernate world "dawson" "asleep over her mending")])
             world (e/world run)
             sleepers (item-steward/steward-sleepers world config (e/events run))
             here (space/location-of world "dawson")]

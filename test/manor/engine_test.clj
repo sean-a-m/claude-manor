@@ -2,6 +2,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.format :as fmt]
+            [manor.mechanics.occupation :as occupation]
             [manor.prompts :as prompts]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
@@ -244,7 +245,7 @@
                             (fn [_ _] (is (nil? (w/busy (e/world run) "ada"))) {:ok true})))]
       @(e/place! run "ben" "bedroom")
       @(e/place! run "ada" "bedroom")
-      (e/emit! run [(b/occupy (e/world run) "ada" "asleep" 8)])
+      (e/emit! run [(occupation/occupy (e/world run) "ada" "asleep" 8)])
       (rounds! run 1)
       (is (= ["ben" "ada"] (mapv first @seen)) "Ada decides in the trailing pass")
       (is (= "ben" (:interrupted-by (nth (first (filter #(= "ada" (first %)) @seen)) 2))))
@@ -257,7 +258,7 @@
             (is (empty? (of-type run :agent/freed)))
             (is (= 1 (count (of-type run :agent/resumed))))))
       ;; Ben becomes busy: no turn in his slot, nor in the trailing pass.
-      (e/emit! run [(b/occupy (e/world run) "ben" "reading" 8)])
+      (e/emit! run [(occupation/occupy (e/world run) "ben" "reading" 8)])
       (reset! seen [])
       (rounds! run 1)
       (is (not-any? #{"ben"} (map first @seen)))

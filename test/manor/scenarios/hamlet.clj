@@ -9,7 +9,7 @@
     clojure -M:dev:run hamlet --test --max-cost 0.05"
   (:require [manor.clock :as clock]
             [manor.io.worldfile :as worldfile]
-            [manor.mechanics.builtins :as b]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.space :as space]
             [manor.world :as w]))
 
@@ -22,7 +22,7 @@
                     "go to a bedroom first"
                     (not (clock/hh-mm? until)) "until must be a time like 07:00"))
     :effect (fn [world actor {:keys [until]}]
-              [(b/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until) {:asleep? true})])}
+              [(occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until) {:asleep? true})])}
 
    {:name :rouse
     :kind :free
@@ -32,7 +32,7 @@
               (cond (not (space/together? world actor who)) (str who " is not here")
                     (not (w/busy world who)) (str who " is not busy")
                     (:interrupted-by (w/busy world who)) (str (:name (w/agent world who)) " has already been interrupted")))
-    :effect (fn [world actor {:keys [who]}] [(b/interrupt world who actor)])}
+    :effect (fn [world actor {:keys [who]}] [(occupation/interrupt world who actor)])}
 
    {:name :check-time
     :kind :free

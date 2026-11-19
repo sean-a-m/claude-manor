@@ -11,11 +11,12 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
+            [manor.mechanics.spawn :as spawn]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
             [manor.io.worldfile :as worldfile]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.contacts :as contacts]
             [manor.mechanics.contacts.judge :as contacts-judge]
@@ -60,7 +61,7 @@
 
 (defn- round-at [world t] (visits/round-of (:clock world) (LocalDateTime/parse t)))
 (defn- status [world id] (:status (visits/visit world id)))
-(defn- hibernating? [run id] (b/hibernating? (e/world run) id))
+(defn- hibernating? [run id] (occupation/hibernating? (e/world run) id))
 (defn- calendar-of [run id] (calendar/character-section (e/world run) id))
 (defn- seen-by [run id] (filter #(w/visible-to? % id) (e/events run)))
 (defn- of-type [run type] (filter #(= type (:type %)) (e/events run)))
@@ -538,7 +539,7 @@
         person (fn [n] {:name n :persona "p" :appearance "a" :lives "a cottage in Ely"
                         :record {:name n :age 30 :sex "female" :temperament [] :circumstances []}})
         spawn (fn [world n role situation]
-                (let [evs (b/spawn-events scenario world (merge (hiring/spawn-spec (person n))
+                (let [evs (spawn/spawn-events scenario world (merge (hiring/spawn-spec (person n))
                                                                 {:role role :location "carriage-sweep" :situation situation}))]
                   [(get-in (first evs) [:data :agent :id]) (reduce w/apply-event world evs)]))
         [cook world] (spawn world "Pat Ellis" :caller "Lord Claudeworth has sent for you to come about this: a cook.")

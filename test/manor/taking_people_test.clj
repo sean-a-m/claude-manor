@@ -12,12 +12,12 @@
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.custody :as custody]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as judge]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.items.work :as work]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
@@ -93,7 +93,7 @@
         (is (:ok (act! run "will" "walk" {:to "entrance-hall"})))
         (is (= "entrance-hall" (where run "slade")))
         (is (= "Will takes Slade from Dining room to Entrance hall." (last (narrated run :agent/moved))))
-        (e/emit! run [(b/occupy (e/world run) "slade" "asleep" 10 {:asleep? true})])
+        (e/emit! run [(occupation/occupy (e/world run) "slade" "asleep" 10 {:asleep? true})])
         (is (:ok (act! run "will" "walk" {:to "carriage-sweep"})))
         (is (= "carriage-sweep" (where run "slade")))
         (is (nil? (w/busy (e/world run) "slade")) "he wakes"))
@@ -146,9 +146,9 @@
       @(e/place! run "will" "dining-room")
       (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
       (testing "a sleeping custodian still has him"
-        (e/emit! run [(b/occupy (e/world run) "will" "asleep" 10 {:asleep? true})])
+        (e/emit! run [(occupation/occupy (e/world run) "will" "asleep" 10 {:asleep? true})])
         (is (:rejected (act! run "slade" "walk" {:to "entrance-hall"})))
-        (e/emit! run [(b/free (e/world run) "will")]))
+        (e/emit! run [(occupation/free (e/world run) "will")]))
       (testing "an unconscious one doesn't: Slade walks away, and the custody ends"
         @(e/afflict! run "will" {:faculty :consciousness :level :disabled :minutes 60})
         (is (:ok (act! run "slade" "walk" {:to "entrance-hall"})))

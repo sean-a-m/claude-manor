@@ -64,6 +64,7 @@
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
+            [manor.mechanics.spawn :as spawn]
             [manor.mechanics.visits :as visits]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
@@ -322,7 +323,7 @@
 (defn spawn!
   "Add an agent. spec: {:role :farmer :name \"Eva\" :persona \"...\" :model \"...\" :controller :human}"
   [run spec]
-  (operator! run #(b/spawn-events (:scenario run) % spec)))
+  (operator! run #(spawn/spawn-events (:scenario run) % spec)))
 
 (defn retire! [run id reason]
   (operator! run (fn [_] [{:type :agent/retired :data {:id id :reason reason} :visible-to :all}])))
@@ -500,7 +501,7 @@
   spawned with everything, then away from the start, all of it :system so
   nobody sees them go."
   [scenario world spec]
-  (let [spawned (b/spawn-events scenario world spec)]
+  (let [spawned (spawn/spawn-events scenario world spec)]
     (if (and (:away? spec) (not= :dead (:status spec)))
       (let [id (get-in (first spawned) [:data :agent :id])]
         (conj (mapv #(assoc % :visible-to :system) spawned)

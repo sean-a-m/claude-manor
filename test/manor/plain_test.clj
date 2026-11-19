@@ -9,10 +9,10 @@
             [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.worldfile :as worldfile]
-            [manor.mechanics.builtins :as b]
             [manor.io.store :as store]
             [manor.engine.turn :as turn]
             [manor.mechanics.goals :as goals]
+            [manor.mechanics.spawn :as spawn]
             [manor.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.ruleset.rules :as rules]
@@ -280,7 +280,7 @@
   (testing "a world-file agent's :interface is checked and kept on the agent"
     (is (m/validate worldfile/Agent {:name "Ada" :role :maid :interface :plain}))
     (is (not (m/validate worldfile/Agent {:name "Ada" :role :maid :interface :speech})))
-    (is (= :plain (get-in (first (b/spawn-events {} (w/new-world) {:name "Ada" :role :maid :interface :plain}))
+    (is (= :plain (get-in (first (spawn/spawn-events {} (w/new-world) {:name "Ada" :role :maid :interface :plain}))
                           [:data :agent :interface]))))
   (testing ":interpreter is an id or a map of call settings, the run's :model without it"
     (is (= "run/model" (:model (plain/interpreter-settings {:model "run/model"}))))

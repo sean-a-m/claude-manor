@@ -3,10 +3,10 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.portion :as portion]
@@ -326,13 +326,13 @@
       (is (= "name each person in with only once" (check world ["hale" "hale"])))
       (is (= "at most 3 people can join you; name up to 3 in with"
              (check world ["lady-claudeworth" "hale" "clerk" "nellie"])))
-      (let [asleep (w/apply-event world (b/occupy world "hale" "asleep" 5 {:asleep? true}))]
+      (let [asleep (w/apply-event world (occupation/occupy world "hale" "asleep" 5 {:asleep? true}))]
         (is (= "Hale is asleep" (check asleep ["hale"])))
-        (is (nil? (check (w/apply-event asleep (b/interrupt asleep "hale" "lady-claudeworth")) ["hale"]))
+        (is (nil? (check (w/apply-event asleep (occupation/interrupt asleep "hale" "lady-claudeworth")) ["hale"]))
             "a roused sleeper can talk"))
-      (is (nil? (check (w/apply-event world (b/occupy world "hale" "writing letters" 5)) ["hale"]))
+      (is (nil? (check (w/apply-event world (occupation/occupy world "hale" "writing letters" 5)) ["hale"]))
           "someone busy but awake can talk")
-      (let [hib (w/apply-event world (b/hibernate world "hale" "dozing in a chair"))]
+      (let [hib (w/apply-event world (occupation/hibernate world "hale" "dozing in a chair"))]
         (is (= "Hale is dozing in a chair and not free to talk" (check hib ["hale"]))))
       (let [human (w/apply-event world {:type :agent/updated :data {:id "hale" :changes {:controller :human}}})]
         (is (nil? (check human ["hale"])) "a human seat can be drawn in")))
@@ -341,13 +341,13 @@
       (is (nil? (check world nil)))
       (let [nellie (w/apply-event world {:type :agent/placed :data {:id "nellie" :to "dining-room"}})]
         (is (= "4 people here could join you, but at most 3 can; name up to 3 in with" (check nellie nil)))
-        (is (nil? (check (w/apply-event nellie (b/occupy nellie "nellie" "asleep" 5 {:asleep? true})) nil)))))
+        (is (nil? (check (w/apply-event nellie (occupation/occupy nellie "nellie" "asleep" 5 {:asleep? true})) nil)))))
     (testing "with nobody else here"
       (let [alone (reduce #(w/apply-event %1 {:type :agent/placed :data {:id %2 :to "study"}})
                           world ["lady-claudeworth" "hale" "clerk"])]
         (is (= "there is no one here to talk to" (check alone nil)))
         (let [sleeper (w/apply-event alone {:type :agent/placed :data {:id "hale" :to "dining-room"}})
-              sleeper (w/apply-event sleeper (b/occupy sleeper "hale" "asleep" 5 {:asleep? true}))]
+              sleeper (w/apply-event sleeper (occupation/occupy sleeper "hale" "asleep" 5 {:asleep? true}))]
           (is (= "no one here can talk: Hale is asleep" (check sleeper nil))))))
     (testing "one conversation started per round"
       (is (= "you have already started a conversation this round"
@@ -357,9 +357,9 @@
 (deftest busy-members-stay-busy
   (let [run (household (earl-opens {} chatty))
         world (e/world run)]
-    (e/emit! run [(b/occupy world "hale" "writing letters" 5)
-                  (b/occupy world "lady-claudeworth" "reading" 6)])
-    (e/emit! run [(b/interrupt (e/world run) "lady-claudeworth" "lord-claudeworth")])
+    (e/emit! run [(occupation/occupy world "hale" "writing letters" 5)
+                  (occupation/occupy world "lady-claudeworth" "reading" 6)])
+    (e/emit! run [(occupation/interrupt (e/world run) "lady-claudeworth" "lord-claudeworth")])
     (round! run)
     (let [evs (e/events run)
           [start end] (map :id [(first (of-type run :conversation/started)) (first (of-type run :conversation/ended))])

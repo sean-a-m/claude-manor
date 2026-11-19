@@ -15,7 +15,7 @@
   The conversation's state (who is still in it, the pass) lives only in the
   engine's loop; the events are the record."
   (:require [clojure.string :as str]
-            [manor.mechanics.builtins :as b]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
@@ -49,7 +49,7 @@
     (cond (= id actor) "you can't converse with yourself"
           (not (and a (w/active? world id) (not= :gm (:role a)))) (str "no one has the id " id)
           (not (here? world actor id)) (str (who world id) " is not here")
-          (b/asleep? world id) (str (who world id) " is asleep")
+          (occupation/asleep? world id) (str (who world id) " is asleep")
           (physical/unconscious? world id) (str (who world id) " is unconscious")
           (not (physical/can? world id :hearing)) (physical/hearing-reason world id)
           (and (:hibernating? busy) (not (:interrupted-by busy)))

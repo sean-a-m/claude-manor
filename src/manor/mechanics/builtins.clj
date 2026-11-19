@@ -1,183 +1,15 @@
 (ns manor.mechanics.builtins
-  "Actions every scenario gets. Scenarios can override any of them by name."
-  (:require [manor.format :as fmt]
-            [manor.mechanics.goals :as goals]
+  "Actions every scenario gets. Scenarios can override any of them by name.
+  Adding agents is manor.mechanics.spawn; being busy, asleep or out of play
+  is manor.mechanics.occupation."
+  (:require [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
+            [manor.mechanics.spawn :as spawn]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
-(defn unique-id [world base]
-  (let [taken (set (keys (:agents world)))]
-    (first (remove taken (cons base (map #(str base "-" %) (iterate inc 2)))))))
-
-(def trait-keys
-  "A person's hidden traits (see manor.mechanics.people): only their own prompt shows them."
-  [:sex :manner :temperament :circumstances])
-
-(defn spawn-events
-  "Events that add an agent of `role` to the world, followed by the role's
-  own :on-spawn events (starting holdings and so on), then the scenario's
-  :on-spawn events, `(fn [world id spec])`, which see everything the agent
-  was spawned with (a post, a bedroom; see manor.mechanics.positions). An agent's
-  :situation is kept: only their own prompt shows it, as are their
-  :special-instructions (see manor.prompt). The public
-  :appearance is kept too, and :aspects if there are any (manor.mechanics.items).
-  A starting :inner (manor.mechanics.inner) is private like :situation, and
-  its entries count as set in this round. Starting :goals
-  (manor.mechanics.goals) are private too, and count as reviewed in this
-  round. A starting :physical's entries count as set in it as well, and
-  :impediments are kept; with :status :dead (and optionally :died {:cause})
-  they start dead (manor.mechanics.physical)."
-  [scenario world {:keys [role name persona model interface controller location situation special-instructions appearance aspects inner goals
-                          physical impediments status died] :as spec}]
-  (let [id (unique-id world (fmt/slug name))
-        location (or location (get-in scenario [:roles role :start-location]))
-        agent (cond-> (merge {:id id :name name :role role :persona (or persona "")}
-                             (select-keys spec trait-keys))
-                model (assoc :model model)
-                interface (assoc :interface interface)
-                controller (assoc :controller controller)
-                location (assoc :location location)
-                situation (assoc :situation situation)
-                special-instructions (assoc :special-instructions special-instructions)
-                appearance (assoc :appearance appearance)
-                (seq aspects) (assoc :aspects aspects)
-                (seq inner) (assoc :inner inner :inner-at (zipmap (keys inner) (repeat (:round world))))
-                (seq goals) (merge (goals/starting goals (:round world)))
-                (seq physical) (assoc :physical (physical/starting-entries world physical))
-                (seq impediments) (assoc :impediments impediments)
-                (= :dead status) (assoc :status :dead :died (assoc (or died {}) :round (:round world))))
-        ;; The GM is unseen by the characters, so its arrival is too.
-        spawned {:type :agent/spawned :data {:agent agent} :visible-to (if (= :gm role) :gm :all)}
-        world' (w/apply-event world spawned)
-        on-spawn (get-in scenario [:roles role :on-spawn])
-        on-spawn-all (:on-spawn scenario)]
-    (-> [spawned]
-        (into (when on-spawn (on-spawn world' id)))
-        (into (when on-spawn-all (on-spawn-all world' id spec))))))
-
 (defn- active-ids [world] (set (map :id (w/active-agents world))))
-
-;; ---------------------------------------------------------------------------
-;; Occupation: an agent who is asleep or busy skips turns (no model calls)
-;; until a round, like a traveller. Scenarios occupy agents from action
-;; effects; the engine frees them at the start of that round.
-
-(defn occupy
-  "Event: `id` is busy with `activity` and next acts in round `until`.
-  `activity` reads after \"is\": \"asleep\", \"reading in the library\".
-  With `{:asleep? true}` they are asleep, which matters to anyone who would
-  talk to them (manor.mechanics.conversation). Everyone present sees it."
-  ([world id activity until] (occupy world id activity until nil))
-  ([world id activity until {:keys [asleep?]}]
-   {:type :agent/occupied :actor id :visible-to (space/here world id)
-    :data (cond-> {:activity activity :until until} asleep? (assoc :asleep? true))}))
-
-(defmethod w/perceived-by :agent/occupied [_] :sight)
-
-(defn asleep?
-  "Is `id` asleep (occupied with :asleep?) and not roused?"
-  [world id]
-  (let [busy (w/busy world id)]
-    (boolean (and (:asleep? busy) (not (:interrupted-by busy))))))
-
-(defn free
-  "Event: `id` stops being busy, optionally because `by` interrupted them."
-  ([world id] (free world id nil))
-  ([world id by]
-   (let [v (space/here world id)]
-     {:type :agent/freed :actor id :visible-to (if (and by (set? v)) (conj v by) v)
-      :data (cond-> {:activity (:activity (w/busy world id))} by (assoc :by by))})))
-
-(defn interrupt
-  "Event: ask a busy agent to decide whether to stop on their next turn."
-  [world id by]
-  {:type :agent/interrupted :actor id :visible-to (conj (space/here world id) by)
-   :data {:activity (:activity (w/busy world id)) :by by}})
-
-(defn resume
-  "Event: keep the occupation and its original deadline, ignoring an interruption."
-  [world id]
-  {:type :agent/resumed :actor id :visible-to (space/here world id)
-   :data (select-keys (w/busy world id) [:activity :until :hibernating?])})
-
-(defn releases
-  "Events freeing everyone whose occupation ends by the current round."
-  [world]
-  (for [a (w/active-agents world)
-        :let [{:keys [until]} (:busy a)]
-        :when (and until (<= until (:round world)))]
-    (free world (:id a))))
-
-;; ---------------------------------------------------------------------------
-;; Hibernation: an agent nobody needs is left out of play, at no model cost,
-;; until someone comes near. Each round the scenario's :hibernate function
-;; says where and how such an agent spends their time, or nil to wake them;
-;; the engine moves them there and keeps them occupied with no end of their own.
-
-(defn hibernating? [world id] (boolean (:hibernating? (w/busy world id))))
-
-(defn hibernate
-  "Event: `id` is out of play, `activity`, until the scenario wakes them.
-  Everyone present sees it, like any occupation."
-  [world id activity]
-  {:type :agent/occupied :actor id :visible-to (space/here world id)
-   :data {:activity activity :hibernating? true}})
-
-(defn- hibernation-events
-  "Events taking `id` to `location` (if they're elsewhere) and occupying them
-  with `activity` there."
-  [world id {:keys [activity location]}]
-  (let [here (space/location-of world id)
-        moved (when (and location (not= location here))
-                {:type :agent/moved :actor id :data {:from here :to location}
-                 :visible-to (into (space/here world id) (space/present world location))})]
-    (conj (if moved [moved] [])
-          (hibernate (cond-> world moved (w/apply-event moved)) id activity))))
-
-(defn- hibernation-change
-  "Events for one agent: hibernate, wake, or change place or activity."
-  [hibernate-fn world {:keys [id busy]}]
-  (let [wanted (hibernate-fn world id)]
-    (cond
-      (nil? busy) (when wanted (hibernation-events world id wanted))
-      (nil? wanted) [(free world id)]
-      (or (not= (:activity wanted) (:activity busy))
-          (and (:location wanted) (not= (:location wanted) (space/location-of world id))))
-      (hibernation-events world id wanted))))
-
-(defn hibernations
-  "Events putting agents out of play or back in, as `hibernate-fn` (the
-  scenario's :hibernate) says. Each agent is decided on the world as the
-  previous one left it. Travellers, human seats, agents interrupted or
-  busy with an occupation of their own, and anyone code mustn't move (their
-  movement disabled or unconscious, see manor.mechanics.physical) are left
-  alone. `skip` gives agents released this round a turn before returning
-  to their routine."
-  ([hibernate-fn world] (hibernations hibernate-fn world #{}))
-  ([hibernate-fn world skip]
-   (second
-    (reduce (fn [[world events] a]
-              (let [evs (hibernation-change hibernate-fn world a)]
-                [(reduce w/apply-event world evs) (into events evs)]))
-            [world []]
-            (filter #(and (not (contains? skip (:id %)))
-                          (not (:travel %))
-                          (not= :human (:controller %))
-                          (not (physical/held-in-place? world (:id %)))
-                          (or (nil? (:busy %))
-                              (and (get-in % [:busy :hibernating?]) (not (get-in % [:busy :interrupted-by])))))
-                    (w/active-agents world))))))
-
-(defn wakings
-  "Events waking uninterrupted hibernators whose routine no longer applies.
-  Unlike `hibernations`, this never puts anyone out of play mid-round."
-  [hibernate-fn world]
-  (for [{:keys [id busy]} (w/active-agents world)
-        :when (and (:hibernating? busy) (not (:interrupted-by busy))
-                   (nil? (hibernate-fn world id)))]
-    (free world id)))
 
 (defmethod w/perceived-by :agent/said [_] :hearing)
 (defmethod w/perceived-by :agent/whispered [_] :hearing)
@@ -201,7 +33,7 @@
     :available? (fn [world actor] (some? (:interrupted-by (w/busy world actor))))
     :valid? (fn [world actor _]
               (when-not (:interrupted-by (w/busy world actor)) "you are not interrupted"))
-    :effect (fn [world actor _] [(resume world actor)])}
+    :effect (fn [world actor _] [(occupation/resume world actor)])}
 
    {:name :pass
     :doc (prompts/doc "docs/builtins/pass.md")
@@ -249,13 +81,6 @@
     :effect (fn [_ actor {:keys [text]}]
               [{:type :gm/requested :data {:text text} :visible-to #{actor}}])}])
 
-(def default-max-agents
-  "How many active participants the GM's `spawn-agent` may bring the world
-  to, unless a scenario sets :limits :max-agents. Retired agents don't
-  count. It only stops a GM spawning without bound: :max-cost is the real
-  guard."
-  50)
-
 (defn gm-actions
   "The GM's tools. `spawn-agent` is left out when no role is :spawnable?
   (its role enum would be empty, which isn't a valid schema)."
@@ -263,7 +88,7 @@
   (let [spawnable (->> (:roles scenario)
                        (filter (comp :spawnable? val))
                        (map (comp name key)))
-        max-agents (get-in scenario [:limits :max-agents] default-max-agents)]
+        max-agents (get-in scenario [:limits :max-agents] spawn/default-max-agents)]
     (cond->> [{:name :spawn-agent
       :roles #{:gm}
       :doc (prompts/doc "docs/gm/spawn-agent.md")
@@ -278,7 +103,7 @@
                       (and location (nil? (space/location world location)))
                       (str "there is no location " location)))
       :effect (fn [world _ {:keys [role name persona location]}]
-                (spawn-events scenario world {:role (keyword role) :name name :persona persona
+                (spawn/spawn-events scenario world {:role (keyword role) :name name :persona persona
                                               :location location}))}
 
      {:name :retire-agent

@@ -31,8 +31,8 @@
   `move`). The agent's view gets `you.following` and `you.followed-by`
   (`add-to-view`). Other movers (hibernation, the operator's `place`,
   arrivals) don't take a party along."
-  (:require [manor.mechanics.builtins :as b]
-            [manor.mechanics.items :as items]
+  (:require [manor.mechanics.items :as items]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
@@ -279,8 +279,8 @@
   for a walk)? Someone taken always goes."
   [world id travel]
   (boolean (and (not (get-in world [:agents id :taken?]))
-                (or (b/asleep? world id)
-                    (b/hibernating? world id)
+                (or (occupation/asleep? world id)
+                    (occupation/hibernating? world id)
                     (space/in-transit? world id)
                     (physical/movement-reason world id travel)))))
 
@@ -304,7 +304,7 @@
                                                      true (dissoc :by)))
                     [more seen] (going-with world f own travel (conj seen f))]
                 [(-> events
-                     (cond-> (w/busy world f) (conj (b/free world f mover)))
+                     (cond-> (w/busy world f) (conj (occupation/free world f mover)))
                      (conj own)
                      (into more))
                  seen])))

@@ -8,9 +8,9 @@
             [manor.engine.plain :as plain]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.goals :as goals]
             [manor.mechanics.journal :as journal]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.positions :as positions]
             [manor.prompt :as prompt]
             [manor.prompts :as prompts]
@@ -113,7 +113,7 @@
         (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
                          :data {:reason "no valid action taken"}}])
         (when (:interrupted-by (w/busy @(:world run) agent-id))
-          (run/emit! run [(b/resume @(:world run) agent-id)])))
+          (run/emit! run [(occupation/resume @(:world run) agent-id)])))
       (assoc st :agent-id agent-id))
     (catch Throwable t
       (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
@@ -121,7 +121,7 @@
                       {:type :run/pause-requested :visible-to :system
                        :data {:reason (str "error during " agent-id "'s turn: " (ex-message t))}}])
       (when (:interrupted-by (w/busy @(:world run) agent-id))
-        (run/emit! run [(b/resume @(:world run) agent-id)]))
+        (run/emit! run [(occupation/resume @(:world run) agent-id)]))
       {:agent-id agent-id :finals []})
     (finally
       (run/set-status! run update :acting disj agent-id))))

@@ -631,7 +631,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 - Randomness: `(manor.rng/roll world [(:round world) actor :purpose] n)` gives an int in `[0, n)`
   determined by the run seed and the key. **Record the outcome in the event data** (e.g.
   `{:yield 15}`). Reducers must never roll.
-- Effects may return engine events too: `(manor.mechanics.builtins/spawn-events scenario world spec)`,
+- Effects may return engine events too: `(manor.mechanics.spawn/spawn-events scenario world spec)`,
   `{:type :agent/retired :data {:id .. :reason ..} :visible-to :all}`,
   `{:type :run/pause-requested :data {:reason ".."} :visible-to :gm}`.
 - Ids for new things should be deterministic, e.g. `(str "offer-" (inc (:seq world)))`.
@@ -3790,7 +3790,7 @@ and are freed at the start of that round. This makes nights and long activities 
 
 ```clojure
 :effect (fn [world actor {:keys [until]}]
-          [(manor.mechanics.builtins/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until))])
+          [(manor.mechanics.occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until))])
 ```
 
 - `(b/occupy world id activity until)` is an `:agent/occupied` event, visible to everyone present.

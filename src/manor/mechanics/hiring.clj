@@ -8,13 +8,13 @@
   (:require [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items.actions :as item-actions]
             [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.people :as people]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
+            [manor.mechanics.spawn :as spawn]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
@@ -179,7 +179,7 @@
 (defn room-for-arrival?
   "Is the run under its cap of active people, so someone more can arrive?"
   [world]
-  (< (count (w/active-agents world)) (get-in world [:state :hiring-max-agents] b/default-max-agents)))
+  (< (count (w/active-agents world)) (get-in world [:state :hiring-max-agents] spawn/default-max-agents)))
 
 (defn can-arrive?
   "May an existing away person return by code? Disabled movement or
@@ -207,7 +207,7 @@
   `visible-to`, when given), with their :situation replaced if `situation`
   is given. If they cannot return (`can-arrive?`), no events are made.
   Without an `id`, a new agent is spawned there from `spawn` (a
-  spec for b/spawn-events, without :location); the spawn holds a private
+  spec for spawn/spawn-events, without :location); the spawn holds a private
   persona and traits, so its events are never public."
   [scenario world at {:keys [id spawn situation also visible-to]}]
   (if id
@@ -218,7 +218,7 @@
                          :visible-to (or visible-to (into (conj (space/present world at) id) (remove nil?) also))}]
                  situation (conj {:type :agent/updated :visible-to :system
                                   :data {:id id :changes {:situation situation}}})))}
-    (let [spawned (b/spawn-events scenario world (assoc spawn :location at))]
+    (let [spawned (spawn/spawn-events scenario world (assoc spawn :location at))]
       {:id (get-in (first spawned) [:data :agent :id])
        :events (mapv #(assoc % :visible-to :system) spawned)})))
 
@@ -394,7 +394,7 @@
     (-> scenario
         (assoc :init (fn [opts]
                        (update (init opts) :state merge
-                               {:hiring-max-agents (get-in scenario [:limits :max-agents] b/default-max-agents)
+                               {:hiring-max-agents (get-in scenario [:limits :max-agents] spawn/default-max-agents)
                                 ;; An items-enabled scenario may have no actual items yet.
                                 :hiring-belongings? (boolean (:items scenario))})))
         (cond-> (:items scenario)

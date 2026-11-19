@@ -18,12 +18,13 @@
   guest in play by asking `keeps-awake?`."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.hiring :as hiring]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
+            [manor.mechanics.spawn :as spawn]
             [manor.mechanics.visits.judge :as judge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -335,7 +336,7 @@
         busy (w/busy world guest)]
     (when (and (= :scheduled (:status v)) (not (:reminded? v)) (w/active? world guest)
                (seq (get-in world [:state :routines guest])) (awake-for? world v))
-      (conj (if (and (:hibernating? busy) (not (:interrupted-by busy))) [(b/free world guest)] [])
+      (conj (if (and (:hibernating? busy) (not (:interrupted-by busy))) [(occupation/free world guest)] [])
             {:type :visits/reminded :visible-to #{guest}
              :data {:visit (:id v) :house (house world) :arrive (:arrive v) :host (:host v)}}))))
 
@@ -696,7 +697,7 @@
   their :lives, public :known-as and :age set, then away towards :lives. All
   :system: a spawn holds a private persona and traits. {:id :events}."
   [scenario world p {:keys [situation known-as age]}]
-  (let [spawned (b/spawn-events scenario world (merge (hiring/spawn-spec p)
+  (let [spawned (spawn/spawn-events scenario world (merge (hiring/spawn-spec p)
                                                       {:role :guest :situation situation :household nil}))
         id (get-in (first spawned) [:data :agent :id])]
     {:id id

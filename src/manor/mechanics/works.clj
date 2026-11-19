@@ -30,11 +30,11 @@
   (manor.mechanics.purchases, :kind :work records)."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.money :as money]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.payments :as payments]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.purchases :as purchases]
@@ -889,7 +889,7 @@
     [{:type :item/work-begun :visible-to :gm
       :data {:id job-id :actor actor :items [(if (or (#{:install :fabricate} kind) (place-alter? wo)) place target)] :doing doing
              :place place :started (:round world) :due due :work-order {:id id :phase i}}}
-     (assoc-in (b/occupy world actor doing due) [:data :job] job-id)]))
+     (assoc-in (occupation/occupy world actor doing due) [:data :job] job-id)]))
 
 (defn- yours-to-do-work? [world actor]
   (boolean (some #(and (= :accepted (:status %)) (= actor (:worker %))) (vals (work-orders world)))))

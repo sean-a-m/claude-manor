@@ -5,10 +5,10 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.purchases :as purchases]
@@ -539,10 +539,10 @@
           (is (nil? (hibernation/hibernate (assoc-in world [:agents "customer" :location] "counter") "clerk")))
           (is (nil? (hibernation/hibernate (assoc-in world [:agents "customer" :travel]
                                                  {:from "back-room" :to "counter" :arrives 3}) "clerk"))))
-        (let [asleep (reduce w/apply-event world (b/hibernations hibernation/hibernate world))
+        (let [asleep (reduce w/apply-event world (occupation/hibernations hibernation/hibernate world))
               visited (assoc-in asleep [:agents "customer" :location] "counter")
-              changes (filter #(= "clerk" (:actor %)) (b/hibernations hibernation/hibernate visited))]
-          (is (b/hibernating? asleep "clerk"))
+              changes (filter #(= "clerk" (:actor %)) (occupation/hibernations hibernation/hibernate visited))]
+          (is (occupation/hibernating? asleep "clerk"))
           (is (= [:agent/freed] (map :type changes)))))
       (finally (e/stop-run run)))))
 
@@ -613,10 +613,10 @@
     (try
       (let [world (assoc-in (e/world run) [:state :routines "clerk"]
                             [{:from "00:00" :at "counter" :doing "tending the shop"}])
-            hib (w/apply-event world (b/hibernate world "clerk" "tending the shop"))]
+            hib (w/apply-event world (occupation/hibernate world "clerk" "tending the shop"))]
         (doseq [place ["village-green" "other-shop"]]
-          (is (empty? (b/wakings hibernation/hibernate (assoc-in hib [:agents "customer" :location] place)))))
-        (is (empty? (b/wakings hibernation/hibernate
+          (is (empty? (occupation/wakings hibernation/hibernate (assoc-in hib [:agents "customer" :location] place)))))
+        (is (empty? (occupation/wakings hibernation/hibernate
                               (assoc-in world [:agents "customer" :location] "counter")))
             "a waking pass never hibernates someone who is awake"))
       (finally (e/stop-run run)))))
@@ -639,18 +639,18 @@
         run (start {:cast cast :overrides (routine-overrides cast)
                     :policy (constantly {:tool :pass})})]
     (try
-      (e/emit! run [(b/occupy (e/world run) "clerk" "writing the account" 1)])
+      (e/emit! run [(occupation/occupy (e/world run) "clerk" "writing the account" 1)])
       (rounds! run 1)
       (is (nil? (w/busy (e/world run) "clerk")))
       (rounds! run 1)
-      (is (b/hibernating? (e/world run) "clerk"))
+      (is (occupation/hibernating? (e/world run) "clerk"))
       (is (= [1] (mapv :round (filter #(and (= :agent/passed (:type %)) (= "clerk" (:actor %))) (e/events run)))))
       (finally (e/stop-run run)))))
 
 (def ^:private doze
   "A test occupation lasting one round."
   {:name :doze :doc "Doze for half an hour."
-   :effect (fn [world actor _] [(b/occupy world actor "dozing" (inc (:round world)))])})
+   :effect (fn [world actor _] [(occupation/occupy world actor "dozing" (inc (:round world)))])})
 
 (deftest occupations-started-alone-end-in-the-routine
   (doseq [customer-at ["back-room" "counter"]]
@@ -661,18 +661,18 @@
                       :policy (fn [{:keys [agent-id]}]
                                 (if (= "clerk" agent-id) {:tool :doze} {:tool :pass}))})]
       (try
-        (e/emit! run [(b/occupy (e/world run) "clerk" "writing the account" 1)])
+        (e/emit! run [(occupation/occupy (e/world run) "clerk" "writing the account" 1)])
         (rounds! run 2)
         (let [dozes (filter #(and (= :agent/occupied (:type %)) (= "dozing" (get-in % [:data :activity])))
                             (e/events run))]
           (if (= "back-room" customer-at)
             (testing "alone: one turn after the first occupation, then the routine"
               (is (= [true] (mapv #(get-in % [:data :started-alone?]) dozes)))
-              (is (b/hibernating? (e/world run) "clerk")))
+              (is (occupation/hibernating? (e/world run) "clerk")))
             (testing "with a customer there: no mark, and the clerk keeps acting"
               (is (= 2 (count dozes)))
               (is (not-any? #(get-in % [:data :started-alone?]) dozes))
-              (is (not (b/hibernating? (e/world run) "clerk"))))))
+              (is (not (occupation/hibernating? (e/world run) "clerk"))))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
         (finally (e/stop-run run))))))
 
@@ -821,8 +821,8 @@
     (let [run (start {:policy counter-customer
                       :overrides {:speaking-actions ruleset/speaking-actions :mock-conversation counter-conversation}})]
       (try
-        (e/emit! run [(b/occupy (e/world run) "clerk" "writing accounts" 5)])
-        (when interrupted? (e/emit! run [(b/interrupt (e/world run) "clerk" "customer")]))
+        (e/emit! run [(occupation/occupy (e/world run) "clerk" "writing accounts" 5)])
+        (when interrupted? (e/emit! run [(occupation/interrupt (e/world run) "clerk" "customer")]))
         (rounds! run 1)
         (let [evs (e/events run)
               start (:id (first (filter #(= :conversation/started (:type %)) evs)))

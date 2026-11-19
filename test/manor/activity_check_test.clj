@@ -5,9 +5,9 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.activity-check :as activity-check]
+            [manor.mechanics.occupation :as occupation]
             [manor.scenarios.hamlet :as hamlet]
             [manor.test-support :as support]
             [manor.world :as w]))
@@ -82,8 +82,8 @@
 (deftest rejection-preserves-interrupted-work-and-alias
   (let [calls (atom 0)
         run (start (fn [_] (swap! calls inc) {:tool :check-activity :args {:allowed false :reason correction}}) {})]
-    (e/emit! run [(b/occupy (e/world run) "ada" "resting" 10)])
-    (e/emit! run [(b/interrupt (e/world run) "ada" "ben")])
+    (e/emit! run [(occupation/occupy (e/world run) "ada" "resting" 10)])
+    (e/emit! run [(occupation/interrupt (e/world run) "ada" "ben")])
     (let [busy (w/busy (e/world run) "ada")]
       (doseq [[name args] [[:spend-time {:doing errand}] [:work-on {:doing errand :items ["clock"]}]]]
         (is (= {:rejected correction} (resolve/resolve! run "ada" (action run name) args)))

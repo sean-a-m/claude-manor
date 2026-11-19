@@ -8,12 +8,12 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.items :as items]
@@ -207,7 +207,7 @@
 (deftest a-routine-leaves-a-bound-villager-where-he-is
   (let [run (start)]
     (try
-      (is (not-any? #(= "tom" (:actor %)) (b/hibernations hibernation/hibernate (e/world run))))
+      (is (not-any? #(= "tom" (:actor %)) (occupation/hibernations hibernation/hibernate (e/world run))))
       (is (some? (hibernation/hibernate (e/world run) "tom")) "his routine would otherwise take him home")
       (rounds! run 3)
       (is (= "potting-shed" (space/location-of (e/world run) "tom")))
@@ -215,7 +215,7 @@
       (is (= 3 (count (filter #(= "tom" (:actor %)) (of-type run :agent/passed)))) "he gets his turns")
       (testing "untied, his routine applies again"
         (let [untied (set-faculty (e/world run) "tom" :movement :normal)]
-          (is (= ["tom" "tom"] (map :actor (b/hibernations hibernation/hibernate untied))))))
+          (is (= ["tom" "tom"] (map :actor (occupation/hibernations hibernation/hibernate untied))))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------

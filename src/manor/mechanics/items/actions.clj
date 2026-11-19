@@ -5,13 +5,13 @@
   reply."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.custody :as custody]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.find :as item-find]
             [manor.mechanics.items.portion :as portion]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.space :as space]
@@ -218,7 +218,7 @@
       :data (cond-> {:id id :actor actor :items (vec things) :doing doing
                      :place (space/location-of world actor) :started (:round world) :due due}
               (seq people) (assoc :people (vec people)))}
-     (assoc-in (b/occupy world actor doing due) [:data :job] id)]))
+     (assoc-in (occupation/occupy world actor doing due) [:data :job] id)]))
 
 (defn- put-in-events
   "Move at once. The reducer marks the containers dirty, and the tidy judge

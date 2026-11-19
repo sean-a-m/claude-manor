@@ -8,12 +8,12 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.steward :as item-steward]
@@ -355,7 +355,7 @@
                                                 :aspects {:state "still warm"}}]}]}
              (item-views/look world "ada"))))
     (testing "people who carry nothing, and what busy people are doing"
-      (let [busy (w/apply-event world (b/occupy world "ada" "reading" 4))]
+      (let [busy (w/apply-event world (occupation/occupy world "ada" "reading" 4))]
         (is (= [{:name "Ada" :doing "reading"}] (:people (item-views/look busy "ben"))))))
     (testing "empty parts are left out; other owners are shown as they are"
       (is (= {:place {:name "Porch"}} (item-views/look (at world "ada" "porch") "ada")))

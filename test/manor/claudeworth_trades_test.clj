@@ -5,9 +5,9 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.positions :as positions]
@@ -33,7 +33,7 @@
             ;; Advance the routine without playing the household's day; all
             ;; counters are open at noon in the bundled world.
             noon (assoc world :round 9)
-            noon (reduce w/apply-event noon (b/hibernations hibernation/hibernate noon))
+            noon (reduce w/apply-event noon (occupation/hibernations hibernation/hibernate noon))
             customer (first (filter #(positions/household-member? world (:id %))
                                     (w/active-agents world)))
             work (first (filter #(= :spend-time (:name %)) (:actions run)))]
@@ -44,16 +44,16 @@
                   position (positions/position noon id)
                   visiting (w/apply-event noon {:type :agent/placed
                                                 :data {:id (:id customer) :to place}})
-                  awake (reduce w/apply-event visiting (b/wakings hibernation/hibernate visiting))]
-              (is (b/hibernating? world id) "idle village residents make no character calls")
+                  awake (reduce w/apply-event visiting (occupation/wakings hibernation/hibernate visiting))]
+              (is (occupation/hibernating? world id) "idle village residents make no character calls")
               (is (not-any? #(and (= id (:actor %)) (= :llm/usage (:type %))) (e/events run)))
               (is (not= :house (:domain (space/location noon place))))
               (is (= :bedroom (:kind (space/location noon (get-in noon [:state :bedrooms id])))))
               (is (some #{place} (:workplace position)))
               (is (not (positions/household-member? noon id)))
               (is (nil? (hibernation/hibernate visiting id)) "a caller wakes the intended resident")
-              (is (not (b/hibernating? awake id)))
-              (is (every? #(b/hibernating? awake %)
+              (is (not (occupation/hibernating? awake id)))
+              (is (every? #(occupation/hibernating? awake %)
                           (remove #(= place (space/location-of noon %)) residents))
                   "a visitor wakes only the people where they call")
               (is (nil? (a/check work awake id {:doing "attending to work here" :on [place] :hours 0.5})))

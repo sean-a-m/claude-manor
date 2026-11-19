@@ -22,12 +22,12 @@
   visits."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.money :as money]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.contacts.judge :as judge]
+            [manor.mechanics.spawn :as spawn]
             [manor.mechanics.visits :as visits]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -148,7 +148,7 @@
   and their purse if the judge gave them one (docs/selling-design.md 4).
   All :system: a spawn holds a private persona and traits."
   [scenario world p {:keys [line age based known-as situation purse]}]
-  (let [spawned (b/spawn-events scenario world (merge (hiring/spawn-spec p)
+  (let [spawned (spawn/spawn-events scenario world (merge (hiring/spawn-spec p)
                                                       {:role :caller :situation situation :household nil}))
         id (get-in (first spawned) [:data :agent :id])]
     (-> (mapv #(assoc % :visible-to :system) spawned)

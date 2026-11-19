@@ -12,13 +12,13 @@
             [manor.format :as fmt]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.conversation.judge :as conversation-judge]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.steward :as item-steward]
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.relations :as relations]
+            [manor.mechanics.spawn :as spawn]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
             [manor.ruleset.init :as init]
@@ -114,7 +114,7 @@
   (let [run (start)]
     (try
       (testing "an entry toward someone new starts their queue, even someone who came during the run"
-        (e/emit! run (b/spawn-events dressing/scenario (e/world run) {:name "Mr Quill" :role :cook :location "kitchen"}))
+        (e/emit! run (spawn/spawn-events dressing/scenario (e/world run) {:name "Mr Quill" :role :cook :location "kitchen"}))
         (feel! run "mrs-pell" "mr-quill" "curious" "Mr Quill came into your kitchen unannounced")
         (is (= ["curious"] (map :feeling (get (relations-of run "mrs-pell") "mr-quill"))))
         (is (= [pells-start] (map #(select-keys % [:feeling :because]) (get (relations-of run "mrs-pell") "dawson")))

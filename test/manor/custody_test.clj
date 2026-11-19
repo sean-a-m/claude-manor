@@ -6,11 +6,11 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.custody :as custody]
             [manor.narrate :as n]
             [manor.prompt :as prompt]
@@ -87,14 +87,14 @@
                 "Lady Claudeworth goes with Hale from Dining room to Study."]
                (narrated run :agent/moved))))
       (testing "a busy follower stops what they're doing; their work is judged on the time done"
-        (e/emit! run [(b/occupy (e/world run) "hale" "copying letters" 10)])
+        (e/emit! run [(occupation/occupy (e/world run) "hale" "copying letters" 10)])
         (is (:ok (act! run "lord-claudeworth" "walk" {:to "dining-room"})))
         (is (nil? (w/busy (e/world run) "hale")))
         (is (= "Hale is no longer copying letters (interrupted by Lord Claudeworth)."
                (last (narrated run :agent/freed))))
         (is (= "dining-room" (where run "hale") (where run "lady-claudeworth"))))
       (testing "someone asleep is left behind and stops following, and so their follower stays too"
-        (e/emit! run [(b/occupy (e/world run) "hale" "asleep" 10 {:asleep? true})])
+        (e/emit! run [(occupation/occupy (e/world run) "hale" "asleep" 10 {:asleep? true})])
         (is (:ok (act! run "lord-claudeworth" "walk" {:to "study"})))
         (is (= ["study" "dining-room" "dining-room"] (map #(where run %) ["lord-claudeworth" "hale" "lady-claudeworth"])))
         (is (= "Hale can't go with Lord Claudeworth, and stops following them."

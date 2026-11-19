@@ -9,9 +9,9 @@
             [manor.engine.seat :as seat]
             [manor.engine.work :as work]
             [manor.io.bridge :as bridge]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.physical.changes :as physical-changes]
             [manor.mechanics.space :as space]
@@ -173,14 +173,14 @@
                    ;; decided before releases, so a worker whose job is due still holds it
                    (let [ending (item-work/ending-jobs @(:world run))]
                      (run/emit! run (space/arrivals @(:world run)))
-                     (let [released (b/releases @(:world run))
+                     (let [released (occupation/releases @(:world run))
                            ;; an occupation started alone ends in the routine, not another turn
                            alone (set (filter #(:started-alone? (w/busy @(:world run) %)) (map :actor released)))
                            came-to (physical-changes/comings-to @(:world run))]
                        (run/emit! run released)
                        (run/emit! run came-to)
                        (when-let [hibernate (:hibernate (:scenario run))]
-                         (run/emit! run (b/hibernations hibernate @(:world run)
+                         (run/emit! run (occupation/hibernations hibernate @(:world run)
                                                         (set (remove alone (map :actor (concat released came-to))))))))
                      ending))]
       ;; containers changed last round are tidied before the work ending now is judged

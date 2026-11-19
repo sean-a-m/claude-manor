@@ -10,9 +10,9 @@
   delivery, and comes back for every delivery after. See docs/archived/deliveries-design.md."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.purchases :as purchases]
@@ -287,7 +287,7 @@
         rest (when (and (seq evs) (:hibernate scenario) (w/active? world' id)
                         (not (physical/held-in-place? world' id)) (not (w/busy world' id)))
                (when-let [{:keys [activity]} ((:hibernate scenario) world' id)]
-                 [(b/hibernate world' id activity)]))]
+                 [(occupation/hibernate world' id activity)]))]
     (into evs rest)))
 
 (defn- arrival

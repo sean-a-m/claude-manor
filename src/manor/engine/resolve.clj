@@ -8,8 +8,8 @@
             [manor.engine.run :as run]
             [manor.format :as fmt]
             [manor.io.bridge :as bridge]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items.work :as item-work]
+            [manor.mechanics.occupation :as occupation]
             [manor.prompt :as prompt]
             [manor.world :as w]))
 
@@ -29,7 +29,7 @@
   [run actor action]
   (when (not= :carry-on (:name action))
     (when-let [by (:interrupted-by (w/busy @(:world run) actor))]
-      (run/emit! run [(b/free @(:world run) actor by)]))))
+      (run/emit! run [(occupation/free @(:world run) actor by)]))))
 
 (defn- mark-started-alone
   "Mark occupations agents start where the scenario's :hibernate would
@@ -114,7 +114,7 @@
                  (run/emit! run events)
                  (when (some #(= :agent/moved (:type %)) events)
                    (when-let [hibernate (:hibernate (:scenario run))]
-                     (run/emit! run (b/wakings hibernate @(:world run))))))
+                     (run/emit! run (occupation/wakings hibernate @(:world run))))))
                {:ok true :world @(:world run)})))))))
 
 (defn resolve!

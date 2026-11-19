@@ -12,11 +12,11 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.contacts :as contacts]
             [manor.mechanics.contacts.judge :as judge]
             [manor.mechanics.items :as items]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
@@ -184,7 +184,7 @@
           (is (visits/keeps-awake? world "carter"))))
       (until! run 4)
       (testing "and woken from his routine to see to it"
-        (is (not (b/hibernating? (e/world run) "carter"))))
+        (is (not (occupation/hibernating? (e/world run) "carter"))))
       (replay! run)
       (finally (e/stop-run run)))))
 

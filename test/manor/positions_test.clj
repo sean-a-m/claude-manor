@@ -7,6 +7,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.spawn :as spawn]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -361,7 +362,7 @@
                                  (for [i (range n)]
                                    {:type :agent/spawned :id i :data {:agent {:id (str "a" i) :name (str "A" i) :role :extra}}})))
         args {:role "extra" :name "New"}]
-    (is (= 50 b/default-max-agents))
+    (is (= 50 spawn/default-max-agents))
     (is (nil? ((:valid? spawn) (world-of 49) "gm" args)))
     (is (= "the world is at its limit of 50 participants" ((:valid? spawn) (world-of 50) "gm" args)))
     (testing "retired agents don't count"

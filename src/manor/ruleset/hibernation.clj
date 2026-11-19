@@ -2,8 +2,8 @@
   "Hibernation (Claudeworth design decision 11): someone nobody needs, like
   the village architect on a day without clients, is out of play and their
   day is summarised by their :routine instead of played."
-  (:require [manor.mechanics.builtins :as b]
-            [manor.mechanics.custody :as custody]
+  (:require [manor.mechanics.custody :as custody]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
             [manor.mechanics.works :as works]
@@ -33,7 +33,7 @@
   other in play once their callers have gone."
   [world id places]
   (some #(and (not= id (:id %))
-              (not (b/hibernating? world (:id %)))
+              (not (occupation/hibernating? world (:id %)))
               (not (where-routine-has-them? world (:id %)))
               (contains? places (or (get-in % [:travel :to]) (:location %))))
         (w/active-agents world)))

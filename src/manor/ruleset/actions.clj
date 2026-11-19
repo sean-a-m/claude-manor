@@ -7,9 +7,9 @@
   map changes."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.custody :as custody]
             [manor.mechanics.items.views :as item-views]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
@@ -57,7 +57,7 @@
     (cond-> (physical/spoken world actor :call
                              {:type :agent/called :data (cond-> {:text text :at (space/location-of world actor)} to (assoc :to to))
                               :visible-to heard-by})
-      (and to (heard-by to) (physical/can? world to :hearing) (answers-calls? world to)) (conj (b/interrupt world to actor)))))
+      (and to (heard-by to) (physical/can? world to :hearing) (answers-calls? world to)) (conj (occupation/interrupt world to actor)))))
 
 (defmethod w/perceived-by :agent/called [_] :hearing)
 
@@ -163,7 +163,7 @@
                       (> (- (clock/round-at c round until) round) (clock/rounds-for c (* max-sleep-hours 60)))
                       (str until " is more than " max-sleep-hours " hours away; sleep until an earlier time"))))
     :effect (fn [world actor {:keys [until]}]
-              [(b/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until) {:asleep? true})])}
+              [(occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until) {:asleep? true})])}
 
    {:name :rouse
     :kind :free
@@ -176,5 +176,5 @@
                     (str (:name (w/agent world who)) " is unconscious: rousing won't bring them round")
                     (not (w/busy world who)) (str (:name (w/agent world who)) " is not asleep or busy")
                     (:interrupted-by (w/busy world who)) (str (:name (w/agent world who)) " has already been interrupted")))
-    :effect (fn [world actor {:keys [who]}] [(b/interrupt world who actor)])}])
+    :effect (fn [world actor {:keys [who]}] [(occupation/interrupt world who actor)])}])
 

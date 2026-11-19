@@ -6,8 +6,8 @@
   makes them unconscious or dead, which ends their occupation instead."
   (:require [clojure.string :as str]
             [manor.actions :as a]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.items :as items]
+            [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.world :as w]))
@@ -57,7 +57,7 @@
   (for [id (distinct ids)
         :let [busy (w/busy world id)]
         :when (and busy (not (:interrupted-by busy)) (w/active? world id))]
-    (b/interrupt world id by)))
+    (occupation/interrupt world id by)))
 
 (defn change-events
   "Events making `change` to `id`, then their interruption by `by` if

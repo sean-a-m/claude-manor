@@ -6,11 +6,11 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.find-person :as fp]
             [manor.narrate :as n]
             [manor.rng :as rng]
@@ -33,7 +33,7 @@
 
 (deftest the-judge-sees-only-the-people-about
   (let [run (start)
-        world (w/apply-event (e/world run) (b/occupy (e/world run) "hale" "copying letters" 5))]
+        world (w/apply-event (e/world run) (occupation/occupy (e/world run) "hale" "copying letters" 5))]
     (try
       (let [{:keys [messages ctx]} (fp/seek-request world "lord-claudeworth" {:who "my secretary" :recent ["a line"]})
             user (json/read-value (:content (second messages)) json/keyword-keys-object-mapper)
@@ -68,7 +68,7 @@
 (deftest finding-someone-says-where-they-are
   (let [run (start)]
     (try
-      (e/emit! run [(b/occupy (e/world run) "hale" "copying letters" 5)])
+      (e/emit! run [(occupation/occupy (e/world run) "hale" "copying letters" 5)])
       (let [{:keys [reply]} (seek! run "Hale, my secretary")
             [event] (sought run)]
         (is (= "Hale (hale) is in the Secretary's room (secretarys-room), copying letters. To go there, walk to secretarys-room."

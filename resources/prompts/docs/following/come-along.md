@@ -1,0 +1,1 @@
+Go along with {{asker}}: you follow them from now on, going wherever they `walk` or `travel`, until you use `follow-stop` or go somewhere yourself. If you are busy, you stop what you are doing when they go.

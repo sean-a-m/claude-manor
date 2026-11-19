@@ -62,6 +62,8 @@ template uses them.
 | `agent/reminder-work-away.md` | The same, for an accepted work done away: its next step (for an alter, take hold of the thing with take-hold unless they have it; then take-leave with a return time on or after a date) | `works/early-reminder` | `id`, `next` (`works/away-next`) |
 | `agent/reminder-pass.md` | Fragment: `pass` is a fine way to wait (only when `pass` is offered) | ″ | |
 | `agent/reminder-speaking-last.md` | Reminder before the last call of a speaking turn | `engine.talk/speaking-reminder` | `actions` |
+| `agent/asked-along.md` | The closing of the request of someone asked along (`ask-along`): who asks, that it isn't their turn, the two answers. Read by `:tools` and `:plain` agents alike, as speaking turns are | `custody/asking` | `asker`, `them`, `they-go`, `busy`, `words` |
+| `agent/asked-along-words.md`, `asked-along-busy.md` | Its optional sentences: that an answer takes a few words (someone who can speak), and that a busy person stops their work if they come | ″ | `activity`, `asker` (busy) |
 | `agent/nudge-length.md` | Reply to a response cut off by `:max-tokens` with no tool call | `engine.turn/nudge` | |
 | `agent/nudge-no-tool.md` | Reply to a response with no tool call | ″ | |
 
@@ -114,7 +116,7 @@ the rules of individual mechanics that it joins in.
 |---|---|---|---|
 | `rules/how-things-work.md` | The section around the parts below | `ruleset.rules/rules` | `sections` (joined by a blank line) |
 | `rules/sections/turns.md` | Turns, time, queries (moving part of a thing with `amount` among them) | ″ | `turn`, `max-queries`, `counted` (`turns-counted-architect.md` or `turns-counted.md`) |
-| `rules/sections/getting-about.md` | `walk`, `travel`, `call`, following, and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
+| `rules/sections/getting-about.md` | `walk`, `travel`, `call`, following, asking someone along (`ask-along`), and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
 | `rules/sections/sleep.md` | Sleep and being busy | ″ | setting, `lodging` (`sleep-lodging.md` where the world has lodging, else empty) |
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
@@ -143,6 +145,8 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/hints/final.md`, `free.md`, `query.md`, `act.md`, `converse.md` | The hint for each action kind | `actions/->tool` | |
 | `docs/hints/once-per-turn.md`, `times-per-turn.md` | The per-turn limit | ″ | `n` |
 | `docs/hints/speaking-turn.md` | The hint of the speaking-turn tools | `conversation` | |
+| `docs/hints/ask.md` | The hint of the `:ask` kind (`ask-along`): free, answered before it returns | `actions/->tool` | |
+| `docs/hints/answer.md` | The hint of the answer tools of an `:ask` action (`come-along`, `stay-behind`) | `custody/answer-actions` | |
 | `docs/hints/invite.md` | `invite`'s own hint (free, or a query with `person`) | `visits` | |
 | `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md`, `pray.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
 | `docs/builtins/set-goals.md` | The `set-goals` action | `goals/actions` | `goals-max`, `goal-limit` |
@@ -154,6 +158,8 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `custody/actions` | |
+| `docs/following/ask-along.md` | `ask-along`: asking people here to come along, answered at once | `custody/actions` | `max-asked` |
+| `docs/following/come-along.md`, `stay-behind.md` | The two answers to `ask-along`, offered only to someone asked | `custody/answer-actions` | `asker` |
 | `docs/conversation/converse.md` | Starting a conversation | `conversation/converse` | `max-others`, `passes`, `line-limit` |
 | `docs/conversation/reply.md`, `end-conversation.md`, `stay-silent.md`, `leave.md` | The speaking-turn tools | `conversation/speaking-actions` | `line-limit` (reply) |
 | `docs/items/spend-time.md` | `spend-time` and its old alias `work-on` | `items.actions/timed-activity` | `alias` (`work-on-alias.md` + `" "`, or `""`), `on`, `act-on` (`spend-time-act-on.md` + `" "`, or `""`), `advised-doing`, `max-work-hours`, `max-work-items` |

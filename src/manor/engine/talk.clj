@@ -5,6 +5,7 @@
   to `converse`."
   (:require [clojure.string :as str]
             [manor.actions :as a]
+            [manor.engine.ask :as ask]
             [manor.engine.judges :as judges]
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
@@ -27,12 +28,12 @@
   (cond-> action (and (= :query (a/kind action)) (nil? (:per-turn action))) (assoc :per-turn 1)))
 
 (defn- extra-speaking-actions
-  "Scenario tools for this line: only available free/query actions, never
-  replacements for the conversation's tools or note; each query at most
-  once."
+  "Scenario tools for this line: only available free, query and ask
+  actions, never replacements for the conversation's tools or note; each
+  query at most once."
   [scenario world speaker conv]
   (let [extras (->> ((:speaking-actions scenario (constantly [])) world speaker conv)
-                    (filter #(#{:free :query} (a/kind %)))
+                    (filter #(#{:free :query :ask} (a/kind %)))
                     (remove #(#{:reply :stay-silent :leave :end-conversation :note :give} (:name %))))]
     (mapv once-per-line (a/available extras world speaker))))
 
@@ -81,9 +82,10 @@
 
 (defn- speaking-turn-steps
   "Three calls for a line and retries; one more for each query it may make,
-  and one more when it may `open` something first."
-  [queries open?]
-  (cond-> (+ 3 queries) open? inc))
+  one more when it may `open` something first, and one more when it may
+  ask something of someone (an :ask action) first."
+  [queries open? ask?]
+  (cond-> (+ 3 queries) open? inc ask? inc))
 
 (defn- speaking-reminder
   "The reminder before a speaking turn's last call."
@@ -135,7 +137,7 @@
                         open (conj open)
                         give (conj give))
         queries (line-queries extra-actions world speaker)
-        max-steps (speaking-turn-steps queries (some? open))
+        max-steps (speaking-turn-steps queries (some? open) (boolean (some #(= :ask (a/kind %)) extra-actions)))
         actions (into (cond-> (conversation/speaking-actions world conv speaker)
                         (run/action-named run :note) (conj (run/action-named run :note)))
                       extra-actions)
@@ -143,6 +145,7 @@
     (run/set-status! run update :acting conj speaker)
     (try
       (let [call-opts {:commit (fn [action args] (resolve/resolve! run speaker action args true))
+                       :ask (fn [action args] (ask/run-ask! run speaker action args true))
                        :max-finals 1 :max-queries queries :keep-occupation? true}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts

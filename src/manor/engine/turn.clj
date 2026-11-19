@@ -32,8 +32,10 @@
   action now (sequential turns, GM) or only checks it and defers it
   (simultaneous groups). `converse` (fn [action args]) runs a conversation
   (manor.engine.talk/run-conversation!); it's needed only where a
-  conversation is offered. Returns the updated turn state."
-  [run agent-id by-name {:keys [commit converse max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
+  conversation is offered. `ask` (fn [action args]) puts an :ask action to
+  the people it asks (manor.engine.ask/run-ask!). Returns the updated turn
+  state."
+  [run agent-id by-name {:keys [commit converse ask max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)]
     (cond
@@ -56,8 +58,9 @@
                            (str "rejected: " rejected)
                            (resolve/free-reply action world agent-id args)))))
 
-            :converse
-            (let [{:keys [rejected summary]} (converse action args)]
+            (:converse :ask)
+            (let [run-it (if (= :ask (a/kind action @(:world run) args)) ask converse)
+                  {:keys [rejected summary]} (run-it action args)]
               (-> st
                   (update :used conj name)
                   (cond-> (not rejected) (use-up action))

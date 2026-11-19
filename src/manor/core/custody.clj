@@ -19,6 +19,14 @@
   too, so someone asked to come along can say yes and follow in the same
   line.
 
+  Asking someone along: `ask-along {who text?}` asks up to `max-asked`
+  people here to come with you. It is an :ask action (manor.actions): each
+  of them answers at once, within the asker's turn, with `come-along` (they
+  follow the asker, exactly as `follow` would) or `stay-behind`, so someone
+  setting off needn't guess whether the other will follow on a later turn.
+  Nobody is made to come: that is `take-hold`. It is offered in speaking
+  turns too.
+
   A follower who is busy (spending time on something) when their custodian
   goes stops it and goes with them: the work is judged on the time done, as
   when an interrupted job is stopped. One who can't go (asleep, unconscious,
@@ -31,7 +39,9 @@
   `move`). The agent's view gets `you.following` and `you.followed-by`
   (`add-to-view`). Other movers (hibernation, the operator's `place`,
   arrivals) don't take a party along."
-  (:require [manor.core.items :as items]
+  (:require [clojure.string :as str]
+            [manor.core.conversation :as conversation]
+            [manor.core.items :as items]
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
@@ -403,16 +413,125 @@
           (leads-to? world who actor) (str (name-of world who) " is following you, so you can't follow them")
           :else (physical/movement-reason world actor 0))))
 
+(defn- follow-events
+  "Events: `actor` starts following `who`, leaving whoever they followed."
+  [world actor who]
+  (cond-> []
+    (recorded-custodian world actor) (conj (stopped world actor :chose))
+    true (conj (started world actor who))))
+
+;; ---------------------------------------------------------------------------
+;; Asking someone along
+
+(def max-asked "People one `ask-along` can ask." 3)
+
+(def ^:private words
+  "A few words said while asking or answering. Models pass \"\" for none."
+  [:string {:max 1500 :advised-max conversation/line-limit}])
+
+(defn- and-list [xs]
+  (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
+
+(defn- said
+  "Events: `actor` says `text` aloud, if there's any: an ordinary
+  `:agent/said`, muffled if their speech is impeded."
+  [world actor text]
+  (when-not (str/blank? text)
+    (physical/spoken world actor :speech
+                     {:type :agent/said :actor actor :visible-to (space/here world actor)
+                      :data {:text (str/trim text) :at (space/location-of world actor)}})))
+
+(defn asked-along
+  "Event: `actor` asks `who` (ids) to come along. Everyone here sees it."
+  [world actor who]
+  {:type :agent/asked-along :actor actor :visible-to (space/here world actor) :data {:who (vec who)}})
+
+(defn stayed
+  "Event: `actor`, asked along by `asker`, doesn't go with them; with
+  `unanswered?`, because they gave no answer."
+  ([world actor asker] (stayed world actor asker false))
+  ([world actor asker unanswered?]
+   {:type :agent/stayed-behind :actor actor :visible-to (space/here world actor)
+    :data (cond-> {:custodian asker} unanswered? (assoc :unanswered? true))}))
+
+(defmethod narrate/describe :agent/asked-along [{:keys [actor data]} names]
+  (str (narrate/who names actor) " asks " (and-list (map #(narrate/who names %) (:who data))) " to come along."))
+
+(defmethod narrate/describe :agent/stayed-behind [{:keys [actor data]} names]
+  (if (:unanswered? data)
+    (str (narrate/who names actor) " gives " (narrate/who names (:custodian data)) " no answer.")
+    (str (narrate/who names actor) " doesn't go along with " (narrate/who names (:custodian data)) ".")))
+
+(defn- reason-not-asked
+  "Why `actor` can't ask `id` along, or nil. Whether `id` is able to come
+  is theirs to find out: `come-along` is checked as `follow` is."
+  [world actor id]
+  (cond (= id actor) "you can't ask yourself along"
+        (conversation/reason-not-drawn-in world actor id) (conversation/reason-not-drawn-in world actor id)
+        (= actor (custodian world id)) (str (name-of world id) " already goes where you go")
+        (leads-to? world actor id)
+        (str "you are following " (name-of world id) ", so they can't follow you; use follow-stop first")))
+
+(defn ask-reason
+  "Why `actor` can't ask `who` (ids) along, or nil."
+  [world actor {:keys [who text]}]
+  (cond (and (not (str/blank? text)) (not (physical/can? world actor :speech)))
+        (str (physical/speech-reason world actor) "; leave out text to ask without words")
+        (nil? (space/location-of world actor)) "you can't ask anyone along while travelling"
+        (going-reason world actor) (going-reason world actor)
+        (not= (count who) (count (distinct who))) "name each person in who only once"
+        (> (count who) max-asked) (str "you can ask at most " max-asked " people along at once")
+        :else (some #(reason-not-asked world actor %) who)))
+
+(defn- answer-actions
+  "The tools `asked` answers `asker`'s `ask-along` with: `come-along`
+  (follow them; checked as `follow` is) and `stay-behind`, each with a few
+  words in `text` if `asked` can speak."
+  [world asker asked]
+  (let [args (if (physical/can? world asked :speech) [:map [:text {:optional true} words]] [:map])
+        hint (prompts/doc "docs/hints/answer.md")
+        params {:asker (name-of world asker)}]
+    [{:name :come-along :kind :final :hint hint
+      :doc (prompts/doc "docs/following/come-along.md" params)
+      :args args
+      :valid? (fn [world actor _] (follow-reason world actor {:who asker}))
+      :effect (fn [world actor {:keys [text]}]
+                (into (vec (said world actor text)) (follow-events world actor asker)))}
+     {:name :stay-behind :kind :final :hint hint
+      :doc (prompts/doc "docs/following/stay-behind.md" params)
+      :args args
+      :effect (fn [world actor {:keys [text]}]
+                (conj (vec (said world actor text)) (stayed world actor asker)))}]))
+
+(defn- asking
+  "What the engine needs to put `asker`'s `ask-along` to `asked` (an :ask
+  action's entry, manor.actions): their answer tools, the closing of their
+  request (agent/asked-along.md), the event if they give no answer, and
+  the mock's answer."
+  [world asker asked]
+  (let [busy (w/busy world asked)]
+    {:of asked
+     :actions (answer-actions world asker asked)
+     :closing (prompts/render world "agent/asked-along.md"
+                              (merge (pronouns world asker)
+                                     {:asker (name-of world asker)
+                                      :words (if (physical/can? world asked :speech)
+                                               (prompts/render world "agent/asked-along-words.md" {})
+                                               "")
+                                      :busy (if (and busy (not (:interrupted-by busy)))
+                                              (prompts/render world "agent/asked-along-busy.md"
+                                                              {:activity (:activity busy) :asker (name-of world asker)})
+                                              "")}))
+     :unanswered [(stayed world asked asker true)]
+     :mock {:tool :stay-behind}}))
+
 (def actions
   [{:name :follow
     :kind :free :per-turn 1
     :doc (prompts/doc "docs/following/follow.md")
     :args [:map [:who :string]]
     :valid? follow-reason
-    :effect (fn [world actor {:keys [who]}]
-              (cond-> []
-                (recorded-custodian world actor) (conj (stopped world actor :chose))
-                true (conj (started world actor who))))
+    :effect (fn [world actor {:keys [who]}] (follow-events world actor who))
     :reply (fn [world actor {:keys [who]}]
              (str "You are following " (name-of world who) ": you go wherever they go until you use follow-stop."))}
 
@@ -424,7 +543,18 @@
     :valid? (fn [world actor _]
               (cond (going-reason world actor) (going-reason world actor)
                     (not (custodian world actor)) "you aren't following anyone"))
-    :effect (fn [world actor _] [(stopped world actor :chose)])}])
+    :effect (fn [world actor _] [(stopped world actor :chose)])}
+
+   {:name :ask-along
+    :kind :ask :per-turn 1
+    :doc (prompts/doc "docs/following/ask-along.md" {:max-asked max-asked})
+    :args [:map
+           [:who [:vector {:min 1 :max 10 :decode/json #(if (string? %) [%] %)} :string]]
+           [:text {:optional true} words]]
+    :valid? ask-reason
+    :effect (fn [world actor {:keys [who text]}]
+              (conj (vec (said world actor text)) (asked-along world actor who)))
+    :ask (fn [world actor {:keys [who]}] (mapv #(asking world actor %) who))}])
 
 ;; ---------------------------------------------------------------------------
 ;; Views

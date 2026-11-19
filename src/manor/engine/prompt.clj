@@ -333,6 +333,14 @@
   (agent-request scenario world events agent-id opts
                  (conversation-closing world agent-id conv turn)))
 
+(defn asked-messages
+  "The request for `agent-id`'s answer to something asked of them within
+  someone else's turn (an :ask action, manor.engine.ask): their usual
+  request, ending with the asking's `closing`, which says what is asked and
+  how to answer. Rendered for :tools, as speaking turns are."
+  [scenario world events agent-id opts closing]
+  (agent-request scenario world events agent-id opts closing))
+
 (defn gm-preamble
   "The system message of every GM request, before the GM brief."
   [world]

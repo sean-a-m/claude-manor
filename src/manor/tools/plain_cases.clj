@@ -21,6 +21,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.engine.ask :as ask]
             [manor.engine.plain :as plain]
             [manor.engine.resolve :as resolve]
             [manor.engine.seat :as seat]
@@ -69,7 +70,8 @@
   {:commit (fn [action args] (resolve/resolve! run agent-id action args))
    :max-finals 1
    :max-queries (:max-queries (:opts run))
-   :converse (fn [action args] (talk/run-conversation! run agent-id action args))})
+   :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+   :ask (fn [action args] (ask/run-ask! run agent-id action args))})
 
 (defn- actions-of [run agent-id]
   (seat/turn-actions run @(:world run) agent-id {:role (:role (w/agent @(:world run) agent-id))}))

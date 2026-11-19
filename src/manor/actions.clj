@@ -10,7 +10,7 @@
      :roles   #{:farmer} | :all             ; :all = every non-GM role
      :needs   :shop-clerk                   ; optional: a capability the agent's
                                             ; position must give (manor.core.positions)
-     :kind    :final | :free | :query | :act
+     :kind    :final | :free | :query | :act | :ask
      :kind-for (fn [world args]) => kind    ; optional: the kind of a call with these
                                             ; args, for an action that is free with
                                             ; some and a query (invite) or final
@@ -52,6 +52,13 @@
      ;; services: :bridge (fn [bridge-id args]), :adjudicate (fn [task-id args]).
      ;; Intermediate records stay operator-only; use :reply to project the result.
 
+     ;; :ask only: whom to ask, after the :effect (the asking itself)
+     :ask (fn [world actor args]) => [{:of id            ; who answers
+                                       :actions [...]    ; their answer tools, each :final
+                                       :closing text     ; the end of their request
+                                       :unanswered [events] ; if they give no answer
+                                       :mock {:tool ..}}]   ; the mock's answer
+
   Kinds:
     :final  the agent's action for the round; ends the turn
     :free   does not end the turn (notes, declining an offer)
@@ -60,7 +67,10 @@
     :act    a real-world bridge with side effects; ends the turn and waits
             for operator approval, then runs at the next round boundary
     :converse  a conversation the engine runs within the turn, with others
-            present taking turns to speak (manor.core.conversation); free"
+            present taking turns to speak (manor.core.conversation); free
+    :ask    something put to others that each answers at once, within the
+            asker's turn, with one of the answer tools the action gives
+            (manor.engine.ask; custody's `ask-along`); free"
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.core :as m]

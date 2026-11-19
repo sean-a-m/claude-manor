@@ -3,6 +3,7 @@
   input through manor.engine/act!. A turn without a turn-ending action is
   forfeited."
   (:require [manor.actions :as a]
+            [manor.engine.ask :as ask]
             [manor.engine.run :as run]
             [manor.engine.models :as models]
             [manor.engine.plain :as plain]
@@ -18,10 +19,11 @@
 
 (defn turn-actions
   "The actions `agent-id` has on this turn. A conversation isn't offered
-  in a simultaneous group, where the others are in their own turns."
+  in a simultaneous group, where the others are in their own turns, nor
+  is anything else they'd answer within this turn (:ask)."
   [run world agent-id {:keys [role simultaneous?]}]
   (cond->> (a/available (a/for-role (:actions run) role (positions/capabilities world agent-id)) world agent-id)
-    simultaneous? (remove #(= :converse (a/kind %)))))
+    simultaneous? (remove #(#{:converse :ask} (a/kind %)))))
 
 (defn- goals-opts
   "Whether `agent-id` can set goals this turn (`actions` has `set-goals`),
@@ -55,7 +57,8 @@
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)
         call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
-                   :converse (fn [action args] (talk/run-conversation! run agent-id action args))}
+                   :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+                   :ask (fn [action args] (ask/run-ask! run agent-id action args))}
         ;; the GM's turn has no forfeit, so only participants are reminded
         remind (fn [st calls-made next-actions]
                  (when (and (not gm?) (empty? (:finals st)))
@@ -96,7 +99,8 @@
   (turn/human-calls run agent-id
                     #(turn-actions run @(:world run) agent-id turn)
                     {:commit commit :max-finals max-finals :max-queries (:max-queries (:opts run))
-                     :converse (fn [action args] (talk/run-conversation! run agent-id action args))}
+                     :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+                   :ask (fn [action args] (ask/run-ask! run agent-id action args))}
                     nil))
 
 (defn activate

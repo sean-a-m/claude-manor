@@ -180,7 +180,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     items.clj      items: accessors, checks, every item event's reducer and narration
     items/         views (look, open, agents' views), work (jobs that end), belongings (what a person brings)
     custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
-                   mover takes its party), follow and follow-stop, the refusals of the taken, leaving, the phrases
+                   mover takes its party), follow and follow-stop, ask-along (answered at once), the refusals of the taken, leaving, the phrases
                    (resources/prompts/custody/); take-hold and the judged put-down are in judging/item_actions
     conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events)
     goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
@@ -232,7 +232,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  location), run (the run's state, emit!), models (making and recording
                  model calls), judges (checked narrow calls: work and conversation judges, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), talk (conversations and their judge), seat (one seat's turn), plain (the plain
+                 loop), ask (an :ask action's answers, within the asker's turn), talk (conversations and their judge), seat (one seat's turn), plain (the plain
                  interface: a character's text, made into tool calls by the interpreter), work (the tidy
                  pass, jobs ending, the steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc

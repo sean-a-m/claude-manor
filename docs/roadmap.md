@@ -728,7 +728,14 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   busy follower stops their work to go, and one who can't (asleep, unable to move, no longer
   with them) is left behind and stops following. Contract under Locations in
   `scenario-authoring.md` (`manor.core.custody`, formerly `manor.mechanics.following`). Mock-tested only so far.
-- **Not done:** a real-model check of whether agents use it when asked to come along. (The
+- **Asking along, built:** `ask-along {who, text?}`, free, on a turn and on a line: each person
+  asked answers at once, within the asker's turn, with `come-along` (they follow) or
+  `stay-behind`, so someone setting off knows who is coming instead of weighing whether to go
+  alone. It is the first `:ask` action (`manor.engine.ask`; "Asking within a turn" in
+  `scenario-authoring.md`). Mock-tested only; an interpreter case for it (`dev/plain_cases.edn`)
+  isn't written.
+- **Not done:** a real-model check of whether agents use `follow` when asked to come along, and
+  `ask-along` before setting off. (The
   village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
 - **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
   `take-hold`, `moved` naming people, judged `put-down` of a person, carrying the unconscious

@@ -133,6 +133,7 @@
     (is (clojure.string/includes? (tool {:kind :query :per-turn 2}) "2"))
     (is (= (hint "act") (tool {:kind :act})))
     (is (= (hint "converse") (tool {:kind :converse})))
+    (is (= (hint "ask" {} "once-per-turn") (tool {:kind :ask :per-turn 1})))
     (testing "an action's own :hint, a string or a function of the world"
       (is (= "Do it. Mine." (tool {:hint "Mine."})))
       (is (= (hint "speaking-turn") (tool {:hint (prompts/doc "docs/hints/speaking-turn.md")}))))))

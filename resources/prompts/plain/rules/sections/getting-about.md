@@ -7,4 +7,6 @@ If you're trying to find a person, you can just say that you want to find them i
 
 You can also say if you simply wish to follow someone, and then you'll go along with them whenever they move. You can stop following them whenever you'd like. You'll see `following` or `followed-by` in your view if this is taking place. You can start or stop following someone during a conversation.
 
+If you want someone to come with you, ask them to come along before you set off, rather than going and hoping they follow. They answer at once, within your turn: either they follow you from then on, or they stay behind, and you're told which before you go. They're free to refuse. You can ask this during a conversation too.
+
 If you wish to take someone along with you against their will, or if they're incapacitated, you can state that you can attempt to forcibly take them along with you (for instance, arresting or kidnapping someone). If this is happening, you'll see `in-your-charge` or `taken` in your view. If this happens to an unwilling participant, they can still do other things, or try to escape, but they'll otherwise be taken along by the other person.

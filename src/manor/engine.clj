@@ -27,7 +27,7 @@
   runs, run control and operator commands. Its parts are in manor.engine.*:
   run (state and `emit!`), models (making and recording calls), judges
   (checked narrow calls), resolve (applying actions and queries), turn (a
-  turn's model calls), talk (conversations), seat (one seat's turn), work
+  turn's model calls), ask (answers within a turn), talk (conversations), seat (one seat's turn), work
   (jobs and the steward) and round."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
@@ -158,13 +158,16 @@
 
 (defn- conversation-mock
   "`policy`, with speaking turns (ctx :conversation) sent to the scenario's
-  :mock-conversation, or else manor.core.conversation/mock-default."
+  :mock-conversation, or else manor.core.conversation/mock-default, and
+  answers to an :ask action (ctx :asked) to its :mock-asked, or else the
+  answer the asking gives as its :mock."
   [scenario policy]
-  (let [converse (:mock-conversation scenario (constantly nil))]
+  (let [converse (:mock-conversation scenario (constantly nil))
+        asked (:mock-asked scenario (constantly nil))]
     (fn [ctx]
-      (if (:conversation ctx)
-        (or (converse ctx) (conversation/mock-default ctx))
-        (policy ctx)))))
+      (cond (:asked ctx) (or (asked ctx) (:mock (:asked ctx)))
+            (:conversation ctx) (or (converse ctx) (conversation/mock-default ctx))
+            :else (policy ctx)))))
 
 (defn- mock-llm
   "The scenario policy handles characters. Work uses :mock-judge (or the
@@ -172,7 +175,8 @@
   manor.judging.conversation/mock-judge); internal adjudication
   queries use their registered :mock, never a live provider; speaking turns
   in a conversation use :mock-conversation, falling back to
-  manor.core.conversation/mock-default; the tidy judge uses :mock-tidy
+  manor.core.conversation/mock-default; answers to an :ask action use
+  :mock-asked, falling back to the asking's own :mock; the tidy judge uses :mock-tidy
   (or manor.judging.tidy/mock-tidy). Character policies need not
   know about these calls."
   [scenario]

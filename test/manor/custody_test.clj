@@ -220,6 +220,96 @@
       (is (replays? run))
       (finally (e/stop-run run)))))
 
+(defn- asking-along
+  "A policy: the earl asks Hale and the countess along with a word, then
+  walks to the study; Hale comes, with a word; the countess gets the
+  asking's own mock answer (she stays). Other turns pass."
+  [{:keys [agent-id role step asked]}]
+  (cond (= role :gm) {:tool :done}
+        asked (if (= agent-id "hale") {:tool :come-along :args {:text "At once, my lord."}} (:mock asked))
+        (and (= agent-id "lord-claudeworth") (= 0 step))
+        {:tool :ask-along :args {:who ["hale" "lady-claudeworth"] :text "To the study, both of you."}}
+        (and (= agent-id "lord-claudeworth") (= 1 step)) {:tool :walk :args {:to "study"}}
+        :else {:tool :pass}))
+
+(deftest asking-someone-along
+  (let [run (start {:llm :mock :llm-impl (llm/mock asking-along)})]
+    (try
+      (e/step! run)
+      (is (= :idle (e/wait-idle run 60000)))
+      (testing "each person asked answers within the asker's turn, before he walks"
+        (is (= "lord-claudeworth" (custody/custodian (e/world run) "hale")))
+        (is (= "study" (where run "lord-claudeworth") (where run "hale")))
+        (is (= "dining-room" (where run "lady-claudeworth")))
+        (is (< (:id (first (of-type run :agent/asked-along)))
+               (:id (first (of-type run :agent/following)))
+               (:id (first (of-type run :agent/stayed-behind)))
+               (:id (first (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))))
+      (testing "what was asked and answered is narrated, the words said aloud"
+        (is (= ["Lord Claudeworth asks Hale and Lady Claudeworth to come along."] (narrated run :agent/asked-along)))
+        (is (= ["Lady Claudeworth doesn't go along with Lord Claudeworth."] (narrated run :agent/stayed-behind)))
+        (is (= ["To the study, both of you." "At once, my lord."]
+               (map #(get-in % [:data :text]) (of-type run :agent/said)))))
+      (testing "the asker's reply is what he saw of the answers"
+        (let [reply (->> (store/read-llm (:dir run))
+                         (filter #(= "lord-claudeworth" (:agent %)))
+                         (mapcat :replies)
+                         (map :content)
+                         (filter #(str/includes? (str %) "follows Lord Claudeworth"))
+                         first)]
+          (is (some? reply))
+          (is (str/includes? (str reply) "Lady Claudeworth doesn't go along"))))
+      (testing "the answers are logged as the asked person's own calls"
+        (is (= #{"hale" "lady-claudeworth"}
+               (set (map :agent (filter :asked (store/read-llm (:dir run))))))))
+      (is (empty? (of-type run :action/forfeited)))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest who-can-be-asked-along
+  (let [run (start)
+        world (e/world run)
+        reason #(custody/ask-reason %1 %2 {:who %3})]
+    (try
+      (is (nil? (reason world "lord-claudeworth" ["hale" "lady-claudeworth"])))
+      (is (= "you can't ask yourself along" (reason world "hale" ["hale"])))
+      (is (= "Briggs is not here" (reason world "hale" ["briggs"])))
+      (is (= "name each person in who only once" (reason world "hale" ["lord-claudeworth" "lord-claudeworth"])))
+      (let [world (w/apply-event world (custody/started world "hale" "lord-claudeworth"))]
+        (is (= "Hale already goes where you go" (reason world "lord-claudeworth" ["hale"])))
+        (is (str/starts-with? (reason world "hale" ["lord-claudeworth"]) "you are following Lord Claudeworth")))
+      (testing "it is offered on a turn and on a line, and a single id is accepted"
+        (let [ask-along (get (a/by-name (:actions run)) "ask-along")]
+          (is (= :ask (a/kind ask-along)))
+          (is (= {:args {:who ["hale"]}} (a/decode-args ask-along "{\"who\": \"hale\"}")))
+          (is (some #(= :ask-along (:name %)) ((:speaking-actions (:scenario run)) world "hale" nil)))))
+      (finally (e/stop-run run)))))
+
+(defn- asking-on-a-line
+  "A policy: the earl draws Hale into conversation and asks him along on
+  his own line; Hale comes."
+  [{:keys [agent-id role step conversation asked used]}]
+  (cond (= role :gm) {:tool :done}
+        asked {:tool :come-along}
+        conversation (cond (not= agent-id "lord-claudeworth") {:tool :reply :args {:text "My lord?"}}
+                           (not (some #{"ask-along"} used)) {:tool :ask-along :args {:who ["hale"]}}
+                           :else {:tool :end-conversation})
+        (and (= agent-id "lord-claudeworth") (= 0 step))
+        {:tool :converse :args {:with ["hale"] :text "A word, Hale."}}
+        :else {:tool :pass}))
+
+(deftest asking-along-from-a-conversation
+  (let [run (start {:llm :mock :llm-impl (llm/mock asking-on-a-line)})]
+    (try
+      (e/step! run)
+      (is (= :idle (e/wait-idle run 60000)))
+      (is (= "lord-claudeworth" (custody/custodian (e/world run) "hale")))
+      (is (< (:id (first (of-type run :agent/following)))
+             (:id (first (of-type run :conversation/ended)))))
+      (is (empty? (of-type run :action/forfeited)))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
 (deftest the-village-move-takes-followers-along
   (let [run (e/start-run :village {:llm :mock :offline? true :test? true :run-id (str (gensym "custody-village-"))})]
     (try

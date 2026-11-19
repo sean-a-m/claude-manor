@@ -118,16 +118,16 @@
 (defn kind
   "What sort of call an llm.edn entry is: :turn-first (an agent turn's first
   call, just the system and user messages), :turn-follow-up, :conversation (a
-  speaking turn), :judge, :tidy (the tidy judge), :adjudicator (scenario
+  speaking turn, or an answer to an :ask action), :judge, :tidy (the tidy judge), :adjudicator (scenario
   adjudication, the steward and the conversation judge), :interpreter (the
   plain interface's, manor.engine.plain) or :gm."
-  [{:keys [agent conversation messages]}]
+  [{:keys [agent conversation asked messages]}]
   (cond (= agent "judge") :judge
         (= agent "tidy") :tidy
         (or (str/starts-with? (str agent) "adjudicator/") (#{"steward" "conversation-judge"} agent)) :adjudicator
         (= agent "gm") :gm
         (= agent "interpreter") :interpreter
-        conversation :conversation
+        (or conversation asked) :conversation
         (= ["system" "user"] (mapv :role messages)) :turn-first
         :else :turn-follow-up))
 

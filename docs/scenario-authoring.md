@@ -116,6 +116,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mock-tidy     (fn [ctx] {:tool :tidy :args {..}})     ; optional, the tidy judge in mock runs (see Items)
    :speaking-actions (fn [world speaker conv] actions)    ; optional free/query tools in conversations
    :mock-conversation (fn [ctx] {:tool :reply :args {..}})  ; optional, speaking turns in mock runs (see Conversations)
+   :mock-asked (fn [ctx] {:tool :come-along})               ; optional, answers to an :ask action in mock runs (see Kinds)
    :mock-conversation-judge (fn [ctx] {:tool :react :args {..}})  ; optional, the conversation judge in mock runs (see Inner state)
    :offline-stubs {:bridge/name (fn [args ctx] result)}})
 ```
@@ -243,7 +244,7 @@ Each action is a map. Each role's actions become that role's LLM tools.
  :args    [:map [:depth [:int {:min 1 :max 3}]]]   ; malli schema, default [:map]
  :roles   #{:explorer}               ; or :all (every non-GM role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
- :kind    :final                     ; :final (default) | :free | :query | :act (| :converse, built in)
+ :kind    :final                     ; :final (default) | :free | :query | :act | :ask (| :converse, built in)
  :kind-for (fn [world args] kind)    ; optional: the kind of a call with these args, for an action free
                                      ; with some and a query (visits' invite) or final (put-down of a
                                      ; person) with others; give it both kinds' keys (:effect,
@@ -287,6 +288,25 @@ cacheable; a change in availability still changes the conditional tail.
 | `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited by `:max-queries` per turn; no approval |
 | `:act` | yes | creates a pending request; runs after operator approval at the next round start | needs `:bridge` |
 | `:converse` | no | immediately; the engine runs a conversation within the turn | only the built-in `converse` (see Conversations) |
+| `:ask` | no | immediately; each person asked answers within the asker's turn | needs `:ask`; see "Asking within a turn" below |
+
+**Asking within a turn (`:ask`, `manor.engine.ask`):** an action that puts something to other
+people and gets their answers before the asker's next call. Its `:valid?` and `:effect` are
+ordinary (the effect is the asking itself, an event the others see). `:ask (fn [world actor
+args])` returns one map per person asked, in the order they answer: `:of` (their id), `:actions`
+(their answer tools, each `:final`, with ordinary `:valid?` and `:effect`; they also get
+`note`), `:closing` (the end of their request: what is asked and how to answer), `:unanswered`
+(events recorded when they give no answer in 3 calls, the cost limit is reached or the call
+fails; a failed call also asks the run to pause) and `:mock` (the mock's answer). Each answer is
+a short model call by the person asked, with their usual request (rendered for `:tools`, as a
+speaking turn's is) and only those tools; a human seat answers from the panel. It uses nobody's
+turn and touches nobody's occupation. The asker's tool reply narrates what they saw after the
+asking. Answers are logged in the llm log with `:asked {:by :action}` and shown so in the
+transcript; the cache report counts them with speaking turns. In mock runs the answer's context
+has `:asked {:by :action :mock}` and goes to the scenario's `:mock-asked`, else the asking's
+`:mock`; a policy handed in as `:llm-impl` must answer it itself. `:ask` actions aren't offered
+in a simultaneous group, and may be offered on a line (`:speaking-actions`), where the line gets
+one more call. `ask-along` (Custody and following) is the one so far.
 
 **Per-turn limits:** `:per-turn n` caps how often an action can be used in one turn; it suits
 free and query actions (a turn has only one final action anyway). Only accepted uses count: a call
@@ -984,7 +1004,15 @@ from ..."), preceded by `:agent/freed` (`:by` the custodian) for one who was bus
 and is judged on the time done. A follower who isn't in the place the mover leaves gets
 `:stopped-following` (`:apart`, seen only by them); one asleep, hibernating, travelling or whose
 movement can't make the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen
-by everyone there), and so are their followers. The view gets `you.following {:id :name}` while
+by everyone there), and so are their followers. `ask-along {who, text?}` (an `:ask` action, once
+a turn, also in `custody/actions` and so on a line) asks up to 3 people here to come along: it
+needs each of them able to be drawn into talk (`conversation/reason-not-drawn-in`), not already
+following the actor, and not followed by the actor; `text`, if given, is said aloud
+(`:agent/said`) and needs speech. It records `:agent/asked-along {:who [ids]}`, then each person
+asked answers at once with `come-along {text?}` (checked as `follow` is, and recording the same
+`:agent/following`) or `stay-behind {text?}` (`:agent/stayed-behind {:custodian}`, with
+`:unanswered? true` when they gave no answer); all are seen by everyone there. The mock stays
+behind. Nothing compels anyone: that is `take-hold`. The view gets `you.following {:id :name}` while
 they're together and `you.followed-by [{:id :name}]` for followers here. Following counts only
 while both are active: once either dies, retires or goes away, `custody/custodian` is nil (the
 record stays on the agent), so nobody follows a corpse. Moves made by the engine (hibernation,
@@ -3897,7 +3925,7 @@ on with it. It uses nobody else's turn either.
   tools is dropped.
 - **Extra tools:** optional `:speaking-actions (fn [world speaker conv] actions)` adds tools after
   the speaking tools and `note`; `conv` has `:id`, `:initiator` and `:members`. The scenario decides
-  who gets them. The engine accepts only `:free` and `:query`, applies their `:available?` checks,
+  who gets them. The engine accepts only `:free`, `:query` and `:ask`, applies their `:available?` checks,
   and drops names reserved for the speaking tools or `note`. Normal argument decoding and
   `:valid?` still apply. Turn-ending actions (including `buy`) and nested `converse` aren't allowed.
   To offer one of the scenario's own actions on a line, build the hook from the installed
@@ -3988,6 +4016,9 @@ Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
   missing or returns nil, to `manor.core.conversation/mock-default` (the initiator ends it, the others
   stay silent). The conversation judge (`role :conversation-judge`) goes to
   `:mock-conversation-judge` (see Inner state).
+- Nor do answers to an `:ask` action (the context has `:asked {:by :action :mock}`): they go to
+  the scenario's `:mock-asked`, and when that is missing or returns nil, to the asking's own
+  `:mock` (`ask-along`: stay behind).
 - Only choose valid actions. The scenario smoke test fails on forfeited turns.
 
 ## Stable test conditions

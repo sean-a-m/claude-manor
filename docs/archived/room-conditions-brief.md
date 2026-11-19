@@ -1,7 +1,7 @@
 # Room conditions: build brief
 
 **Status: superseded (2026-10-17), never built.** Replaced by
-[stores-and-aspects-design.md](../stores-and-aspects-design.md): R1 and R2 became its phases 1 and
+[stores-and-aspects-design.md](stores-and-aspects-design.md): R1 and R2 became its phases 1 and
 5 (with keyed aspects instead of one condition phrase), and R3 is answered by its phase 2 (judged
 pastimes: use makes mess).
 

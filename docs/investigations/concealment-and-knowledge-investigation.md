@@ -533,7 +533,7 @@ Primary code inspected:
 - `resources/prompts/judges/{scene,finder}.md`.
 - `resources/worlds/palace.edn`.
 
-Related documentation: `docs/stores-and-aspects-design.md`, `docs/find-context-design.md`,
+Related documentation: `docs/archived/stores-and-aspects-design.md`, `docs/archived/find-context-design.md`,
 `docs/scenario-authoring.md` (including deliveries), and the current item/physical follow-ups
 in `docs/roadmap.md`. Existing docs describe shipped behaviour; this document does not change
 those contracts.

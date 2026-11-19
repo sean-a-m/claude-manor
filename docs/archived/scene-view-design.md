@@ -306,8 +306,8 @@ Every key is optional. These callbacks are pure operator presentation only; a sc
 `:scene` gets the generic view. `:history` replaces the original world-only `:ghosts` sketch:
 current works alone cannot reconstruct a completed reservation after load. Its event-indexed
 annotations are display data, not simulation events. Full contracts and limitations are in
-[scenario-authoring.md](scenario-authoring.md#scene-operator-presentation-only) and
-[scene-web-api.md](scene-web-api.md#temporal-seam-phase-4).
+[scenario-authoring.md](../scenario-authoring.md#scene-operator-presentation-only) and
+[scene-web-api.md](../scene-web-api.md#temporal-seam-phase-4).
 
 Claudeworth supplies replayable works, household funds, held plans, sterling purses and adjoining
 works badges via `manor.tools.scene-ruleset/hooks`; its derived scenarios inherit the hook.
@@ -319,14 +319,14 @@ Closed-hours shading and evidence-based busy arcs are generic presentation featu
    directed connection projection, regions/panels, frozen incremental geometry, generic reservation
    boundaries and quality metrics. `manor.tools.scene-preview/scene-preview!` (also in the dev REPL)
    writes an offline SVG. Awkward graphs, bundled scenarios and 320 rooms are tested. No web or
-   simulation changes. See [scene-layout-api.md](scene-layout-api.md) for the normalized contract,
+   simulation changes. See [scene-layout-api.md](../scene-layout-api.md) for the normalized contract,
    examples, search caps, floor rules and limits. Phase 4 supplies Claudeworth history extraction.
 2. **The scene page — implemented.** Today's panel remains at `/panel`, with its feed filtering;
    `/` has coherent toolbar/map/feed refresh, directed connections, tokens and travellers, native
    tooltips, navigation, pan/zoom, and pending selection. `scene_web_test` covers both pages for
    every bundled scenario, live snapshots and loaded runs. Actual Chromium client checks cover
    controls/SSE, pointer taps/drags, viewport/selection preservation and stale-response guards.
-   See [scene-web-api.md](scene-web-api.md) for the seam, runnable checks and manual visual checks.
+   See [scene-web-api.md](../scene-web-api.md) for the seam, runnable checks and manual visual checks.
    Phase 4 subsequently adds construction adapters and evidence-based progress arcs.
 3. **The inspector — implemented.** Escaped person/place/item fragments, linked selection, current
    private inner state, carrying/containers/stores/jobs and recorded item history. Recently reads
@@ -334,7 +334,7 @@ Closed-hours shading and evidence-based busy arcs are generic presentation featu
    and separates requested tools from event outcomes. Selected inspector/map/feed refresh from one
    snapshot, with stale-response guards. Household, generic, loaded-run, privacy and actual Chromium
    interaction checks pass. The projection/helper API and evidence limits are in
-   [scene-web-api.md](scene-web-api.md).
+   [scene-web-api.md](../scene-web-api.md).
 4. **Change over time — implemented.** The presentation-only `:scene` hook, replayable ghosts for works in
    progress, built-room sizes derived from existing plans, closed-shop shading and job progress
    arcs. Event-indexed reservations capture immutable commissioning-time plans and survive missed
@@ -352,7 +352,7 @@ Closed-hours shading and evidence-based busy arcs are generic presentation featu
    match. Only call-envelope wall-clock `:at` is excluded; existing concurrent work-judge dispatch
    order is normalized within an identical pre-batch world, retaining all payloads and job-local
    ordering. Actual Chromium checks cover spatial and no-space scenarios and both pages.
-   See [integration evidence and exact commands](scene-web-api.md#integration-and-simulation-boundary-checks-phase-5).
+   See [integration evidence and exact commands](../scene-web-api.md#integration-and-simulation-boundary-checks-phase-5).
    No simulation source changes or component redesign were necessary. Manual visual/touch/
    cross-browser acceptance remains unverified.
 6. **Independent review — corrections implemented.** Review confirmed the simulation/agent-facing

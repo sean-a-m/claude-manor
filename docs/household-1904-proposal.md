@@ -39,7 +39,7 @@ also careful people, and the money is still a forecast.
 
 This gives a reason to expand, a reason to expand steadily rather than spend everything at once
 (the old scenario's earl kept trying to spend his whole account on one grand room; see
-`docs/claudeworth-spending-investigation.md`), and an income that grows over a long run.
+`docs/investigations/claudeworth-spending-investigation.md`), and an income that grows over a long run.
 
 An earl in a house this size needs the backstory above. Without it, a baronet ("Sir X and Lady X")
 would be the natural rank. The user's preference so far is to keep the earl.
@@ -339,7 +339,7 @@ with `git diff`, and move its run record from `test-runs/` to `old-test-runs/` a
 
 ### 8.6 Later arrivals
 
-Timed arrivals are visits (`docs/visits-design.md`). The son is in the world file, away at
+Timed arrivals are visits (`docs/archived/visits-design.md`). The son is in the world file, away at
 school (`:away? true`), and comes home by an authored visit in the file's `:visits`: 20 December
 1904 at 14:00, for the Christmas holidays, known to the baron and baroness, to the son's room.
 His family can also invite him home earlier, and the GM or the operator can bring him
@@ -371,7 +371,7 @@ The user's decisions, in brackets, and what they became:
    income is a separate piece of work. The cast does not state the legacy yet, and the countess's
    origin has since been rolled as the Cotswolds, so whoever implements it places the father and
    the trustees.
-4. **Starting balance** [a little below £3,000, because of `docs/claudeworth-spending-investigation.md`]:
+4. **Starting balance** [a little below £3,000, because of `docs/investigations/claudeworth-spending-investigation.md`]:
    `:starting-funds 2900`, and the new price list's largest work is £4,000, so one commission
    cannot empty the account. `claudeworth_medium_test` asserts both.
 5. **Price list** [draft one now if doable]: `resources/architect/prices-1904-medium.edn` —

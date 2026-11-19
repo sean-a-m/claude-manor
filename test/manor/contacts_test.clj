@@ -1,5 +1,5 @@
 (ns manor.contacts-test
-  "Contacts (docs/sending-for-design.md, docs/trades-design.md): `recommend`
+  "Contacts (docs/archived/sending-for-design.md, docs/archived/trades-design.md): `recommend`
   with `wanted`, the recommendation judge, contacts, and `send-for` with a
   contact and what about, on the
   production Claudeworth mechanics and the visits test world

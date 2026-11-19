@@ -54,7 +54,7 @@ Most of the work is reuse.
 | Leaving and coming back as the same agent | `:people/departed` / `:people/returned` in `world.clj`: status `:away`, memories kept |
 | Making a new person | `hiring/person-record` (free people-server record) and `hiring/write-person` (appearance and polish, two checked calls), already shared with couriers |
 | A query that may make a person, inside a turn | `recommend`: `:query-fn` does the I/O, `:on-result` turns it into events |
-| A judge that resolves what an agent means, with the agent's own context | the find judge (`docs/find-context-design.md`) and the shared checked-answer parser (`mechanics/adjudication.clj`) |
+| A judge that resolves what an agent means, with the agent's own context | the find judge (`docs/archived/find-context-design.md`) and the shared checked-answer parser (`mechanics/adjudication.clj`) |
 | A schedule people can see | `manor.mechanics.calendar`: per-audience entries, a rolling "Your calendar" section |
 | Keeping villagers cheap | Claudeworth's `hibernate`: villagers stay out of play until someone comes near |
 | Who you've met, by id | `[:seen viewer other]`, kept for everyone (`last-seen` shows only active people) |

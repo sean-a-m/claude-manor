@@ -9,7 +9,7 @@ cases still to settle.
 (`docs/works/do-work.md`), phase 1 of `docs/works-away-design.md`: agents read "carry out" as
 carrying furniture out. This document keeps the old name where it tells what was built.
 
-Read `AGENTS.md`, `docs/trades-design.md` (contacts, `send-for`), `docs/deliveries-design.md`,
+Read `AGENTS.md`, `docs/archived/trades-design.md` (contacts, `send-for`), `docs/archived/deliveries-design.md`,
 `src/manor/mechanics/building.clj` (the architect: the nearest precedent) and
 `src/manor/mechanics/shop.clj` (the appraiser) first.
 
@@ -26,7 +26,7 @@ Read `AGENTS.md`, `docs/trades-design.md` (contacts, `send-for`), `docs/deliveri
 | `items/problems` | a store must be fixed |
 
 Its own aspects still change ("dusty", "a leg loose"). It covers furniture as well as things
-built in; `docs/stores-and-aspects-design.md` calls this a gameplay classification. It **is still
+built in; `docs/archived/stores-and-aspects-design.md` calls this a gameplay classification. It **is still
 useful**: without it agents pick up dining tables and the judge dissolves sideboards into
 aspects. The trouble is that it can never change. No action adds a fixed item, moves one to
 another room, alters what it is (`:desc` never changes) or takes one away.
@@ -80,7 +80,7 @@ another room, alters what it is (`:desc` never changes) or takes one away.
 11. **A cap on open plans** per person, like the other caps on records.
 12. **Lapsing and refunds** for work that's never finished: not dealt with yet.
 13. **Moving a fixed thing must be findable (the user, 2026-11-09,** after the chairs of
-    `docs/sending-for-run-review-2026-11-09.md` B3). Furniture stays fixed and moves only by a
+    `docs/investigations/sending-for-run-review-2026-11-09.md` B3). Furniture stays fixed and moves only by a
     work; the way to it is made plain instead of adding a separate move action:
     - fixed things are marked `fixed` in the view's `items`; `take`'s refusal gives the steps
       (`plan-work` move, `order-work` to someone here or yourself, `carry-out`); the rules,

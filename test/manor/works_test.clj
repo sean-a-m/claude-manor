@@ -1085,7 +1085,7 @@
       (finally (e/stop-run run)))))
 
 (def shared-move-day
-  "The chairs case of docs/sending-for-run-review-2026-11-09.md B3, with the
+  "The chairs case of docs/investigations/sending-for-run-review-2026-11-09.md B3, with the
   cabinet: Hale tries to take it and is told the way; he plans its removal and
   goes about his business. Nellie comes in, tries to take it and is pointed
   to Hale's open plan; her own plan of it is refused; she gives Hale's plan

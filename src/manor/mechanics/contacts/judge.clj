@@ -1,6 +1,6 @@
 (ns manor.mechanics.contacts.judge
-  "The recommendation judge (docs/sending-for-design.md 4.2, from the trade
-  judge of docs/trades-design.md): whom a recommender means by `recommend`'s
+  "The recommendation judge (docs/archived/sending-for-design.md 4.2, from the trade
+  judge of docs/archived/trades-design.md): whom a recommender means by `recommend`'s
   `wanted`, in their own words: someone for a place in service or for a job.
   One checked narrow call, built like the invitation judge, before anyone is
   made. It answers someone listed (`existing`: someone on the map, or a

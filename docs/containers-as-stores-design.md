@@ -4,7 +4,7 @@
 own status line; update it as work lands. Section 9 says where to start.
 
 Read `AGENTS.md` first, then "Items", "Stores" and "Work and the judge" in
-`docs/scenario-authoring.md`, and `docs/stores-and-aspects-design.md`, which this changes: its
+`docs/scenario-authoring.md`, and `docs/archived/stores-and-aspects-design.md`, which this changes: its
 decision D4 ("a store is a fixed item with a `:store` field; a container holds tracked things; an
 item may be both") is replaced by "every container is a store".
 
@@ -44,7 +44,7 @@ The causes are structural, not a bad answer from a model:
    inside a closed container unless the job names it.
 4. **A closed container looks the same to an agent whether it holds four things or none.**
 
-`docs/stores-and-aspects-design.md` begins with the same failure a month earlier (a pantry
+`docs/archived/stores-and-aspects-design.md` begins with the same failure a month earlier (a pantry
 started as "clean, empty", and the household concluded there was no mustard). Stores fixed it
 for the things declared as stores. This design fixes it for everything that holds things.
 
@@ -299,7 +299,7 @@ on bought goods would give one, and is not planned here. `:consumable?` would th
 `docs/scenario-authoring.md` gets the rule: a container's contents are described only by its
 `contents`, `stock` and `lacking`; never write "empty", "full of" or what's inside into another
 aspect, the name or the description (the same rule as "no state in names" in
-`docs/descriptions-design.md`).
+`docs/archived/descriptions-design.md`).
 
 **Prompts** (and `docs/prompts.md`): `rules/sections/things.md`, `docs/items/open.md`,
 `docs/items/put-in.md`, `docs/items/spend-time.md`, `judges/scene.md` (the Quick job row, the
@@ -439,7 +439,7 @@ What was built, and where it differs from or adds to the steps below:
 3. One `here.items` list for agents; `containers` for the scene judge; the finder and steward
    requests; `open` and `look` without `keeps`.
 4. Rewrite the prompts and `docs/scenario-authoring.md`; mark D4 replaced in
-   `docs/stores-and-aspects-design.md`.
+   `docs/archived/stores-and-aspects-design.md`.
 5. `put-in` into any container still starts today's quick job (so stock keeps being kept up
    until phase 2 replaces it).
 6. Aspect lengths (C7): `items/advised-aspect` 100, `items/max-aspect` unchanged at 200; the
@@ -956,7 +956,7 @@ listed `:order-id`, so none could be folded in. The judge wasn't told in advance
 refusal named one, it dropped that one and retried, and ran out of attempts. The cause:
 `:order-id` was put on `identity-bound?` in the "things kept as aspects" work (86ec76c),
 widening the deliveries design's "the nightly steward leaves delivered goods alone, for now"
-(decision 6 of docs/deliveries-design.md, whose own review expected work to absorb delivered
+(decision 6 of docs/archived/deliveries-design.md, whose own review expected work to absorb delivered
 meat). Nothing looks an item up by its `:order-id` once it has arrived (the order books keep
 their own records). Phase 1 of this design then excluded every identity-bound thing from
 absorbing without checking. Fixed: `:order-id` is off `identity-bound?`, the steward no longer

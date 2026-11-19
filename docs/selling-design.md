@@ -3,7 +3,7 @@
 **Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 built and
 mock-tested (sections 9 to 11); phase 3, a first short real run, done (section 12). Branch `selling-design`.
 
-Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/payments-design.md`,
+Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/archived/payments-design.md`,
 `docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
 (aspects, `stock`).
 

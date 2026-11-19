@@ -143,7 +143,7 @@
 (def ^:private judge-brief rules/judge-brief)
 
 (defn- rendered
-  "Name -> text: every prompt that phase 1 of docs/settings-design.md moves."
+  "Name -> text: every prompt that phase 1 of docs/archived/settings-design.md moves."
   []
   (let [[run world] (start-world :claudeworth)
         [lodge-run lodge-world] (start-world :lodge)

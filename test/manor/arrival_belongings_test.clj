@@ -1,6 +1,6 @@
 (ns manor.arrival-belongings-test
-  "First-arrival belongings (docs/arrival-belongings-design.md), for someone
-  sent for from elsewhere (docs/sending-for-design.md 4.6): written with
+  "First-arrival belongings (docs/archived/arrival-belongings-design.md), for someone
+  sent for from elsewhere (docs/archived/sending-for-design.md 4.6): written with
   the contact, brought the first time they come, a written character marked
   with the contact's id."
   (:require [clojure.string :as str]

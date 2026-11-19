@@ -63,7 +63,7 @@ join an existing home-domain location; it cannot simply create an unconnected bu
   places? These are separate questions: adding `:outside` to the floor list does not remove
   home-domain/connection restrictions. A detached building can still need a path to its yard.
 - Check world-file loading/validation and export when changing the contract. Preserve the
-  scene layout's treatment of levels: [scene-view-design §3.2](scene-view-design.md#32-structure)
+  scene layout's treatment of levels: [scene-view-design §3.2](archived/scene-view-design.md#32-structure)
   orders known floors, puts unknown floors after them, and displays outside locations with the
   ground floor. A floor label is not the same thing as a region/domain.
 

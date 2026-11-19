@@ -10,7 +10,7 @@ row here in the same commit. The model-facing text that is still in code is list
 - A template is markdown text with `{{key}}` placeholders (dotted paths like
   `{{money.base-name}}` reach into maps). No conditionals or loops: code chooses which templates
   and fragments to render and join. A placeholder with no value throws. A file's one final newline
-  isn't part of the template. See `manor.prompts` and `docs/settings-design.md` 3.3.
+  isn't part of the template. See `manor.prompts` and `docs/archived/settings-design.md` 3.3.
 - `(prompts/render world "path.md" params)` looks in the run's setting pack first
   (`resources/settings/<id>/prompts/path.md`), then in `resources/prompts/path.md`. The setting
   pack's parameters from `setting.edn` (`{{home}}`, `{{era}}`, `{{household-name}}`,

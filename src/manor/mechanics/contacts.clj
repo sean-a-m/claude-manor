@@ -1,5 +1,5 @@
 (ns manor.mechanics.contacts
-  "Contacts (docs/sending-for-design.md, from docs/trades-design.md): anyone
+  "Contacts (docs/archived/sending-for-design.md, from docs/archived/trades-design.md): anyone
   may `recommend` someone to someone here for what's `wanted`, in their own
   words, and both learn a contact, an engine-owned record in
   [:state :contacts] with an id to `send-for`. The recommendation judge

@@ -1,7 +1,7 @@
 # `find` context and the find judge: design
 
 **Status:** Phases 1, 2 and 3 implemented (phase 3, `inspect`, mock-tested only). Phase 1 was checked with mocks and two real-model
-historical probes; Phase 2 is mock-tested only (no real run yet). Extends `docs/stores-and-aspects-design.md` phases 4 and 7.
+historical probes; Phase 2 is mock-tested only (no real run yet). Extends `docs/archived/stores-and-aspects-design.md` phases 4 and 7.
 
 Read `AGENTS.md` first (invariants, run directories, cost rules), then "Finding" in
 `docs/scenario-authoring.md` and `src/manor/mechanics/items/find.clj`. The work judge

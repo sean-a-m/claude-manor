@@ -3,9 +3,9 @@
   Scenario-specific reservations and size evidence belong to the temporal adapter."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
+            [manor.core.items :as items]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
             [manor.scene-layout :as layout]
             [manor.tools.scene-history :as history]
             [manor.tools.scene-time :as time]

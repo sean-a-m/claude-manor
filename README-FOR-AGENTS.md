@@ -399,7 +399,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:event-window` | 30 | recent events in each prompt: at least this many and fewer than twice as many (the window's start jumps forward every this many events, so the provider's prompt cache can reuse it) |
 | `:gm-check-in-every` | 0 | rounds between GM check-ins (0 = only when triggered) |
 | `:goals-every` | 16 | rounds between asking each agent to review their private goals with `set-goals` (CLI: `--goals-every`; 0 = never) |
-| `:journal-at` | `["12:00" "21:00"]` | times of day a journal entry falls due: each agent's next turn at or after one asks for at most two lines with `journal` on what happened since their last entry (someone asleep or busy is asked on their next turn; without a clock, every 24 rounds). CLI: `--journal-at 12:00,21:00`; `[]` = never (`manor.mechanics.journal`) |
+| `:journal-at` | `["12:00" "21:00"]` | times of day a journal entry falls due: each agent's next turn at or after one asks for at most two lines with `journal` on what happened since their last entry (someone asleep or busy is asked on their next turn; without a clock, every 24 rounds). CLI: `--journal-at 12:00,21:00`; `[]` = never (`manor.core.journal`) |
 | `:reasoning` / `:max-tokens` | `{:effort "low"}` / 4000 | passed to OpenRouter |
 | `:mcp-servers` | | per-server overrides, e.g. `{:pi {:env {"PI_MCP_TOOLS" "read"}}}` |
 

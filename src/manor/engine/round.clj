@@ -9,12 +9,12 @@
             [manor.engine.seat :as seat]
             [manor.engine.work :as work]
             [manor.io.bridge :as bridge]
-            [manor.mechanics.calendar :as calendar]
-            [manor.mechanics.items.work :as item-work]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.physical.changes :as physical-changes]
-            [manor.mechanics.space :as space]
+            [manor.core.calendar :as calendar]
+            [manor.core.items.work :as item-work]
+            [manor.core.occupation :as occupation]
+            [manor.core.physical :as physical]
+            [manor.core.physical.changes :as physical-changes]
+            [manor.core.space :as space]
             [manor.world :as w]))
 
 (defn- schedule

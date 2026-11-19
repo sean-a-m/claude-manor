@@ -254,9 +254,9 @@ maps to the namespace (`:claudeworth-household` → `manor.scenarios.claudeworth
 ```clojure
 (ns manor.scenarios.claudeworth-household
   "…"
-  (:require [manor.mechanics.hiring :as hiring]
+  (:require [manor.features.hiring :as hiring]
             [manor.scenarios.claudeworth :as cw]
-            [manor.mechanics.deliveries :as deliveries]))
+            [manor.features.deliveries :as deliveries]))
 
 (def scenario
   (deliveries/install

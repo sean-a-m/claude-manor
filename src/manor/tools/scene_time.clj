@@ -1,7 +1,7 @@
 (ns manor.tools.scene-time
   "Display timing from existing clocks, jobs and occupation events."
   (:require [manor.clock :as clock]
-            [manor.mechanics.items :as items]))
+            [manor.core.items :as items]))
 
 (defn closed?
   "Unknown clock/hours means no closure claim. Hours use the existing same-day,

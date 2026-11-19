@@ -8,9 +8,9 @@
     clojure -M:dev:run hamlet --mock --test
     clojure -M:dev:run hamlet --test --max-cost 0.05"
   (:require [manor.clock :as clock]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.space :as space]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.occupation :as occupation]
+            [manor.core.space :as space]
             [manor.world :as w]))
 
 (def actions

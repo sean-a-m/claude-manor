@@ -1,6 +1,6 @@
 (ns judge-outlook-check
   "A real-model before/after check of the conversation judge reading each
-  member's outlook (manor.mechanics.people/outlook) in place of their
+  member's outlook (manor.core.people/outlook) in place of their
   temperament's levels. It takes the conversation-judge calls logged by a
   real run made under the old prompt, rebuilds each request as the engine
   makes it now (the logged scene, with every member's `temperament` replaced
@@ -21,8 +21,8 @@
             [manor.io.clients :as clients]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.people :as people])
+            [manor.judging.conversation :as conversation-judge]
+            [manor.core.people :as people])
   (:import (com.fasterxml.jackson.databind ObjectMapper)
            (java.util LinkedHashMap)))
 

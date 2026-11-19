@@ -9,7 +9,7 @@
      :args    [:map [:grain pos-int?]]      ; malli schema (default [:map])
      :roles   #{:farmer} | :all             ; :all = every non-GM role
      :needs   :shop-clerk                   ; optional: a capability the agent's
-                                            ; position must give (manor.mechanics.positions)
+                                            ; position must give (manor.core.positions)
      :kind    :final | :free | :query | :act
      :kind-for (fn [world args]) => kind    ; optional: the kind of a call with these
                                             ; args, for an action that is free with
@@ -60,7 +60,7 @@
     :act    a real-world bridge with side effects; ends the turn and waits
             for operator approval, then runs at the next round boundary
     :converse  a conversation the engine runs within the turn, with others
-            present taking turns to speak (manor.mechanics.conversation); free"
+            present taking turns to speak (manor.core.conversation); free"
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.core :as m]

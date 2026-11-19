@@ -5,7 +5,7 @@
             [manor.engine :as e]
             [manor.engine.models :as models]
             [manor.io.store :as store]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.world :as w]))
 
 (def cases

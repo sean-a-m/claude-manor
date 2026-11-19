@@ -1,17 +1,17 @@
 (ns manor.find-person-test
-  "find-person (manor.mechanics.find-person): who the judge is shown, its
+  "find-person (manor.judging.find-person): who the judge is shown, its
   checked answer, the seeded roll, the replies and replay."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.find-person :as fp]
+            [manor.judging.find-person :as fp]
             [manor.narrate :as n]
             [manor.rng :as rng]
             [manor.world :as w]))

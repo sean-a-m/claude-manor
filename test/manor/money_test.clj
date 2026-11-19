@@ -1,11 +1,11 @@
 (ns manor.money-test
   (:require [clojure.test :refer [deftest is]]
             [manor.actions :as actions]
-            [manor.io.worldfile :as worldfile]
+            [manor.core.worldfile :as worldfile]
             [manor.narrate :as narrate]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.money :as money]
-            [manor.mechanics.shop :as shop]
+            [manor.features.building :as building]
+            [manor.money :as money]
+            [manor.features.shop :as shop]
             [manor.settings :as settings]))
 
 (def england (money/spec {}))

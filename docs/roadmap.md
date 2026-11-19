@@ -95,7 +95,7 @@ The scenario boundary is already clean: the engine only reads the keys listed in
   - `:gm {:name "Narrator" :persona "..."}` (used by `engine/init!`)
 
   Keep the defaults identical to today.
-- **Files:** `src/manor/prompt.clj`, `src/manor/engine.clj`, the authoring guide, the validator.
+- **Files:** `src/manor/engine/prompt.clj`, `src/manor/engine.clj`, the authoring guide, the validator.
 - **Done when:** a test scenario with `:exclude-actions #{:say}` produces agent tools without
   `say`, and a custom preamble appears in the recorded prompt.
 
@@ -180,7 +180,7 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
 ### B2. Memory beyond notes
 
 - **Partly done (2026-11-11): the journal.** Agents write their own record, at most two lines
-  twice a day (`journal`, `:journal-at`, `manor.mechanics.journal`), and every entry is shown
+  twice a day (`journal`, `:journal-at`, `manor.core.journal`), and every entry is shown
   under `## Your records`. Left: a limit on the entries shown and an action to look up the
   older ones, once journals grow long; and a first real-model check of what gets written.
 
@@ -191,7 +191,7 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
   notes and previous summary**. Store it as an event `{:type :agent/summarized :visible-to #{id}}`
   with a reducer setting `[:agents id :summary]`, and show it in the prompt above the events.
   Never feed one agent's summary into another's prompt.
-- **Files:** `src/manor/engine.clj` (when to summarize), `src/manor/prompt.clj`,
+- **Files:** `src/manor/engine.clj` (when to summarize), `src/manor/engine/prompt.clj`,
   `src/manor/world.clj` (reducer), options (`:summary-every`, `:summary-model`).
 - **Done when:** a 30-round mock run with a scripted summarizer shows summaries in the prompts,
   and a privacy test shows no cross-agent leakage.
@@ -228,7 +228,7 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
   generation or automatic holiday effects. Other worlds and the fixed household fixture opt out.
 - **Separate work:** household income/account credits (B7 below). Existing travel, delivery and
   work timing remain on their current paths, rather than migrating to a universal scheduler.
-- **Files:** `mechanics/calendar.clj`, `engine.clj`, `engine/round.clj`, `prompt.clj`, world-file
+- **Files:** `core/calendar.clj`, `engine.clj`, `engine/round.clj`, `prompt.clj`, world-file
   support, operator/REPL helpers and focused fixtures/tests; scenario-authoring and README updated.
 - **Export limitation:** audiences remain exact IDs. Existing map export excludes spawned people;
   supply their cast records before starting that map, or use saved load/branch for full continuation.
@@ -262,7 +262,7 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
 
 ### B7. State held by locations: largely done
 
-`manor.mechanics.items` is an opt-in engine module: items at places, carried by people or inside
+`manor.core.items` is an opt-in engine module: items at places, carried by people or inside
 containers, keyed aspects on items and places (stores design phase 1), `take`, `put-down`,
 `give`, `look`, `open`, `put-in`, and timed `work-on` jobs. A separate judge decides
 aspect changes when work ends, using the time actually worked. Claudeworth has starting
@@ -576,7 +576,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   - **Fixed keys alongside open ones:** some keys always present for everyone (`:dress`, say),
     with the rest open as now. It would give the views a stable order and let the steward or
     code treat known keys predictably.
-  - **Appearance worded as habit:** the people writer (`manor.mechanics.people` polish and appearance)
+  - **Appearance worded as habit:** the people writer (`manor.core.people` polish and appearance)
     may need to write changeable things as what's usual ("usually in a print frock and
     apron"), so the fixed baseline doesn't contradict aspects. Check what it writes for
     clothing first.
@@ -667,7 +667,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   - **A larger postal or remote communication system:** letters as items, postal transport
     and delivery, telegrams, correspondence with people elsewhere, with invitations as one kind
     of message. A stopgap is built: the postmistress's `dispatch` takes a letter off the map
-    so it isn't carried about forever (`manor.mechanics.post`,
+    so it isn't carried about forever (`manor.features.post`,
     `docs/investigations/letters-and-post-investigation.md`); nothing arrives and no reply comes.
 - **Also deferred (design section 14):**
   - cancelling invitations in-world;
@@ -727,7 +727,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   person they follow on every `walk` and `travel`, at once and within that person's turn; a
   busy follower stops their work to go, and one who can't (asleep, unable to move, no longer
   with them) is left behind and stops following. Contract under Locations in
-  `scenario-authoring.md` (`manor.mechanics.custody`, formerly `manor.mechanics.following`). Mock-tested only so far.
+  `scenario-authoring.md` (`manor.core.custody`, formerly `manor.mechanics.following`). Mock-tested only so far.
 - **Not done:** a real-model check of whether agents use it when asked to come along. (The
   village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
 - **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
@@ -787,7 +787,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   the account book Lord Claudeworth carried): next, a duplicate check (below).
 - **Duplicate check for made items: built (2026-11-07).** When a work answer makes an item with no
   `from` or `taken` (about 8 of 104 jobs in that run), the judge reviews it once with the
-  finder's candidates and one `inspect` (`manor.mechanics.items.made-review`): new (fine for
+  finder's candidates and one `inspect` (`manor.judging.made-review`): new (fine for
   things of which there are many, a loaf), or the same as a candidate; if that's not to hand
   nothing is made and the summary says so. Aspects of things not to hand are never changed.
   Checked on Merrick's job-3123 and Ivy's loaf, 3 samples per model
@@ -865,7 +865,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   settled by `engage` or `order-work`, belongings that suit the person, visitors who decide when
   to go, and lodging marked in world files. Phase 0 done: speaking turns take `recommend`,
   `send-for` and the place tools from the scenario's installed actions, and `send-for` is free
-  (mock-tested). Phase 1.1 done: `manor.mechanics.contacts`, the recommendation judge,
+  (mock-tested). Phase 1.1 done: `manor.features.contacts`, the recommendation judge,
   `recommend {wanted}` beside `position`, `:wanted` per knower, `send-for {id about?}` (2 hours),
   the `:caller` role (mock-tested). Phase 1.2a done: the arrival situation from
   `situations/sent-for.md`, the arrival event and `you.visit` saying what about, the `:caller`
@@ -1202,7 +1202,7 @@ Left, none started:
 15. **Phrase and regex checks on model prose: done.** Removed from the polish, with the
     instruction against period jargon; the instructions now welcome it. These broke the user's guideline (AGENTS.md: no
     hard-coded phrase or regex checks on what models write). All are in the polish
-    (`src/manor/mechanics/people.clj`): the phrenology jargon list on persona and manner (which also
+    (`src/manor/core/people.clj`): the phrenology jargon list on persona and manner (which also
     works against the user's wish to keep period jargon), the third-person check (subject He, She
     or the name; must begin "You"), and `appearance-problem` (begins "You", contains the name,
     trait words like "drinks" or "honest"). Remove them, keeping the schema and length checks;

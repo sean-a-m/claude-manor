@@ -1008,14 +1008,14 @@ and `:owner` out of this work, and keep the edits to shared functions small.
 `~/development/git-worktrees/claude-manor/containers-as-stores-design`) or a new one off it.
 Start with phase 0, which stands alone and can be merged by itself. The code to read first:
 
-- `src/manor/mechanics/items.clj`: the `Item` schema, `store?`, `stores-for`, `store-view`,
+- `src/manor/core/items.clj`: the `Item` schema, `store?`, `stores-for`, `store-view`,
   `visible-at`, `absorbable?`, `in-reach`, `problems` (the world-file checks).
-- `src/manor/mechanics/items/views.clj`: `as-seen`, `add-to-view`, `look`, `opened`.
-- `src/manor/mechanics/items/work.clj`: `scene`, `judged-things`, `job-scope`.
-- `src/manor/mechanics/items/judge.clj`: `judged-json`, `judge-request`, `checked-verdict` and
+- `src/manor/core/items/views.clj`: `as-seen`, `add-to-view`, `look`, `opened`.
+- `src/manor/core/items/work.clj`: `scene`, `judged-things`, `job-scope`.
+- `src/manor/judging/scene.clj`: `judged-json`, `judge-request`, `checked-verdict` and
   the `*-problem` checks, `mock-put-away`.
-- `src/manor/mechanics/items/actions.clj`: `put-in-events` (the quick job), `work-reason`.
-- `src/manor/mechanics/items/find.clj` and `steward.clj`: their requests and mocks.
+- `src/manor/judging/item_actions.clj`: `put-in-events` (the quick job), `work-reason`.
+- `src/manor/judging/find.clj` and `steward.clj`: their requests and mocks.
 - `src/manor/engine/work.clj`: where jobs ending at round start are judged; the tidy pass
   goes beside it.
 - Tests that fix today's behaviour: `containers_test`, `consumables_test`, `items_test`,

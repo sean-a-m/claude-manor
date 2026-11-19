@@ -2,17 +2,17 @@
   "The narrow model calls that answer one checked question: the work judge,
   the conversation judge, the nightly steward and scenario adjudicators.
   Each gets a checked answer, up to three correction attempts and a safe failure;
-  the domain code (manor.mechanics.items, manor.mechanics.conversation.judge,
+  the domain code (manor.core.items, manor.judging.conversation,
   the scenario) owns the prompts and the checks."
   (:require [manor.engine.models :as models]
             [manor.engine.run :as run]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.made-review :as made-review]
-            [manor.mechanics.items.place-review :as place-review]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.tidy :as tidy]
-            [manor.mechanics.items.work :as item-work]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.made-review :as made-review]
+            [manor.judging.place-review :as place-review]
+            [manor.judging.steward :as item-steward]
+            [manor.judging.tidy :as tidy]
+            [manor.core.items.work :as item-work]
             [manor.recent :as recent]))
 
 (def max-attempts
@@ -94,7 +94,7 @@
 
 (defn- review-made
   "The judge's `result` after its second look at the new things it made
-  (manor.mechanics.items.made-review), in the same conversation. If the
+  (manor.judging.made-review), in the same conversation. If the
   review fails, the verdict stands as it was."
   [run world job {:keys [verdict messages records] :as result} request]
   (let [{:keys [candidates made] :as review} (made-review/review-request world job verdict messages (run/events run))
@@ -198,7 +198,7 @@
 
 (defn ask-tidy
   "Ask the tidy judge about the `dirty` containers at `place` (see
-  manor.mechanics.items.tidy), on the snapshot `world`: {:verdict v} or
+  manor.judging.tidy), on the snapshot `world`: {:verdict v} or
   {:failure reason}, with the call's records deferred under :records, to
   be run in place order before its event. Recorded in llm.edn as agent
   \"tidy\"."

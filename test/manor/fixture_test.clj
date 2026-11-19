@@ -4,11 +4,11 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
             [manor.scenarios.claudeworth :as cw]
             [manor.ruleset.hibernation :as hibernation]
-            [manor.mechanics.money :as money]
+            [manor.money :as money]
             [manor.scenarios.household :as fixture]
             [manor.world :as w]))
 

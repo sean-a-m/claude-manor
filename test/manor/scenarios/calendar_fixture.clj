@@ -1,6 +1,6 @@
 (ns manor.scenarios.calendar-fixture
   "Small, test-owned schedule world. No real model or bridge needed."
-  (:require [manor.io.worldfile :as worldfile]))
+  (:require [manor.core.worldfile :as worldfile]))
 
 (def scenario
   {:name :calendar-fixture

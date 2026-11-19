@@ -6,10 +6,10 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.positions :as positions]
+            [manor.core.worldfile :as worldfile]
+            [manor.features.building :as building]
+            [manor.core.items :as items]
+            [manor.core.positions :as positions]
             [manor.ruleset.init :as ruleset-init]
             [manor.world :as w]))
 

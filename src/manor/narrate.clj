@@ -63,7 +63,7 @@
 
 (defn muffled
   "After a speaker's own words, when their speech was impeded (:muffled in
-  its data, see manor.mechanics.physical/spoken): what the others heard."
+  its data, see manor.core.physical/spoken): what the others heard."
   [data]
   (when (:muffled data) " (only muffled noises come out)"))
 
@@ -73,13 +73,13 @@
 
 (defn- with-whom
   "\" with Emily\" for someone who goes along with the person they follow
-  (:with, see manor.mechanics.custody), else \"\"."
+  (:with, see manor.core.custody), else \"\"."
   [names data]
   (if-let [custodian (:with data)] (str " with " (who names custodian)) ""))
 
 (defn- taken-move
   "The line for someone taken along (:as :taken, :carried or :body, see
-  manor.mechanics.custody): \"Constable Rudge takes Hale to the yard.\",
+  manor.core.custody): \"Constable Rudge takes Hale to the yard.\",
   from the template custody/moved-<as>.md or departed-<as>.md."
   [names actor {:keys [as with from to arrives]} departed?]
   (render names (str "custody/" (if departed? "departed-" "moved-") (name as) ".md")

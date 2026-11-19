@@ -13,10 +13,10 @@
             [manor.engine :as e]
             [manor.engine.models :as models]
             [manor.format :as fmt]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
             [manor.narrate :as narrate]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.tools.human-input :as human-input]
             [manor.tools.feed :as feed]
             [manor.tools.jobs :as jobs]
@@ -271,7 +271,7 @@ button:disabled{opacity:.5;cursor:default}")]]
   (str/join "; " (for [[k v] m] (str (name k) ": " v))))
 
 ;; ---------------------------------------------------------------------------
-;; Relations (manor.mechanics.relations): operator views of judged feelings
+;; Relations (manor.core.relations): operator views of judged feelings
 
 (defn- when-said [world round]
   (if (:clock world) (clock/world-label world round) (str "r" round)))
@@ -344,7 +344,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
   (let [world (e/world run)
         {:keys [state mode remaining acting awaiting pause-reasons error last-human-feedback]} (e/status run)
         input @(:input run)
-        ;; the scenario's roles, and the world's positions (manor.mechanics.positions)
+        ;; the scenario's roles, and the world's positions (manor.core.positions)
         roles (sort (map name (keys (dissoc (merge (:roles (:scenario run)) (get-in world [:state :positions])) :gm))))]
     (html
      [:section

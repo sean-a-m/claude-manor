@@ -23,8 +23,8 @@
             [manor.io.llm :as llm]
             [manor.io.clients :as clients]
             [manor.io.store :as store]
-            [manor.mechanics.conversation :as conv]
-            [manor.mechanics.items.judge :as item-judge]))
+            [manor.core.conversation :as conv]
+            [manor.judging.scene :as item-judge]))
 
 (defn calls
   "The recorded model calls of the run in `run-dir`, as a vector."

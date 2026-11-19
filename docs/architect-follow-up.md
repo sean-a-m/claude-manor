@@ -33,8 +33,8 @@ checked against the code. Older speculative ideas are identified separately.
 - A bad plan id lists the plan ids the caller holds. Nested argument keys are normalized
   (`connects_to` works within `rooms`); that decoder change applies beyond building too.
 
-Relevant implementation: `src/manor/mechanics/building.clj`,
-`src/manor/mechanics/building/plan_check.clj`, `src/manor/actions.clj`,
+Relevant implementation: `src/manor/features/building.clj`,
+`src/manor/features/building/plan_check.clj`, `src/manor/actions.clj`,
 `resources/prompts/judges/plan-check.md`, and `mcp-servers/architect/`.
 Contract: [scenario-authoring](scenario-authoring.md), architect section;
 [Claudeworth design](claudeworth-design.md), §§6.4–6.5.

@@ -5,9 +5,9 @@
             [hiccup2.core :as h]
             [manor.engine :as e]
             [manor.test-support :as support]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.tools.scene :as scene]
-            [manor.tools.scene-ruleset :as household]
+            [manor.ruleset.scene :as household]
             [manor.tools.scene-inspect :as inspect]
             [manor.tools.scene-time :as time]
             [manor.world :as w]))

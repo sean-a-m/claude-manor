@@ -7,21 +7,21 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.mechanics.spawn :as spawn]
+            [manor.core.spawn :as spawn]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
+            [manor.core.worldfile :as wf]
             [manor.main :as main]
-            [manor.mechanics.builtins :as b]
-            [manor.mechanics.people :as people]
-            [manor.mechanics.positions :as positions]
-            [manor.prompt :as prompt]
+            [manor.core.builtins :as b]
+            [manor.core.people :as people]
+            [manor.core.positions :as positions]
+            [manor.engine.prompt :as prompt]
             [manor.ruleset.init :as ruleset-init]
             [manor.ruleset.rules :as rules]
             [manor.ruleset.views :as views]
             [manor.settings :as settings]
-            [manor.mechanics.shop :as shop]
+            [manor.features.shop :as shop]
             [manor.world :as w]))
 
 ;; Every run here lives under test-runs/.
@@ -75,7 +75,7 @@
       (doseq [id [:draper :publican :postmistress :baker :poulterer :fishmonger]]
         (is (= #{:shop-clerk} (disj (get-in catalogue [id :capabilities]) :dispatches)) (str id)))
       (is (= #{:postmistress} (set (keep (fn [[id p]] (when (contains? (:capabilities p) :dispatches) id)) catalogue)))
-          "only the postmistress sends off the post (manor.mechanics.post)")
+          "only the postmistress sends off the post (manor.features.post)")
       (doseq [id [:blacksmith :chimney-sweep :barber :laundress :cobbler :police-constable]]
         (is (contains? catalogue id))
         (is (not (contains? (get-in catalogue [id :capabilities] #{}) :shop-clerk)) (str id))))

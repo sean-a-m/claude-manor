@@ -104,7 +104,7 @@ Changed, each by a few lines:
 | `engine.seat/activate` | choose the driver by the agent's interface |
 | `engine.talk/speaking-turn!` | the same, for a line in a conversation (phase 5) |
 | `manor.prompts` | look a template up by audience (section 6) |
-| `manor.prompt`, `ruleset.rules` | pass the audience when rendering the rules and the closing |
+| `manor.engine.prompt`, `ruleset.rules` | pass the audience when rendering the rules and the closing |
 | `engine.clj` options, `io.worldfile` | `:interface` and `:interpreter` (section 5) |
 | `io.llm` Mock | answer a request without tools with text |
 
@@ -137,7 +137,7 @@ good at tool calls and poor at prose.
 | The rules, "How things work" (about 21,000 characters) | 15 section templates in `resources/prompts/rules/sections/`, chosen and filled in one function, `ruleset.rules/rules` | easy: one choke point; about 200 tool names in backticks, most in `things`, `sending-for`, `getting-about` and `works` |
 | Tool descriptions and hints | `resources/prompts/docs/` | go to the interpreter unchanged |
 | Preamble, turn closing, reminders, nudges, journal and goals prompts | 12 files in `resources/prompts/agent/` | easy |
-| A speaking turn's "How to answer" | strings in `manor.prompt` | a few strings; phase 5 |
+| A speaking turn's "How to answer" | strings in `manor.engine.prompt` | a few strings; phase 5 |
 | Situations (sent for, appointed, dismissed) | `resources/prompts/situations/` | not yet read for tool names |
 | Rejection reasons, free-action replies, narration that name tools | strings in code, in about 55 files | left alone (below) |
 

@@ -6,10 +6,10 @@
   (:require [clojure.pprint :as pp]
             [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.money :as money]
-            [manor.mechanics.space :as space]
-            [manor.mechanics.works :as works]
+            [manor.core.items :as items]
+            [manor.money :as money]
+            [manor.core.space :as space]
+            [manor.features.works :as works]
             [manor.world :as w]))
 
 (defn- when-at [world round]

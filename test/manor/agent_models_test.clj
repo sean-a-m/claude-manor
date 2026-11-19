@@ -1,5 +1,5 @@
 (ns manor.agent-models-test
-  "An agent's own :model (manor.io.worldfile/ModelSpec): a model id or a map
+  "An agent's own :model (manor.core.worldfile/ModelSpec): a model id or a map
   of the run's call settings it replaces, used for their turns and their
   conversation lines and for no one else's calls."
   (:require [clojure.java.io :as io]
@@ -11,7 +11,7 @@
             [manor.io.llm :as llm]
             [manor.io.openrouter :as openrouter]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
+            [manor.core.worldfile :as wf]
             [manor.test-support :as support]
             [manor.world :as w]))
 

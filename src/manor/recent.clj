@@ -1,7 +1,7 @@
 (ns manor.recent
   "What someone saw lately, as the lines a prompt shows: which events are
   in the window, who could see them, and their narration with its time.
-  Shared by agents' prompts (manor.prompt) and by the judges that read what
+  Shared by agents' prompts (manor.engine.prompt) and by the judges that read what
   a character has just seen."
   (:require [clojure.string :as str]
             [manor.clock :as clock]

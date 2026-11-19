@@ -17,9 +17,9 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
-            [manor.mechanics.contacts :as contacts]
-            [manor.mechanics.goals :as goals]
-            [manor.mechanics.items :as items]
+            [manor.features.contacts :as contacts]
+            [manor.core.goals :as goals]
+            [manor.core.items :as items]
             [manor.world :as w]))
 
 (def rounds 8)

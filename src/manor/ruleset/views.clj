@@ -6,16 +6,16 @@
   following."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.contacts :as contacts]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.hiring :as hiring]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.shop :as shop]
-            [manor.mechanics.space :as space]
-            [manor.mechanics.visitors :as visitors]
-            [manor.mechanics.works :as works]
-            [manor.mechanics.visits :as visits]
+            [manor.features.building :as building]
+            [manor.features.contacts :as contacts]
+            [manor.core.custody :as custody]
+            [manor.features.hiring :as hiring]
+            [manor.core.positions :as positions]
+            [manor.features.shop :as shop]
+            [manor.core.space :as space]
+            [manor.core.visitors :as visitors]
+            [manor.features.works :as works]
+            [manor.features.visits :as visits]
             [manor.ruleset.places :as places]
             [manor.world :as w]))
 
@@ -67,7 +67,7 @@
 (defn observe
   "Your bedroom, the home's bedrooms if you're of the household or a guest
   from elsewhere, your visit if you're a guest and the people you've met who
-  are away (manor.mechanics.visits), opening hours where you are, where you
+  are away (manor.features.visits), opening hours where you are, where you
   can walk from here, and the journeys to other areas. Every place by area
   is in `reference`."
   [world id]

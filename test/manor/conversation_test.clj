@@ -3,16 +3,16 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.conversation :as conversation]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.portion :as portion]
+            [manor.core.conversation :as conversation]
+            [manor.core.items :as items]
+            [manor.judging.portion :as portion]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
-            [manor.tools.transcript :as transcript]
+            [manor.engine.prompt :as prompt]
+            [manor.io.transcript :as transcript]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.

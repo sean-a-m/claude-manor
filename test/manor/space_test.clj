@@ -4,8 +4,8 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.space :as space]
-            [manor.prompt :as prompt]
+            [manor.core.space :as space]
+            [manor.engine.prompt :as prompt]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.

@@ -9,8 +9,8 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.goals :as goals]
+            [manor.core.worldfile :as wf]
+            [manor.core.goals :as goals]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.

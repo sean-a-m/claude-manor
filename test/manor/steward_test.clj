@@ -9,10 +9,10 @@
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.work :as item-work]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.work :as item-work]
             [manor.narrate :as n]
             [manor.world :as w]))
 

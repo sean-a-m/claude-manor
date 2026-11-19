@@ -6,7 +6,7 @@ at the post office? Nothing here is decided. This is the evidence for planning.
 ## What the code supports
 
 - **No posting mechanic exists.** No action sends a letter item anywhere. The only "by post"
-  path is `invite {by "post"}` (`manor.mechanics.visits`), which is valid only at a place with
+  path is `invite {by "post"}` (`manor.features.visits`), which is valid only at a place with
   `:services #{:post-office}`. It emits `:visits/posted` ("X posts a letter", with no contents)
   and schedules a visit to the manor, 3 lead hours later. It is an invitation, not a letter:
   no item is involved and no message is delivered.
@@ -105,7 +105,7 @@ Bell. That happened about 10 times (`item/given … :to "mrs-bell"`):
 ## The stopgap built (2026-11-09)
 
 Direction 1 without the payment, at the user's request: a black hole the postmistress
-controls. `manor.mechanics.post`:
+controls. `manor.features.post`:
 
 - `dispatch {item to}`, free, `:needs :dispatches`. It is offered only to someone at a
   `:post-office` place who carries something, and on their line in a conversation (most

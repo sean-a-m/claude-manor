@@ -9,7 +9,7 @@
   The cases, dev/activity_check_cases.edn, are one map a line: :doing,
   :place {:id :name} and :stores [{:id :name}] (recorded before every
   container was a store; sent as :containers by name only, whereas
-  `manor.mechanics.items.activity-check/request` now sends the whole room,
+  `manor.judging.activity-check/request` now sends the whole room,
   so these cases test the first rule, not the main-material rule), with the outcome
   wanted (:expect :accept or :refuse) and :ambiguous? where the rule could be
   read either way. Ids \"r<n>\" come from two real runs of
@@ -28,8 +28,8 @@
             [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.clients :as clients]
-            [manor.mechanics.adjudication :as adjudication]
-            [manor.mechanics.items.activity-check :as activity-check]
+            [manor.adjudication :as adjudication]
+            [manor.judging.activity-check :as activity-check]
             [manor.prompts :as prompts]))
 
 (def cases-file "dev/activity_check_cases.edn")

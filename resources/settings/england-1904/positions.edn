@@ -1,6 +1,6 @@
 ;; Positions in an English country house and its village, 1904: a catalogue
 ;; shared between worlds. A world file names it in :meta :positions and may
-;; add or override entries in its own :roles (see manor.mechanics.positions).
+;; add or override entries in its own :roles (see manor.core.positions).
 ;;
 ;; :about gives the duties only: no names, personality or situation, and no
 ;; forms of address. :addressed-as gives those, and a run shows them unless
@@ -247,7 +247,7 @@
   :about "You work on the land, or wherever a day's wage is to be had: digging, hedging, carting, harvesting and any heavy work you are set."}
 
  ;; ------------------------------------------------ visitors
- ;; Someone from elsewhere, invited to the house (manor.mechanics.visits). No
+ ;; Someone from elsewhere, invited to the house (manor.features.visits). No
  ;; household and no :sleeps: they live elsewhere and stay as long as they like.
  :caller
  {:title "Caller" :standing :tradesman :sleeps :out :ages [18 70]

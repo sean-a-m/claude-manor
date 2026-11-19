@@ -5,11 +5,11 @@
   (:require [clojure.set :as set]
             [manor.engine.judges :as judges]
             [manor.engine.run :as run]
-            [manor.mechanics.inner :as inner]
-            [manor.mechanics.items.place-review :as place-review]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.tidy :as tidy]
-            [manor.mechanics.items.work :as item-work]))
+            [manor.core.inner :as inner]
+            [manor.judging.place-review :as place-review]
+            [manor.judging.steward :as item-steward]
+            [manor.judging.tidy :as tidy]
+            [manor.core.items.work :as item-work]))
 
 (defn- job-result
   "Prepare a job's ending on a snapshot, with model calls and their records

@@ -5,16 +5,16 @@
   the world and the actions. Only the GM has a role of its own: everyone
   else gets `agent-brief`, which reads their position from the world."
   (:require [clojure.string :as str]
-            [manor.mechanics.builtins :as b]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.contacts :as contacts]
-            [manor.mechanics.conversation :as conversation]
-            [manor.mechanics.deliveries :as deliveries]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.post :as post]
-            [manor.mechanics.visits :as visits]
+            [manor.core.builtins :as b]
+            [manor.features.building :as building]
+            [manor.features.contacts :as contacts]
+            [manor.core.conversation :as conversation]
+            [manor.features.deliveries :as deliveries]
+            [manor.core.items :as items]
+            [manor.core.physical :as physical]
+            [manor.core.positions :as positions]
+            [manor.features.post :as post]
+            [manor.features.visits :as visits]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]))
 
@@ -33,7 +33,7 @@
   ([world file params] (prompts/render world (str "rules/sections/" file ".md") params)))
 
 (defn- order-book
-  "The shopping rules' paragraph on the order books (manor.mechanics.purchases),
+  "The shopping rules' paragraph on the order books (manor.core.purchases),
   where the world has shops."
   [world]
   (if (some #(contains? (:services %) :general-store) (vals (get-in world [:space :locations])))
@@ -50,7 +50,7 @@
 
 (defn- appointers?
   "Does any position in the run have the :appoints capability
-  (manor.mechanics.appointments)?"
+  (manor.features.appointments)?"
   [world]
   (boolean (some #(contains? (set (:capabilities %)) :appoints) (vals (get-in world [:state :positions])))))
 

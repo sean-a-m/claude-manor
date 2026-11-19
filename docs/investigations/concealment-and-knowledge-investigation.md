@@ -526,7 +526,7 @@ hinting at a secret in public prose. No real runs were made for this investigati
 
 Primary code inspected:
 
-- `src/manor/mechanics/items.clj`: schemas, visibility/reach, lifecycle reducers and narration.
+- `src/manor/core/items.clj`: schemas, visibility/reach, lifecycle reducers and narration.
 - `src/manor/mechanics/items/{views,actions,work,judge,find,steward}.clj`.
 - `src/manor/mechanics/{physical,space}.clj` and `conversation/judge.clj`.
 - `src/manor/{world,prompt}.clj` and `src/manor/engine/work.clj`.

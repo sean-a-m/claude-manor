@@ -5,11 +5,11 @@
             [clojure.string :as str]
             [manor.clock :as clock]
             [manor.engine.models :as models]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
+            [manor.core.items :as items]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
             [manor.narrate :as narrate]
-            [manor.mechanics.money :as money]
+            [manor.money :as money]
             [manor.io.store :as store]
             [manor.world :as w])
   (:import (java.net URLEncoder)))
@@ -177,7 +177,7 @@
                "item" (or (:name (items/item world id)) (get-in world [:items-gone id :name])) nil)
          (str id))]))
 (defn- feelings-view
-  "An agent's relations (manor.mechanics.relations): each person they feel
+  "An agent's relations (manor.core.relations): each person they feel
   something toward, with every entry kept, latest first."
   [world relations]
   (if (seq relations)

@@ -6,9 +6,9 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.calendar :as c]
-            [manor.prompt :as p]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.calendar :as c]
+            [manor.engine.prompt :as p]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

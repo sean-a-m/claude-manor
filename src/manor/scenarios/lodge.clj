@@ -4,7 +4,7 @@
   building business, and no calendar (so none of the setting pack's
   holidays: a content choice; visits work without one)."
   (:require [clojure.walk :as walk]
-            [manor.mechanics.contacts :as contacts]
+            [manor.features.contacts :as contacts]
             [manor.ruleset :as ruleset]
             [manor.ruleset.mock :as mock]))
 

@@ -2,7 +2,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [manor.io.worldfile :as worldfile]
+            [manor.core.worldfile :as worldfile]
             [manor.scene-layout :as l]
             [manor.tools.scene-preview :as preview]))
 

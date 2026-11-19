@@ -5,7 +5,7 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.tools.transcript :as transcript])
+            [manor.io.transcript :as transcript])
   (:import (java.time Instant)
            (java.util.concurrent TimeUnit)))
 

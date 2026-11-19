@@ -257,7 +257,7 @@ belongings. A judge instruction, not a word check.
 
 1. **Rename `carry-out` to `do-work`.** Mechanical, the full suite, nothing else.
    *Done:* the action `:do-work` (`do-work-reason`, `do-work-events`, `do-work-action` in
-   `manor.mechanics.works`), the tool doc `docs/works/do-work.md`, the rules' works section, the
+   `manor.features.works`), the tool doc `docs/works/do-work.md`, the rules' works section, the
    reminder, the views' `next` hints, the positions' texts, the sent-for situation, the tests and
    the docs; no change of behaviour.
 2. **`alter` and `fabricate` here; `install` with a target.** The judge's kinds, checks, outcome
@@ -340,7 +340,7 @@ belongings. A judge instruction, not a word check.
      map `{:place (:back-at wo)}`; `apply-done`'s alter/fabricate branches then need the thing
      taken from the worker's hands (`dissoc :custodian`, `:place` `:back-at`, `:fixed? true`). The
      order book's `purchases/work-settled` already settles an `:away` record.
-   *3b done* (the return): `manor.mechanics.works.return` (the return judge: `judges/works-return.md`,
+   *3b done* (the return): `manor.features.works.return` (the return judge: `judges/works-return.md`,
    `judges/tools/work-return.md`, `return/check-answer`, `return/mock-judge`), the system
    `works/return-system` (`:works/returns`) with `works/returning-works`, `return-input`, `return-luck`,
    `return-compose`, `return-events`, `return-tick`; `apply-done` and `:works/failed` bring an away alter's

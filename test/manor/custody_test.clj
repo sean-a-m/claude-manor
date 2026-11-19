@@ -1,19 +1,19 @@
 (ns manor.custody-test
-  "Custody (manor.mechanics.custody), following so far: who can follow whom, going along
+  "Custody (manor.core.custody), following so far: who can follow whom, going along
   on walks and journeys, busy followers stopped, those left behind, chains,
   following from a conversation, the view and replay."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.custody :as custody]
+            [manor.core.custody :as custody]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

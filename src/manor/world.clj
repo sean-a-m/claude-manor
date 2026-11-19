@@ -51,7 +51,7 @@
 (defmulti perceived-by
   "The sense an event of this type is perceived by: :sight, :hearing, or nil
   (the default) for anyone in its audience. Before an event is stamped, its
-  audience loses those lacking that sense (see manor.mechanics.physical)."
+  audience loses those lacking that sense (see manor.core.physical)."
   :type)
 
 (defmethod perceived-by :default [_] nil)
@@ -79,7 +79,7 @@
 (defn active? [world id] (= :active (:status (agent world id))))
 
 (defn dead?
-  "Is `id` dead (:status :dead, see manor.mechanics.physical)? The dead get no
+  "Is `id` dead (:status :dead, see manor.core.physical)? The dead get no
   turns and stay where they died."
   [world id]
   (= :dead (:status (agent world id))))
@@ -100,8 +100,8 @@
 (defn busy
   "What `id` is occupied with, {:activity \"asleep\" :until 47 :asleep? true}, or nil.
   Occupied agents skip their turns until round :until. A hibernating agent
-  ({:activity .. :hibernating? true}, see manor.mechanics.occupation) has no :until: the
-  scenario wakes them. Work on items (manor.mechanics.items) adds the :job it belongs to."
+  ({:activity .. :hibernating? true}, see manor.core.occupation) has no :until: the
+  scenario wakes them. Work on items (manor.core.items) adds the :job it belongs to."
   [world id]
   (:busy (agent world id)))
 
@@ -150,7 +150,7 @@
 (defn- parting
   "The world after `id` leaves for elsewhere: each active person in the
   place they leave remembers seeing them there, if able to see, as
-  manor.mechanics.space records it for moves (:seen)."
+  manor.core.space records it for moves (:seen)."
   [world id]
   (let [place (:location (agent world id))
         others (keep #(when (and place (= place (:location %)) (not= id (:id %))) (:id %)) (active-agents world))]
@@ -169,7 +169,7 @@
 
 (defn- without-custody
   "The world with person `id` out of anyone's custody and nobody in theirs
-  (manor.mechanics.custody): an arrival from elsewhere leaves custody."
+  (manor.core.custody): an arrival from elsewhere leaves custody."
   [world id]
   (reduce (fn [world [pid a]]
             (cond-> world

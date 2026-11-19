@@ -291,7 +291,7 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   says they may. If a check seems to need a long run, ask instead.
 - To inspect a run, read its transcript first. The engine writes `<run-dir>/transcript.md`
   whenever a run pauses or stops; for older runs, write it with `(transcript! id)` at the REPL
-  (`{:test? true}` for `test-runs/`) or `(manor.tools.transcript/write! dir)`. It holds
+  (`{:test? true}` for `test-runs/`) or `(manor.io.transcript/write! dir)`. It holds
   each round's events with who saw them, then every model call with its tool calls, the engine's
   replies, and — where the model returned them — the character's private thoughts (a `thoughts:`
   line), plus calls, cost and the share of prompt tokens served from cache per agent. For the raw

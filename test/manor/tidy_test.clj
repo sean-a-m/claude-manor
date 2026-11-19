@@ -1,5 +1,5 @@
 (ns manor.tidy-test
-  "Dirty marks and the tidy judge (manor.mechanics.items.tidy,
+  "Dirty marks and the tidy judge (manor.judging.tidy,
   docs/containers-as-stores-design.md section 5), in a variant of the
   hamlet world with pantry shelves, a meat safe and a closed cupboard in
   the hall."
@@ -13,10 +13,10 @@
             [jsonista.core :as json]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.deliveries]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.tidy :as tidy]
+            [manor.core.worldfile :as wf]
+            [manor.features.deliveries]
+            [manor.core.items :as items]
+            [manor.judging.tidy :as tidy]
             [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.world :as w]))

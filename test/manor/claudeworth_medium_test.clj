@@ -6,13 +6,13 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
-            [manor.mechanics.visits :as visits]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.items :as items]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
+            [manor.features.visits :as visits]
             [manor.ruleset.init :as ruleset-init]
-            [manor.mechanics.building :as building]
+            [manor.features.building :as building]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

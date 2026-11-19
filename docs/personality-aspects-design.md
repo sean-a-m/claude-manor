@@ -24,7 +24,7 @@ a replay of ten of its conversation-judge calls. No run yet with every change in
 4. **Agents aren't told their personality.** The "Your nature" readings are gone from "Who you
    are" (circumstances stay, as "Your circumstances"). Instead each aspect adds one note about
    the world to the agent's `## Special Instructions`
-   (`manor.mechanics.people/personality-notes`, templates `resources/prompts/personality/<aspect>/<level>.md`).
+   (`manor.core.people/personality-notes`, templates `resources/prompts/personality/<aspect>/<level>.md`).
 5. **The polish** reads ten aspect levels instead of five trait levels and seven faculties; its
    instructions say to show both of two aspects that pull apart.
 6. **The agent preamble and turn closings** (`agent/preamble.md`, `agent/turn-closing.md` and
@@ -40,7 +40,7 @@ instruction. In a real run every one of 25 relation entries in 8 rounds was warm
 person's levels: the judge's own pleasant default decided. Now:
 
 - Each judged person's entry has `outlook`, the same notes that person reads, as a list of
-  strings (`manor.mechanics.people/outlook`, `with-outlook`), in place of `temperament`.
+  strings (`manor.core.people/outlook`, `with-outlook`), in place of `temperament`.
 - `judges/relations.md`, `conversation.md`, `inner.md` and `steward-inner.md` say that the
   outlook is what the person believes about the world and how they read unclear signs, and to
   judge how they took what happened as someone who holds those beliefs, not as a neutral or

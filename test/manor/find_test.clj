@@ -1,5 +1,5 @@
 (ns manor.find-test
-  "Finding (manor.mechanics.items): the checked oracle, seeded outcomes, things taken from aspects and replay."
+  "Finding (manor.core.items): the checked oracle, seeded outcomes, things taken from aspects and replay."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
@@ -10,11 +10,11 @@
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.find :as item-find]
-            [manor.mechanics.items.steward :as steward]
+            [manor.core.items :as items]
+            [manor.judging.find :as item-find]
+            [manor.judging.steward :as steward]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.rng :as rng]
             [manor.world :as w]))
 

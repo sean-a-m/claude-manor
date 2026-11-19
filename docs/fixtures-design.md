@@ -10,8 +10,8 @@ cases still to settle.
 carrying furniture out. This document keeps the old name where it tells what was built.
 
 Read `AGENTS.md`, `docs/archived/trades-design.md` (contacts, `send-for`), `docs/archived/deliveries-design.md`,
-`src/manor/mechanics/building.clj` (the architect: the nearest precedent) and
-`src/manor/mechanics/shop.clj` (the appraiser) first.
+`src/manor/features/building.clj` (the architect: the nearest precedent) and
+`src/manor/features/shop.clj` (the appraiser) first.
 
 ## 1. What exists
 
@@ -319,13 +319,13 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
    range installed, and a failed install. Replay and privacy tests.
    Built in these steps, each small enough for one session and each leaving the tests passing:
 
-   - **1a. The record and `plan-work`.** A new namespace `manor.mechanics.works`: the record in
+   - **1a. The record and `plan-work`.** A new namespace `manor.features.works`: the record in
      `[:state :work-orders]`, `:works/planned` (pure reducer, narration), the planning judge
      (template `judges/works.md`, tool schema, structural checks, one retry, a deterministic
      mock adjudicator for mock runs and tests), `plan-work` as a query with its checks and the
      cap on open plans, and `works` in the planner's view. Installed in the ruleset. Tests:
      a plan made and private to the planner, a refusal, the checks, the cap, replay.
-     *Done:* `manor.mechanics.works` and `works/judge.clj`, the templates `judges/works.md`,
+     *Done:* `manor.features.works` and `works/judge.clj`, the templates `judges/works.md`,
      `judges/tools/work-plan.md` and `docs/works/plan-work.md`, `test/manor/works_test.clj`.
      Choices where this design was silent: a target inside a container is refused (plan the
      work on what holds it); `to` may not be the place itself; an install takes no target and
@@ -337,7 +337,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
    - **1b. Offering.** `order-work`, `accept-work`, `decline-work`, `cancel-work`, with events,
      reducers, narration and views for the orderer and the worker. No money: a price is
      recorded but nothing is paid. Ordering to yourself. Offered on speaking turns. Tests.
-     *Done:* in `manor.mechanics.works`, with the tool docs `docs/works/order-work.md`,
+     *Done:* in `manor.features.works`, with the tool docs `docs/works/order-work.md`,
      `accept-work.md`, `decline-work.md` and `cancel-work.md`; `works/speaking-actions` adds
      `order-work` (to someone in the conversation, or oneself), `accept-work` and `decline-work`
      to the ruleset's speaking turns. Choices where this design was silent: a plan the actor
@@ -352,7 +352,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
    - **1c. `carry-out`.** A timed job through the existing item-jobs machinery with a
      `:work-order` reference; minutes worked add up on the phase when stopped early, and
      `carry-out` resumes. Tests.
-     *Done:* `carry-out` in `manor.mechanics.works` (tool doc `docs/works/carry-out.md`): an
+     *Done:* `carry-out` in `manor.features.works` (tool doc `docs/works/carry-out.md`): an
      `:item/work-begun` with `:work-order {:id :phase}`, its `doing` the phase's text, due after
      the phase's minutes not yet worked, plus the occupation, as `spend-time` makes them. The
      scene judge runs on the job as on any other for now (its `work` entry is 1d). A new
@@ -393,7 +393,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
    - **1e. Staying on task and the rules.** The early reminder, a tradesperson from elsewhere
      not leaving idle with accepted work, `keeps-awake?`, a calendar entry if it's simple; the
      rules text and `take`'s refusal pointing to `plan-work`. Tests.
-     *Done:* in `manor.mechanics.works`: `open-work?` (accepted or finishing, for the worker)
+     *Done:* in `manor.features.works`: `open-work?` (accepted or finishing, for the worker)
      holds back a tradesperson's idle departure (`trades/idle-departure`; `take-leave` stays
      allowed) and keeps the worker out of hibernation (`ruleset.hibernation/hibernate`, beside
      `visits/keeps-awake?`, which stays about visits). A new scenario key `:early-reminder`
@@ -438,7 +438,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
      worker's); on acceptance `money/spend-reason` on the orderer's account, the price debited,
      the labour (price − materials) credited to the worker's purse; ordering to yourself pays
      at once. Views show the price, who set it and who is to answer.
-     *Done:* in `manor.mechanics.works`, with the tool doc `docs/works/revise-work.md` and
+     *Done:* in `manor.features.works`, with the tool doc `docs/works/revise-work.md` and
      `order-work.md`/`accept-work.md` updated. Prices stay integers in the setting's smallest
      unit (England: old pence), as 1b took them; the docs name it with `money.base-name`. The
      record keeps `:account` (`"household"` or the orderer's id, from `money/account`), and
@@ -455,7 +455,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
      account; views show `price`, `priced-by`, `paid-from` and, while offered, `next`
      ("answer with accept-work, or revise-work …" or "waiting for … to accept or revise").
    - **2b. The order book.** Works paid from the household account appear in the household's
-     book (`manor.mechanics.purchases`), with what, who did it, the price and its status, so
+     book (`manor.core.purchases`), with what, who did it, the price and its status, so
      the housekeeper can see where the money went; the conversation judge's order books see
      them too.
      *Done:* records of `:kind :work` in `[:state :purchases]`, kept by purchases' recording
@@ -502,7 +502,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
 
 3. **Polish: the scene view (done, mock-tested).** The user wanted only works shown in a view
    (2026-11-08); GM and operator tools are left out. The ruleset's scene hooks
-   (`manor.tools.scene-ruleset`, through `works/operator-entries`, omniscient, never shown to a
+   (`manor.ruleset.scene`, through `works/operator-entries`, omniscient, never shown to a
    character) add: a **Works** panel under the household funds in the toolbar, open works
    listed and finished or cancelled ones folded away, each with where, who planned it and who
    should do it, the trade, who ordered it, the worker, estimate, materials, price and who set

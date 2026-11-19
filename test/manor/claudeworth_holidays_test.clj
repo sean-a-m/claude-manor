@@ -4,8 +4,8 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.calendar :as calendar]
-            [manor.prompt :as prompt]
+            [manor.core.calendar :as calendar]
+            [manor.engine.prompt :as prompt]
             [manor.ruleset.init :as ruleset-init]
             [manor.settings :as settings]
             [manor.world :as w]))

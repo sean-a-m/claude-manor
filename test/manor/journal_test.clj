@@ -6,8 +6,8 @@
             [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.journal :as journal]
-            [manor.prompt :as prompt]
+            [manor.core.journal :as journal]
+            [manor.engine.prompt :as prompt]
             [manor.test-support :as support]
             [manor.world :as w]))
 

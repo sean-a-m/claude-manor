@@ -1,15 +1,15 @@
 (ns manor.prompts-test
   (:require [clojure.test :refer [deftest is testing]]
-            [manor.mechanics.arrivals :as arrivals]
+            [manor.core.arrivals :as arrivals]
             [manor.prompts :as prompts]
             [manor.actions :as a]
             [manor.clock :as clock]
-            [manor.mechanics.find-person :as find-person]
-            [manor.mechanics.visits :as visits]
+            [manor.judging.find-person :as find-person]
+            [manor.features.visits :as visits]
             [manor.ruleset.rules :as rules]
-            [manor.mechanics.deliveries :as deliveries]
-            [manor.mechanics.people :as people]
-            [manor.prompt :as prompt]
+            [manor.features.deliveries :as deliveries]
+            [manor.core.people :as people]
+            [manor.engine.prompt :as prompt]
             [manor.settings :as settings]))
 
 (deftest cached-tool-parameters-still-render-each-world

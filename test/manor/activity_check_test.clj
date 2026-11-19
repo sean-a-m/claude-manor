@@ -5,9 +5,9 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.activity-check :as activity-check]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.items :as items]
+            [manor.judging.activity-check :as activity-check]
+            [manor.core.occupation :as occupation]
             [manor.scenarios.hamlet :as hamlet]
             [manor.test-support :as support]
             [manor.world :as w]))

@@ -1,5 +1,5 @@
 (ns manor.scenarios.burglary
-  "Test scenario for physical status (manor.mechanics.physical) on
+  "Test scenario for physical status (manor.core.physical) on
   the ruleset (manor.ruleset), loaded from test/fixtures/burglary.edn: a house
   at one in the morning after a burglary has gone wrong. The butler is bound
   and gagged in his pantry; in the dining room the housemaid is blindfolded,
@@ -13,9 +13,9 @@
   hinder the footman through operator events before running this script.
 
     clojure -M:dev:run burglary --mock --test --port 8091"
-  (:require [manor.mechanics.items.judge :as judge]
-            [manor.mechanics.items.steward :as steward]
-            [manor.mechanics.physical :as physical]
+  (:require [manor.judging.scene :as judge]
+            [manor.judging.steward :as steward]
+            [manor.core.physical :as physical]
             [manor.ruleset :as ruleset]))
 
 (def world-file "test/fixtures/burglary.edn")

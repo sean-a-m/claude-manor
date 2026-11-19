@@ -7,11 +7,11 @@
   map changes."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.space :as space]
+            [manor.core.custody :as custody]
+            [manor.core.items.views :as item-views]
+            [manor.core.occupation :as occupation]
+            [manor.core.physical :as physical]
+            [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]
@@ -26,7 +26,7 @@
   would show of it (the place, its opening hours, who is there and what they
   are doing or carrying, and the things there), so they needn't `look`.
   Someone who can't see gets only the place's name and :cant-see
-  (manor.mechanics.physical/view-by-sight)."
+  (manor.core.physical/view-by-sight)."
   [world id]
   (let [here (space/location-of world id)
         hours (:hours (space/location world here))
@@ -51,7 +51,7 @@
   "The call, heard by everyone within walking distance; and if it names
   someone who hears it and is busy but awake, their interruption. With the
   caller's speech impeded, it's a muffled cry heard only in the room
-  (manor.mechanics.physical/spoken)."
+  (manor.core.physical/spoken)."
   [world actor {:keys [text to]}]
   (let [heard-by (if (physical/impeded? world actor :speech) (space/here world actor) (hearers world actor))]
     (cond-> (physical/spoken world actor :call

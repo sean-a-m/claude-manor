@@ -1,5 +1,5 @@
 (ns manor.taking-fixed-things-test
-  "Taking fixed things (manor.mechanics.custody, phase 3 of
+  "Taking fixed things (manor.core.custody, phase 3 of
   docs/custody-design.md) in the burglary fixture world, with mock
   judges: a wardrobe taken hold of, walked to another room and set down
   (still fixed), a barrow used, a failed take-hold, give and put-in
@@ -12,13 +12,13 @@
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as judge]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as work]
+            [manor.core.custody :as custody]
+            [manor.core.items :as items]
+            [manor.judging.scene :as judge]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as work]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.ruleset.hibernation :as hibernation]
             [manor.scenarios.burglary :as burglary]
             [manor.test-support :as support]

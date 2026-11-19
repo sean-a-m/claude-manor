@@ -9,9 +9,9 @@
                        :mock-day \"worlds/claudeworth-day.edn\"})
 
   The world file holds the map, the clock, the agents with their personas
-  and situations, the things there (:items, see manor.mechanics.items), the
+  and situations, the things there (:items, see manor.core.items), the
   setting (:meta :setting), its setting pack, and the positions they hold
-  (see manor.mechanics.positions). Briefs and tool docs say nothing a world
+  (see manor.core.positions). Briefs and tool docs say nothing a world
   file could make false. Areas are the locations' :domains. `walk` (free)
   goes anywhere in the current area; `travel` (a turn) goes to another area.
   `sleep` and `spend-time` occupy an agent for several rounds without turns;
@@ -24,28 +24,28 @@
   call, travel, sleep, rouse), views, hibernation, rules (the rules prompt,
   the judge brief and the briefs), init (the world file's checks, the
   starting state, holidays) and mock (the scripted mock policy)."
-  (:require [manor.mechanics.appointments :as appointments]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.building.plan-check :as plan-check]
-            [manor.mechanics.contacts :as contacts]
-            [manor.mechanics.deliveries :as deliveries]
-            [manor.mechanics.find-person :as find-person]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.hiring :as hiring]
-            [manor.mechanics.payments :as payments]
-            [manor.mechanics.people :as people]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.post :as post]
-            [manor.mechanics.shop :as shop]
-            [manor.mechanics.visits :as visits]
-            [manor.mechanics.works :as works]
+  (:require [manor.features.appointments :as appointments]
+            [manor.features.building :as building]
+            [manor.features.building.plan-check :as plan-check]
+            [manor.features.contacts :as contacts]
+            [manor.features.deliveries :as deliveries]
+            [manor.judging.find-person :as find-person]
+            [manor.core.custody :as custody]
+            [manor.features.hiring :as hiring]
+            [manor.core.payments :as payments]
+            [manor.core.people :as people]
+            [manor.core.positions :as positions]
+            [manor.features.post :as post]
+            [manor.features.shop :as shop]
+            [manor.features.visits :as visits]
+            [manor.features.works :as works]
             [manor.ruleset.actions :as actions]
             [manor.ruleset.hibernation :as hibernation]
             [manor.ruleset.init :as init]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
             [manor.ruleset.views :as views]
-            [manor.tools.scene-ruleset :as scene]))
+            [manor.ruleset.scene :as scene]))
 
 (defn- named [actions action-name] (first (filter #(= action-name (:name %)) actions)))
 
@@ -130,7 +130,7 @@
 
 (defn scenario
   "A full scenario on the ruleset: every action, judge, bridge and system,
-  appointments among them (manor.mechanics.appointments), with hiring,
+  appointments among them (manor.features.appointments), with hiring,
   deliveries, visits, contacts and works installed, in that order. `opts`:
   - :name, :doc, :defaults (its :world-file names the world)
   - :mock-day, a day for the scripted mock policy (a map, or a classpath EDN
@@ -177,7 +177,7 @@
       visits/install
       contacts/install
       works/install
-      ;; a taken person goes away with whoever takes leave (manor.mechanics.custody)
+      ;; a taken person goes away with whoever takes leave (manor.core.custody)
       (update :actions (partial mapv #(if (= :take-leave (:name %)) (custody/leaving-along %) %)))
       ;; after every install, so a line's tools are the turns' own
       (as-> s (assoc s :speaking-actions (speaking-actions-and-following (:actions s))))))

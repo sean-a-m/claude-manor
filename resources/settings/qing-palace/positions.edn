@@ -1,6 +1,6 @@
 ;; Positions in the inner court of the Qing palace, 1780s: a catalogue shared
 ;; between worlds of this setting, which may add or override entries in their
-;; own :roles (see manor.mechanics.positions).
+;; own :roles (see manor.core.positions).
 ;;
 ;; :about gives the duties only: no names, personality or situation, and no
 ;; forms of address. :addressed-as gives those, rendered in English. Names are

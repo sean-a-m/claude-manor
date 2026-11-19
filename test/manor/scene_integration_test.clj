@@ -5,7 +5,7 @@
             [jsonista.core :as json]
             [manor.engine :as e]
             [manor.test-support :as support]
-            [manor.mechanics.items :as items]
+            [manor.core.items :as items]
             [manor.scene-boundary-probe :as probe]
             [manor.tools.scene :as scene]
             [manor.tools.scene-inspect :as inspect]

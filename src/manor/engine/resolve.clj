@@ -8,8 +8,8 @@
             [manor.engine.run :as run]
             [manor.format :as fmt]
             [manor.io.bridge :as bridge]
-            [manor.mechanics.items.work :as item-work]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.items.work :as item-work]
+            [manor.core.occupation :as occupation]
             [manor.recent :as recent]
             [manor.world :as w]))
 

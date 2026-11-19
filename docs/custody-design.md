@@ -3,7 +3,7 @@
 **Status:** agreed design, from the user's brief and answers of 2026-11-10 (section 9). Each
 phase in section 8 has its own status; update it as work lands.
 
-Read `AGENTS.md` first, then `src/manor/mechanics/custody.clj` (`following.clj` before phase 1), "The held fixed thing" (5.3) of
+Read `AGENTS.md` first, then `src/manor/core/custody.clj` (`following.clj` before phase 1), "The held fixed thing" (5.3) of
 `docs/works-away-design.md`, decision 13 of `docs/fixtures-design.md`, and sections 4.6 and 13 of
 `docs/archived/physical-status-design.md`. `docs/containers-as-stores-design.md` (another branch) touches
 the same views and judge scenes; section 7 says where the two meet.
@@ -89,7 +89,7 @@ goes", so they become **one key, `:custodian`, on items and on people alike**, h
   reads of `:location`, to save a few events. The events are also what the people left behind
   see.
 
-A new namespace, `manor.mechanics.custody`, replaces `following.clj`: `custodian`, `party`
+A new namespace, `manor.core.custody`, replaces `following.clj`: `custodian`, `party`
 (everyone and everything going with a person), `taken?`, and `along` (3.2).
 
 ### 3.2 Moving
@@ -268,7 +268,7 @@ feature needs one.
    `:custodian` everywhere (code, tests, world files, docs); `custody.clj` in place of
    `following.clj`, with `party`, `custodian` and `along` used by every mover (which also gives
    the village's `move` its followers, a known gap); the phrases for following. The suite passes.
-   *Built:* `manor.mechanics.custody` with `custodian`, `people-in-custody`, `party`
+   *Built:* `manor.core.custody` with `custodian`, `people-in-custody`, `party`
    (`{:people :things}`), `along`, `taking-along` and `with-move-along`, `follow`/`follow-stop`
    and `add-to-view`; `walk` and `travel` use `along`, and the engine wraps its built-in `move`
    with `with-move-along` in `engine/all-actions` (space.clj doesn't require custody.clj, which

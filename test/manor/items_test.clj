@@ -1,5 +1,5 @@
 (ns manor.items-test
-  "Items (manor.mechanics.items) in the hamlet test world: world files, take, put-down
+  "Items (manor.core.items) in the hamlet test world: world files, take, put-down
   and give, look and free actions' replies, views, privacy, replay and the
   exported map."
   (:require [clojure.java.io :as io]
@@ -8,21 +8,21 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as item-work]
-            [manor.mechanics.space :as space]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as item-work]
+            [manor.core.space :as space]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.hamlet :as hamlet]
             [manor.world :as w]))
 
@@ -581,7 +581,7 @@
           (is (= ["judge"] (:tools call)))
           (is (= [{:role "tool" :tool_call_id "mock-0-judge" :content "ok"}] (:replies call)))))
       (testing "the transcript lists the judge like any other agent"
-        (let [text (manor.tools.transcript/render (:dir run))]
+        (let [text (manor.io.transcript/render (:dir run))]
           (is (str/includes? text "| judge | 1 | $0.0100 |"))
           (is (str/includes? text "- **judge** judge {"))
           (is (str/includes? text "Ben finishes polishing the clock. (Grandfather clock: just seen to; Pipe: just seen to)."))))

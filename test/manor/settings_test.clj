@@ -2,7 +2,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [manor.mechanics.positions :as positions]
+            [manor.core.positions :as positions]
             [manor.ruleset.init :as ruleset-init]
             [manor.settings :as settings]))
 

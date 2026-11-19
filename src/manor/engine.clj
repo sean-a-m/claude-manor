@@ -9,10 +9,10 @@
   A round:
     1. :round/started
     2. travellers who are due arrive, occupied agents who are due are
-       freed, and the knocked out who are due come to (manor.mechanics.physical);
+       freed, and the knocked out who are due come to (manor.core.physical);
        the scenario's :hibernate puts agents out of play or wakes
        them; work on items that ends now is judged and its results applied
-       (manor.mechanics.items); run act-bridges the operator approved
+       (manor.core.items); run act-bridges the operator approved
     3. run world systems (ticks, possibly fed by bridges), then batched calendar GM review
     4. for each schedule group: activate its agents, resolve their actions
     5. call the GM if anything triggers it
@@ -20,7 +20,7 @@
 
   Whenever the run stops running rounds (a pause, the end of `auto!`'s
   rounds, a manual step, `pause!`, `stop-run`) it writes
-  <run-dir>/transcript.md (see manor.tools.transcript), on the executor so it
+  <run-dir>/transcript.md (see manor.io.transcript), on the executor so it
   sees whole rounds.
 
   This namespace is the engine's interface: making, loading and branching
@@ -40,31 +40,31 @@
             [manor.io.mcp :as mcp]
             [manor.io.clients :as clients]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.builtins :as b]
-            [manor.mechanics.calendar :as calendar]
-            [manor.mechanics.conversation :as conversation]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.goals :as goals]
-            [manor.mechanics.journal :as journal]
-            [manor.mechanics.inner :as inner]
-            [manor.mechanics.relations :as relations]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.actions :as item-actions]
-            [manor.mechanics.items.activity-check :as activity-check]
-            [manor.mechanics.items.portion :as portion]
-            [manor.mechanics.items.find :as item-find]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.made-review :as made-review]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.tidy :as tidy]
-            [manor.mechanics.items.place-review :as place-review]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.physical.changes :as physical-changes]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
-            [manor.mechanics.spawn :as spawn]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.builtins :as b]
+            [manor.core.calendar :as calendar]
+            [manor.core.conversation :as conversation]
+            [manor.core.custody :as custody]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.core.goals :as goals]
+            [manor.core.journal :as journal]
+            [manor.core.inner :as inner]
+            [manor.core.relations :as relations]
+            [manor.core.items :as items]
+            [manor.judging.item-actions :as item-actions]
+            [manor.judging.activity-check :as activity-check]
+            [manor.judging.portion :as portion]
+            [manor.judging.find :as item-find]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.made-review :as made-review]
+            [manor.judging.steward :as item-steward]
+            [manor.judging.tidy :as tidy]
+            [manor.judging.place-review :as place-review]
+            [manor.core.physical :as physical]
+            [manor.core.physical.changes :as physical-changes]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
+            [manor.core.spawn :as spawn]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
 
@@ -90,13 +90,13 @@
    :event-window 90                 ; recent events shown to each agent
    :gm-check-in-every 0             ; 0 = only when triggered
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
-   :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.mechanics.journal); [] = never
+   :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.core.journal); [] = never
    :max-cost 5.0                    ; USD; pauses the run when reached
    :max-rounds nil
    :start nil                       ; e.g. "1904-10-15T21:00": start the scenario's clock then
    :auto-delay-ms 0
    :offline? false                  ; use scenario :offline-stubs for bridges
-   :addressed-as? true              ; positions' forms of address in prompts (manor.mechanics.positions)
+   :addressed-as? true              ; positions' forms of address in prompts (manor.core.positions)
    :test? false})                   ; store under test-runs/ (disposable) instead of runs/
 
 (def ^:private non-data-opts [:bridge-stubs :llm-impl])
@@ -142,7 +142,7 @@
 (defn all-actions
   "Built-in and scenario actions (with the item actions if the scenario has
   :items), minus the scenario's :exclude-actions. The built-in `move` takes
-  its mover's party along (manor.mechanics.custody). `opts` are the run's
+  its mover's party along (manor.core.custody). `opts` are the run's
   options (the defaults without them): `journal` needs its :journal-at."
   ([scenario] (all-actions scenario default-opts))
   ([scenario opts]
@@ -158,7 +158,7 @@
 
 (defn- conversation-mock
   "`policy`, with speaking turns (ctx :conversation) sent to the scenario's
-  :mock-conversation, or else manor.mechanics.conversation/mock-default."
+  :mock-conversation, or else manor.core.conversation/mock-default."
   [scenario policy]
   (let [converse (:mock-conversation scenario (constantly nil))]
     (fn [ctx]
@@ -169,11 +169,11 @@
 (defn- mock-llm
   "The scenario policy handles characters. Work uses :mock-judge (or the
   default), and the conversation judge :mock-conversation-judge (or
-  manor.mechanics.conversation.judge/mock-judge); internal adjudication
+  manor.judging.conversation/mock-judge); internal adjudication
   queries use their registered :mock, never a live provider; speaking turns
   in a conversation use :mock-conversation, falling back to
-  manor.mechanics.conversation/mock-default; the tidy judge uses :mock-tidy
-  (or manor.mechanics.items.tidy/mock-tidy). Character policies need not
+  manor.core.conversation/mock-default; the tidy judge uses :mock-tidy
+  (or manor.judging.tidy/mock-tidy). Character policies need not
   know about these calls."
   [scenario]
   (let [policy (conversation-mock scenario (or (:mock-policy scenario) (constantly nil)))
@@ -362,7 +362,7 @@
                                                 :visible-to #{id}})])))))
 
 (defn- affliction
-  "The operator's `afflict!` change as manor.mechanics.physical.changes takes it."
+  "The operator's `afflict!` change as manor.core.physical.changes takes it."
   [{:keys [faculty impediment value died] :as change}]
   (cond faculty {:physical [(select-keys change [:faculty :level :cause :minutes])]}
         impediment {:impediments [{:key impediment :value (or value "")}]}
@@ -370,7 +370,7 @@
         :else (throw (ex-info "afflict! takes :faculty, :impediment or :died" {:change change}))))
 
 (defn afflict!
-  "Change `id`'s physical status (manor.mechanics.physical), with one of:
+  "Change `id`'s physical status (manor.core.physical), with one of:
     {:faculty :movement :level :disabled :cause \"bound hand and foot\"}  ; :level :normal clears it
     {:faculty :consciousness :level :disabled :minutes 60}              ; comes to in an hour
     {:impediment :hand :value \"a cut finger\"}                          ; \"\" (or no value) removes it
@@ -391,7 +391,7 @@
    (operator! run (fn [_] [{:type :gm/announced :data {:text text} :visible-to to}]))))
 
 (defn add-calendar-entry!
-  "Record an occasion (see manor.mechanics.calendar/Entry). IDs stay reserved."
+  "Record an occasion (see manor.core.calendar/Entry). IDs stay reserved."
   [run entry]
   (operator! run #(calendar/command-events % :add entry)))
 
@@ -493,7 +493,7 @@
     (throw (ex-info (str "bad :agents from :init: " (str/join "; " ps)) {:problems (vec ps)}))))
 
 (defn- spawn-at-start
-  "A starting agent's events. One marked :away? (see manor.io.worldfile) is
+  "A starting agent's events. One marked :away? (see manor.core.worldfile) is
   spawned with everything, then away from the start, all of it :system so
   nobody sees them go."
   [scenario world spec]
@@ -507,7 +507,7 @@
 
 (defn- init!
   "Build the starting world from the scenario's :init. A :world-file in the
-  result (see manor.io.worldfile) is saved as <run-dir>/world-start.edn. The
+  result (see manor.core.worldfile) is saved as <run-dir>/world-start.edn. The
   run option :start overrides the clock's start time. If the scenario has
   :items, the starting items are added after the agents. Starting relations
   are given once the whole cast is spawned, since they name other people.

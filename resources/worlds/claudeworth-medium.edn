@@ -300,7 +300,7 @@
           ["abbey-gatehouse" "village-green" 1]]
 
  ;; the positions people hold: the shared catalogue named in :meta :positions,
- ;; with these entries merged over it (see manor.mechanics.positions). Duties only:
+ ;; with these entries merged over it (see manor.core.positions). Duties only:
  ;; who holds them and their situations are the agents'. The household is at the
  ;; start of its growth: one man indoors where a bigger house would keep a butler,
  ;; a valet and a footman.
@@ -349,7 +349,7 @@
   :cobbler {:workplace ["cobblers-cottage"]}
   :police-constable {:workplace ["police-cottage"]}}
 
- ;; things in the world; :custodian and an agent :owner are agent names (see manor.mechanics.items).
+ ;; things in the world; :custodian and an agent :owner are agent names (see manor.core.items).
  ;; A :container holds things :in it: :open shows them to the room, :closed only to `open`.
  :items
  [;; ------------------------------------------------ the house, room by room
@@ -703,7 +703,7 @@
    :circumstances ["Your governess went in the summer, and since then you have read and practised alone, without anyone to set you a task or tell you whether you have done it well." "You were born in Birmingham, where your mother's people are in the jewellery trade, and an aunt there still writes to you of the Quarter with a freedom of speech the Manor does not allow."]}
   ;; Master Claudeworth is in the run but away at school until the holidays (:away?):
   ;; he comes home on 20 December (:visits, below), and before then his family can invite
-  ;; him home, or the GM can bring him (manor.mechanics.visits).
+  ;; him home, or the GM can bring him (manor.features.visits).
   {:name "Master Claudeworth" :sex :male :role :son-of-the-house :location "sons-room" :bedroom "sons-room" :away? true
    :situation "You are the Honourable Master Claudeworth, fourteen, and you have been at Eton since September. You are home only in the holidays; when you are at the Manor you want to be out with the guns or on the pony, and you think the money from the quarry would be better spent on horses than on bedrooms for servants."
    :persona "You are even-tempered to a fault, slow to take offence and slower to give it, so that servants and schoolfellows find you easy company and take your calm for indifference. You speak your mind with little thought for who is listening — rank and fine manners seem to you a deal of fuss — but you are not unkind, and you notice when a word has gone home. You want to be thought capable rather than clever, and would sooner be seen doing a thing well than talking of it; yet you fret privately over failing, and rehearse a bad report or a missed shot long after everyone else has forgotten it. You like your things in their places and your days in some order, are happiest out of doors with a purpose, and will argue a point for the pleasure of it."
@@ -1012,7 +1012,7 @@
              {:from "18:00" :at "architects-lodgings" :doing "reading by the fire"}
              {:from "22:00" :at "architects-lodgings" :doing "asleep"}]}]
 
- ;; Authored visits (manor.mechanics.visits), made when a run starts: the son comes home
+ ;; Authored visits (manor.features.visits), made when a run starts: the son comes home
  ;; from Eton for Christmas, and his parents have it in their calendars.
  :visits
  [{:who "master-claudeworth" :date "1904-12-20" :time "14:00" :stay "the Christmas holidays"

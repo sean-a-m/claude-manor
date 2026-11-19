@@ -2,11 +2,11 @@
   "Hibernation (Claudeworth design decision 11): someone nobody needs, like
   the village architect on a day without clients, is out of play and their
   day is summarised by their :routine instead of played."
-  (:require [manor.mechanics.custody :as custody]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.space :as space]
-            [manor.mechanics.visits :as visits]
-            [manor.mechanics.works :as works]
+  (:require [manor.core.custody :as custody]
+            [manor.core.occupation :as occupation]
+            [manor.core.space :as space]
+            [manor.features.visits :as visits]
+            [manor.features.works :as works]
             [manor.ruleset.places :as places]
             [manor.world :as w])
   (:import (java.time LocalTime)))
@@ -54,8 +54,8 @@
   nobody else is in the place they're in or the place it puts them in
   (when visiting another area: anywhere in that area), and no visit keeps
   them in play (an invited guest, on the day), nobody and no fixed thing is
-  in their custody and they aren't taken (manor.mechanics.custody), and they have no accepted work
-  unfinished (manor.mechanics.works); else nil. So people
+  in their custody and they aren't taken (manor.core.custody), and they have no accepted work
+  unfinished (manor.features.works); else nil. So people
   elsewhere in the village don't wake them, nobody sees them taken off, and
   anyone arriving finds them where their routine has them."
   [world id]

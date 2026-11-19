@@ -10,10 +10,10 @@
             [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.people :as people]
-            [manor.mechanics.positions :as positions]
-            [manor.prompt :as prompt]
+            [manor.core.worldfile :as wf]
+            [manor.core.people :as people]
+            [manor.core.positions :as positions]
+            [manor.engine.prompt :as prompt]
             [manor.settings :as settings]))
 
 ;; Everything here lives under test-runs/.

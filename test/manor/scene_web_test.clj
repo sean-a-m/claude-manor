@@ -6,7 +6,7 @@
             [jsonista.core :as json]
             [manor.engine :as e]
             [manor.test-support :as support]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios-test :refer [bundled]]
             [manor.tools.scene :as scene]
             [manor.tools.web :as web]

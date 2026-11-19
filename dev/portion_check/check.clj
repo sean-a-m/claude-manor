@@ -17,8 +17,8 @@
   :mock runs the staging free (the mock policy then just passes)."
   (:require [clojure.pprint :refer [pprint]]
             [manor.engine :as e]
-            [manor.mechanics.goals :as goals]
-            [manor.mechanics.items :as items]
+            [manor.core.goals :as goals]
+            [manor.core.items :as items]
             [manor.world :as w]))
 
 (def rounds 6)

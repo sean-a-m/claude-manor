@@ -3,7 +3,7 @@
 **Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 built and
 mock-tested (sections 9 to 11); phase 3, a first short real run, done (section 12). Branch `selling-design`.
 
-Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/archived/payments-design.md`,
+Read `AGENTS.md` first, then `src/manor/features/shop.clj`, `docs/archived/payments-design.md`,
 `docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
 (aspects, `stock`).
 
@@ -145,8 +145,8 @@ All for the three audiences where a variant exists (`resources/prompts/`, `plain
 
 ## 9. As built: phase 1
 
-`manor.mechanics.shop` (`supplies`, `service-reason`, `quote-problem`, the appraisal's `:supplies`),
-`manor.mechanics.purchases` (`:seller` records), the tests at the end of `test/manor/shop_test.clj`.
+`manor.features.shop` (`supplies`, `service-reason`, `quote-problem`, the appraisal's `:supplies`),
+`manor.core.purchases` (`:seller` records), the tests at the end of `test/manor/shop_test.clj`.
 Small choices made while building, beyond the text above:
 
 - **`from` on an appraisal line** is optional in the schema, required (and checked against the
@@ -167,8 +167,8 @@ Small choices made while building, beyond the text above:
 
 ## 10. As built: phase 2
 
-`manor.mechanics.contacts.judge` (the `purse` on `new`), `manor.mechanics.contacts`
-(`:contacts/purse-given`), `writers/belongings.md`, `manor.mechanics.people` (the mock polish), the
+`manor.features.contacts.judge` (the `purse` on `new`), `manor.features.contacts`
+(`:contacts/purse-given`), `writers/belongings.md`, `manor.core.people` (the mock polish), the
 tests at the end of `test/manor/contacts_test.clj` and in `arrival_belongings_test.clj`. Small
 choices made while building:
 

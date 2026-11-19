@@ -6,7 +6,7 @@ ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 # Fail closed if a protected runtime seam or any existing scenario definition changed.
 git diff --exit-code "$BASE" -- src/manor/engine.clj src/manor/engine src/manor/mechanics \
-  src/manor/world.clj src/manor/prompt.clj src/manor/actions.clj src/manor/io \
+  src/manor/world.clj src/manor/engine/prompt.clj src/manor/actions.clj src/manor/io \
   src/manor/clock.clj src/manor/rng.clj src/manor/narrate.clj src/manor/main.clj \
   deps.edn resources/worlds resources/positions resources/architect mcp-servers
 while IFS= read -r path; do

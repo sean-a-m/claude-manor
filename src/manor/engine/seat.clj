@@ -8,11 +8,11 @@
             [manor.engine.plain :as plain]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
-            [manor.mechanics.goals :as goals]
-            [manor.mechanics.journal :as journal]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.positions :as positions]
-            [manor.prompt :as prompt]
+            [manor.core.goals :as goals]
+            [manor.core.journal :as journal]
+            [manor.core.occupation :as occupation]
+            [manor.core.positions :as positions]
+            [manor.engine.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 

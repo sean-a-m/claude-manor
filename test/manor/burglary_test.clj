@@ -6,9 +6,9 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.physical :as physical]
-            [manor.prompt :as prompt]
+            [manor.core.items :as items]
+            [manor.core.physical :as physical]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.burglary :as burglary]
             [manor.world :as w]))
 

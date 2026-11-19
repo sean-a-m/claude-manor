@@ -228,7 +228,7 @@
           ["abbey-gatehouse" "village-green" 1]]
 
  ;; the positions people hold: the shared catalogue named in :meta :positions,
- ;; with these entries merged over it (see manor.mechanics.positions). Duties only:
+ ;; with these entries merged over it (see manor.core.positions). Duties only:
  ;; who holds them and their situations are the agents'. The household is one
  ;; manservant where the house it means to become would keep a dozen servants.
  :roles
@@ -260,7 +260,7 @@
   :cobbler {:workplace ["cobblers-cottage"]}
   :police-constable {:workplace ["police-cottage"]}}
 
- ;; things in the world; :custodian and an agent :owner are agent names (see manor.mechanics.items).
+ ;; things in the world; :custodian and an agent :owner are agent names (see manor.core.items).
  ;; A :container holds things :in it: :open shows them to the room, :closed only to `open`.
  ;; The house has the bare minimum, most of it the tenants' leavings.
  :items

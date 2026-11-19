@@ -1,5 +1,5 @@
 (ns manor.inner-state-test
-  "Inner state (manor.mechanics.inner) in the dressing fixture world: checks,
+  "Inner state (manor.core.inner) in the dressing fixture world: checks,
   starting values, privacy of the views, the work judge's, the conversation
   judge's and the nightly steward's changes and their checks, the export
   and replay.
@@ -10,27 +10,27 @@
             [jsonista.core :as json]
             [manor.engine :as e]
             [manor.format :as fmt]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.conversation :as conversation]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as item-work]
-            [manor.mechanics.inner :as inner]
-            [manor.mechanics.people :as people]
-            [manor.mechanics.space :as space]
+            [manor.core.worldfile :as wf]
+            [manor.core.conversation :as conversation]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as item-work]
+            [manor.core.inner :as inner]
+            [manor.core.people :as people]
+            [manor.core.space :as space]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.dressing :as dressing]
             [manor.tools.cache-report :as cache-report]
-            [manor.tools.transcript :as transcript]
+            [manor.io.transcript :as transcript]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)
@@ -232,7 +232,7 @@
       (is (= (str "Lady Ashby, inside (job " (get-in done [:data :job]) "): mood \"pleased with Dawson's work\".")
              (n/describe (second changed) (n/names world))))
       (testing "the transcript shows the changes"
-        (is (str/includes? (manor.tools.transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[gm]_")))
+        (is (str/includes? (manor.io.transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[gm]_")))
       (testing "the exported map keeps the live inner state, and loads again"
         (let [agents (:agents (wf/load-world (str (io/file (:dir run) "map.edn"))))]
           (is (= {:mood "pleased with Dawson's work"} (:inner (first agents))))

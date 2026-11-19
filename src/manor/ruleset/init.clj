@@ -5,11 +5,11 @@
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.format :as fmt]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.building :as building]
-            [manor.mechanics.deliveries :as deliveries]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.shop :as shop]
+            [manor.core.worldfile :as worldfile]
+            [manor.features.building :as building]
+            [manor.features.deliveries :as deliveries]
+            [manor.core.positions :as positions]
+            [manor.features.shop :as shop]
             [manor.settings :as settings]))
 
 (defn problems
@@ -77,7 +77,7 @@
   left-out guests and removing left-out ids from :known-to), and in :state
   the positions (without forms of address if :addressed-as? is false), the
   setting, the meeting place, the home area if the world names one
-  (manor.mechanics.space/home-domain), and the query limit the rules quote. The clock takes the setting pack's
+  (manor.core.space/home-domain), and the query limit the rules quote. The clock takes the setting pack's
   :clock :day-label, if it has one (manor.clock/short-label).
   Everyone's post, bedroom and routine are set as they arrive (`on-spawn`)."
   [{:keys [world-file leave-out] :as opts}]

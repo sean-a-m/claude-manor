@@ -1,6 +1,6 @@
 (ns manor.scenarios.dressing
-  "Test scenario for person aspects (manor.mechanics.items), inner state
-  (manor.mechanics.inner) and relations (manor.mechanics.relations): a lady, her maid and a cook in a small house
+  "Test scenario for person aspects (manor.core.items), inner state
+  (manor.core.inner) and relations (manor.core.relations): a lady, her maid and a cook in a small house
   loaded from test/fixtures/dressing.edn, starting at 18:00, with the
   hamlet's sleep, rouse and check-time. Its mock judge changes people: work
   on others dresses their hair and pleases them, work on nothing else
@@ -15,11 +15,11 @@
   goes to bed.
 
     clojure -M:dev:run dressing --mock --test --port 8091"
-  (:require [manor.io.worldfile :as worldfile]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.work :as item-work]
+  (:require [manor.core.worldfile :as worldfile]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.work :as item-work]
             [manor.scenarios.hamlet :as hamlet]
             [manor.world :as w]))
 

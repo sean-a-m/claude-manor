@@ -153,7 +153,7 @@ is processed even when no browser observed it. Later route changes update styles
 Outer region/panel packing may shift as the picture grows. The UI cache is disposable, not a
 source of geometry. There are no cancellation/deletion events in this adapter contract.
 
-The ruleset's `manor.tools.scene-ruleset/hooks` captures existing `plans-drawn` evidence when
+The ruleset's `manor.ruleset.scene/hooks` captures existing `plans-drawn` evidence when
 `commissioned` arrives, using the commissioned **room id**, not the plan id, and the home domain
 the event records (`:domain`, which construction gives the finished room). On location creation
 it carries that size forward. Existing `works-completed` plus prior plan evidence can size a room
@@ -231,7 +231,7 @@ from the `:gm` run option (`:llm`, `:human`, or `:off`).
   from the world, so a new position needs no code.
 - The scenario's own `:on-spawn`, `(fn [world id spec] [events])`, runs after every spawn (from
   `:init`, an operator or the GM), after the role's, and gets the whole spawn spec. Claudeworth's
-  is `manor.mechanics.positions/starting-events`: the agent's post, bedroom and routine.
+  is `manor.core.positions/starting-events`: the agent's post, bedroom and routine.
 
 ### `:actions`
 
@@ -264,7 +264,7 @@ and, if it has `:needs`, their position gives that capability (`:capabilities` i
 `[:state :positions]`, see "Positions, posts and situations"). Use `:needs` for what a holder of
 several positions might do: the shop's `send-up` is `:roles :all :needs :shop-clerk`, so a
 butcher and a shopkeeper can both send goods up and an earl can't. Code that treats someone as something
-should ask the same way, `(manor.mechanics.positions/capable? world id :architect)`, never compare roles.
+should ask the same way, `(manor.core.positions/capable? world id :architect)`, never compare roles.
 `:valid?` should still check it, for a call that reaches the action another way.
 
 **Availability within a turn:** normal agent and GM turns start with the snapshot's tools,
@@ -345,7 +345,7 @@ tool-choice options. An adjudicator marked `:writer? true` writes people rather 
 writing people doesn't inherit a judge's model. A checked call allows four total attempts (`engine.judges/max-attempts`):
 the initial answer plus up to three corrections, each retaining the prior answers and the checker's
 replies. Success stops immediately; exceptions and the existing budget checks can stop it sooner.
-`manor.mechanics.adjudication/answer` implements first-tool-call selection and replies; domain code
+`manor.adjudication/answer` implements first-tool-call selection and replies; domain code
 supplies the tool name and raw-argument checker. The work judge uses the same runner/parser,
 but keeps its own prompts and domain checks (round-start work and immediate `act-on`), as does the
 conversation judge (see Inner state).
@@ -371,7 +371,7 @@ count toward the normal run cost cap. One action invocation uses one query slot 
 adjudicator needs a correction. In mock runs the registered `:mock` handles these calls,
 separately from character `:mock-policy`; supply a responder for every task used offline.
 
-Claudeworth's `manor.mechanics.shop` is an example (see docs/selling-design.md). Goods are sold
+Claudeworth's `manor.features.shop` is an example (see docs/selling-design.md). Goods are sold
 from *supplies* (`shop/supplies`): the seller's place, if it's an open shop (`:services
 #{:general-store}`, a `:store-profile`, open `:hours`), and every item at the seller's place
 (`items/current-place`: carried by anyone there, or lying there) with a `:for-sale` aspect. Anyone
@@ -444,7 +444,7 @@ trades and the forge use their own service markers. Their repairs, sweeping, hai
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
-**The post, a stopgap** (`manor.mechanics.post`; why in `docs/investigations/letters-and-post-investigation.md`).
+**The post, a stopgap** (`manor.features.post`; why in `docs/investigations/letters-and-post-investigation.md`).
 Someone whose position has the `:dispatches` capability (England: the postmistress), at a
 location with the `:post-office` service, can `dispatch {item to}` something they carry
 themselves: free, offered only there and only while they carry something, and on their line
@@ -460,7 +460,7 @@ override; a pack that sends letters some other way (a palace gate, a courier's o
 `:dispatches` to that position and `:post-office` to that place. A world's `:roles` entry that
 sets `:capabilities` replaces the set, so restate `:dispatches` with it.
 
-**Deliveries** (`manor.mechanics.deliveries`, design in `docs/archived/deliveries-design.md`). A shop
+**Deliveries** (`manor.features.deliveries`, design in `docs/archived/deliveries-design.md`). A shop
 sends goods out when its location has a `:delivery-profile`: at most 400 characters, describing
 its delivery scope in general terms, never a list of goods (so it doesn't suggest purchases).
 A `quote-goods` line may set `deliver true`; at a shop without a profile such a call is refused
@@ -479,7 +479,7 @@ reference number in their talk). With them, `buy` emits `:deliveries/in-hand`, s
 clerk: the buyer's order (goods and due times) is in hand, made up and taken to the delivery
 place by the courier when due, with nothing for the clerk to make up, pack or carry.
 
-**Order books** (`manor.mechanics.purchases`). Every purchase is recorded in
+**Order books** (`manor.core.purchases`). Every purchase is recorded in
 `[:state :purchases]` by the reducers of `:shop/bought`, `:deliveries/ordered`, `:sent-out`,
 `:sent-up` and `:arrived`, so its status follows its goods: taken away, waiting at the shop,
 collected, to be delivered, delivered. Everyone of the household (`positions/household-member?`)
@@ -591,7 +591,7 @@ the run's `:model`. One composed action uses one query slot; each adjudicator al
 The function must not mutate world state or do I/O directly. Its result goes to the usual
 `:on-result`, and its `:reply` should project only what the caller may know. An exception
 emits an operator-only `:adjudication/failed` and returns a neutral error without running
-`:on-result`. `manor.mechanics.hiring/recommend!` is the example: generate a record, write a public
+`:on-result`. `manor.features.hiring/recommend!` is the example: generate a record, write a public
 appearance from visible fields, polish privately, and obtain a private sampled reputation.
 
 #### Replies and arguments
@@ -633,7 +633,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 - Randomness: `(manor.rng/roll world [(:round world) actor :purpose] n)` gives an int in `[0, n)`
   determined by the run seed and the key. **Record the outcome in the event data** (e.g.
   `{:yield 15}`). Reducers must never roll.
-- Effects may return engine events too: `(manor.mechanics.spawn/spawn-events scenario world spec)`,
+- Effects may return engine events too: `(manor.core.spawn/spawn-events scenario world spec)`,
   `{:type :agent/retired :data {:id .. :reason ..} :visible-to :all}`,
   `{:type :run/pause-requested :data {:reason ".."} :visible-to :gm}`.
 - Ids for new things should be deterministic, e.g. `(str "offer-" (inc (:seq world)))`.
@@ -645,8 +645,8 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `pass` | all | final | does nothing |
 | `carry-on` | all | final | only offered to an interrupted agent: keep the occupation and ignore the interruption |
 | `note` | all | free | private note, shown to the agent every round (last 15) with the date and time it was written ("Saturday 15 October at 21:30"); told 400 characters, accepts 500 |
-| `set-goals` | all | free | replaces the agent's private `:goals` (at most 10, each told 200 characters, accepts 300; empty clears), shown only to them under `### Your goals` with when they last reviewed it and, after each goal, when it was first set (`:goals-since`, by the goal's text: one kept word for word keeps its date, a reworded one counts as new); once per turn. Every `:goals-every` rounds (default 16; 0 = never) and until they first set some, their turn closing asks them to review the list (`manor.mechanics.goals`). A world file or spawn spec may give starting `:goals` (at most 10, each at most 300 characters), counted as reviewed in the round they're spawned; the exported `map.edn` writes the live ones back. Put a character's standing aims there rather than in their situation, persona or circumstances. Drop it with `:exclude-actions [:set-goals]` |
-| `journal` | all | free | adds an entry of at most 2 lines (each told 200 characters, accepts 300; none if nothing was notable) to the agent's private `:journal`, shown only to them under `### Your journal`, every entry, oldest first, with the date and time it was written; entries can't be changed. An entry falls due at each of the run's `:journal-at` times (default `["12:00" "21:00"]`; without a clock every 24 rounds; `[]` = no journal and no tool): from then their turn closing asks for one covering the time since their last, until they call it. Nobody is asked while asleep or busy, so the evening's entry is written before bed or on waking, and it covers everything since the last one. The tool is always listed (so the tool list stays the same for the cache) and refused when no entry is due (`manor.mechanics.journal`). Drop it with `:exclude-actions [:journal]` |
+| `set-goals` | all | free | replaces the agent's private `:goals` (at most 10, each told 200 characters, accepts 300; empty clears), shown only to them under `### Your goals` with when they last reviewed it and, after each goal, when it was first set (`:goals-since`, by the goal's text: one kept word for word keeps its date, a reworded one counts as new); once per turn. Every `:goals-every` rounds (default 16; 0 = never) and until they first set some, their turn closing asks them to review the list (`manor.core.goals`). A world file or spawn spec may give starting `:goals` (at most 10, each at most 300 characters), counted as reviewed in the round they're spawned; the exported `map.edn` writes the live ones back. Put a character's standing aims there rather than in their situation, persona or circumstances. Drop it with `:exclude-actions [:set-goals]` |
+| `journal` | all | free | adds an entry of at most 2 lines (each told 200 characters, accepts 300; none if nothing was notable) to the agent's private `:journal`, shown only to them under `### Your journal`, every entry, oldest first, with the date and time it was written; entries can't be changed. An entry falls due at each of the run's `:journal-at` times (default `["12:00" "21:00"]`; without a clock every 24 rounds; `[]` = no journal and no tool): from then their turn closing asks for one covering the time since their last, until they call it. Nobody is asked while asleep or busy, so the evening's entry is written before bed or on waking, and it covers everything since the last one. The tool is always listed (so the tool list stays the same for the cache) and refused when no entry is due (`manor.core.journal`). Drop it with `:exclude-actions [:journal]` |
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
 | `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
@@ -708,7 +708,7 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   - `:system`: operator only, never in any prompt.
 
   **The default if you omit it is `:gm`**, which hides the event from agents. Always set it
-  deliberately. For things that happen at a place use `(manor.mechanics.space/here world actor)`. For a
+  deliberately. For things that happen at a place use `(manor.core.space/here world actor)`. For a
   private outcome use `#{actor}`.
 - **Reducers:** one per event type that changes state.
   ```clojure
@@ -906,7 +906,7 @@ example a sandbox wrapper), `PI_MCP_MODEL` (default `deepseek/deepseek-v4.1-flas
 OpenRouter), `PI_MCP_TOOLS` (pi tools allowed; default none), `PI_MCP_ISOLATED` (default on: no
 extensions, skills, context files or MCP inside pi), `PI_MCP_SYSTEM_PROMPT`, timeouts and limits.
 
-### Locations (`manor.mechanics.space`)
+### Locations (`manor.core.space`)
 
 When `:init` returns `:space`, the engine provides:
 - agent positions (`:location` on the agent; `nil` while travelling)
@@ -945,7 +945,7 @@ Helpers for your actions and views:
 | `(space/last-seen world id)` | where `id` last saw each active person not with them, most recent first |
 | `(space/away-acquaintances world id)` | the same, for each person `id` has met who is away now |
 
-**Finding people** (`manor.mechanics.find-person`, used by Claudeworth): add
+**Finding people** (`manor.judging.find-person`, used by Claudeworth): add
 `find-person/action` to your actions and `find-person/adjudicators` to your `:adjudicators`.
 `find-person {who}` is a `:query` (counts against `:max-queries`, once per turn), offered
 wherever the agent has a place. `who` (1-80 characters) describes the person in the seeker's own
@@ -961,7 +961,7 @@ the reply names the person, their place id and what they're doing ("walk to gall
 and no one meant, both reply "You look about for <who> but don't find them.", so a miss gives
 nothing away. The mock finds someone listed whose id, name or surname `who` contains.
 
-**Custody and following** (`manor.mechanics.custody`, used by Claudeworth; docs/custody-design.md):
+**Custody and following** (`manor.core.custody`, used by Claudeworth; docs/custody-design.md):
 anything, a thing or a person, may be in one person's custody, and goes where they go. Both items
 and agents record it as `:custodian`, an id: on an item it means carried (see Items); on an agent
 it means following. `(custody/custodian world id)` is whom a person follows, `(custody/party world
@@ -1024,10 +1024,10 @@ under `:place`; a place with none shows none.
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
 id. Objects people can pick up and carry are items (next section).
 
-### Items (`manor.mechanics.items`)
+### Items (`manor.core.items`)
 
 The core namespace holds the accessors, checks, every item event's reducer and narration; its
-parts are in `manor.mechanics.items.*`: `views`, `actions`, `work`, `judge`, `steward`, `tidy` and `find`.
+parts are in `manor.core.items.*`: `views`, `actions`, `work`, `judge`, `steward`, `tidy` and `find`.
 
 Items are things with a description and a few aspects that lie in a place, are carried by
 someone, or are inside another item: a piano, a pocket watch, an umbrella someone bought, the
@@ -1097,7 +1097,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   become an aspect of something and be made again from one, and two similar things getting
   mixed up is acceptable. Don't add mechanics that depend on a particular item's identity
   unless there's no other way (`AGENTS.md`).
-- **`:order-id`** marks goods delivered for an order (`manor.mechanics.deliveries`). Nothing
+- **`:order-id`** marks goods delivered for an order (`manor.features.deliveries`). Nothing
   depends on it once they have arrived: they are not identity-bound, and are used up, folded
   into stock, cleared away by the steward or worked on like anything else. The exported map
   retains it.
@@ -1144,7 +1144,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   events by hand. A scenario reducer that takes items out of the world (goods sent up) uses
   `(items/remove-items world ids fate)`: each is recorded under `:items-gone` with `fate`; they
   must have nothing in them.
-- **Events** (reducers in `manor.mechanics.items`; narration looks up the item's name):
+- **Events** (reducers in `manor.core.items`; narration looks up the item's name):
 
   | Event | Data | Visible to | Reads |
   |---|---|---|---|
@@ -1188,7 +1188,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   - `give {item to}`: you carry it, or it's inside a container you carry (it comes out as it's
     handed over; the event's `:from-item` names the container), and `to` is someone else here.
   - All four, and the post's `dispatch`, take an optional `amount`: see Moving part of a thing.
-- **Moving part of a thing** (`manor.mechanics.items.portion`, docs/archived/quantity-split-design.md):
+- **Moving part of a thing** (`manor.judging.portion`, docs/archived/quantity-split-design.md):
   `give`, `take`, `put-in`, `put-down` and `dispatch` take an optional freeform `amount` (at most
   40 characters, `items/max-amount`: "one", "half", "a dozen eggs"). Without it they are as
   above. With it the call is a `:query` (`:kind-for`), counted against `:max-queries` (a refusal
@@ -1283,7 +1283,7 @@ where the portion judge may rename either side (see Moving part of a thing).
   Unchanged text is left out; `:item/work-done` carries the rest under `:redescribed`
   (`{:item id :desc d :was {:desc old}}` or `{:place id :desc? :detail? :was {...}}`), and its
   reducer applies them with `items/redescribe`.
-- **The place reviewer** (`manor.mechanics.items.place-review`) runs as each round starts,
+- **The place reviewer** (`manor.judging.place-review`) runs as each round starts,
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
   and a targeted install's or a removal's `:from`; not the place of an alter of the place itself,
   `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
@@ -1772,7 +1772,7 @@ classification has not yet been checked.
   (entries written in a book): a `made` item, as it is now, if someone will carry or fetch it,
   otherwise an aspect of the place or a listed thing; never a particular object the state or
   the worker's account puts elsewhere.
-- **The made review** (`manor.mechanics.items.made-review`). When a checked work verdict makes
+- **The made review** (`manor.judging.made-review`). When a checked work verdict makes
   something with neither `from` nor `taken` (not for acts or hiring references), the judge gets
   one more turn in the same conversation: the new things by index, the finder's candidates
   (things here, then the 60 most recently touched, id and name), one optional `inspect`, and a
@@ -2210,7 +2210,7 @@ burglary fixture eases an ankle but leaves the ropes).
 Provisions can also be consumable items, a parcel each, whose `:amount` the judge rewrites as
 they are used (Claudeworth's purchases), until a judge folds them into a container's stock.
 
-### Inner state (`manor.mechanics.inner`)
+### Inner state (`manor.core.inner`)
 
 A person's inner state is how they are inside, which only they know: their spirits, how their
 body is, what's on their mind, and anything else about them that doesn't show (a headache, an
@@ -2257,7 +2257,7 @@ reads it. Opt in with a scenario `:inner` entry:
   about the world, and how they took what happened is judged as someone who holds those
   beliefs, not as a neutral or kindly observer would; the summary is read by everyone present, so it says only what they could see or
   hear, never anyone's inner state.
-- **The conversation judge** (`manor.mechanics.conversation.judge`): when a conversation ends
+- **The conversation judge** (`manor.judging.conversation`): when a conversation ends
   in a scenario with `:inner`, one narrow call (`judges/ask-conversation-judge`, recorded in
   the llm log as agent `"conversation-judge"`, model `:judge-model` or else `:model`) judges how
   it left its members, before the initiator's summary is returned, so their next step and
@@ -2301,7 +2301,7 @@ reads it. Opt in with a scenario `:inner` entry:
   what's said to you and how you sleep. Let it colour what you do and say, as anyone's would.*
   Don't invite them to manage or improve it.
 
-### Relations (`manor.mechanics.relations`)
+### Relations (`manor.core.relations`)
 
 A person's relations are how they have felt toward each other person, and why: for each other
 person, a queue of judged entries, oldest first, the last being how they feel now. Only judges add
@@ -2320,7 +2320,7 @@ without `:inner`, since the same judges change both):
   the first time an entry names someone, so people who come during the run need nothing set up.
   Any agent but the holder and the GM can be named, whatever their status. Code checks only
   structure, never the wording.
-- **How much is shown** is two constants in `manor.mechanics.relations`: `view-entries` (3),
+- **How much is shown** is two constants in `manor.core.relations`: `view-entries` (3),
   the latest entries the holder's view shows toward each person, and `judge-entries` (5), the
   latest a judge sees toward each other judged person.
 - **Where it comes from:** a world-file agent or an `:init` agent spec may give starting
@@ -2359,7 +2359,7 @@ without `:inner`, since the same judges change both):
   you, and why, oldest first; the last is how you feel now. They're your own feelings toward
   them, not theirs toward you, and nobody else knows them unless you show it.*
 
-### Physical status (`manor.mechanics.physical`)
+### Physical status (`manor.core.physical`)
 
 People's bodies can be hindered, and people can die (docs/archived/physical-status-design.md). Every
 scenario has it; nothing is set unless a world file, the operator or a judge sets it.
@@ -2426,7 +2426,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
   (`:level :normal` clears; knocking out ends the occupation), `:person/impediments-changed
   {:person :changes [{:key :from :to}]}` (`:to` nil removes), `:person/died {:person :cause?}`
   and `:person/came-to {:person}`, each with the person as `:actor`, seen by everyone at their
-  place who can see. Build them with `manor.mechanics.physical.changes`: `change-events` (world,
+  place who can see. Build them with `manor.core.physical.changes`: `change-events` (world,
   id, `{:physical [{:faculty :level :cause :minutes}] :impediments [{:key :value}] :died cause}`,
   by) also interrupts the person if they're busy (asleep, working, hibernating), so they get a
   turn to decide whether to stop, except when the change knocks them out or kills them;
@@ -2450,7 +2450,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
 - **What to tell agents:** `physical/rules`, plus guidance on `act-on` in scenarios offering it
   (as in Claudeworth's rules).
 
-### World files (`manor.io.worldfile`)
+### World files (`manor.core.worldfile`)
 
 A scenario can keep its starting world in an EDN file instead of code: locations, routes, the
 clock, starting agents, and any sections of its own. Put it under `resources/worlds/` and load it
@@ -2458,7 +2458,7 @@ in `:init`:
 
 ```clojure
 :init (fn [opts]
-        (assoc (manor.io.worldfile/load-world (or (:world-file opts) "worlds/my-world.edn"))
+        (assoc (manor.core.worldfile/load-world (or (:world-file opts) "worlds/my-world.edn"))
                :state {...}))
 ```
 
@@ -2566,7 +2566,7 @@ world without one, or with an unknown id). Its **home area** is the meeting plac
 (Claudeworth's `:house`), or `:meta :home-domain` (a keyword, which must be some location's
 `:domain`) when the meeting place stands outside it. The home area's bedrooms are the household's
 (`household.bedrooms` in views), and plans build onto its rooms, new rooms taking its domain
-(`manor.mechanics.space/home-domain` answers it for a world).
+(`manor.core.space/home-domain` answers it for a world).
 
 A ruleset world with an architect's office names the architect's price list in
 `:meta :architect-prices`: a file or classpath resource such as `"architect/prices-1904.edn"`
@@ -2640,7 +2640,7 @@ of address (see "Positions, posts and situations").
 
 **A person is never told their temperament.** It reaches their own prompt only as notes about
 the world, one bullet for each aspect they have a level for, under `## Special Instructions`
-(`manor.mechanics.people/personality-notes`; after the agent's own `:special-instructions` and
+(`manor.core.people/personality-notes`; after the agent's own `:special-instructions` and
 before the scenario's). Each note is the template `personality/<aspect>/<level>.md`: what the
 world is like, what pays there, and how to read an unclear sign. A note names no trait and gives
 no instruction ("you are", "you should"), and the low level describes a world where that
@@ -2651,7 +2651,7 @@ character writer still reads the levels themselves. See `docs/personality-aspect
 **A judge reads a person's outlook.** The judges that write a person's inner state and relations
 (the work judge, the conversation judge, the steward for sleepers) are sent the same notes, not
 the levels: each judged person's entry has `outlook`, a list of the note strings in the aspects'
-order (`manor.mechanics.people/outlook`, added by `people/with-outlook`; left out for someone
+order (`manor.core.people/outlook`, added by `people/with-outlook`; left out for someone
 with no temperament). Their instructions say what it is, what that person believes about the
 world and how they read unclear signs, and to judge how the person took what happened as someone
 who holds those beliefs, not as a neutral or kindly observer would. Nobody's outlook reaches
@@ -2697,7 +2697,7 @@ another agent's prompt.
   The optional JSON/MCP `candidate` boolean opts into a separate `:candidate-home` string
   **instead of** `:lives`: a dwelling and nearby off-map neighbourhood from the server's data.
   The engine no longer asks for it (contacts are based where the recommendation judge says).
-- The **character writer**, still called the **polish** (`manor.mechanics.people/polish!`), returns
+- The **character writer**, still called the **polish** (`manor.core.people/polish!`), returns
   `{circumstances persona manner appearance}` in one checked model call, and optionally `goals`
   (at most 3, the aims the person starts with) and `aspects` (at most 2, how they look just now,
   as `[{key value}]`). It receives only setting, position, basic identity/readings, optional
@@ -2754,7 +2754,7 @@ another agent's prompt.
 
 #### Hiring: making people, arrivals, offers and posts
 
-Every ruleset scenario includes `manor.mechanics.hiring`, the parts that finding and placing
+Every ruleset scenario includes `manor.features.hiring`, the parts that finding and placing
 people share; finding someone, sending for them, `engage` and the answers are contacts' (the
 whole path is under "Sending for people" below; this section is its shared machinery). `(hiring/install scenario)` adds the initial state's agent cap
 (`[:state :hiring-max-agents]`), whether people new from elsewhere bring first-arrival belongings
@@ -2969,7 +2969,7 @@ The GM/operator can see all balances. Architect fees credit the architect's ordi
 Purchases belong to the paying owner, whether carried, left, ordered or sent up. Shop money
 leaves the buyer's account and goes to nobody (for now).
 
-**Paying people** (`manor.mechanics.payments`, docs/archived/payments-design.md): `pay {to amount for
+**Paying people** (`manor.core.payments`, docs/archived/payments-design.md): `pay {to amount for
 from?}` is free, for every role, on turns and speaking turns (`ruleset/speaking-actions`). `to` is
 any non-GM person, here, elsewhere or away, but not the dead, the retired or oneself; `amount` is
 money text, more than nothing; `for` 1-200 characters; `from` as `buy` takes it, checked with
@@ -2981,7 +2981,7 @@ in the book. Every payment ends its narration with `payments/paid-line`: "Paid: 
 `:deliveries/ordered`, `:deliveries/sent-out`, `:works/accepted`, `:building/commissioned`, whose
 line leaves out the architect's private fee). The rules section is `rules/sections/paying.md`.
 
-The implementation is `manor.mechanics.money`:
+The implementation is `manor.money`:
 `(money/spec world)`, `(money/display spec n)` and `(money/authored->units spec n)`.
 Narration gets the spec from `(get names [:money])`; it does not load current pack files.
 Paid events (`:shop/bought`, `:deliveries/ordered`, `:building/commissioned`) record
@@ -2992,7 +2992,7 @@ convert once at initialization or when storing a draft, never when replaying an 
 #### Positions, posts and situations
 
 Who someone is (their persona and traits) is kept apart from the job they hold (their position)
-and from their circumstances in this world (their situation). The code is `manor.mechanics.positions`.
+and from their circumstances in this world (their situation). The code is `manor.core.positions`.
 
 **Positions** come from a catalogue shared between worlds, `resources/settings/england-1904/positions.edn`
 (country-house and village positions in 1904, plus `:none`). By default the catalogue comes from
@@ -3058,7 +3058,7 @@ REPL (`manor.engine/change-post!`) changes a post between rounds; `:household` d
 present post's, and they see the change. Hiring's `accept-place` also changes a post and
 records optional `:employer` and `:conditions`.
 
-**Changing posts** (`manor.mechanics.appointments`, installed by the ruleset;
+**Changing posts** (`manor.features.appointments`, installed by the ruleset;
 `docs/archived/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
 three tools, each `:final` and usable from anywhere, with nobody needing to be present:
 
@@ -3142,7 +3142,7 @@ If `:init` returns a `:clock`, rounds have times. Round 1 starts at `:start`, an
   changes: people start where the world file puts them (at 21:00 still in their 08:00 places), so
   a late start may need a mock script or world file that makes sense then.
 
-### Calendar (`manor.mechanics.calendar`)
+### Calendar (`manor.core.calendar`)
 
 Opt in with scenario `:calendar {}` (default `:lookahead-days 30`, a non-negative integer).
 It requires a simulation clock. Return a vector of entries in `:init`'s `:calendar`, or pass
@@ -3232,7 +3232,7 @@ loads only the supplied world: a scenario with `:calendar? false`, such as Lodge
 and has no scenario `:calendar`. The catalogue is an illustrative period list,
 not an exhaustive almanac; it has no recurrence and must be extended by hand beyond 1905.
 
-### Visits (`manor.mechanics.visits`)
+### Visits (`manor.features.visits`)
 
 [visits-design.md](archived/visits-design.md), phases 1 to 3: guests **in the world**
 (villagers, someone sent for still about) invited to the house for a date and time, who make their own
@@ -3296,7 +3296,7 @@ invitation judge, which matches someone in the world or writes someone new.
   arranged (with `person`, no judge is called). Disabled speech is refused before the query.
   Post and messenger retain their existing abstract message handling. In-person invitations are
   heard; posting and entrusting are sight-filtered for their existing audiences.
-- **The invitation judge** (`manor.mechanics.visits.judge`, task `:visits/invitee`, tool
+- **The invitation judge** (`manor.features.visits.judge`, task `:visits/invitee`, tool
   `invitee`) is one checked narrow call, built like the find judge. Its request
   (`invitation-request`) holds the inviter's own context (name; age when known, their `:age` or
   their position's when its `:ages` are fixed; sex; position title; persona as `nature`;
@@ -3434,7 +3434,7 @@ invitation judge, which matches someone in the world or writes someone new.
   all the while it's `:here`. Claudeworth's `hibernate` returns nil while it's true, so the
   ordinary `b/free` wakes them. Once the visit ends or lapses, hibernation resumes as usual.
 
-### Sending for people (`manor.mechanics.contacts`)
+### Sending for people (`manor.features.contacts`)
 
 [sending-for-design.md](archived/sending-for-design.md) (it replaced the candidate pool of
 [people-and-hiring-design.md](archived/people-and-hiring-design.md) and the separate trades path of
@@ -3495,7 +3495,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
   `:contacts/recommended` (both; `:asker` the `for` and `:wanted`, which the reducer records),
   whose narration gives the contact id and how to send for them. `impossible` replies with the
   reason and makes nothing.
-- **The recommendation judge** (`manor.mechanics.contacts.judge`, template
+- **The recommendation judge** (`manor.features.contacts.judge`, template
   `judges/recommendation.md`, tool `recommendation`) is one checked narrow call built like the
   invitation judge. Its request holds the recommender (`visits.judge/inviter`), `wanted`, `local`
   (active people not of the household whose role isn't `:none`, `:gm`, `:guest` or `:caller`: id,
@@ -3565,7 +3565,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
   `on-the-map` or `based`, `wanted` (what `id` last asked for them for, if they asked), and
   `sent-for` while a visit for them is expected or under way.
 
-### Works (`manor.mechanics.works`)
+### Works (`manor.features.works`)
 
 [fixtures-design.md](fixtures-design.md), phases 1 and 2, and
 [works-away-design.md](works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
@@ -3603,7 +3603,7 @@ acceptance (phase 2a).
   `:due` (the round of the return), `:due-label` and `:left` (the round it went). `:status` goes `:planned` →
   `:offered` → `:accepted` (→ `:away` for a work done away, still open) → `:finishing` → `:done` or `:failed` (with `:outcome`, `:failure`
   and the new thing's `:made` for an untargeted install or a fabricate); `:cancelled` before acceptance; a decline returns it to `:planned`.
-- **The works judge** (`manor.mechanics.works.judge`, template `judges/works.md`, tool
+- **The works judge** (`manor.features.works.judge`, template `judges/works.md`, tool
   `work_plan` from `judges/tools/work-plan.md`): one checked narrow call per `plan-work`. It sees
   the setting's period and money guidance, the planner, the place and its things, the target and
   the request as data, and answers `{refused}` or a plan (`summary who household trade? item? place-aspects? place-desc? place-detail? fate?
@@ -3697,7 +3697,7 @@ acceptance (phase 2a).
 - **The return** (`works/return-system`, `:works/returns`, after visits' tick so it sees this
   round's arrivals): an `:away` work settles as soon as its worker is active again
   (`works/returning-works`), whatever `:due` says: back early, it settles then. Its compose step
-  asks the return judge (`manor.mechanics.works.return`, template `judges/works-return.md`, tool
+  asks the return judge (`manor.features.works.return`, template `judges/works-return.md`, tool
   `work_return` from `judges/tools/work-return.md`) once per work, with `works/return-input`: the
   era, the plan (kind, summary, who, the planned thing, an alter's thing as it was), the worker
   (name, trade from their contact or position title, persona), `away-days`, `days-away` and a luck
@@ -3792,7 +3792,7 @@ and are freed at the start of that round. This makes nights and long activities 
 
 ```clojure
 :effect (fn [world actor {:keys [until]}]
-          [(manor.mechanics.occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until))])
+          [(manor.core.occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until))])
 ```
 
 - `(b/occupy world id activity until)` is an `:agent/occupied` event, visible to everyone present.
@@ -3861,7 +3861,7 @@ visit keeps an invited guest in play all that day (Claudeworth's guard, see Visi
 reminder of the engagement. The wake narration names nobody either way; keep that in mind for
 scenarios where it matters.
 
-### Conversations (`manor.mechanics.conversation`)
+### Conversations (`manor.core.conversation`)
 
 Every scenario has the built-in `converse {with?, text}`, so back-and-forth talk doesn't take a
 round per answer. It's free: the conversation runs inside the initiator's turn, who then carries
@@ -3872,7 +3872,7 @@ on with it. It uses nobody else's turn either.
   people asleep (`b/asleep?`), hibernating, travelling or elsewhere. Someone
   busy but awake can talk, and the conversation doesn't touch their occupation: no interrupt, and
   their work ends when it was going to. An interrupted member stays interrupted and decides on
-  their own turn. `manor.mechanics.conversation/check` gives the reasons.
+  their own turn. `manor.core.conversation/check` gives the reasons.
 - **Order:** the initiator opens with `text`, then everyone speaks in turn, the initiator first
   (then `with`'s order, or spawn order), for up to 2 passes, then the initiator has a last word.
   Each speaking turn is one short model call (at most 3 with retries) with its own prompt (the
@@ -3975,13 +3975,13 @@ Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
   `:interpreter? true`, the agent's id and role, `step` counting the interpreter's calls this
   turn and `used` the tools called so far, so a scripted day runs the same on either interface.
 - The judge of work on items (`role :judge`) never reaches the policy: the engine sends it to the
-  scenario's `:mock-judge`, or `manor.mechanics.items.judge/mock-judge` (see Items). Nor does the nightly steward
-  (`role :steward`): it goes to `:mock-steward`, or `manor.mechanics.items.steward/mock-steward`.
+  scenario's `:mock-judge`, or `manor.judging.scene/mock-judge` (see Items). Nor does the nightly steward
+  (`role :steward`): it goes to `:mock-steward`, or `manor.judging.steward/mock-steward`.
 - Internal adjudication calls (`role :adjudicator`) go to the task's registered `:mock`,
   not this policy (see Internal adjudication queries).
 - Nor do speaking turns in a conversation (the context has `:conversation {:id :initiator
   :members :pass :final?}`): they go to the scenario's `:mock-conversation`, and when that is
-  missing or returns nil, to `manor.mechanics.conversation/mock-default` (the initiator ends it, the others
+  missing or returns nil, to `manor.core.conversation/mock-default` (the initiator ends it, the others
   stay silent). The conversation judge (`role :conversation-judge`) goes to
   `:mock-conversation-judge` (see Inner state).
 - Only choose valid actions. The scenario smoke test fails on forfeited turns.

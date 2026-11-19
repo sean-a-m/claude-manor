@@ -6,9 +6,9 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.space :as space]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.core.space :as space]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

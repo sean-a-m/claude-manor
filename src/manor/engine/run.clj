@@ -7,9 +7,9 @@
   engine uses manor.engine."
   (:require [manor.actions :as a]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.physical :as physical]
-            [manor.tools.transcript :as transcript]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.physical :as physical]
+            [manor.io.transcript :as transcript]
             [manor.world :as w]))
 
 (defn world [run] @(:world run))
@@ -38,7 +38,7 @@
 (defn emit!
   "Stamp, apply, persist and broadcast events. The only way the world changes.
   Each event's audience first loses those who can't perceive it
-  (manor.mechanics.physical/perceivable), so the stored audience is what
+  (manor.core.physical/perceivable), so the stored audience is what
   replay and prompts see."
   [run events]
   (locking (:world run)

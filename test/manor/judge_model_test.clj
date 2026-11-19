@@ -4,7 +4,7 @@
   (:require [clojure.test :refer [deftest is]]
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
-            [manor.mechanics.people :as people]
+            [manor.core.people :as people]
             [manor.world :as w]))
 
 (defn- fake-run [opts]

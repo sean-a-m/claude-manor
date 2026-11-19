@@ -1,5 +1,5 @@
 (ns manor.post-test
-  "The stopgap post (manor.mechanics.post): the postmistress `dispatch`es a
+  "The stopgap post (manor.features.post): the postmistress `dispatch`es a
   letter handed to her at the post office, and it leaves the map. On the
   test-owned visits world (test/fixtures/visits.edn), whose postmistress
   takes the catalogue's capabilities."
@@ -9,8 +9,8 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.post :as post]
+            [manor.core.items :as items]
+            [manor.features.post :as post]
             [manor.narrate :as n]
             [manor.ruleset :as ruleset]
             [manor.ruleset.mock :as mock]

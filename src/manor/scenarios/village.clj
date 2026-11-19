@@ -17,7 +17,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.io.bridge :as bridge]
-            [manor.mechanics.space :as space]
+            [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.rng :as rng]
             [manor.world :as w])

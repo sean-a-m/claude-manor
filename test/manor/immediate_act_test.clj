@@ -11,13 +11,13 @@
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.actions :as item-actions]
-            [manor.mechanics.items.judge :as judge]
-            [manor.mechanics.items.steward :as steward]
-            [manor.mechanics.items.work :as work]
-            [manor.mechanics.physical :as physical]
-            [manor.prompt :as prompt]
+            [manor.core.items :as items]
+            [manor.judging.item-actions :as item-actions]
+            [manor.judging.scene :as judge]
+            [manor.judging.steward :as steward]
+            [manor.core.items.work :as work]
+            [manor.core.physical :as physical]
+            [manor.engine.prompt :as prompt]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

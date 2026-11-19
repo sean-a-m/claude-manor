@@ -1,5 +1,5 @@
 (ns manor.containers-test
-  "Containers (manor.mechanics.items): items that hold items, in a variant of the
+  "Containers (manor.core.items): items that hold items, in a variant of the
   hamlet world with an open shelf and a closed cupboard in the hall. World
   files, accessors, views, open, take, put-in, privacy, work and the judge,
   a mock run, replay and the exported map."
@@ -14,14 +14,14 @@
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.tidy :as tidy]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as item-work]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.tidy :as tidy]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as item-work]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.hamlet :as hamlet]
             [manor.world :as w]))
 

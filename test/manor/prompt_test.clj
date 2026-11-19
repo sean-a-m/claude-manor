@@ -8,7 +8,7 @@
             [manor.engine :as e]
             [manor.recent :as recent]
             [manor.test-support :as support]
-            [manor.prompt :as prompt]))
+            [manor.engine.prompt :as prompt]))
 
 (use-fixtures :once support/with-runs)
 

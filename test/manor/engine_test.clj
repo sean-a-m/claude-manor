@@ -2,7 +2,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.format :as fmt]
-            [manor.mechanics.occupation :as occupation]
+            [manor.core.occupation :as occupation]
             [manor.prompts :as prompts]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
@@ -11,10 +11,10 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.adjudication :as adjudication]
-            [manor.mechanics.builtins :as b]
+            [manor.adjudication :as adjudication]
+            [manor.core.builtins :as b]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.

@@ -1,5 +1,5 @@
 (ns manor.portion-test
-  "Moving part of a thing (manor.mechanics.items.portion,
+  "Moving part of a thing (manor.judging.portion,
   docs/archived/quantity-split-design.md section 13): `amount` on the moving
   actions, the portion judge's mock and check, the split and the draw, the
   re-check, waiting goods, the aspect limit, kinds and lines, narration and
@@ -13,10 +13,10 @@
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.portion :as portion]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.portion :as portion]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.test-support :as support]

@@ -5,10 +5,10 @@
   an EDN file such as resources/worlds/claudeworth-day.edn, or a map."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.shop :as shop]
-            [manor.mechanics.space :as space]
+            [manor.core.items :as items]
+            [manor.core.positions :as positions]
+            [manor.features.shop :as shop]
+            [manor.core.space :as space]
             [manor.ruleset.places :as places]
             [manor.world :as w]))
 
@@ -70,7 +70,7 @@
   "The next call of `day` (agent id -> time -> tool calls) for this turn.
   A scripted `sleep` away from your bedroom goes there first, e.g. after a
   late :start. A seller with nothing scripted (see `seller?`) serves the
-  customers scripted to ask where they are (manor.mechanics.shop/scripted-clerk)."
+  customers scripted to ask where they are (manor.features.shop/scripted-clerk)."
   [day {:keys [world agent-id role used]}]
   (cond
     (= role :gm) {:tool :done}

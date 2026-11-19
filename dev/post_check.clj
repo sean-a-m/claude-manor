@@ -1,5 +1,5 @@
 (ns post-check
-  "A contrived real-model check of the post (manor.mechanics.post): Claudeworth
+  "A contrived real-model check of the post (manor.features.post): Claudeworth
   starting at 09:00 with Hale at the open post office, Mrs Bell at her counter,
   a sealed letter to Dudley in his hands and a goal to post it. The hand-over
   and `dispatch` happen in the first round or two. Costs money (about $0.03 a
@@ -12,8 +12,8 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [manor.engine :as e]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.post :as post]))
+            [manor.core.worldfile :as worldfile]
+            [manor.features.post :as post]))
 
 (def letter
   {:id "letter-to-dudley" :name "Letter to Mother in Dudley" :custodian "Hale" :owner "Hale"

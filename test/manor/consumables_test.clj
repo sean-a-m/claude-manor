@@ -1,5 +1,5 @@
 (ns manor.consumables-test
-  "Consumables (manor.mechanics.items): items marked :consumable? that the judge may
+  "Consumables (manor.core.items): items marked :consumable? that the judge may
   use up when work ends, and the things it makes from them, in a variant of
   the hamlet world with a kitchen's worth of things in the hall. Checks on
   the judge's answer, the :item/work-done event and its reducer, narration,
@@ -13,14 +13,14 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.work :as item-work]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.core.items.work :as item-work]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.hamlet :as hamlet]
-            [manor.tools.transcript :as transcript]
+            [manor.io.transcript :as transcript]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.

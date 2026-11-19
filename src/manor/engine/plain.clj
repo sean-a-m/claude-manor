@@ -24,9 +24,9 @@
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
             [manor.format :as fmt]
-            [manor.mechanics.calendar :as calendar]
-            [manor.mechanics.goals :as goals]
-            [manor.prompt :as prompt]
+            [manor.core.calendar :as calendar]
+            [manor.core.goals :as goals]
+            [manor.engine.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
             [manor.world :as w]))

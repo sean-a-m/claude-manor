@@ -1,5 +1,5 @@
 (ns manor.made-review-test
-  "The work judge's second look at new things it made (manor.mechanics.items.made-review)."
+  "The work judge's second look at new things it made (manor.judging.made-review)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
@@ -7,9 +7,9 @@
             [manor.engine.judges :as judges]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.made-review :as review]
-            [manor.mechanics.items.work :as item-work]
+            [manor.core.items :as items]
+            [manor.judging.made-review :as review]
+            [manor.core.items.work :as item-work]
             [manor.test-support :as support]))
 
 (use-fixtures :once support/with-runs)

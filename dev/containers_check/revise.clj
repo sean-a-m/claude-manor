@@ -29,7 +29,7 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]))
+            [manor.core.items :as items]))
 
 (load-file "dev/containers_check/checks.clj")
 (alias 'cc 'containers-check)

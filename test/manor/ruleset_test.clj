@@ -4,8 +4,8 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.test-support :as support]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.space :as space]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.space :as space]
             [manor.ruleset.init :as ruleset-init]
             [manor.ruleset.views :as views]))
 

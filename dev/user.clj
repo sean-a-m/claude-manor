@@ -29,11 +29,11 @@
             [manor.io.llm :as llm]
             [manor.io.clients :as clients]
             [manor.io.store :as store]
-            [manor.io.worldfile :as worldfile]
-            [manor.mechanics.people :as people]
+            [manor.core.worldfile :as worldfile]
+            [manor.core.people :as people]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
-            [manor.tools.transcript :as transcript]
+            [manor.engine.prompt :as prompt]
+            [manor.io.transcript :as transcript]
             [manor.tools.scene-preview :as scene-preview]
             [manor.tools.web :as web]
             [manor.world :as w]))
@@ -179,7 +179,7 @@
 (defn roll-cast!
   "Roll every character in the world file at `path` afresh with the people
   server and polish each into a persona, writing the results into the file
-  for review with git diff (see manor.mechanics.people/roll-cast!). Uses the run
+  for review with git diff (see manor.core.people/roll-cast!). Uses the run
   defaults' model and the manor key, unless {:llm :mock}. Its log and every
   call go to test-runs/roll-cast-<time>/ (move a real one to old-test-runs/).
   The cast has a default :max-cost of $0.20, checked before each model call.

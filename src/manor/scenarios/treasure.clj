@@ -1,6 +1,6 @@
 (ns manor.scenarios.treasure
   "Example scenario: explorers search a small map for one buried treasure."
-  (:require [manor.mechanics.space :as space]
+  (:require [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.rng :as rng]
             [manor.world :as w]))

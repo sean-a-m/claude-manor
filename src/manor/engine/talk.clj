@@ -1,5 +1,5 @@
 (ns manor.engine.talk
-  "Running a conversation (manor.mechanics.conversation has its rules): the speaking
+  "Running a conversation (manor.core.conversation has its rules): the speaking
   turns, each a short model call by the speaker, the conversation judge
   (with inner state), and the summary the initiator gets back as the reply
   to `converse`."
@@ -10,13 +10,13 @@
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
-            [manor.mechanics.conversation :as conversation]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.space :as space]
+            [manor.core.conversation :as conversation]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.core.items :as items]
+            [manor.core.physical :as physical]
+            [manor.core.space :as space]
             [manor.narrate :as narrate]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -62,7 +62,7 @@
 
 (defn- may-query?
   "Is `action` free with some arguments and a query with others (a move
-  with an `amount`, manor.mechanics.items.portion)?"
+  with an `amount`, manor.judging.portion)?"
   [action]
   (boolean (and (:kind-for action) (not= :query (a/kind action))
                 (or (:adjudicate action) (:query-fn action)))))
@@ -122,7 +122,7 @@
 
 (defn- speaking-turn!
   "One member's turn to speak in conversation `conv`. `turn` is {:pass
-  :final? :in} (see manor.prompt/conversation-messages). Returns :spoke,
+  :final? :in} (see manor.engine.prompt/conversation-messages). Returns :spoke,
   :silent, :left or :ended, or :failed if the call failed (the run is then
   asked to pause). A member who takes no action is silent; an initiator who
   takes none ends it. Nobody's occupation is touched."
@@ -175,7 +175,7 @@
 
 (defn- converse!
   "Run the speaking turns of `conv` after the initiator's opening line, and
-  return how it ended (a key of manor.mechanics.conversation/endings): up to
+  return how it ended (a key of manor.core.conversation/endings): up to
   `conversation/passes` passes, the initiator first (who opened pass 1
   already), then the initiator's last word. It ends early when the
   initiator ends it, when everyone else has left, when nobody else speaks

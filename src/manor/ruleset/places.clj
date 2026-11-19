@@ -4,7 +4,7 @@
   (in Claudeworth: the house, the village, the abbey)."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.space :as space])
+            [manor.core.space :as space])
   (:import (java.time LocalTime)))
 
 (defn loc-name [world loc] (:name (space/location world loc) loc))

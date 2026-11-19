@@ -1,5 +1,5 @@
 (ns manor.taking-people-test
-  "Taking people (manor.mechanics.custody, phase 2 of docs/custody-design.md)
+  "Taking people (manor.core.custody, phase 2 of docs/custody-design.md)
   in the burglary fixture world, with mock judges: take-hold, moving with
   the people taken (walk and travel), their refusals, getting away through
   act-on's moved, letting go with put-down, a helpless custodian, carrying
@@ -12,17 +12,17 @@
             [manor.engine.resolve :as resolve]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.custody :as custody]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as judge]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as work]
-            [manor.mechanics.occupation :as occupation]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.positions :as positions]
-            [manor.mechanics.space :as space]
+            [manor.core.custody :as custody]
+            [manor.core.items :as items]
+            [manor.judging.scene :as judge]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as work]
+            [manor.core.occupation :as occupation]
+            [manor.core.physical :as physical]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.ruleset.hibernation :as hibernation]
             [manor.scenarios.burglary :as burglary]
             [manor.test-support :as support]

@@ -1,5 +1,5 @@
 (ns manor.person-aspects-test
-  "Person aspects (manor.mechanics.items) in the dressing fixture world: checks, views,
+  "Person aspects (manor.core.items) in the dressing fixture world: checks, views,
   judged work on oneself and on others, job scope, the nightly steward and
   replay. Nothing here depends on Claudeworth's content."
   (:require [clojure.java.io :as io]
@@ -13,14 +13,14 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.views :as item-views]
-            [manor.mechanics.items.work :as item-work]
+            [manor.core.worldfile :as wf]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.views :as item-views]
+            [manor.core.items.work :as item-work]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.scenarios.dressing :as dressing]
             [manor.world :as w]))
 
@@ -127,7 +127,7 @@
         (is (= #{"lady-ashby" "dawson"} (:visible-to done))))
       (testing "Dawson, in the room, sees it; the transcript shows it"
         (is (= {:dress "changed: changing for dinner"} (:aspects (person-here (view run "dawson") "lady-ashby"))))
-        (is (str/includes? (manor.tools.transcript/render (:dir run)) "(Lady Ashby: changed: changing for dinner)")))
+        (is (str/includes? (manor.io.transcript/render (:dir run)) "(Lady Ashby: changed: changing for dinner)")))
       (testing "the exported map keeps the live aspects, and loads again"
         (let [map-file (io/file (:dir run) "map.edn")
               agents (:agents (wf/load-world (str map-file)))]

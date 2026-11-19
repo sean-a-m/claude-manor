@@ -6,8 +6,8 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.space :as space]
+            [manor.core.items :as items]
+            [manor.core.space :as space]
             [manor.ruleset.init :as ruleset-init]
             [manor.ruleset.views :as views]
             [manor.world :as w]))

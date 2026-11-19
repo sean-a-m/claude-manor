@@ -3,7 +3,7 @@
   and scripted day are test-owned, not inherited from the bundled content.
   Reuse the production mechanics so regressions in those still fail tests."
   (:require [clojure.edn :as edn]
-            [manor.mechanics.shop :as shop]
+            [manor.features.shop :as shop]
             [manor.ruleset :as ruleset]
             [manor.ruleset.mock :as mock]))
 

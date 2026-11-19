@@ -2,7 +2,7 @@
   "Presentation-only SVG preview. Never starts a run or opens a server."
   (:require [clojure.string :as str]
             [hiccup2.core :as h]
-            [manor.io.worldfile :as worldfile]
+            [manor.core.worldfile :as worldfile]
             [manor.scene-layout :as layout]))
 
 (defn world-file-topology

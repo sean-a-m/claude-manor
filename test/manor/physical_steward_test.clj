@@ -8,9 +8,9 @@
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.mechanics.items.steward :as steward]
-            [manor.mechanics.physical :as physical]
-            [manor.mechanics.physical.changes :as changes]
+            [manor.judging.steward :as steward]
+            [manor.core.physical :as physical]
+            [manor.core.physical.changes :as changes]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

@@ -1,5 +1,5 @@
 (ns manor.relations-test
-  "Relations (manor.mechanics.relations) in the dressing fixture world:
+  "Relations (manor.core.relations) in the dressing fixture world:
   starting relations and their checks, the queue, the views and their
   privacy, the work judge's and the conversation judge's entries and their
   checks, the steward leaving them alone, the export and replay.
@@ -11,16 +11,16 @@
             [manor.engine :as e]
             [manor.format :as fmt]
             [manor.io.store :as store]
-            [manor.io.worldfile :as wf]
-            [manor.mechanics.conversation.judge :as conversation-judge]
-            [manor.mechanics.items :as items]
-            [manor.mechanics.items.judge :as item-judge]
-            [manor.mechanics.items.steward :as item-steward]
-            [manor.mechanics.items.work :as item-work]
-            [manor.mechanics.relations :as relations]
-            [manor.mechanics.spawn :as spawn]
+            [manor.core.worldfile :as wf]
+            [manor.judging.conversation :as conversation-judge]
+            [manor.core.items :as items]
+            [manor.judging.scene :as item-judge]
+            [manor.judging.steward :as item-steward]
+            [manor.core.items.work :as item-work]
+            [manor.core.relations :as relations]
+            [manor.core.spawn :as spawn]
             [manor.narrate :as n]
-            [manor.prompt :as prompt]
+            [manor.engine.prompt :as prompt]
             [manor.ruleset.init :as init]
             [manor.scenarios.dressing :as dressing]
             [manor.world :as w]))
@@ -144,7 +144,7 @@
           (is (not (contains? (:you (view world "lady-ashby")) :feelings-toward)) "none when you have none"))
         (testing "not in anyone else's view, people-here or look"
           (is (not (str/includes? (fmt/->json (view world "lady-ashby")) "anxious to please")))
-          (is (not (str/includes? (pr-str (manor.mechanics.items.views/look world "lady-ashby")) "anxious to please"))))
+          (is (not (str/includes? (pr-str (manor.core.items.views/look world "lady-ashby")) "anxious to please"))))
         (testing "someone who can't see doesn't see whom they feel things toward"
           (let [blind (assoc-in world [:agents "dawson" :physical :sight] {:level :disabled})]
             (is (not (contains? (:you (view blind "dawson")) :feelings-toward)))))

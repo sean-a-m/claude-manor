@@ -88,7 +88,8 @@ The scenario boundary is already clean: the engine only reads the keys listed in
     template) with a file at the same path under its `prompts/`. The GM preamble
     (`gm/preamble.md`) and the turn closing (`agent/turn-closing.md`) are templates too
     (2026-10-29); the conversation rules are still code in `prompt.clj`
-    (`docs/prompt-extraction-design.md` 3.1).
+    (`docs/prompt-extraction-design.md` 3.1). The settings design's last phase, a short real
+    run of the palace (8–12 rounds, $0.20), has not been done.
 - **Approach:** optional scenario keys:
   - `:prompts {:agent-preamble "..." :gm-preamble "..." :turn-instruction "..."}`
   - `:gm {:name "Narrator" :persona "..."}` (used by `engine/init!`)
@@ -330,7 +331,9 @@ Follow-ups, by need:
 **[Stores, aspects and the scene judge](stores-and-aspects-design.md): phases 0–7 done**
 (phase 7 mock-tested; its next real-model check needs the user's go-ahead). It answers the meals, room-conditions and GM-tools
 follow-ups below, replaces item conditions with keyed aspects (done), and removes the unused
-provisions counter (done).
+provisions counter (done). Its open questions, none pressing: the finder's likelihood thresholds
+(100/75/50/25/0) are a guess; the steward's `:idle-hours` and whether it should also rewrite room
+aspects overnight; whether `find`'s deterministic match should be fuzzier than a substring.
 
 - **Concealment and knowledge — investigation only:**
   [discussion proposal](concealment-and-knowledge-investigation.md) explores hidden aspects,
@@ -542,6 +545,15 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   named outsider put forward for a post, and the engine would create that candidate under the
   given name. Needs the people server to accept a name; a stated home on the map clashes with
   the candidate's off-map home.
+- **Open questions left in the design** (its section 8), none decided:
+  - The polish invents facts the record doesn't give (an age, a former place, wages sent home).
+    Tell it to add nothing, or is the colour wanted?
+  - One form of address for everyone: the countess is shown "my lord" for her husband. Should
+    the form depend on who is speaking?
+  - Situations don't change: the cook is "recently joined" for ever, and the earl still means
+    to enlarge the house after it is enlarged.
+  - Outdoor servants who live out have nowhere to live (deferred by the user).
+  - Appearance is static; temporary visible changes might be derived from state instead.
 
 ### B12. Person aspects
 
@@ -825,6 +837,20 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
 - **Works away phase 4's code is done** (mock-tested): the finder makes no conveyance, animal or
   large arrival unless listed or carried; works texts no longer depend on a name's number. Its
   short real run waits for the user's go-ahead.
+- **Still open from that review** (as it recorded them on 2026-11-08; not rechecked against the
+  work since, so confirm each before fixing):
+  - The worker isn't told the materials are there (item 4): only `order-work`'s doc says a paid
+    work's materials are supplied, and the worker went looking for bricks with `find`.
+  - Building done with `spend-time` outside works (item 5): the scene judge records a laid
+    course of bricks as aspects, so the record and the story drift apart.
+  - The planning judge's prices are inconsistent, and an install's materials leave out the
+    thing installed (item 6): three plans for one range at £115, £12 and £21.
+  - Duplicate plans for the same job (item 7): plans are private, so two people plan one job.
+  - One phase of two hours and one worker per work (items 8 and 9), as designed for now.
+  - No judged `do-work` outcome seen on a real model (item 10): whether the scene judge weighs
+    the worker's fitness against the luck sensibly.
+  - Judge answers over their length limits, each costing a retry (item 16); also seen in the
+    sending-for run (its 12 errors).
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople
@@ -858,6 +884,9 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
 - **First real run (2026-11-09):** the path worked end to end (four recommendations, two hired, a
   tradesperson came and left by himself). Problems found, with the user's first thoughts, are in
   [sending-for-run-review-2026-11-09.md](sending-for-run-review-2026-11-09.md).
+  Not yet seen in a run (its B4): someone staying the night in lodging, the judge picking
+  someone on the map for a job, `appoint` tried on a caller, a caller leaving and coming back
+  with a return time.
 - **Paying people:** [payments-design.md](payments-design.md), with the user's decisions of
   2026-11-09: `pay {to amount for from?}` to anyone, here or not, also on lines; every payment,
   `pay` or automatic, narrated with one `Paid:` line; household payments in its book; shop money
@@ -961,6 +990,13 @@ built as a single location whose description promised rooms the map didn't have.
      This needs a decision: all characters may currently spend household funds by design.
   The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
   it is not a prerequisite to proceeding.
+- **Spending the whole account on one scheme — investigation only:**
+  [claudeworth-spending-investigation.md](claudeworth-spending-investigation.md) found that the
+  `grand` size is priced at exactly the starting household account, and that characters persist
+  with a commission they can't afford, narrating deposits that change nothing. Options it lists,
+  none approved: a top price below the whole balance, a building budget apart from household
+  money, a refusal that names the remedy (a cheaper size or a redraft), and a matched comparison
+  of models.
 
 ### B23. Descriptions that change: built (2026-11-10)
 

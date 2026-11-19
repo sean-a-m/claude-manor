@@ -314,23 +314,41 @@
       :item/drawn (get-in setup [:data :item :id])
       (get-in (first events) [:data :item]))))
 
+(defn- whereabouts
+  "Where the thing `id` is now, as the mover is told it: who has it (\"you\"
+  for the mover), what it's in, or that it lies here; \"sent off\" once it
+  has left the map (dispatch)."
+  [world actor id]
+  (let [it (items/item world id)
+        name-of #(:name (w/agent world %) %)]
+    (cond
+      (nil? it) "sent off"
+      (= actor (:custodian it)) "you have it"
+      (:custodian it) (str (name-of (:custodian it)) " has it")
+      (:in it) (str "it is in the " (items/lower-first (:name (items/item world (:in it)) (:in it))))
+      :else "it lies here")))
+
 (defn- moved-reply
-  "The reply once something was moved, from the `events` emitted: the
-  part's id first, so later calls use it, then what was left, or where it
-  was drawn from."
-  [world events]
+  "The reply once something was moved, from the `events` emitted and the
+  world after them: the part with its amount and id and where it is now,
+  then what is left and where that is, or where it was drawn from. Said
+  once, of this move only, so it can't go stale."
+  [world actor events]
   (let [setup (first (filter #(#{:item/split :item/drawn} (:type %)) events))
         part (part-id events)
-        moved #(prompts/render world "docs/items/portion/moved.md" {:id part :amount %1 :left %2})]
+        moved #(prompts/render world "docs/items/portion/moved.md"
+                               {:id part :amount %1 :where (whereabouts world actor part) :left %2})]
     (case (:type setup)
-      :item/split (moved (get-in setup [:data :part :aspects :amount])
-                         (prompts/render world "docs/items/portion/left.md"
-                                         {:id (get-in setup [:data :item])
-                                          :amount (get-in setup [:data :remainder :aspects :amount])}))
+      :item/split (let [rest-id (get-in setup [:data :item])]
+                    (moved (get-in setup [:data :part :aspects :amount])
+                           (prompts/render world "docs/items/portion/left.md"
+                                           {:id rest-id
+                                            :amount (get-in setup [:data :remainder :aspects :amount])
+                                            :where (whereabouts world actor rest-id)})))
       :item/drawn (moved (get-in setup [:data :item :aspects :amount])
                          (prompts/render world "docs/items/portion/drawn.md"
                                          {:container (items/lower-first (:name (items/item world (get-in setup [:data :from]))))}))
-      (prompts/render world "docs/items/portion/whole.md" {:id part}))))
+      (prompts/render world "docs/items/portion/whole.md" {:id part :where (whereabouts world actor part)}))))
 
 (defn- own-move-reply
   "The action's own reply to the move of the part, after the divided
@@ -395,6 +413,6 @@
                      ([world actor args {:keys [events] :as result}]
                       (cond
                         (not (:amount args)) (if own-reply (own-reply world actor args result) "ok")
-                        (seq events) (str (moved-reply world events)
+                        (seq events) (str (moved-reply world actor events)
                                           (own-move-reply action world actor args events))
                         :else (unmoved-reply world (plan action source-reason world actor args result)))))))))

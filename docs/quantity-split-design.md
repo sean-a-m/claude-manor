@@ -770,3 +770,13 @@ After three independent reviews of the build (2026-11-18):
   `amount`", "leave out amount") still name tools and arguments: they answer a call whose
   arguments were wrong, and the plain interface's presentation layer is where tool names would be
   hidden for every reply alike.
+
+### After the first real runs (2026-11-18)
+
+In both staged runs (`old-test-runs/portion-check-haiku-2026-11-18` and `-2-`, main checkout) Lord
+Claudeworth gave part of the lot, then tried to give the part again, reading "You moved 1 goose,
+now a thing of its own with the id fat-goose" as a split only. The reply now says where the part
+is after the move, from the world after it (`portion/whereabouts`: "Alf has it", "you have it",
+"it is in the meat safe", "it lies here", "sent off"), and where the rest is: "You moved 1 goose
+(fat-goose): Alf has it. What is left, 2 × 1 goose, is still fat-goose-plucked-and-trussed: you
+have it." It is said once, of this move, so it can't go stale.

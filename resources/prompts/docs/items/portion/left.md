@@ -1,1 +1,1 @@
-what is left is {{amount}}, still {{id}}.
+What is left, {{amount}}, is still {{id}}: {{where}}.

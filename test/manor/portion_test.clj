@@ -89,10 +89,12 @@
           (is (= :gm (:visible-to split)))
           (is (= {:item part :to "ben" :amount "one"} (:data given)))
           (is (< (:id split) (:id given))))
-        (testing "the reply names the new id first, then what is left"
+        (testing "the reply names the part and who has it now, then what is left and where"
           (is (str/includes? reply part))
           (is (str/includes? reply "2 × one"))
-          (is (< (str/index-of reply part) (str/index-of reply (str (:id geese) ".")))
+          (is (str/includes? reply "Ben has it"))
+          (is (str/includes? reply "you have it"))
+          (is (< (str/index-of reply part) (str/index-of reply (str "still " (:id geese))))
               "the part's id comes before the remainder's"))
         (testing "both halves are touched this round"
           (is (= (:round world) (:touched (items/item world part)) (:touched (items/item world (:id geese)))))))
@@ -114,7 +116,9 @@
               part "fat-goose-plucked-and-trussed"]
           (is (= {:custodian "ada" :aspects {:amount "2 × one"}} (select-keys (item run part) [:custodian :aspects])))
           (is (= {:in "larder-shelves" :aspects {:amount "one"}} (select-keys (item run "shelf-goose") [:in :aspects])))
-          (is (str/starts-with? reply (str "You moved 2 × one, now a thing of its own with the id " part)))
+          (is (str/includes? reply part))
+          (is (str/includes? reply "you have it"))
+          (is (str/includes? reply "in the larder shelves") "what is left is said to be still in the shelves")
           (is (= ["larder-shelves"] (items/dirty (e/world run))) "the move out marks the shelves dirty")))
       (testing "a dozen eggs from the stock: drawn, then taken"
         (let [before (e/world run)
@@ -418,7 +422,7 @@
         (is (every? #(= :gm (:visible-to %)) (concat (of-type run :item/split) (of-type run :item/drawn))))
         (is (not (w/visible-to? (first (of-type run :item/split)) "ada"))))
       (testing "every new template renders with no parameter left blank (none has a plain/ or interpreter/ variant)"
-        (let [params {:id "x" :amount "one" :left "y" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
+        (let [params {:id "x" :amount "one" :left "y" :where "you have it" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
           (doseq [path ["docs/hints/amount.md" "docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
                         "docs/items/portion/moved.md" "docs/items/portion/left.md" "docs/items/portion/drawn.md"
                         "docs/items/portion/whole.md" "docs/items/portion/refused.md" "docs/items/portion/changed.md"

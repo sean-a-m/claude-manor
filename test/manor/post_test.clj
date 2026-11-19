@@ -114,7 +114,7 @@
                  (n/describe ev (n/names after))))
           (is (nil? (items/item after "postage-stamps")))
           (is (= {:custodian "mrs-bell" :aspects {:amount "3 × one"}} (select-keys (items/item after "stamps") [:custodian :aspects])))
-          (is (str/starts-with? reply "You moved 2 × one, now a thing of its own with the id postage-stamps; what is left is 3 × one, still stamps."))
+          (is (and (str/includes? reply "postage-stamps") (str/includes? reply "sent off") (str/includes? reply "still stamps: you have it")))
           (is (str/includes? reply "nothing more to do") "dispatch's own reply follows")
           (is (= after (w/replay (store/read-events (:dir run))))))
         (finally (e/stop-run run))))))

@@ -9,6 +9,7 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.mechanics.occupation :as occupation]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
@@ -498,11 +499,11 @@
         (testing "blind context-only and inner-only people get the same next prompt with the result omitted"
           (doseq [id ["ivy" "tom"]]
             (is (= (messages stored id) (messages without-done id)))
-            (is (not-any? #(= (:id done) (:id %)) (prompt/visible-events stored id (count stored))))))
+            (is (not-any? #(= (:id done) (:id %)) (recent/visible-events stored id (count stored))))))
         (testing "the actor and directly affected people do get the result in their next prompt"
           (doseq [id ["slade" "will" "crane"]]
             (is (not= (messages stored id) (messages without-done id)))
-            (is (some #(= (:id done) (:id %)) (prompt/visible-events stored id (count stored))))))
+            (is (some #(= (:id done) (:id %)) (recent/visible-events stored id (count stored))))))
         (is (= world (w/replay stored)))
         (is (= (messages stored "ivy")
                (prompt/agent-messages (:scenario run) (w/replay stored) stored "ivy" {}))))

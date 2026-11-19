@@ -15,8 +15,8 @@
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]
+            [manor.recent :as recent]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -110,7 +110,7 @@
   (->> events
        (filter #(and (history-types (:type %)) (pos? (or (:round %) 0)) (= place (event-place world %))))
        (take-last n)
-       (prompt/narrated-lines world)
+       (recent/narrated-lines world)
        (take-last n)
        vec))
 
@@ -278,7 +278,7 @@
   (->> events
        (filter #(and (pos? (or (:round %) 0)) (some #{id} (event-items %))))
        (take-last n)
-       (prompt/narrated-lines world)
+       (recent/narrated-lines world)
        vec))
 
 (defn- where
@@ -362,7 +362,7 @@
                                          {:searcher (cond-> {:name (:name asker) :nature (:persona asker)
                                                              :carrying (mapv #(select-keys % [:id :name]) carrying)
                                                              :notes (mapv #(select-keys % [:round :text]) (take-last 15 (:notes asker)))
-                                                             :recent (prompt/recent-lines world events actor history-lines)}
+                                                             :recent (recent/lines world events actor history-lines)}
                                                     (seq orders) (merge orders)
                                                     (not (physical/can? world actor :sight))
                                                     (assoc :sight (str "can't see"

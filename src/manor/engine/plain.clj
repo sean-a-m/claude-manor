@@ -28,6 +28,7 @@
             [manor.mechanics.goals :as goals]
             [manor.prompt :as prompt]
             [manor.prompts :as prompts]
+            [manor.recent :as recent]
             [manor.world :as w]))
 
 (def interpreter
@@ -124,7 +125,7 @@
   part changes (the provider caches the longest shared start): the calendar
   and the recent events first, the view and the character's words last."
   [{:keys [scenario] :as run} world agent-id {:keys [goals-due? journal-due?]} view text]
-  (let [lines (prompt/recent-lines world (run/events run) agent-id recent-events)]
+  (let [lines (recent/lines world (run/events run) agent-id recent-events)]
     (prompts/render world "interpreter/context.md"
                     {:name (:name (w/agent world agent-id))
                      :calendar (or (calendar/character-section world agent-id) "")

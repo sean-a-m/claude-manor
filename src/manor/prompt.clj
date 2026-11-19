@@ -31,81 +31,8 @@
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
+            [manor.recent :as recent]
             [manor.world :as w]))
-
-(def ^:private round-markers #{:round/started :round/ended})
-
-(defn- window
-  "The latest of `xs` to show: at least `n` (all of them if there are fewer)
-  and fewer than 2n. The first one shown moves on only every `n` new ones, so
-  between those jumps the window just grows at its end, and a prompt that
-  holds it starts the same way as the last one (the provider's prompt cache
-  can reuse it)."
-  [n xs]
-  (let [extra (- (count xs) n)]
-    (cond (not (pos? n)) ()
-          (pos? extra) (drop (* n (quot extra n)) xs)
-          :else xs)))
-
-(defn visible-events
-  "The latest events `viewer` can see, oldest first: at least the last `n`
-  and fewer than 2n (see `window`). Usage bookkeeping is never shown to
-  agents or the GM. With `hide-rounds?`, round start and end markers are left
-  out too (with a clock, every line carries its time)."
-  ([events viewer n] (visible-events events viewer n false))
-  ([events viewer n hide-rounds?]
-   (->> events
-        (filter #(and (w/visible-to? % viewer)
-                      (not= :llm/usage (:type %))
-                      (not (and hide-rounds? (round-markers (:type %))))))
-        (window n))))
-
-(defn- stamp
-  "Line prefix for something that happened in `round`: [09:30] with a clock, else [r3]."
-  [world round]
-  (if-let [c (:clock world)]
-    (str "[" (clock/short-label c round (:round world)) "]")
-    (str "[r" round "]")))
-
-(defn- event-lines [world events names]
-  (if (seq events)
-    (str/join "\n" (map #(str (stamp world (:round %)) " " (narrate/describe % names)) events))
-    "(nothing yet)"))
-
-(defn shared-recent-lines
-  "At most ten narrated lines `actor` saw in `events`, excluding events only
-  they saw. Use the same visibility and narration as their prompt."
-  [world events actor]
-  (let [shared (->> (visible-events events actor (count events) true)
-                    (remove (fn [{audience :visible-to}]
-                              (and (set? audience) (empty? (disj audience actor :gm)))))
-                    (take-last 10))]
-    (if (seq shared)
-      (vec (take-last 10 (str/split-lines (event-lines world shared (narrate/names world)))))
-      [])))
-
-(defn scene-recent
-  "At most ten narrated lines the worker saw since this job began, excluding
-  worker-only events (see `shared-recent-lines`)."
-  [world events {:keys [id actor]}]
-  (let [since (rest (drop-while #(not (and (= :item/work-begun (:type %))
-                                        (= id (get-in % [:data :id])))) events))]
-    (shared-recent-lines world (vec since) actor)))
-
-(defn narrated-lines
-  "`events` as the stamped lines a prompt shows, whoever saw them."
-  [world events]
-  (if (seq events)
-    (str/split-lines (event-lines world events (narrate/names world)))
-    []))
-
-(defn recent-lines
-  "At most `n` (default ten) narrated lines `actor` saw last, as their prompt
-  shows them: their own view, for a judge reading what they mean (the
-  invitation judge, the finder)."
-  ([world events actor] (recent-lines world events actor 10))
-  ([world events actor n]
-   (vec (take-last n (narrated-lines world (take-last n (visible-events events actor n true)))))))
 
 (defn- heading
   "\"Round 3\", or with a clock \"Saturday 15 October 1904, 09:30\"."
@@ -289,8 +216,8 @@
                     (special-instructions-text scenario world agent-id))}
      {:role "user"
       :content (str "## Recent events you witnessed\n"
-                    (event-lines world
-                                 (visible-events events agent-id (or event-window 30) (some? (:clock world)))
+                    (recent/event-lines world
+                                 (recent/visible-events events agent-id (or event-window 30) (some? (:clock world)))
                                  (narrate/names world))
                     "\n\n# Now: " (heading world)
                     "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
@@ -446,7 +373,7 @@
                     (when-let [b (get-in scenario [:roles :gm :brief])] (str "\n\n## This world\n" (brief-text b world))))}
      {:role "user"
       :content (str "## Recent events\n"
-                    (event-lines world (visible-events events :gm (or event-window 40)) (narrate/names world))
+                    (recent/event-lines world (recent/visible-events events :gm (or event-window 40)) (narrate/names world))
                     "\n\n# Now: " (heading world)
                     (when (:clock world) (str " (round " (:round world) ")"))
                     " - you were called because:\n"
@@ -456,7 +383,7 @@
                            (fmt/->json calendar-due) "\n```"))
                     "\n\n## Requests addressed to you\n"
                     (if-let [inbox (seq (get-in world [:gm :inbox]))]
-                      (str/join "\n" (map #(str "- " (stamp world (:round %)) " " (:from %) ": " (:text %)) inbox))
+                      (str/join "\n" (map #(str "- " (recent/stamp world (:round %)) " " (:from %) ": " (:text %)) inbox))
                       "(none)")
                     "\n\n## World state\n```json\n" (fmt/->json (cond-> (gm-view world) (:calendar world) (assoc :calendar (calendar/export-entries world)))) "\n```"
                     "\n\nDecide what, if anything, to do.")}]))

@@ -6,6 +6,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.prompt :as prompt]))
 
@@ -14,7 +15,7 @@
 (defn- said [n] {:type :say :visible-to :all :round 1 :data {:n n}})
 
 (defn- shown [total window]
-  (map (comp :n :data) (prompt/visible-events (map said (range total)) "ada" window)))
+  (map (comp :n :data) (recent/visible-events (map said (range total)) "ada" window)))
 
 (deftest the-event-window-jumps
   (testing "fewer than the window: all of them"

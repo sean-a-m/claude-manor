@@ -11,6 +11,7 @@
             [manor.engine :as e]
             [manor.format :as fmt]
             [manor.mechanics.occupation :as occupation]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -593,7 +594,7 @@
           (is (not-any? #(contains? (:data %) :inner) stewarded))
           (is (not-any? #(str/includes? (pr-str %) "stiff") stewarded)))
         (testing "the sleepers are told nothing"
-          (is (not-any? #(= :person/inner-changed (:type %)) (prompt/visible-events (e/events run) "lady-ashby" 1000))))
+          (is (not-any? #(= :person/inner-changed (:type %)) (recent/visible-events (e/events run) "lady-ashby" 1000))))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 

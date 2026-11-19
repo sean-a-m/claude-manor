@@ -9,6 +9,7 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.mechanics.occupation :as occupation]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
@@ -433,8 +434,8 @@
     (testing "replay gives the same world"
       (is (= world (w/replay (store/read-events (:dir run))))))
     (testing "privacy: Ada, upstairs, sees no item events; the starting items reach no agent"
-      (is (empty? (filter item-event? (prompt/visible-events evs "ada" 1000))))
-      (is (= [:item/taken :item/put-down] (map :type (filter item-event? (prompt/visible-events evs "ben" 1000)))))
+      (is (empty? (filter item-event? (recent/visible-events evs "ada" 1000))))
+      (is (= [:item/taken :item/put-down] (map :type (filter item-event? (recent/visible-events evs "ben" 1000)))))
       (is (not (str/includes? (pr-str (prompt/agent-messages (:scenario run) world evs "ada" {:event-window 1000}))
                               "umbrella"))))
     (testing "the exported map has the live items, holders as names, and starts a run with the same items (untouched)"
@@ -571,7 +572,7 @@
         (is (= #{"ben"} (:visible-to done)))
         (is (= "Ben finishes polishing the clock. (Grandfather clock: just seen to; Pipe: just seen to)."
                (n/describe done (n/names world))))
-        (is (empty? (filter item-event? (prompt/visible-events (e/events run) "ada" 1000)))))
+        (is (empty? (filter item-event? (recent/visible-events (e/events run) "ada" 1000)))))
       (testing "the judge's usage counts towards the cost, and its call is in llm.edn"
         (is (= {:calls 1 :cost 0.01} (select-keys (get-in world [:usage "judge"]) [:calls :cost])))
         (is (= 0.01 (w/total-cost world)))
@@ -1057,11 +1058,11 @@
                 (announcement "operator only" :system)
                 (announcement "shared whisper" #{"ben" "ada"})]]
     (is (= ["[21:30] Announcement: the range ran too hot" "[21:30] Announcement: shared whisper"]
-           (prompt/scene-recent world events job)))
+           (recent/scene-lines world events job)))
     (let [events (into events (map #(announcement (str "line " %) :all) (range 14)))
-          recent (prompt/scene-recent world events job)]
+          recent (recent/scene-lines world events job)]
       (is (= 10 (count recent))))
-    (is (empty? (prompt/scene-recent world events (assoc job :id "missing"))))
+    (is (empty? (recent/scene-lines world events (assoc job :id "missing"))))
     (e/stop-run run)))
 
 (deftest judged-pastime-and-empty-place

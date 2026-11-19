@@ -17,7 +17,7 @@
             [manor.mechanics.deliveries]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.tidy :as tidy]
-            [manor.prompt :as prompt]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -171,7 +171,7 @@
           (is (= :gm (:visible-to tidied)))
           (is (= ["safe"] (get-in tidied [:data :clears])))
           (doseq [id ["ada" "ben"]]
-            (is (not-any? #(= :items/tidied (:type %)) (prompt/visible-events (e/events run) id 1000)) id)))
+            (is (not-any? #(= :items/tidied (:type %)) (recent/visible-events (e/events run) id 1000)) id)))
         (testing "the request: the containers here with the dirty one marked, closed ones' contents, no people"
           (let [scene (request-json call)
                 by-id (into {} (map (juxt :id identity)) (:containers scene))]

@@ -5,6 +5,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.engine.turn :as turn]
@@ -202,7 +203,7 @@
         (is (= [:gm] (map :visible-to (events-of run :person/inner-changed))))
         (is (not (str/includes? (pr-str (prompt/agent-messages (:scenario run) world (e/events run) "slade" {}))
                                 "secret private judgement")))
-        (is (not-any? #(= (:id acted) (:id %)) (prompt/visible-events (e/events run) "crane" 1000))))
+        (is (not-any? #(= (:id acted) (:id %)) (recent/visible-events (e/events run) "crane" 1000))))
       (is (replays? run))
       (finally (stop! run)))))
 

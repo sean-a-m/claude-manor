@@ -579,7 +579,7 @@ A query needing several dependent bridge/adjudicator calls may supply
 `:query-fn (fn [world actor args services] result)` instead of `:bridge` or `:adjudicate`.
 `services` contains three engine-owned callbacks: `(bridge bridge-id args)` returns bridge data;
 `(adjudicate task-id args)` builds the registered request and returns only a checked verdict;
-`(recent)` returns the caller's own last ten narrated lines (`prompt/recent-lines`, their own
+`(recent)` returns the caller's own last ten narrated lines (`recent/lines`, their own
 view), for a judge that reads what they mean (the invitation judge).
 They throw on failure, check the run budget before each component, and record all calls and
 usage. Intermediate bridge events are **operator-only**, not visible to the calling character.
@@ -1499,7 +1499,7 @@ and its replies by fate kept things that were only aspects from ever being found
    aspects, and the
    searcher's own `searcher` context: name, `nature` (persona), carried items (id/name), last 15
    notes (`{round, text}`) and `recent`, the last 20 narrated lines of their own view
-   (`prompt/recent-lines`). `here` lists id, name and aspects for the loose things lying at this
+   (`recent/lines`). `here` lists id, name and aspects for the loose things lying at this
    place (not containers or what is in them). `people` lists everyone else here, the living
    (`space/present`) and the dead lying here (`physical/dead-at`), by id, each with id, name,
    their position's `title`, `appearance`, `aspects`, `dead: true` for the dead, and
@@ -1878,7 +1878,7 @@ classification has not yet been checked.
   rooms or other people's holdings (except the judged people's `carrying` for an act) are added
   to the scene. A focused container still includes its contents, open or closed, as before.
   `recent` is at most 10 narrated lines the worker saw since this job began, excluding events
-  only they saw (notes and private replies); it uses `prompt/visible-events` and the same
+  only they saw (notes and private replies); it uses `recent/visible-events` and the same
   narration as agent prompts, not a separate visibility rule. Shared whispers may be included.
   Room detail is not sent.
   Instructions say most activities change little and a pastime often nothing: empty answers

@@ -27,6 +27,7 @@
             [manor.mechanics.items.steward :as steward]
             [manor.mechanics.items.views :as views]
             [manor.prompt :as prompt]
+            [manor.recent :as recent]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -145,7 +146,7 @@
                                :luck (inc (rng/roll world [:judge (:id job)] 100))}])
         (doseq [ev (of-type r :item/work-done)]
           (show "work done" (select-keys (:data ev) [:doing :summary :changes :gone :absorbed :made :luck])))
-        (show (str "what " actor " reads") (prompt/narrated-lines (e/world r) (take-last 3 (prompt/visible-events (e/events r) actor 3))))))))
+        (show (str "what " actor " reads") (recent/narrated-lines (e/world r) (take-last 3 (recent/visible-events (e/events r) actor 3))))))))
 
 (defn check-larder-work
   "Check 1: work in the larder, the meat in the closed safe, the safe not
@@ -181,7 +182,7 @@
     (show (str actor " finds " (pr-str what)) (select-keys res [:reply :error]))
     (doseq [ev (subvec (e/events r) before) :when (#{:item/found :item/not-found} (:type ev))]
       (show "event" (:data ev))
-      (show "narrated" (prompt/narrated-lines (e/world r) [ev])))))
+      (show "narrated" (recent/narrated-lines (e/world r) [ev])))))
 
 (defn check-find
   "Check 3: find the sirloin from the larder (safe closed) and the kitchen."

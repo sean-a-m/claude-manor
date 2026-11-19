@@ -9,6 +9,7 @@
             [manor.actions]
             [manor.engine :as e]
             [manor.format :as fmt]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -329,6 +330,6 @@
                  (n/describe stewarded (n/names world)))))
         (testing "she finds it gone when she wakes; she's told nothing"
           (is (= {:dress "in her evening gown"} (get-in (view run "lady-ashby") [:you :aspects])))
-          (is (not-any? #(= :items/stewarded (:type %)) (prompt/visible-events (e/events run) "lady-ashby" 1000))))
+          (is (not-any? #(= :items/stewarded (:type %)) (recent/visible-events (e/events run) "lady-ashby" 1000))))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))

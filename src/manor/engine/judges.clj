@@ -13,7 +13,7 @@
             [manor.mechanics.items.steward :as item-steward]
             [manor.mechanics.items.tidy :as tidy]
             [manor.mechanics.items.work :as item-work]
-            [manor.prompt :as prompt]))
+            [manor.recent :as recent]))
 
 (def max-attempts
   "Total attempts for a checked model answer: the initial call plus corrections."
@@ -120,8 +120,8 @@
   run's cost."
   [run world job work things]
   (let [work (assoc work :recent (if (:act? job)
-                                   (prompt/shared-recent-lines world (run/events run) (:actor job))
-                                   (prompt/scene-recent world (run/events run) job)))
+                                   (recent/shared-lines world (run/events run) (:actor job))
+                                   (recent/scene-lines world (run/events run) job)))
         request (assoc (item-judge/judge-request (:scenario run) world job work)
                        :label "judge" :defer-records? true :keep-messages? true
                        :ctx (assoc (select-keys work [:minutes :stopped-early? :luck])

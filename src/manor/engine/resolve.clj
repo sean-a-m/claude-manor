@@ -10,7 +10,7 @@
             [manor.io.bridge :as bridge]
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.occupation :as occupation]
-            [manor.prompt :as prompt]
+            [manor.recent :as recent]
             [manor.world :as w]))
 
 (defn- action-events
@@ -158,7 +158,7 @@
                                             {:before-call budget!})]
                      (when failure (throw (ex-info failure {})))
                      verdict))
-     :recent (fn [] (prompt/recent-lines @(:world run) (run/events run) actor))}))
+     :recent (fn [] (recent/lines @(:world run) (run/events run) actor))}))
 
 (defn run-query!
   "Run a bridge or internal adjudication query during a turn. Only checked

@@ -9,6 +9,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
@@ -378,7 +379,7 @@
     (testing "replay gives the same world"
       (is (= world (w/replay (store/read-events (:dir run))))))
     (testing "Ada, upstairs, saw none of it"
-      (is (empty? (filter #(= "item" (namespace (:type %))) (prompt/visible-events evs "ada" 1000)))))
+      (is (empty? (filter #(= "item" (namespace (:type %))) (recent/visible-events evs "ada" 1000)))))
     (testing "the exported map keeps :in and :container, and starts a run with the same items"
       (let [path (str (io/file (:dir run) "map.edn"))
             m (wf/read-file path)

@@ -236,7 +236,7 @@
 
 (defn judge-request
   "The scene judge's request, including only the worker's shared recent lines
-  supplied by the engine through prompt/scene-recent, the place's
+  supplied by the engine through recent/scene-lines, the place's
   store-profile when it has one (what a shop keeps for sale), and the worker's
   order books and pending orders from the scenario's :items :orders (a map
   of scene keys, see deliveries/judge-orders), if any. For a work's job,

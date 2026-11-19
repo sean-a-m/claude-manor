@@ -1126,14 +1126,14 @@ requires only its own tier and those below (AGENTS.md, "Namespace tiers";
 feature (`:commands`, `:on-start`), and helpers that caused one-function requires moved down.
 Behaviour is unchanged.
 
-Not done, for the user to decide:
+Not done; the handoff for all of it, with clj-kondo linting, is `docs/refactor-follow-ups.md`:
 
 - **The optional clock.** `(:clock world)` is tested about ninety times in thirty-odd files so
   that a scenario may run on bare round numbers ("Round 3", `[r3]`). It is not about other
   calendars: `manor.clock` is the Gregorian `java.time` either way, and the palace uses it too.
-  Only the test scenarios `village`, `treasure`, `quiz`, `prize` and `hamlet` have no clock. The
+  Only `village`, `treasure`, `quiz` and the test scenario `prize` have no clock. The
   user's view: if it is only for bare rounds, take it out, as a follow-up. Approach: give those
-  five a clock, make a clock required at start-up, then delete each no-clock branch.
+  four a clock, make a clock required at start-up, then delete each no-clock branch.
 - **Optional mechanics.** Every real scenario is on the shared ruleset and has every mechanic;
   only the test scenarios choose. Assess what the choice costs (the "does this scenario have X"
   checks, `enabled?`, the `install` functions' ordering rules) before deciding whether to keep it.

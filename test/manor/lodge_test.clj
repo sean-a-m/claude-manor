@@ -3,6 +3,7 @@
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.visitors :as visitors]
             [manor.test-support :as support]
             [manor.io.store :as store]
             [manor.io.worldfile :as worldfile]
@@ -77,7 +78,7 @@
             (is (= "housemaid seeking a place" (:line p)))
             (is (seq (items/held-by world id)) "she brought her box")
             (is (some #(= (:id p) (:contact-id %)) (items/all world)) "and a written character")
-            (is (not (visits/from-elsewhere? world id)) "taking the place ended her visit"))
+            (is (not (visitors/from-elsewhere? world id)) "taking the place ended her visit"))
           (is (= :housemaid (:role (w/agent world id))))
           (is (= "maids-room" (get-in world [:state :bedrooms id])))
           (is (= "Sunday afternoons free." (get-in world [:state :posts id :conditions]))))

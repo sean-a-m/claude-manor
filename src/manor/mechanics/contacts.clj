@@ -18,16 +18,19 @@
   `send-away`; a work is given with `order-work` (manor.mechanics.works).
   Someone new from elsewhere in a scenario with items is written with the
   things they'll bring the first time they come
-  (manor.mechanics.hiring/first-arrival-events). Install after hiring and
+  (manor.mechanics.arrivals/first-arrival-events). Install after hiring and
   visits."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.money :as money]
+            [manor.mechanics.people :as people]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.contacts.judge :as judge]
             [manor.mechanics.spawn :as spawn]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.visits :as visits]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -45,7 +48,7 @@
 
 (def for-agent
   "The contact whose person is `id`, or nil."
-  hiring/contact-of)
+  visitors/contact-of)
 
 (defn- meeting-place [world] (get-in world [:state :meeting-place]))
 (defn- place-name [world id] (:name (space/location world id) id))
@@ -110,11 +113,11 @@
   scenario with items, the polish also writes what they'll bring the first
   time they come, from their line and what's `wanted`."
   [world services wanted {:keys [line sex age based situation]}]
-  (let [p (hiring/person-record world services {:position line :area based :sex sex :ages [age age]
+  (let [p (people/person-record world services {:position line :area based :sex sex :ages [age age]
                                                 :seed (str (:seed world) "/contact/" (inc (:seq world)))
-                                                :taken-names (hiring/taken-names world)})
+                                                :taken-names (people/taken-names world)})
         p (-> p (assoc :lives based) (update :record assoc :lives based :position line))]
-    (hiring/write-person services p situation
+    (people/write-person services p situation
                          (when (get-in world [:state :hiring-belongings?])
                            {:belongings-mode :first-arrival
                             :arrival-context {:kind :sent-for :line line :wanted wanted}}))))
@@ -148,7 +151,7 @@
   and their purse if the judge gave them one (docs/selling-design.md 4).
   All :system: a spawn holds a private persona and traits."
   [scenario world p {:keys [line age based known-as situation purse]}]
-  (let [spawned (spawn/spawn-events scenario world (merge (hiring/spawn-spec p)
+  (let [spawned (spawn/spawn-events scenario world (merge (people/spawn-spec p)
                                                       {:role :caller :situation situation :household nil}))
         id (get-in (first spawned) [:data :agent :id])]
     (-> (mapv #(assoc % :visible-to :system) spawned)
@@ -338,7 +341,7 @@
 (defn- send-away-reason [world actor who]
   (or (when (= actor who) "you can't send yourself away; use take-leave")
       (offerable-reason world actor who)
-      (hiring/held-reason world who)))
+      (arrivals/held-reason world who)))
 
 (defn sent-away
   "Contact `who` is sent away: they go home as `take-leave` would, with no

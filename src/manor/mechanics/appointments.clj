@@ -12,7 +12,7 @@
             [manor.mechanics.hiring :as hiring]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
-            [manor.mechanics.visits :as visits]
+            [manor.mechanics.visitors :as visitors]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -87,7 +87,7 @@
 
 (defn assign-bedroom-reason [world _actor {:keys [who bedroom]}]
   (or (participant-reason world who)
-      (when-not (or (positions/household-member? world who) (visits/from-elsewhere? world who))
+      (when-not (or (positions/household-member? world who) (visitors/from-elsewhere? world who))
         (str (agent-name world who) " is neither of the household nor a guest staying with it"))
       (when-not (space/home-location? world bedroom)
         "bedroom must name an existing location in the household's home area; any room there may be assigned")

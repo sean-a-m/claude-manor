@@ -40,6 +40,7 @@
             [manor.mechanics.items :as items]
             [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.positions :as positions]
+            [manor.mechanics.space :as space]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
             [manor.world :as w]))
@@ -489,3 +490,99 @@
      :rolled (mapv :name rolled)
      :failed (into {} (for [r results :when (:failure r)] [(:name r) (:failure r)]))
      :cost (reduce + 0 (keep :cost results))}))
+
+(def bridges
+  {:people/generate {:mcp {:server :people :tool "generate_people"} :max-chars 20000}
+   :people/reputation {:mcp {:server :people :tool "reputation"} :max-chars 20000}})
+
+(def offline-stubs
+  "Free fixtures, not a second production generator. Never start a process offline."
+  {:people/generate
+   (fn [{:keys [position sex ages taken-names]} _]
+     {:people [{:name (first (remove (set taken-names) (map #(str "Pat Ellis " %) (range))))
+                :age (first (or ages [22 40])) :sex (or sex "female") :position position
+                :origin "a place not far off"
+                :lives "lodgings nearby"
+                :temperament (mapv #(hash-map :axis (name %) :level "medium" :measures (axis-measures %)) axes)}]})
+   :people/reputation
+   (fn [{:keys [person knower]} _]
+     {:person (:name person) :knower knower :relation "neighbour"
+      :acquaintance (str knower " knows " (:name person) " as a neighbour.")
+      :knows {:temperament (vec (take 1 (:temperament person))) :circumstances []}})})
+
+(def adjudicators
+  "Hiring's two character writers, on the run's :model (judges/adjudicate)."
+  {:people/appearance {:writer? true
+                       :request (fn [world _ {:keys [record]} _] (appearance-request world record))
+                       :mock (fn [_] {:tool :appearance :args {:appearance "A young figure in plain working clothes and spectacles."}})}
+   :people/polish {:writer? true
+                   :request (fn [world _ {:keys [record appearance notes belongings-mode arrival-context]} _]
+                              (polish-request world {:setting (get-in world [:state :setting])
+                                                      :position (:position record) :record record
+                                                      :belongings-mode belongings-mode :arrival-context arrival-context
+                                                      :notes (str (when-not (str/blank? notes) (str notes "\n\n"))
+                                                                  "Keep these visible physical facts consistent: " appearance)}))
+                   :mock mock-polish}})
+
+(defn place-area
+  "The people server's area for `place`: a walking area, not a domain, so
+  Lodge's shop and house share one."
+  [world place]
+  (first (sort (space/area world place))))
+
+(defn taken-names
+  "Names already in use: everyone spawned (contacts among them), and the
+  shops' couriers, who are named before they first appear
+  (manor.mechanics.deliveries)."
+  [world]
+  (concat (map :name (vals (:agents world)))
+          (keep (comp :name :person) (vals (get-in world [:state :couriers])))))
+
+(defn- check-record [record]
+  (when-not (and (map? record) (string? (:name record)) (not (str/blank? (:name record)))
+                 (integer? (:age record)) (#{"male" "female" :male :female} (:sex record))
+                 (string? (:position record))
+                 (sequential? (:temperament record)))
+    (throw (ex-info "The people server returned an invalid person." {})))
+  (base-record record))
+
+(defn person-record
+  "The first, free half of a new person for `position`: the people server's
+  record, {:name :record :lives}. `sex` and `ages` ([youngest oldest]), if
+  given, replace the position's. No model call."
+  [world {:keys [bridge]} {:keys [position area seed taken-names sex ages]}]
+  (let [record (check-record
+                (first (:people (bridge :people/generate
+                                        (assoc (generate-args position (get-in world [:state :positions position])
+                                                                     {:dataset (dataset (settings/pack world))
+                                                                      :seed seed :taken-names taken-names :sex sex :ages ages})
+                                               :area area)))))]
+    (merge {:name (:name record) :record record} (select-keys record [:lives]))))
+
+(defn written? [p] (some? (:persona p)))
+
+(defn write-person
+  "The second half: a public appearance and a private polish for person `p`
+  from `person-record`, adding :persona :manner :appearance and the record's
+  circumstances, and the polish's :goals and :aspects if it gave any. `notes`,
+  if given, go to the polish (who they are, for a guest written to order).
+  Explicit first-arrival options preserve checked descriptions privately as
+  :pending-belongings, never as traits or public appearance input."
+  ([services p] (write-person services p nil))
+  ([services p notes] (write-person services p notes {}))
+  ([{:keys [adjudicate]} {:keys [record] :as p} notes {:keys [belongings-mode arrival-context]}]
+   (let [public (adjudicate :people/appearance {:record record})
+         enabled? (= :first-arrival belongings-mode)
+         polish (adjudicate :people/polish (cond-> {:record record :appearance (:appearance public)}
+                                             notes (assoc :notes notes)
+                                             enabled? (assoc :belongings-mode belongings-mode :arrival-context arrival-context)))]
+     (cond-> (merge (assoc-in p [:record :circumstances] (:circumstances polish))
+                    (select-keys polish [:persona :manner :goals :aspects]) public)
+       enabled? (assoc :pending-belongings (:belongings polish))))))
+
+(defn spawn-spec
+  "What an agent spawned from person `p` is made of: their hidden traits, the
+  prose written for them, and any goals and aspects. Merge in :role,
+  :location and :situation."
+  [p]
+  (merge (traits (:record p)) (select-keys p [:name :persona :manner :appearance :goals :aspects])))

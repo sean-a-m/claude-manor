@@ -15,7 +15,7 @@
             [malli.json-schema :as mjs]
             [manor.actions :as a]
             [manor.mechanics.adjudication :as adjudication]
-            [manor.mechanics.hiring :as hiring]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.items :as items]
             [manor.mechanics.money :as money]
             [manor.mechanics.space :as space]
@@ -39,7 +39,7 @@
 (def max-estimate-authored 500)
 ;; How long a work done away may keep its worker off the map: as far ahead as
 ;; anyone taking leave may say they'll be back (docs/works-away-design.md 5.4).
-(def max-away-days hiring/max-return-days)
+(def max-away-days arrivals/max-return-days)
 (def away-kinds #{"fabricate" "alter"})
 
 (defn max-estimate

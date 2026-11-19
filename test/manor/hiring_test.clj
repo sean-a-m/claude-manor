@@ -20,6 +20,7 @@
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.people :as people]
             [manor.mechanics.space :as space]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.visits :as visits]
             [manor.prompt :as prompt]
             [manor.ruleset.mock :as mock]
@@ -157,7 +158,7 @@
       (finally (e/stop-run run)))))
 
 (deftest reputation-selects-written-circumstances-and-basic-readings
-  (let [stubs (assoc h/offline-stubs :people/reputation
+  (let [stubs (assoc people/offline-stubs :people/reputation
                      (fn [{:keys [person knower]} _]
                        {:person (:name person) :knower knower :relation "neighbour"
                         :acquaintance "They know one another."
@@ -254,7 +255,7 @@
           (finally (e/stop-run run)))))))
 
 (deftest failed-generation-or-polish-leaves-no-partial-person
-  (doseq [[changes opts] [[{} {:bridge-stubs (assoc h/offline-stubs :people/generate (fn [& _] (throw (ex-info "offline failure" {}))))}]
+  (doseq [[changes opts] [[{} {:bridge-stubs (assoc people/offline-stubs :people/generate (fn [& _] (throw (ex-info "offline failure" {}))))}]
                           [{:adjudicators (assoc-in (:adjudicators cw/scenario) [:people/appearance :mock]
                                                     (constantly {:tool :appearance :args {:appearance ""}}))} {}]
                           [{:adjudicators (assoc-in (:adjudicators cw/scenario) [:people/polish :mock]
@@ -388,7 +389,7 @@
           (is (within? (first (filter #(and (= :people/post-changed (:type %)) (= :housemaid (get-in % [:data :position]))) evs)))))
         (is (= :housemaid (:role (w/agent world id))))
         (is (= "Sundays free." (get-in world [:state :posts id :conditions])))
-        (is (not (visits/from-elsewhere? world id)) "taking the place ended her visit")
+        (is (not (visitors/from-elsewhere? world id)) "taking the place ended her visit")
         (is (not-any? #(#{:action/forfeited :run/pause-requested} (:type %)) evs)))
       (replay! run)
       (finally (e/stop-run run)))))

@@ -19,6 +19,7 @@
             [manor.mechanics.occupation :as occupation]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.visits :as visits]
             [manor.mechanics.works :as works]
             [manor.mechanics.works.judge :as works-judge]
@@ -386,7 +387,7 @@
             (is (nil? (get-in world [:state :place-offers id])))
             (is (= :ended (:status (visits/visit world "visit-1")))))
           (testing "he's no longer a visitor: no take-leave, not kept awake as one, not sent for"
-            (is (not (visits/from-elsewhere? world id)))
+            (is (not (visitors/from-elsewhere? world id)))
             (is (not ((:available? (action run :take-leave)) world id)))
             (is (not (visits/keeps-awake? world id)))
             (is (nil? (get-in (prompt/agent-view (:scenario run) world id) [:you :visit])))

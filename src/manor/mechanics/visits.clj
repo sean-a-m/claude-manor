@@ -18,13 +18,15 @@
   guest in play by asking `keeps-awake?`."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.calendar :as calendar]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.occupation :as occupation]
+            [manor.mechanics.people :as people]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.spawn :as spawn]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.visits.judge :as judge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -74,17 +76,6 @@
   "`guest`'s newest visit that is :here, or nil."
   [world guest]
   (last (filter #(and (= guest (:guest %)) (= :here (:status %))) (map #(visit world %) (ordered-ids world)))))
-
-(defn visiting?
-  "Is `id` a guest here now: one of their visits is :here?"
-  [world id]
-  (some? (newest-here world id)))
-
-(defn from-elsewhere?
-  "Is `id` a guest from elsewhere here now: one of their :here visits began
-  with their arrival at the meeting place?"
-  [world id]
-  (boolean (some #(and (= id (:guest %)) (= :here (:status %)) (:from-away? %)) (vals (visits world)))))
 
 (def round-of
   "The first round starting at or after a time (manor.clock/round-of)."
@@ -226,7 +217,7 @@
                           :wake (wake-round world guest at) :status :scheduled
                           ;; Someone away hears of it only if they come back before it's due.
                           :told? (and (<= deliver (:round world)) (w/active? world guest)
-                                       (or (not (from-elsewhere? world guest))
+                                       (or (not (visitors/from-elsewhere? world guest))
                                            (= :in-person by) (= guest via) (= :returning by)))})
             (seq known-to) (assoc :known-to (set known-to)))
         scheduled {:type :visits/scheduled :visible-to :gm :data v}
@@ -314,7 +305,7 @@
   and no letter, and its named bedroom is theirs."
   [world v]
   (when (and (= :scheduled (:status v)) (>= (:round world) (:arrive v))
-             (w/active? world (:guest v)) (from-elsewhere? world (:guest v)))
+             (w/active? world (:guest v)) (visitors/from-elsewhere? world (:guest v)))
     (cond-> [{:type :visits/arrived :visible-to :gm :data {:visit (:id v) :from-away? true}}]
       (:bedroom v) (conj (positions/bedroom-assigned (:guest v) (:bedroom v))))))
 
@@ -324,7 +315,7 @@
   the visit is theirs when it falls due (`staying`)."
   [world v]
   (when (and (= :scheduled (:status v)) (not (:told? v)) (>= (:round world) (:deliver v))
-             (w/active? world (:guest v)) (not (from-elsewhere? world (:guest v))))
+             (w/active? world (:guest v)) (not (visitors/from-elsewhere? world (:guest v))))
     (into [{:type :visits/delivered :visible-to #{(:guest v)} :data (invitation-data world v)}]
           (guest-entry world v))))
 
@@ -357,7 +348,7 @@
   come about…\"). Someone once of a household and dismissed (role :none)
   gets a plain one. Nil for anyone else, who keeps their own."
   [world guest]
-  (let [c (hiring/contact-of world guest)
+  (let [c (visitors/contact-of world guest)
         [shop courier] (first (filter #(= guest (:agent-id (val %))) (sort-by key (get-in world [:state :couriers]))))
         lives (or (:lives (w/agent world guest)) (:based c) (get-in courier [:person :lives]))
         you (str "You are " (agent-name world guest) (when lives (str ", of " lives)))]
@@ -373,18 +364,18 @@
   one (contacts gives it), else `returning-situation`; coming back when they
   said they would, they keep their own. Someone sent for who
   comes for the first time brings what was written for them
-  (hiring/first-arrival-events). The named bedroom is theirs."
+  (arrivals/first-arrival-events). The named bedroom is theirs."
   [scenario world v]
   (let [guest (:guest v)
         at (meeting-place world)]
-    (when (and (= :scheduled (:status v)) (>= (:round world) (:arrive v)) (hiring/can-arrive? world guest)
-               (space/location world at) (hiring/room-for-arrival? world))
-      (let [{:keys [events]} (hiring/arrival scenario world at {:id guest :visible-to :system
+    (when (and (= :scheduled (:status v)) (>= (:round world) (:arrive v)) (arrivals/can-arrive? world guest)
+               (space/location world at) (arrivals/room-for-arrival? world))
+      (let [{:keys [events]} (arrivals/arrival scenario world at {:id guest :visible-to :system
                                                                :situation (or (:situation v)
                                                                               (when-not (= :returning (:by v))
                                                                                 (returning-situation world guest)))})
-            events (into events (when-let [c (hiring/contact-of world guest)]
-                                  (hiring/first-arrival-events (apply-all world events) guest c)))]
+            events (into events (when-let [c (visitors/contact-of world guest)]
+                                  (arrivals/first-arrival-events (apply-all world events) guest c)))]
         (cond-> (conj events {:type :visits/arrived
                               :visible-to (into (conj (space/present world at) guest) (remove nil?) [(:host v)])
                               :data (cond-> {:visit (:id v) :guest guest :at at
@@ -685,11 +676,11 @@
   I/O, through the composed-query `services`: call it from a :query-fn or a
   system's :compose, and make the agent from its result with `away-guest-events`."
   [world services {:keys [name sex age from situation]}]
-  (let [p (hiring/person-record world services {:position :guest :area from :sex sex :ages [age age]
+  (let [p (people/person-record world services {:position :guest :area from :sex sex :ages [age age]
                                                 :seed (str (:seed world) "/guest/" (inc (:seq world)))
-                                                :taken-names (hiring/taken-names world)})
+                                                :taken-names (people/taken-names world)})
         p (-> p (assoc :name name :lives from) (update :record assoc :name name :age age :sex sex :lives from))]
-    (hiring/write-person services p situation)))
+    (people/write-person services p situation)))
 
 (defn away-guest-events
   "Events making person `p` (from `write-new-person`) an away agent, from
@@ -697,7 +688,7 @@
   their :lives, public :known-as and :age set, then away towards :lives. All
   :system: a spawn holds a private persona and traits. {:id :events}."
   [scenario world p {:keys [situation known-as age]}]
-  (let [spawned (spawn/spawn-events scenario world (merge (hiring/spawn-spec p)
+  (let [spawned (spawn/spawn-events scenario world (merge (people/spawn-spec p)
                                                       {:role :guest :situation situation :household nil}))
         id (get-in (first spawned) [:data :agent :id])]
     {:id id
@@ -711,16 +702,16 @@
 
 (defn- leave-reason [world actor]
   (or (physical/disabled-reason world actor :movement "leave")
-      (cond (not (from-elsewhere? world actor)) "you are not a guest from elsewhere here"
+      (cond (not (visitors/from-elsewhere? world actor)) "you are not a guest from elsewhere here"
             (not (contains? (house-area world) (space/location-of world actor)))
             (str "take your leave from " (house world) ": go back there first"))))
 
 (defn- return-visit-events
-  "A guest from elsewhere leaving with a return time (hiring/return-at):
+  "A guest from elsewhere leaving with a return time (arrivals/return-at):
   a new visit, from their newest one here, for when they come back. They
   know of it, so their calendar has it, and so does the host's."
   [world actor args]
-  (when-let [at (hiring/return-at args)]
+  (when-let [at (arrivals/return-at args)]
     (let [v (newest-here world actor)]
       (scheduled-events world (cond-> {:guest actor :host (:host v) :at at :deliver (:round world)
                                        :by :returning :stay (:stay v) :returning? true
@@ -739,12 +730,12 @@
   "A guest from elsewhere goes home, towards where they live, and their
   visits here end; with a return time, a visit for their return begins."
   [world actor args]
-  (let [at (hiring/return-at args)]
+  (let [at (arrivals/return-at args)]
     (into (vec (return-visit-events world actor args))
           (cons {:type :people/departed :visible-to (space/here world actor)
                  :data (cond-> {:id actor :reason "takes leave"
                                 :towards (or (:lives (w/agent world actor))
-                                             (:based (hiring/contact-of world actor)) "elsewhere")}
+                                             (:based (visitors/contact-of world actor)) "elsewhere")}
                          at (assoc :returns {:at (meeting-place world) :when (clock/when-label world at)}))}
                 (ended-events world actor)))))
 
@@ -766,13 +757,13 @@
   anywhere and with no return; a guest or someone sent for, anywhere in the
   house's area, going home."
   {:name :take-leave :kind :final :roles :all
-   :available? (fn [world actor] (or (positions/dismissed? world actor) (from-elsewhere? world actor)))
-   :doc hiring/take-leave-doc
-   :args hiring/return-args
+   :available? (fn [world actor] (or (positions/dismissed? world actor) (visitors/from-elsewhere? world actor)))
+   :doc arrivals/take-leave-doc
+   :args arrivals/return-args
    :valid? (fn [world actor args]
              (if (positions/dismissed? world actor)
                (dismissed-leave-reason world actor args)
-               (or (leave-reason world actor) (hiring/return-reason world args))))
+               (or (leave-reason world actor) (arrivals/return-reason world args))))
    :effect (fn [world actor args]
              (if (positions/dismissed? world actor)
                (dismissed-leave-events world actor)
@@ -938,7 +929,7 @@
   "Add visits to a scenario: `invite`, `take-leave` for anyone from
   elsewhere, the GM's `schedule-visit` and
   `cancel-visit`, the invitation judge (`:visits/invitee` in :adjudicators;
-  it needs hiring's people writer), the tick, and the config in [:state :visit-config]: the
+  it needs the people writer), the tick, and the config in [:state :visit-config]: the
   defaults, the house's name from the world file's :meta :name, the
   scenario's :visits, then the run option :visits. Idempotent. Install it
   after hiring (it needs the meeting place); the scenario needs a clock, a

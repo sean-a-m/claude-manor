@@ -11,8 +11,11 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.occupation :as occupation]
+            [manor.mechanics.people :as people]
             [manor.mechanics.spawn :as spawn]
+            [manor.mechanics.visitors :as visitors]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
             [manor.io.store :as store]
@@ -539,7 +542,7 @@
         person (fn [n] {:name n :persona "p" :appearance "a" :lives "a cottage in Ely"
                         :record {:name n :age 30 :sex "female" :temperament [] :circumstances []}})
         spawn (fn [world n role situation]
-                (let [evs (spawn/spawn-events scenario world (merge (hiring/spawn-spec (person n))
+                (let [evs (spawn/spawn-events scenario world (merge (people/spawn-spec (person n))
                                                                 {:role role :location "carriage-sweep" :situation situation}))]
                   [(get-in (first evs) [:data :agent :id]) (reduce w/apply-event world evs)]))
         [cook world] (spawn world "Pat Ellis" :caller "Lord Claudeworth has sent for you to come about this: a cook.")
@@ -1077,7 +1080,7 @@
     (try
       @(e/schedule-visit! run homecoming)
       (until! run 3)
-      (is (visits/from-elsewhere? (e/world run) "captain-hart"))
+      (is (visitors/from-elsewhere? (e/world run) "captain-hart"))
       @(e/schedule-visit! run (assoc homecoming :time "22:00"))
       (testing "no instruction to call or guest calendar entry while already staying"
         (is (false? (:told? (visits/visit (e/world run) "visit-2"))))
@@ -1135,7 +1138,7 @@
       (is (= "Captain Hart cannot come"
              (visits/arranged-reason (e/world run) {:who "captain-hart" :date "1904-10-16" :time "20:30" :stay "to call"})))
       (is (= true (:dead (first (filter #(= "captain-hart" (:id %)) (mapcat val (judge/people (e/world run) "lord-claudeworth")))))))
-      (is (empty? (:events (hiring/arrival (:scenario run) (e/world run) "carriage-sweep" {:id "captain-hart"}))))
+      (is (empty? (:events (arrivals/arrival (:scenario run) (e/world run) "carriage-sweep" {:id "captain-hart"}))))
       (replay! run)
       (finally (e/stop-run run)))))
 

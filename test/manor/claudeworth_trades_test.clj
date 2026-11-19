@@ -6,9 +6,9 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.mechanics.occupation :as occupation]
+            [manor.mechanics.people :as people]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
@@ -117,7 +117,7 @@
             (is (contains? delivering "drapers-shop"))
             (is (= delivering (set (keys couriers))))
             (is (= (count delivering) (count (distinct (map #(get-in % [:person :name]) (vals couriers)))))))
-          (is (not-any? #(hiring/written? (:person %)) (vals couriers)))
+          (is (not-any? #(people/written? (:person %)) (vals couriers)))
           (is (nil? (:agent-id courier)))
           (is (some? (deliveries/courier-line world "drapers-shop")))
           (is (not (contains? (:here (shop/observe world clerk)) :orders-sent-up-by)) "the courier is named only on orders"))

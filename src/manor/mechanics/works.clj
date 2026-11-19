@@ -30,8 +30,8 @@
   (manor.mechanics.purchases, :kind :work records)."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.calendar :as calendar]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.money :as money]
             [manor.mechanics.occupation :as occupation]
@@ -39,7 +39,7 @@
             [manor.mechanics.positions :as positions]
             [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
-            [manor.mechanics.visits :as visits]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.works.judge :as judge]
             [manor.mechanics.works.return :as return]
             [manor.narrate :as n]
@@ -439,7 +439,7 @@
   "Why `worker` can't be given work `id`, done away, or nil: only someone
   from elsewhere, who can `take-leave` with a return time, can do it."
   [world id worker]
-  (when (and (away? (work-order world id)) (not (visits/from-elsewhere? world worker)))
+  (when (and (away? (work-order world id)) (not (visitors/from-elsewhere? world worker)))
     (str "work " id " is done away, at the worker's own place; give it to someone who comes from elsewhere")))
 
 (defn- self-price-reason
@@ -1476,7 +1476,7 @@
   the longest such work's `away-days` from now."
   [world actor args]
   (when-let [wo (last (sort-by :away-days (going-works world actor)))]
-    (let [at (hiring/return-at args)]
+    (let [at (arrivals/return-at args)]
       (when (or (nil? at) (.isBefore at (earliest-return world wo)))
         (str (:id wo) " needs " (days-text (:away-days wo)) " away: give a return-date and return-time on or after "
              (clock/when-label world (earliest-return world wo)))))))
@@ -1509,7 +1509,7 @@
                               (when-not (positions/dismissed? world actor) (leave-reason world actor args))))))
       (update :effect (fn [effect]
                         (fn [world actor args]
-                          (let [at (hiring/return-at args)
+                          (let [at (arrivals/return-at args)
                                 before (when (and at (not (positions/dismissed? world actor)))
                                          (away-events world actor at))]
                             (into (vec before) (effect world actor args))))))))

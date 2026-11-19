@@ -14,9 +14,9 @@
             [malli.json-schema :as mjs]
             [manor.actions :as a]
             [manor.mechanics.adjudication :as adjudication]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
+            [manor.mechanics.visitors :as visitors]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -55,7 +55,7 @@
   [world id]
   (or (:lives (w/agent world id))
       (when (positions/household-member? world id) (get-in world [:state :visit-config :house]))
-      (:based (hiring/contact-of world id))
+      (:based (visitors/contact-of world id))
       (some->> (get-in world [:state :bedrooms id]) (space/location world) :name)))
 
 (defn- can-come?

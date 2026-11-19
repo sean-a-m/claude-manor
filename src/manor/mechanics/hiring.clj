@@ -1,76 +1,21 @@
 (ns manor.mechanics.hiring
-  "What finding and placing people share: making a new person (the people
-  server's record, then the writers), reputations, arrival at the meeting
-  place, place offers and the post they lead to, and leaving with a return
-  time. `recommend`, `send-for`, `engage` and the answers are contacts'
-  (manor.mechanics.contacts), on these parts. I/O runs through the engine's
-  composed-query services; reducers never call out."
+  "Hiring: the positions that can be filled, place offers and the post they
+  lead to, the reputations people know each other by, and `spend-time`
+  able to write a contact's character. `recommend`, `send-for`, `engage`
+  and the answers are contacts' (manor.mechanics.contacts), on these parts.
+  Making a new person is manor.mechanics.people; arriving, leaving and
+  coming back are manor.mechanics.arrivals.
+  I/O runs through the engine's composed-query services; reducers never call out."
   (:require [clojure.string :as str]
             [manor.actions :as a]
-            [manor.clock :as clock]
             [manor.mechanics.items.actions :as item-actions]
-            [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.people :as people]
-            [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.spawn :as spawn]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
-            [manor.settings :as settings]
-            [manor.world :as w])
-  (:import (java.time LocalDate LocalDateTime LocalTime)))
-
-(def bridges
-  {:people/generate {:mcp {:server :people :tool "generate_people"} :max-chars 20000}
-   :people/reputation {:mcp {:server :people :tool "reputation"} :max-chars 20000}})
-
-(def offline-stubs
-  "Free fixtures, not a second production generator. Never start a process offline."
-  {:people/generate
-   (fn [{:keys [position sex ages taken-names]} _]
-     {:people [{:name (first (remove (set taken-names) (map #(str "Pat Ellis " %) (range))))
-                :age (first (or ages [22 40])) :sex (or sex "female") :position position
-                :origin "a place not far off"
-                :lives "lodgings nearby"
-                :temperament (mapv #(hash-map :axis (name %) :level "medium" :measures (people/axis-measures %)) people/axes)}]})
-   :people/reputation
-   (fn [{:keys [person knower]} _]
-     {:person (:name person) :knower knower :relation "neighbour"
-      :acquaintance (str knower " knows " (:name person) " as a neighbour.")
-      :knows {:temperament (vec (take 1 (:temperament person))) :circumstances []}})})
-
-(def adjudicators
-  "Hiring's two character writers, on the run's :model (judges/adjudicate)."
-  {:people/appearance {:writer? true
-                       :request (fn [world _ {:keys [record]} _] (people/appearance-request world record))
-                       :mock (fn [_] {:tool :appearance :args {:appearance "A young figure in plain working clothes and spectacles."}})}
-   :people/polish {:writer? true
-                   :request (fn [world _ {:keys [record appearance notes belongings-mode arrival-context]} _]
-                              (people/polish-request world {:setting (get-in world [:state :setting])
-                                                      :position (:position record) :record record
-                                                      :belongings-mode belongings-mode :arrival-context arrival-context
-                                                      :notes (str (when-not (str/blank? notes) (str notes "\n\n"))
-                                                                  "Keep these visible physical facts consistent: " appearance)}))
-                   :mock people/mock-polish}})
-
-(defn place-area
-  "The people server's area for `place`: a walking area, not a domain, so
-  Lodge's shop and house share one."
-  [world place]
-  (first (sort (space/area world place))))
-(defn taken-names
-  "Names already in use: everyone spawned (contacts among them), and the
-  shops' couriers, who are named before they first appear
-  (manor.mechanics.deliveries)."
-  [world]
-  (concat (map :name (vals (:agents world)))
-          (keep (comp :name :person) (vals (get-in world [:state :couriers])))))
-(defn contact-of
-  "The contact (manor.mechanics.contacts) whose person is `id`, or nil.
-  Here so visits can read contacts without requiring them."
-  [world id]
-  (first (filter #(= id (:agent-id %)) (sort-by :created (vals (get-in world [:state :contacts]))))))
+            [manor.world :as w]))
 
 (defmethod w/apply-event :people/reputation-known [world {:keys [actor data]}]
   (assoc-in world [:state :reputations actor (:id data)] (:reputation data)))
@@ -106,60 +51,6 @@
     (not (and (w/active? world for) (not= :gm (:role (w/agent world for)))
               (space/together? world actor for))) "the person asking must be here"))
 
-(defn- check-record [record]
-  (when-not (and (map? record) (string? (:name record)) (not (str/blank? (:name record)))
-                 (integer? (:age record)) (#{"male" "female" :male :female} (:sex record))
-                 (string? (:position record))
-                 (sequential? (:temperament record)))
-    (throw (ex-info "The people server returned an invalid person." {})))
-  (people/base-record record))
-
-(defn person-record
-  "The first, free half of a new person for `position`: the people server's
-  record, {:name :record :lives}. `sex` and `ages` ([youngest oldest]), if
-  given, replace the position's. No model call."
-  [world {:keys [bridge]} {:keys [position area seed taken-names sex ages]}]
-  (let [record (check-record
-                (first (:people (bridge :people/generate
-                                        (assoc (people/generate-args position (get-in world [:state :positions position])
-                                                                     {:dataset (people/dataset (settings/pack world))
-                                                                      :seed seed :taken-names taken-names :sex sex :ages ages})
-                                               :area area)))))]
-    (merge {:name (:name record) :record record} (select-keys record [:lives]))))
-
-(defn written? [p] (some? (:persona p)))
-
-(defn write-person
-  "The second half: a public appearance and a private polish for person `p`
-  from `person-record`, adding :persona :manner :appearance and the record's
-  circumstances, and the polish's :goals and :aspects if it gave any. `notes`,
-  if given, go to the polish (who they are, for a guest written to order).
-  Explicit first-arrival options preserve checked descriptions privately as
-  :pending-belongings, never as traits or public appearance input."
-  ([services p] (write-person services p nil))
-  ([services p notes] (write-person services p notes {}))
-  ([{:keys [adjudicate]} {:keys [record] :as p} notes {:keys [belongings-mode arrival-context]}]
-   (let [public (adjudicate :people/appearance {:record record})
-         enabled? (= :first-arrival belongings-mode)
-         polish (adjudicate :people/polish (cond-> {:record record :appearance (:appearance public)}
-                                             notes (assoc :notes notes)
-                                             enabled? (assoc :belongings-mode belongings-mode :arrival-context arrival-context)))]
-     (cond-> (merge (assoc-in p [:record :circumstances] (:circumstances polish))
-                    (select-keys polish [:persona :manner :goals :aspects]) public)
-       enabled? (assoc :pending-belongings (:belongings polish))))))
-
-(defn spawn-spec
-  "What an agent spawned from person `p` is made of: their hidden traits, the
-  prose written for them, and any goals and aspects. Merge in :role,
-  :location and :situation."
-  [p]
-  (merge (people/traits (:record p)) (select-keys p [:name :persona :manner :appearance :goals :aspects])))
-
-(defn idle-rounds
-  "Rounds since `id` arrived (in round `arrived`) or last conversed, whichever is later."
-  [world id arrived]
-  (- (:round world) (max arrived (:last-conversation-round (w/agent world id) 0))))
-
 (defn- known-reading
   "A known basic reading or written circumstance, not a stock behaviour.
   Old event records may still carry descriptor maps; preserve their narration."
@@ -175,77 +66,6 @@
 (defmethod n/describe :people/reputation-known [{:keys [data]} _]
   (let [r (:reputation data)]
     (str (:acquaintance r) " " (str/join " " (map known-reading (mapcat val (:knows r)))))))
-
-(defn room-for-arrival?
-  "Is the run under its cap of active people, so someone more can arrive?"
-  [world]
-  (< (count (w/active-agents world)) (get-in world [:state :hiring-max-agents] spawn/default-max-agents)))
-
-(defn can-arrive?
-  "May an existing away person return by code? Disabled movement or
-  unconsciousness keeps them away; impeded movement does not."
-  [world id]
-  (and (= :away (:status (w/agent world id)))
-       (not (physical/held-in-place? world id))))
-
-(defmethod n/describe :people/departed [{:keys [data]} names]
-  (str (n/who names (:id data)) " leaves towards " (:towards data)
-       (when (:off-map? data) " (outside the mapped area)") ": " (:reason data)
-       (when-let [back (:returns data)] (str ", meaning to be back at " (n/place names (:at back)) " on " (:when back)))
-       "."))
-(defmethod n/describe :people/returned [{:keys [data]} names]
-  (str (n/who names (:id data)) " returns to " (n/place names (:at data)) "."))
-
-(doseq [t [:people/departed :people/returned]]
-  (defmethod w/perceived-by t [_] :sight)
-  (defmethod w/done-to t [{:keys [data]}] [(:id data)]))
-
-(defn arrival
-  "Someone arriving at `at` (the meeting place) from elsewhere, shared by
-  deliveries and visits: {:id :events}. An away agent `id` returns
-  there, seen by everyone there, themselves and the ids in `also` (or by
-  `visible-to`, when given), with their :situation replaced if `situation`
-  is given. If they cannot return (`can-arrive?`), no events are made.
-  Without an `id`, a new agent is spawned there from `spawn` (a
-  spec for spawn/spawn-events, without :location); the spawn holds a private
-  persona and traits, so its events are never public."
-  [scenario world at {:keys [id spawn situation also visible-to]}]
-  (if id
-    {:id id
-     :events (if-not (can-arrive? world id)
-               []
-               (cond-> [{:type :people/returned :data {:id id :at at}
-                         :visible-to (or visible-to (into (conj (space/present world at) id) (remove nil?) also))}]
-                 situation (conj {:type :agent/updated :visible-to :system
-                                  :data {:id id :changes {:situation situation}}})))}
-    (let [spawned (spawn/spawn-events scenario world (assoc spawn :location at))]
-      {:id (get-in (first spawned) [:data :agent :id])
-       :events (mapv #(assoc % :visible-to :system) spawned)})))
-
-(defmethod w/apply-event :people/belongings-brought [world {:keys [data]}]
-  (update-in world [:state :contacts (:contact data)] dissoc :pending-belongings))
-
-(defn first-arrival-events
-  "The things contact `c`'s person `id` brings the first time they come, from
-  the descriptions written with them (:pending-belongings), carried and
-  seen only by them; a paper marked as their reference carries the
-  contact's id as its :contact-id. Then the descriptions are gone, so
-  coming again brings nothing more. `world` has them arrived. Nil if there
-  are none waiting."
-  [world id c]
-  (when (contains? c :pending-belongings)
-    (conj (belongings/arrival-events world id (:pending-belongings c) {:contact-id (:id c)})
-          {:type :people/belongings-brought :visible-to :system :data {:contact (:id c)}})))
-
-(defn held-reason
-  "Why `who` can't be sent off now (unconscious, or their movement
-  disabled), or nil."
-  [world who]
-  (when (physical/held-in-place? world who)
-    (str (:name (w/agent world who)) " cannot leave: "
-         (if (physical/unconscious? world who)
-           "they are unconscious; revive them first"
-           "their movement is disabled; restore their movement first"))))
 
 (defn offer-terms-reason
   "Why `actor` can't offer `who` this place, whoever `who` is, or nil:
@@ -298,42 +118,6 @@
   (str (n/who names actor) " declines the place" (when (:reason data) (str ": " (:reason data))) "."))
 
 (def text-arg [:string {:min 1 :max 1000}])
-
-;; ---------------------------------------------------------------------------
-;; Leaving with a return time
-
-(def max-return-days
-  "How far ahead someone taking leave may say they'll be back."
-  7)
-
-(def return-args
-  "`take-leave`'s optional return time, both or neither."
-  [:map [:return-date {:optional true} :string] [:return-time {:optional true} :string]])
-
-(defn take-leave-doc [world]
-  (prompts/render world "docs/hiring/take-leave.md"
-                  {:example-date (prompts/example-date world) :max-return-days max-return-days}))
-
-(defn return-at
-  "The time someone taking leave gave for coming back, or nil."
-  ^LocalDateTime [{:keys [return-date return-time]}]
-  (try (LocalDateTime/of (LocalDate/parse (str return-date)) (LocalTime/parse (str return-time)))
-       (catch Exception _ nil)))
-
-(defn return-reason
-  "Why `take-leave` can't have this return time, or nil when it has none or
-  a good one. Shared with visits' `take-leave`."
-  [world {:keys [return-date return-time] :as args}]
-  (when (or return-date return-time)
-    (let [at (return-at args)]
-      (cond (not (:clock world)) "there is no clock here to come back by; leave without a return time"
-            (not (and return-date return-time)) "give both return-date and return-time, or neither"
-            (nil? at) (prompts/render world "docs/hiring/return-time-format.md"
-                                      {:example-date (prompts/example-date world)})
-            (not (.isAfter at (clock/time-of (:clock world) (:round world)))) "the return time must be later than now"
-            (.isAfter at (.plusDays (clock/time-of (:clock world) (:round world)) max-return-days))
-            (str "say you'll be back within " max-return-days " days")))))
-
 
 (defn reference
   "What everyone may need and that rarely changes: the meeting place and the

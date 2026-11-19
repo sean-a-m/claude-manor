@@ -10,7 +10,6 @@
             [manor.engine :as e]
             [manor.hiring-test :as hiring-test]
             [manor.io.store :as store]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.belongings :as belongings]
             [manor.mechanics.items.views :as item-views]
@@ -267,10 +266,10 @@
         ;; Guests pass notes, couriers use the two-argument arity.
         p {:record {:position "visitor"}}]
     (doseq [notes [nil "An authored guest."]]
-      (let [written (hiring/write-person services p notes)]
+      (let [written (people/write-person services p notes)]
         (is (not (contains? written :pending-belongings)))
         (is (not (contains? written :belongings)))
-        (is (not (contains? (hiring/spawn-spec written) :belongings)))))
+        (is (not (contains? (people/spawn-spec written) :belongings)))))
     (is (every? #(not (contains? (second %) :belongings-mode)) @calls))))
 
 (deftest materialisation-allocates-against-prior-and-gone-items

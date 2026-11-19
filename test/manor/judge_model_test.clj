@@ -4,12 +4,12 @@
   (:require [clojure.test :refer [deftest is]]
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
-            [manor.mechanics.hiring :as hiring]
+            [manor.mechanics.people :as people]
             [manor.world :as w]))
 
 (defn- fake-run [opts]
   {:opts opts :world (atom (w/new-world)) :events (atom [])
-   :scenario {:adjudicators (assoc hiring/adjudicators
+   :scenario {:adjudicators (assoc people/adjudicators
                                    :test/judge {:request (fn [_ _ _ _] {:messages [] :tools []})})}})
 
 (defn- models-asked

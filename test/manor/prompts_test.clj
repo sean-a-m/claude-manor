@@ -1,10 +1,10 @@
 (ns manor.prompts-test
   (:require [clojure.test :refer [deftest is testing]]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.prompts :as prompts]
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.mechanics.find-person :as find-person]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.visits :as visits]
             [manor.ruleset.rules :as rules]
             [manor.mechanics.deliveries :as deliveries]
@@ -110,8 +110,8 @@
     (is (clojure.string/includes? (doc with-post) "\"post\" (you're at a post office)"))
     (is (clojure.string/includes? (doc world) "date (\"1780-06-12\")"))
     (testing "the return-date examples are the world's date"
-      (is (clojure.string/includes? (hiring/take-leave-doc world) "\"1780-06-12\""))
-      (is (clojure.string/includes? (hiring/return-reason world {:return-date "bad" :return-time "bad"}) "\"1780-06-12\"")))
+      (is (clojure.string/includes? (arrivals/take-leave-doc world) "\"1780-06-12\""))
+      (is (clojure.string/includes? (arrivals/return-reason world {:return-date "bad" :return-time "bad"}) "\"1780-06-12\"")))
     (is (= :errand-boy (deliveries/courier-position world "shop")))
     (is (= :runner (deliveries/courier-position
                     (assoc-in world [:state :setting-pack] {:courier-position :runner}) "shop")))))

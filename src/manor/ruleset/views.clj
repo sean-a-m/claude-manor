@@ -13,6 +13,7 @@
             [manor.mechanics.positions :as positions]
             [manor.mechanics.shop :as shop]
             [manor.mechanics.space :as space]
+            [manor.mechanics.visitors :as visitors]
             [manor.mechanics.works :as works]
             [manor.mechanics.visits :as visits]
             [manor.ruleset.places :as places]
@@ -79,7 +80,7 @@
                 (contacts/add-to-view world id)
                 (works/add-to-view world id)
                 (custody/add-to-view world id))
-      (or (positions/household-member? world id) (visits/from-elsewhere? world id))
+      (or (positions/household-member? world id) (visitors/from-elsewhere? world id))
       (assoc-in [:household :bedrooms] (home-bedrooms world))
       hours (update :here merge {:open (str/join "-" hours) :open-now? (clock/open-now? world hours)})
       here (assoc :walkable (vec (sort (places/walkable world here)))

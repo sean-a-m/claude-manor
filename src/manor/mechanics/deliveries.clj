@@ -10,14 +10,15 @@
   delivery, and comes back for every delivery after. See docs/archived/deliveries-design.md."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.hiring :as hiring]
+            [manor.mechanics.arrivals :as arrivals]
             [manor.mechanics.items :as items]
             [manor.mechanics.occupation :as occupation]
+            [manor.mechanics.people :as people]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
-            [manor.mechanics.visits :as visits]
+            [manor.mechanics.visitors :as visitors]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
@@ -213,16 +214,16 @@
   [world services]
   (let [due (set (map key (due-by-shop world)))
         work (filter #(let [c (get (couriers world) %)]
-                        (or (nil? c) (and (due %) (not (hiring/written? (:person c))))))
+                        (or (nil? c) (and (due %) (not (people/written? (:person c))))))
                      (delivering-shops world))]
     (when (seq work)
       (reduce (fn [made shop]
                 (let [p (or (:person (get (couriers world) shop))
-                            (hiring/person-record world services
-                                                  {:position (courier-position world shop) :area (hiring/place-area world shop)
+                            (people/person-record world services
+                                                  {:position (courier-position world shop) :area (people/place-area world shop)
                                                    :seed (str (:seed world) "/courier/" shop)
-                                                   :taken-names (concat (hiring/taken-names world) (map :name (vals made)))}))]
-                  (assoc made shop (if (due shop) (hiring/write-person services p) p))))
+                                                   :taken-names (concat (people/taken-names world) (map :name (vals made)))}))]
+                  (assoc made shop (if (due shop) (people/write-person services p) p))))
               {} work))))
 
 (defmethod w/apply-event :deliveries/courier-updated [world {:keys [data]}]
@@ -262,16 +263,16 @@
         arrived (courier-updated shop {:arrived (:round world)})
         clerk (:clerk (first due))
         evs (cond
-              (not (hiring/written? (:person c))) []
-              (visits/visiting? world (:id agent)) [arrived]
+              (not (people/written? (:person c))) []
+              (visitors/visiting? world (:id agent)) [arrived]
               (= :active (:status agent))
               [arrived {:type :agent/updated :visible-to :system :data {:id (:id agent) :changes {:situation text}}}]
-              (not (hiring/room-for-arrival? world)) []
-              (hiring/can-arrive? world (:id agent))
-              (conj (:events (hiring/arrival scenario world place {:id (:id agent) :situation text})) arrived)
+              (not (arrivals/room-for-arrival? world)) []
+              (arrivals/can-arrive? world (:id agent))
+              (conj (:events (arrivals/arrival scenario world place {:id (:id agent) :situation text})) arrived)
               (nil? agent)
-              (let [{:keys [id events]} (hiring/arrival scenario world place
-                                                        {:spawn (merge (hiring/spawn-spec (:person c))
+              (let [{:keys [id events]} (arrivals/arrival scenario world place
+                                                        {:spawn (merge (people/spawn-spec (:person c))
                                                                        {:role (:position c) :situation text
                                                                         :household nil :routine (waiting world shop)})})
                     world' (reduce w/apply-event world events)]
@@ -338,9 +339,9 @@
   who has come as a guest (manor.mechanics.visits) decides for himself."
   [world]
   (for [[shop {:keys [agent-id arrived]}] (sort-by key (couriers world))
-        :when (and agent-id (w/active? world agent-id) (not (visits/visiting? world agent-id))
+        :when (and agent-id (w/active? world agent-id) (not (visitors/visiting? world agent-id))
                    (not (physical/held-in-place? world agent-id))
-                   (>= (hiring/idle-rounds world agent-id arrived) courier-leave-after))]
+                   (>= (arrivals/idle-rounds world agent-id arrived) courier-leave-after))]
     {:type :people/departed :visible-to (space/here world agent-id)
      :data {:id agent-id :reason "the delivery is made" :towards (str "the " (shop-name world shop))}}))
 

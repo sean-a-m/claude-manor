@@ -7,9 +7,9 @@
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.engine :as e]
+            [manor.mechanics.people :as people]
             [manor.test-support :as support]
             [manor.io.store :as store]
-            [manor.mechanics.hiring :as hiring]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.steward :as item-steward]
@@ -78,8 +78,8 @@
                            (select-keys shop-extra [:hiring-max-agents]))
              :items []})
     :actions shop/actions :items {}
-    :adjudicators (merge hiring/adjudicators (assoc-in shop/adjudicators [:shop/appraise :mock] appraisal))
-    :bridges hiring/bridges :offline-stubs hiring/offline-stubs
+    :adjudicators (merge people/adjudicators (assoc-in shop/adjudicators [:shop/appraise :mock] appraisal))
+    :bridges people/bridges :offline-stubs people/offline-stubs
     :observe shop/observe :mock-policy policy}))
 
 (defn start
@@ -367,7 +367,7 @@
                              :store-profile profile :hours ["08:00" "18:00"] :delivery-profile delivery-profile})
             asked (atom [])
             written (atom 0)
-            services {:bridge (fn [id args] (swap! asked conj (:seed args)) ((get hiring/offline-stubs id) args nil))
+            services {:bridge (fn [id args] (swap! asked conj (:seed args)) ((get people/offline-stubs id) args nil))
                       :adjudicate (fn [task _]
                                     (swap! written inc)
                                     (case task
@@ -377,7 +377,7 @@
         (testing "every delivering shop gets a named record, with no model call"
           (is (= #{"counter" "back-shop"} (set (keys named))))
           (is (zero? @written))
-          (is (not-any? hiring/written? (vals named)))
+          (is (not-any? people/written? (vals named)))
           (is (= 2 (count (distinct @asked))) "each shop has its own seed")
           (is (= 2 (count (distinct (map :name (vals named))))) "and its own name"))
         (let [world (reduce (fn [w [shop p]] (assoc-in w [:state :couriers shop] {:person p :position :errand-boy})) world named)]
@@ -621,7 +621,7 @@
     (start {:delivery-profile delivery-profile}
            {:init (fn [opts] (assoc-in (base opts) [:state :accounts "household"] funds))
             :mock-policy send-sugar
-            :adjudicators (merge hiring/adjudicators
+            :adjudicators (merge people/adjudicators
                                  (assoc-in shop/adjudicators [:shop/send-up :mock] appraise-sugar))})))
 
 (deftest a-shopkeeper-sends-new-goods-up-on-the-household-account

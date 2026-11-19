@@ -41,7 +41,8 @@
    [:found {:optional true} [:map
                              [:name [:string {:min 1 :max items/max-name}]]
                              [:desc [:string {:min 1 :max items/max-desc}]]
-                             [:aspects {:optional true} [:map-of {:max items/max-aspects} :keyword :string]]
+                             ;; how many is checked by item-judge/made-problem, not counting `amount`
+                             [:aspects {:optional true} [:map-of :keyword :string]]
                              [:consumable :boolean]
                              [:from {:optional true} :string]
                              [:in {:optional true} :string]

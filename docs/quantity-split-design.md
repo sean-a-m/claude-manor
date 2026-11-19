@@ -744,5 +744,29 @@ Built as designed, in `manor.mechanics.items.portion` (registered in `engine/mak
   scenario-authoring's naming rules. `README-FOR-AGENTS.md` has no option or command for it.
 
 Not done: the interpreter case of test 13 and the short real run, both needing the user's
-go-ahead; the deferred `judges/works.md` wording and `works/kept-aspects`' amount (decision 16);
-splitting in place by the scene judge (section 15's follow-up).
+go-ahead; the deferred `judges/works.md` wording (decision 16); splitting in place by the scene
+judge (section 15's follow-up). `works/kept-aspects` keeps `amount` outside the slot count, as
+section 9's table says; only which `amount` wins when an alter plans its own (the work's) stays
+for the later change.
+
+After three independent reviews of the build (2026-11-18):
+
+- **The decoding caps went** from the scene judge's `made` and the finder's `found` (section 9's
+  "deliberately unchanged" is superseded for these two): a `[:map-of {:max 4}]` refused a made or
+  found thing with four aspects and an `amount`, which decision 4 allows. `made-problem` counts
+  `counted-aspects` instead, with a message the judge can act on. The belongings writer's cap
+  stays: it never writes an `amount` beside four others.
+- **A split `items/split-part` refuses is caught by the check,** so the judge is asked again,
+  instead of failing later as "you couldn't divide it".
+- **A blank `amount`** is refused before any call.
+- **The reply takes the part's id from the split or draw event,** not from the first move.
+- **Texts:** the `:tools` rules put `amount` with the moving actions, not after `act-on`, and say
+  what the plain rules say (no work; cutting or carving is `spend-time`); the interpreter's guide
+  passes a container as `item` only for taking, giving or putting in; the portion judge's
+  refusals name no tools.
+- **Tests** check the replies and narration by the ids and amounts in them, not their wording.
+- **Declined:** put-down keeps its own hint, which already says what an amount costs, so the
+  generic amount hint isn't appended to it. The code's own structural refusals ("`take` with
+  `amount`", "leave out amount") still name tools and arguments: they answer a call whose
+  arguments were wrong, and the plain interface's presentation layer is where tool names would be
+  hidden for every reply alike.

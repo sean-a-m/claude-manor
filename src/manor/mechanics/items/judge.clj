@@ -77,7 +77,8 @@
                              [:name [:string {:min 1 :max items/max-name}]]
                              [:desc [:string {:min 1 :max items/max-desc}]]
                              ;; value lengths are checked by `made-problem`: decoding drops map-of entries that don't fit
-                             [:aspects {:optional true} [:map-of {:max items/max-aspects} :keyword :string]]
+                             ;; how many is checked there too, not counting `amount`
+                             [:aspects {:optional true} [:map-of :keyword :string]]
                              [:consumable :boolean]
                              [:from {:optional true} :string]
                              [:held {:optional true} :boolean]
@@ -478,8 +479,9 @@
   "Why the judge can't make `made`, or nil: optional from names one of the
   `sources` (containers with stock), an :in must be a container in `reach`
   that isn't used up, and aspects need well-formed keys and values of 1 to
-  `max-aspect` characters, never `stock` or `lacking`: a thing made is no
-  container."
+  `max-aspect` characters, at most `max-aspects` of them not counting
+  `amount` (items/counted-aspects), never `stock` or `lacking`: a thing
+  made is no container."
   [reach sources gone made]
   (let [boxes (filter #(and (:container %) (not ((set gone) (:id %)))) reach)
         bad-in (remove (set (map :id boxes)) (keep :in made))
@@ -487,13 +489,17 @@
                                [k v] aspects
                                :when (not (<= 1 (count v) items/max-aspect))]
                            (str "made " (pr-str item-name) ": its " (name k) " is " (count v) " characters; give it 1 to " items/max-aspect)))
+        crowded (first (for [{item-name :name :keys [aspects]} made
+                             :when (> (count (items/counted-aspects aspects)) items/max-aspects)]
+                         (str "made " (pr-str item-name) " has " (count (items/counted-aspects aspects)) " aspects; give it at most "
+                              items/max-aspects ", not counting amount")))
         reserved (first (keep #(items/container-aspects-problem (str "made " (pr-str (:name %))) (:aspects %)) made))]
     (cond
       (some #(and (:from %) (not ((set (map :id sources)) (:from %)))) made)
       (str "from must name a container here that it is drawn from, one of these: " (ids-or-none sources))
       (seq bad-in) (str "in must be the id of a container among these: " (ids-or-none boxes)
                         "; not " (str/join ", " (distinct bad-in)))
-      :else (or (key-problem (mapcat (comp keys :aspects) made)) bad-value reserved))))
+      :else (or (key-problem (mapcat (comp keys :aspects) made)) bad-value crowded reserved))))
 
 (defn made-entries
   "The judge's `made` entries with their aspect keys normalised, and no

@@ -480,13 +480,12 @@
         side-fields (fn [aspects {:keys [amount] :as side}]
                       (merge (select-keys side [:name :desc]) {:aspects (assoc aspects :amount amount)}))
         part-item (merge (select-keys whole split-kept) (side-fields (:aspects whole) part))
-        changes (side-fields (:aspects whole) remainder)]
+        changes (side-fields (:aspects whole) remainder)
+        left-problem (when whole (m/explain Item (dissoc (merge whole changes) :touched)))]
     (cond
       (nil? whole) {:problem (str "there is no item " id)}
       (some whole [:fixed? :container :contact-id]) {:problem (str "the " (:name whole) " can't be divided")}
-      (m/explain Item (dissoc (merge whole changes) :touched))
-      {:problem (str "what's left would not be a valid thing: "
-                     (pr-str (me/humanize (m/explain Item (dissoc (merge whole changes) :touched)))))}
+      left-problem {:problem (str "what's left would not be a valid thing: " (pr-str (me/humanize left-problem)))}
       :else (try {:part (new-item world part-item) :remainder changes}
                  (catch clojure.lang.ExceptionInfo e {:problem (ex-message e)})))))
 

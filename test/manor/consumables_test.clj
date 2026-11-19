@@ -135,7 +135,7 @@
       (is (= "an aspect's key is lower-case letters and hyphens, at most 24 characters, starting with a letter (cleanliness, glass-eye); not \"bone count\""
              (error {:gone (used "beef") :made [(assoc bones :aspects {"Bone Count" "three"})]})))
       (is (str/includes? (error {:gone (used "beef") :made [(assoc bones :aspects (zipmap ["a" "b" "c" "d" "e"] (repeat "x")))]})
-                         "should have at most 4 elements"))
+                         "at most 4, not counting amount"))
       (is (nil? (error {:gone (used "beef") :made [(assoc bones :aspects {"state" (apply str (repeat 200 "x"))})]}))
           "over the advised 80 characters is still accepted up to 200")
       (is (= "made \"Beef bones\": its state is 201 characters; give it 1 to 200"

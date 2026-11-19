@@ -71,8 +71,8 @@
   "How many queries a line with the tools `extra-actions` may make: as many
   as each query tool offered may be used there (its :per-turn, one unless
   it allows more, as `plan-work` does), and one for each tool that may be a
-  query with some arguments, whatever its :per-turn (`dispatch`'s 4): a
-  line moves part of a thing once at most."
+  query with some arguments, whatever its :per-turn (`dispatch`'s 4): one
+  query per such tool."
   [extra-actions world speaker]
   (->> extra-actions
        (keep #(cond (= :query (a/kind %)) (or (a/per-turn % world speaker) 1)

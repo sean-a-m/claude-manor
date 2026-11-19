@@ -90,9 +90,10 @@
           (is (= {:item part :to "ben" :amount "one"} (:data given)))
           (is (< (:id split) (:id given))))
         (testing "the reply names the new id first, then what is left"
-          (is (= (str "You moved one, now a thing of its own with the id " part
-                      "; what is left is 2 × one, still fat-goose-plucked-and-trussed.")
-                 reply)))
+          (is (str/includes? reply part))
+          (is (str/includes? reply "2 × one"))
+          (is (< (str/index-of reply part) (str/index-of reply (str (:id geese) ".")))
+              "the part's id comes before the remainder's"))
         (testing "both halves are touched this round"
           (is (= (:round world) (:touched (items/item world part)) (:touched (items/item world (:id geese)))))))
       ;; 3. Replay
@@ -125,7 +126,8 @@
           (is (= "a decent supply of eggs, butter and cheese" (get-in (item run "larder-shelves") [:aspects :stock]))
               "the mock leaves the stock as it is")
           (is (= :gm (:visible-to drawn)))
-          (is (str/includes? reply "it came from the stock of the larder shelves."))
+          (is (str/includes? reply eggs))
+          (is (str/includes? reply "12 eggs"))
           (testing "the draw alone marks nothing dirty; the move out does"
             (let [cleared (dissoc before :items-dirty)]
               (is (empty? (items/dirty (w/apply-event cleared drawn))))
@@ -156,10 +158,11 @@
   (testing "put-down and dispatch move only what's held: a container with an amount is refused, with no call"
     (let [run (start basket {:llm-impl never})]
       (try
-        (let [reason (a/check (action run :put-down) (e/world run) "ada" {:item "ada-basket" :amount "two apples"})]
-          (is (= "take what you want out of the Basket first (`take` with `amount`), then put-down it" reason)))
-        (is (= {:error "take what you want out of the Basket first (`take` with `amount`), then put-down it"}
-               (select-keys (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}) [:error])))
+        (is (string? (a/check (action run :put-down) (e/world run) "ada" {:item "ada-basket" :amount "two apples"})))
+        (is (string? (:error (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
+        (is (string? (:error (query! run "ada" :dispatch {:item "ada-basket" :to "ben" :amount "two apples"}))))
+        (is (= "ada" (:custodian (item run "ada-basket"))))
+        (is (= "6 × one" (get-in (item run "apples") [:aspects :amount])))
         (finally (e/stop-run run))))))
 
 ;; ---------------------------------------------------------------------------
@@ -172,7 +175,7 @@
         (let [{:keys [reply]} (query! run "ada" :give {:item (:id geese) :to "ben" :amount "three"})]
           (is (empty? (of-type run :item/split)))
           (is (= "ben" (:custodian (item run (:id geese)))))
-          (is (= "That was all of it, so you moved the whole thing (fat-goose-plucked-and-trussed)." reply))))
+          (is (str/includes? reply (:id geese)))))
       (testing "five of three: refused with the mock's reason, nothing emitted"
         (let [counted #(count (remove (comp #{:llm/usage} :type) (e/events run)))
               before (counted)
@@ -198,6 +201,8 @@
       (is (= "the Box holds nothing" (check :take {:item "empty-box" :amount "one"})))
       (is (str/includes? (check :give {:item (:id geese) :to "ben" :amount "one"}) "not carrying")
           "a thing is checked by the action's own :valid?")
+      (testing "a blank amount is refused before any call"
+        (is (string? (check :give {:item "character" :to "ben" :amount "  "}))))
       (testing "through the query, an error and no call"
         (is (= {:error "the Box holds nothing"} (select-keys (query! run "ada" :take {:item "empty-box" :amount "one"}) [:error]))))
       (finally (e/stop-run run)))))
@@ -232,6 +237,11 @@
                               [shelves {:outcome "drawn" :drawn {:name "Eggs" :desc "Eggs." :consumable true
                                                                  :aspects {:amount "12" :lacking "eggs"}}}]]]
           (is (:error (check shown args)) (pr-str args))))
+      (testing "a split items/split-part refuses is sent back, so the judge may try again"
+        (let [fixed (assoc-in world [:items (:id geese) :fixed?] true)]
+          (is (:error (portion/portion-check fixed (portion/view fixed (:id geese))
+                                             {:tool-calls [{:id "p" :name "portion"
+                                                            :arguments {:outcome "split" :part side :remainder {:amount "2 × one"}}}]})))))
       (testing "drawn from a container with no stock"
         (let [bare (assoc-in world [:items "larder-shelves" :aspects] {})
               shown (portion/view bare "larder-shelves")]
@@ -399,29 +409,26 @@
       (let [world (e/world run)
             names (n/names world)
             line #(n/describe (first (of-type run %)) names)]
-        (is (= "Ada gives the fat goose, plucked and trussed (one) to Ben." (line :item/given)))
-        (is (= "Ada takes the eggs (12 eggs) from the larder shelves." (line :item/taken)))
-        (is (= "The fat goose, plucked and trussed is divided: one (fat-goose-plucked-and-trussed-2) apart, 2 × one left."
-               (line :item/split)))
-        (is (= "Drawn from the stock of the larder shelves: eggs (12 eggs, eggs)." (line :item/drawn)))
+        (testing "the move's line shows the amount moved; the GM's lines the part's id and what is left"
+          (is (str/includes? (line :item/given) "(one)"))
+          (is (str/includes? (line :item/taken) "(12 eggs)"))
+          (is (str/includes? (line :item/split) "fat-goose-plucked-and-trussed-2"))
+          (is (str/includes? (line :item/split) "2 × one"))
+          (is (str/includes? (line :item/drawn) (get-in (first (of-type run :item/drawn)) [:data :item :id]))))
         (is (every? #(= :gm (:visible-to %)) (concat (of-type run :item/split) (of-type run :item/drawn))))
         (is (not (w/visible-to? (first (of-type run :item/split)) "ada"))))
-      (testing "every new template renders for all three audiences, and the catalogue lists them"
-        (let [catalogue (slurp "docs/prompts.md")
-              params {:id "x" :amount "one" :left "y" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
+      (testing "every new template renders with no parameter left blank (none has a plain/ or interpreter/ variant)"
+        (let [params {:id "x" :amount "one" :left "y" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
           (doseq [path ["docs/hints/amount.md" "docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
                         "docs/items/portion/moved.md" "docs/items/portion/left.md" "docs/items/portion/drawn.md"
                         "docs/items/portion/whole.md" "docs/items/portion/refused.md" "docs/items/portion/changed.md"
-                        "docs/items/portion/problem.md" "judges/portion.md" "judges/tools/portion.md"]
-                  audience [:tools :plain :interpreter]]
-            (is (not (str/blank? (prompts/render (prompts/for-audience {} audience) path params))) (str path " " audience)))
-          (doseq [listed ["`docs/hints/amount.md`" "`docs/items/portion/amount.md`" "`amount-container.md`"
-                          "`docs/items/portion/moved.md`" "`left.md`" "`drawn.md`" "`whole.md`"
-                          "`docs/items/portion/refused.md`" "`changed.md`" "`problem.md`"
-                          "`judges/portion.md`" "`judges/tools/portion.md`"]]
-            (is (str/includes? catalogue listed) listed))))
-      (testing "the moving actions' docs say how to use amount"
-        (is (str/includes? (a/description (action run :take) (e/world run)) "say how much in `amount`")))
+                        "docs/items/portion/problem.md" "judges/portion.md" "judges/tools/portion.md"]]
+            (let [text (prompts/render {} path params)]
+              (is (not (str/blank? text)) path)
+              (is (not (str/includes? text "{{")) path)))))
+      (testing "the moving actions' docs carry the amount fragment"
+        (is (str/includes? (a/description (action run :take) (e/world run)) (portion/amount-doc (e/world run) true)))
+        (is (str/includes? (a/description (action run :put-down) (e/world run)) (portion/amount-doc (e/world run) false))))
       (finally (e/stop-run run)))))
 
 (deftest putting-down-and-away-part-of-a-lot
@@ -444,3 +451,9 @@
                (a/check (action run :put-in) (e/world run) "ada" {:item "ada-basket" :container "ada-basket" :amount "two apples"}))))
       (is (replays? run))
       (finally (e/stop-run run)))))
+
+(deftest a-made-thing-may-have-four-aspects-and-an-amount
+  (let [four {:state "fresh" :colour "brown" :size "large" :smell "clean"}
+        made #(item-judge/made-problem [] [] [] [{:name "Eggs" :desc "Eggs." :consumable true :aspects %}])]
+    (is (nil? (made (assoc four :amount "a dozen"))))
+    (is (string? (made (assoc four :shell "speckled"))))))

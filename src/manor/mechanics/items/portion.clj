@@ -109,7 +109,8 @@
                   (when box
                     (cond (not (listed thing)) (str "from a container, split needs thing, one of the contents listed: "
                                                     (str/join ", " (sort listed)))
-                          (not (divisible-content? world thing)) (str thing " can't be divided: answer whole or refused"))))
+                          (not (divisible-content? world thing)) (str thing " can't be divided: answer whole or refused")))
+                  (:problem (items/split-part world (if box thing (source-id shown)) part remainder)))
       "whole" (when box
                 (cond (not (listed thing)) (str "from a container, whole needs thing, one of the contents listed: "
                                                 (str/join ", " (sort listed)))
@@ -227,9 +228,10 @@
   from, checked by `source-reason` (fn [world actor args]); an action
   without one (`put-down`, `dispatch`) moves only what's held directly. A
   thing is checked by the action's own :valid?."
-  [action source-reason world actor {id :item :as args}]
+  [action source-reason world actor {id :item amount :amount :as args}]
   (let [it (items/item world id)]
     (cond
+      (str/blank? amount) "amount needs some words saying how much; leave it out to move the whole thing"
       (w/agent world id) "a person can't be divided; leave out amount"
       (nil? it) (a/check action world actor (dissoc args :amount))
       (:contact-id it) (str "the " (:name it) " can't be divided")
@@ -302,13 +304,23 @@
 
 (defn- capitalised [s] (if (str/blank? s) s (str (str/upper-case (subs s 0 1)) (subs s 1))))
 
+(defn- part-id
+  "The id of the thing moved, from the `events` emitted: the part a split or
+  a draw made, or for a whole, the thing of the first move."
+  [events]
+  (let [setup (first (filter #(#{:item/split :item/drawn} (:type %)) events))]
+    (case (:type setup)
+      :item/split (get-in setup [:data :part :id])
+      :item/drawn (get-in setup [:data :item :id])
+      (get-in (first events) [:data :item]))))
+
 (defn- moved-reply
   "The reply once something was moved, from the `events` emitted: the
   part's id first, so later calls use it, then what was left, or where it
   was drawn from."
   [world events]
   (let [setup (first (filter #(#{:item/split :item/drawn} (:type %)) events))
-        part (get-in (first (remove #(#{:item/split :item/drawn} (:type %)) events)) [:data :item])
+        part (part-id events)
         moved #(prompts/render world "docs/items/portion/moved.md" {:id part :amount %1 :left %2})]
     (case (:type setup)
       :item/split (moved (get-in setup [:data :part :aspects :amount])
@@ -325,7 +337,7 @@
   reply (dispatch's \"Sent: …\"), or nothing when it has none but \"ok\"."
   [action world actor args events]
   (when-let [f (:reply action)]
-    (let [part (get-in (first (remove #(#{:item/split :item/drawn} (:type %)) events)) [:data :item])
+    (let [part (part-id events)
           r (f world actor (assoc (dissoc args :amount) :item part))]
       (when (and (string? r) (not= "ok" r)) (str " " r)))))
 
@@ -367,6 +379,7 @@
             :kind-for (fn [world args]
                         (let [k (plain-kind world args)]
                           (if (and (:amount args) (not= :final k)) :query k)))
+            ;; an action's own hint (put-down's) already says what an amount costs
             :hint (or (:hint action) (prompts/doc "docs/hints/amount.md"))
             :valid? (fn [world actor args]
                       (if (:amount args)

@@ -23,10 +23,11 @@
             [manor.mechanics.items :as items]
             [manor.world :as w]))
 
-(def rounds 8)
+(def rounds 6)
+(def max-cost 0.40)
 
 (def goals*
-  {"hobbs" ["Mrs Thorne asked you to get the Manor a good goose for Christmas from Mrs Garland. Go to the poulterer's shop now and see it done: she is to set one by for the Manor's cook to collect and pay for."]
+  {"hobbs" ["Mrs Thorne asked you to get the Manor a good goose for Christmas from Mrs Garland. You are at the poulterer's shop now: ask Mrs Garland and see it done: she is to set one by for the Manor's cook to collect and pay for."]
    "mrs-garland" ["Truss and set by a good goose for the Manor's cook as soon as anyone asks for one, and sell to whoever comes to buy."]
    "lord-claudeworth" ["You are carrying three fat geese you bought this morning. Give one to Alf, to carry down to Mrs Garland's shop as a present for her, and give the other two to Mrs Thorne for the Manor's table."]
    "alf" ["Take the goose his lordship gives you down to Mrs Garland's shop and hand it to her."]
@@ -38,7 +39,7 @@
 (defn stage!
   "Places, the lot of geese in his lordship's hands, the goals."
   [r]
-  @(e/place! r "hobbs" "butchers-shop")
+  @(e/place! r "hobbs" "poulterers-shop")
   @(e/place! r "lord-claudeworth" "pantry")
   @(e/place! r "mrs-thorne" "pantry")
   @(e/place! r "alf" "pantry")
@@ -67,7 +68,7 @@
 
 (defn main [mode & [suffix]]
   (let [r (e/start-run :claudeworth-medium
-                       (merge {:test? true :max-cost 0.20 :max-rounds rounds
+                       (merge {:test? true :max-cost max-cost :max-rounds rounds
                                :run-id (str "portion-check-" (when (= :mock mode) "mock-")
                                             (or suffix (System/currentTimeMillis)))}
                               (when (= :mock mode) {:llm :mock :offline? true})))]

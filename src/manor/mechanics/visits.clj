@@ -1,6 +1,6 @@
 (ns manor.mechanics.visits
   "Visits: a guest expected at the house at a date and time (see
-  docs/visits-design.md). A visit is one engine-owned record in
+  docs/archived/visits-design.md). A visit is one engine-owned record in
   [:state :visits]. Every source (the `invite` action, the GM's
   `schedule-visit`, the operator's `engine/schedule-visit!`, a world file's
   authored :visits at the start) makes the same record, and a system tick

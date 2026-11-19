@@ -121,7 +121,7 @@ recorded as events; the interpreter runs engine actions inside a turn and needs 
 - `:interface` — `:tools` (default) or `:plain`. A run option, and a key on a world-file agent
   that overrides it, like `:model`. So a run can mix both, and one agent can be switched alone.
 - `:interpreter` — the interpreter's model, in the same form as an agent's `:model`
-  (`docs/agent-models-design.md`): an id, or a map of call settings with the model as `:id`
+  (`docs/archived/agent-models-design.md`): an id, or a map of call settings with the model as `:id`
   (reasoning effort, `:max-tokens`, provider). Default: the run's `:model`.
 
 Both can be overridden when a run is loaded or branched, so one saved state can be played with
@@ -547,7 +547,7 @@ Tests: `plain-test`'s `a-chain-carries-out-the-calls-in-order`,
 
 ## 18. The interpreter's guide, and three ways with several things (2026-11-13/14)
 
-After the first real runs (`docs/plain-interface-run-review-2026-11-13.md`) the interpreter got
+After the first real runs (`docs/investigations/plain-interface-run-review-2026-11-13.md`) the interpreter got
 a document of its own, and three ways of handling a message that holds several things were
 tested by three agents with the harness (`docs/plain-harness.md`). Results and run reports:
 `docs/plain-review/` (`cases/`, `first/`, `chain/`, `refuse/`, `consolidated/`).

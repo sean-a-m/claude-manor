@@ -443,7 +443,7 @@ Claudeworth's `find-allowed?` refuses `find` there too. Their repairs, sweeping,
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
-**The post, a stopgap** (`manor.mechanics.post`; why in `docs/letters-and-post-investigation.md`).
+**The post, a stopgap** (`manor.mechanics.post`; why in `docs/investigations/letters-and-post-investigation.md`).
 Someone whose position has the `:dispatches` capability (England: the postmistress), at a
 location with the `:post-office` service, can `dispatch {item to}` something they carry
 themselves: free, offered only there and only while they carry something, and on their line
@@ -458,7 +458,7 @@ override; a pack that sends letters some other way (a palace gate, a courier's o
 `:dispatches` to that position and `:post-office` to that place. A world's `:roles` entry that
 sets `:capabilities` replaces the set, so restate `:dispatches` with it.
 
-**Deliveries** (`manor.mechanics.deliveries`, design in `docs/deliveries-design.md`). A shop
+**Deliveries** (`manor.mechanics.deliveries`, design in `docs/archived/deliveries-design.md`). A shop
 sends goods out when its location has a `:delivery-profile`: at most 400 characters, describing
 its delivery scope in general terms, never a list of goods (so it doesn't suggest purchases).
 A `quote-goods` line may set `deliver true`; at a shop without a profile such a call is refused
@@ -1234,7 +1234,7 @@ lands where everyone reads it. World files, and every prompt that writes things 
 #### Descriptions that change
 
 An item's `:desc`, and a place's `:desc` and `:detail`, may be rewritten when they become
-plainly false; names and ids never change (docs/descriptions-design.md).
+plainly false; names and ids never change (docs/archived/descriptions-design.md).
 
 - **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
   place (`desc`, `detail`) or a thing in focus (`desc`), with the whole new text. It is refused
@@ -2294,7 +2294,7 @@ without `:inner`, since the same judges change both):
 
 ### Physical status (`manor.mechanics.physical`)
 
-People's bodies can be hindered, and people can die (docs/physical-status-design.md). Every
+People's bodies can be hindered, and people can die (docs/archived/physical-status-design.md). Every
 scenario has it; nothing is set unless a world file, the operator or a judge sets it.
 
 ```clojure
@@ -2902,7 +2902,7 @@ The GM/operator can see all balances. Architect fees credit the architect's ordi
 Purchases belong to the paying owner, whether carried, left, ordered or sent up. Shop money
 leaves the buyer's account and goes to nobody (for now).
 
-**Paying people** (`manor.mechanics.payments`, docs/payments-design.md): `pay {to amount for
+**Paying people** (`manor.mechanics.payments`, docs/archived/payments-design.md): `pay {to amount for
 from?}` is free, for every role, on turns and speaking turns (`ruleset/speaking-actions`). `to` is
 any non-GM person, here, elsewhere or away, but not the dead, the retired or oneself; `amount` is
 money text, more than nothing; `for` 1-200 characters; `from` as `buy` takes it, checked with
@@ -2992,7 +2992,7 @@ present post's, and they see the change. Hiring's `accept-place` also changes a 
 records optional `:employer` and `:conditions`.
 
 **Changing posts** (`manor.mechanics.appointments`, installed by the ruleset;
-`docs/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
+`docs/archived/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
 three tools, each `:final` and usable from anywhere, with nobody needing to be present:
 
 - `appoint {who position terms? reason?}` moves `who` to another post at once: a
@@ -3167,7 +3167,7 @@ not an exhaustive almanac; it has no recurrence and must be extended by hand bey
 
 ### Visits (`manor.mechanics.visits`)
 
-[visits-design.md](visits-design.md), phases 1 to 3: guests **in the world**
+[visits-design.md](archived/visits-design.md), phases 1 to 3: guests **in the world**
 (villagers, someone sent for still about) invited to the house for a date and time, who make their own
 way, and guests **from elsewhere** (away agents), who arrive at the meeting place at the time and
 go with `take-leave`. Which kind a guest is, is decided when the visit falls due: are they active
@@ -3369,9 +3369,9 @@ invitation judge, which matches someone in the world or writes someone new.
 
 ### Sending for people (`manor.mechanics.contacts`)
 
-[sending-for-design.md](sending-for-design.md) (it replaced the candidate pool of
-[people-and-hiring-design.md](people-and-hiring-design.md) and the separate trades path of
-[trades-design.md](trades-design.md)). There is one path for staff, tradespeople, craftsmen,
+[sending-for-design.md](archived/sending-for-design.md) (it replaced the candidate pool of
+[people-and-hiring-design.md](archived/people-and-hiring-design.md) and the separate trades path of
+[trades-design.md](archived/trades-design.md)). There is one path for staff, tradespeople, craftsmen,
 merchants and anyone else who isn't already in play:
 
 1. **Asking.** Someone asks someone who might know, and they call `recommend {wanted for}`, with

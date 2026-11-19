@@ -1,5 +1,5 @@
 (ns manor.descriptions-test
-  "Descriptions that change (docs/descriptions-design.md): the scene judge's
+  "Descriptions that change (docs/archived/descriptions-design.md): the scene judge's
   `redescribed`, its checks and the work-target refusal; the place reviewer
   after works and on the GM's request; replay. The hamlet world (a hall with
   a detail) and the test household (works moving the piano)."

@@ -42,11 +42,17 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
 
-The other `docs/*-design.md` files, the run reviews and the investigations are the record of
-features already built: why they are as they are, and what real runs showed. They aren't
-orientation. Read one when working on its feature, finding it from its roadmap item or from the
-code that cites it; where one disagrees with `docs/scenario-authoring.md` or the code, it is the
-one that is out of date. `docs/archived/` holds finished build briefs and old handoff notes.
+Everything else is history, kept for why things are as they are; none of it is orientation:
+
+| Where | What |
+|---|---|
+| `docs/archived/` | design documents of features that are built, finished build briefs and old handoff notes. Where one disagrees with `docs/scenario-authoring.md` or the code, it is the one that is out of date |
+| `docs/investigations/` | run reviews, investigations and research: evidence and options, nothing decided. What is still open from them is in the roadmap |
+
+Read one when working on its feature, finding it from its roadmap item or from the code that
+cites it. Two design documents of built features stay in `docs/` because live ones lean on
+them: `docs/fixtures-design.md` (works; `docs/works-away-design.md` extends it) and the scene
+page's contracts, `docs/scene-layout-api.md` and `docs/scene-web-api.md`.
 
 ## Current state
 
@@ -61,6 +67,8 @@ dates, test counts or "phase N is next" here.
 - **When you finish something,** record the outcome where it belongs: mark the roadmap item or
   design decision done, and update `docs/scenario-authoring.md` for contract changes. Don't start a
   new handoff file; build briefs and notes go to `docs/archived/` once their work is committed.
+  A design document goes there too once nothing in it is left to build or decide: move what is
+  still open to the roadmap, take its row out of the table above, and fix the paths that cite it.
 
 ## The user's requirements and preferences
 
@@ -176,7 +184,7 @@ src/manor/
                    decline-place and send-away for someone sent for; its arrival situation and the rules section
                    (rules/sections/sending-for.md)
     items/place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
-                   and aspects where now false (docs/descriptions-design.md)
+                   and aspects where now false (docs/archived/descriptions-design.md)
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
     custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every

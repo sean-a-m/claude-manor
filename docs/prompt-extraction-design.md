@@ -4,7 +4,7 @@ Status: proposal, not started. `docs/prompts.md` catalogues the templates that e
 
 ## 1. Where things stand
 
-`docs/settings-design.md` moved the setting-dependent prompts into `resources/prompts/` (its
+`docs/archived/settings-design.md` moved the setting-dependent prompts into `resources/prompts/` (its
 groups B and C). A later pass (2026-10-29) moved the rest of the prompts that move verbatim as
 whole blocks: the scene judge's, steward's, finder's and conversation judge's instructions, the
 inner-state lines, the GM preamble, the turn closing, reminders and nudges, every tool description

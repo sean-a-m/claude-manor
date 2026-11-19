@@ -4,7 +4,7 @@
 `do-work`) and 2 (`alter` and `fabricate` here, `install` with a target) built and
 mock-tested; away (phase 3) and the finder's rule (phase 4) not. It extends
 the works of `docs/fixtures-design.md` (read that first, with its decision 13) and answers item B2
-of `docs/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
+of `docs/investigations/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
 
 ## 1. The problem
 

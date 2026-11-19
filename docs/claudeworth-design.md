@@ -36,7 +36,7 @@ The current cast:
 
 Each role is a position of the shared catalogue (`resources/settings/england-1904/positions.edn`), and
 each character's plans and newness are their own `:situation` (see
-[people-and-hiring-design.md](people-and-hiring-design.md), phase 2).
+[people-and-hiring-design.md](archived/people-and-hiring-design.md), phase 2).
 
 The pantry opens off the kitchen; its fixed shelves are an open container and a store of the
 usual provisions, lacking sugar. The kitchen dresser stores everyday kitchen ware; Nellie's
@@ -266,7 +266,7 @@ dry"}` (decisions 39 and 40), carried by the buyer (`take`) or left at the shop 
 them, to be collected or sent up (`leave`). There is
 no fixed inventory, bulk counter purchasing, bargaining or clock expiry on offers. Shops with a
 `:delivery-profile` also take orders for delivery (decision 43), and their clerk can `send-up`
-goods left there ([deliveries design](deliveries-design.md), Hand-over).
+goods left there ([deliveries design](archived/deliveries-design.md), Hand-over).
 Availability is semantic plausibility, not a finite stock ledger. Opening hours are unchanged.
 
 The shared call/check/retry/logging runner also serves the work judge; the store does not
@@ -674,7 +674,7 @@ Decisions for items (done):
     carried items. Existing household counters remain, but new store purchases are portable
     objects only (decision 36 supersedes the old bulk-buying path).
 24. **Conditions are free text.** Superseded by aspects (decision 40, built in phase 1 of
-    [stores-and-aspects-design.md](stores-and-aspects-design.md)): an item or a room has at most
+    [stores-and-aspects-design.md](archived/stores-and-aspects-design.md)): an item or a room has at most
     four keyed phrases of at most 80 characters (`{:cleanliness "dusty" :repair "one glass eye
     loose"}`), and the judge changes one aspect at a time. What still holds: work changes only
     aspects, never names or descriptions (but it may use up consumable items and make new ones
@@ -785,7 +785,7 @@ Decisions for items (done):
     on them (roadmap B7).
 40. **Stores, aspects and the scene judge.** Phases 0–4 and phase 5 content (items 1–4) are
     built; real runs (phase 5 item 5) await the user's go-ahead. See
-    [stores-and-aspects-design.md](stores-and-aspects-design.md), from the same run. Things that
+    [stores-and-aspects-design.md](archived/stores-and-aspects-design.md), from the same run. Things that
     matter stay items; ambient supplies are stores (fixed items with `:store {:keeps :serves}`)
     whose aspects say how they stand, and anything a store keeps is assumed present unless they
     say otherwise. Keyed aspects on items and rooms supersede decision 24. Claudeworth offers
@@ -809,7 +809,7 @@ Decisions for items (done):
     them: the rules now say they are never carried, given, copied, lost or searched for, the
     plans-drawn line names who holds them, and the judge brief says never to make plans or copies.
     Making plans real items (linked by plan id) is a later design decision for the user.
-43. **Deliveries.** Done ([the deliveries design](deliveries-design.md)), with a real run
+43. **Deliveries.** Done ([the deliveries design](archived/deliveries-design.md)), with a real run
     (`old-test-runs/deliveries-first-check`). The general store, butcher and draper have vague `:delivery-profile`s; a `quote-goods`
     line marked `deliver` is judged against it, gets a lead time from the appraiser, is paid for
     at `buy` and is left at the carriage sweep when due, heard throughout the house. The

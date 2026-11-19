@@ -46,7 +46,8 @@
   #{:first :chain :refuse})
 
 (def default-interpreter
-  "The interpreter of the reviewed runs (docs/plain-interface-run-review-2026-11-13.md)."
+  "The interpreter of the reviewed runs
+  (docs/investigations/plain-interface-run-review-2026-11-13.md)."
   {:id "deepseek/deepseek-v4.1-flash-1017" :reasoning {:effort "low"}})
 
 (def default-provider

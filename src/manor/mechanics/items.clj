@@ -602,7 +602,7 @@
     (reduce (fn [w [k v]] (changed w {:place place :aspect k :to v})) w aspects)))
 
 ;; Descriptions: an item's :desc, and a place's :desc and :detail, change only
-;; when a judge finds them plainly false (docs/descriptions-design.md). Names
+;; when a judge finds them plainly false (docs/archived/descriptions-design.md). Names
 ;; and ids never change.
 
 (defn redescribe

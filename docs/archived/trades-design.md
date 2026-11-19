@@ -14,8 +14,8 @@ no real-model check yet. Phases 3 and 4 not started. Written 2026-10-31 from the
 their answers the same day (section 2); section 7 records how the build differs from section 4.
 The contract is in `docs/scenario-authoring.md`, "Tradespeople".
 
-Read `AGENTS.md` first, then `docs/people-and-hiring-design.md` (section 6.6, hiring),
-`docs/visits-design.md` (the invitation judge, guests from elsewhere), `docs/deliveries-design.md`
+Read `AGENTS.md` first, then `docs/archived/people-and-hiring-design.md` (section 6.6, hiring),
+`docs/archived/visits-design.md` (the invitation judge, guests from elsewhere), `docs/archived/deliveries-design.md`
 (couriers, arrival at the meeting place), `src/manor/mechanics/hiring.clj` and
 `src/manor/mechanics/visits/judge.clj`.
 

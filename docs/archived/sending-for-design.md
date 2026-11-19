@@ -1,11 +1,11 @@
 # Sending for people: one path for staff and tradespeople
 
-**Status:** phases 0–3 done and mock-tested (the speaking-turn tools; contacts, settling at arrival, the pool gone; lodging; belongings; prompts and docs). Phase 4: a first real run is reviewed in `docs/sending-for-run-review-2026-11-09.md`; the checks it hasn't seen yet are its section B4. Written 2026-11-08 from the user's brief and two rounds of
+**Status:** phases 0–3 done and mock-tested (the speaking-turn tools; contacts, settling at arrival, the pool gone; lodging; belongings; prompts and docs). Phase 4: a first real run is reviewed in `docs/investigations/sending-for-run-review-2026-11-09.md`; the checks it hasn't seen yet are its section B4. Written 2026-11-08 from the user's brief and two rounds of
 answers the same day (section 2). Section 9 lists what is still open.
 
-Read `AGENTS.md` first, then `docs/works-run-review-2026-11-08.md` (items 11, 12 and 14),
-`docs/trades-design.md`, `docs/people-and-hiring-design.md` (section 6.6), `docs/visits-design.md`
-and `docs/arrival-belongings-design.md`. Code: `src/manor/mechanics/hiring.clj`, `trades.clj`,
+Read `AGENTS.md` first, then `docs/investigations/works-run-review-2026-11-08.md` (items 11, 12 and 14),
+`docs/archived/trades-design.md`, `docs/archived/people-and-hiring-design.md` (section 6.6), `docs/archived/visits-design.md`
+and `docs/archived/arrival-belongings-design.md`. Code: `src/manor/mechanics/hiring.clj`, `trades.clj`,
 `trades/judge.clj`, `visits.clj`, `people.clj`, `items/belongings.clj`, and `speaking-actions` in
 `src/manor/ruleset.clj`.
 
@@ -289,8 +289,8 @@ assigned bedroom (`[:state :bedrooms]`, set by `engage`'s `bedroom`, `assign-bed
   `wanted`; the mock judge matches a listed line in `wanted` by a simple substring rule, as now (a
   mock, not a judge of prose).
 - The worlds' GM `:about` texts that mention candidates and tradespeople.
-- `docs/scenario-authoring.md`, `docs/prompts.md`, and superseding notes in `docs/trades-design.md`
-  and `docs/people-and-hiring-design.md`.
+- `docs/scenario-authoring.md`, `docs/prompts.md`, and superseding notes in `docs/archived/trades-design.md`
+  and `docs/archived/people-and-hiring-design.md`.
 
 ## 5. What goes
 
@@ -479,7 +479,7 @@ Each phase ends with `clojure -M:test` passing and a mock run of `claudeworth-sm
    need for both a servant and a job, to see whether the judge's choices and the settling at arrival
    hold up. The user's go-ahead first. **First run done** (the user's,
    `runs/claudeworth-small-20261109-064910`, 21 rounds): reviewed in
-   `docs/sending-for-run-review-2026-11-09.md`.
+   `docs/investigations/sending-for-run-review-2026-11-09.md`.
 
 ## 8. Tests
 

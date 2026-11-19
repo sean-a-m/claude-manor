@@ -1,5 +1,5 @@
 (ns manor.mechanics.visits.judge
-  "The invitation judge (docs/visits-design.md 4.2): who an inviter means by
+  "The invitation judge (docs/archived/visits-design.md 4.2): who an inviter means by
   `invite`'s `person`, a description in their own words. One checked narrow
   call, built like the find judge, before anyone is made or told. It answers
   someone listed (`existing`), someone new from elsewhere (`new`), or

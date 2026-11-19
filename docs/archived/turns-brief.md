@@ -7,7 +7,7 @@ The user agreed this on 2026-10-17, after the analysis of the full-day run
 (`runs/claudeworth-20261016-194011`): 45% of agent calls only walked or looked, agents searched
 room by room for each other, and about 8% of thoughts counted the per-turn call budget. Stage 2
 (simultaneous decide/resolve/react rounds and conversations as exchanges) is not part of this
-brief. A researcher is writing `docs/turn-resolution-research.md` for it.
+brief. A researcher is writing `docs/investigations/turn-resolution-research.md` for it.
 
 ## Status
 

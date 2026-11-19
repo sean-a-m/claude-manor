@@ -1,5 +1,5 @@
 (ns manor.hiring-test
-  "Hiring's shared parts on the contact flow (docs/sending-for-design.md):
+  "Hiring's shared parts on the contact flow (docs/archived/sending-for-design.md):
   someone new written privately when recommended for a place, reputations,
   offers, terms, bedrooms and answers, leaving with a return time, and
   writing a contact's character. Runs use the production Claudeworth

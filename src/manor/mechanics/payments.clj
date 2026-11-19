@@ -1,5 +1,5 @@
 (ns manor.mechanics.payments
-  "Paying people (docs/payments-design.md). `pay {to amount for from?}`
+  "Paying people (docs/archived/payments-design.md). `pay {to amount for from?}`
   hands money to another person, here or not: from the household account
   or the payer's own purse to the payee's purse, opened if they have none.
   It's free and offered on speaking turns. A household payment goes in the

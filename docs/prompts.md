@@ -10,7 +10,7 @@ row here in the same commit. The model-facing text that is still in code is list
 - A template is markdown text with `{{key}}` placeholders (dotted paths like
   `{{money.base-name}}` reach into maps). No conditionals or loops: code chooses which templates
   and fragments to render and join. A placeholder with no value throws. A file's one final newline
-  isn't part of the template. See `manor.prompts` and `docs/settings-design.md` 3.3.
+  isn't part of the template. See `manor.prompts` and `docs/archived/settings-design.md` 3.3.
 - `(prompts/render world "path.md" params)` looks in the run's setting pack first
   (`resources/settings/<id>/prompts/path.md`), then in `resources/prompts/path.md`. The setting
   pack's parameters from `setting.edn` (`{{home}}`, `{{era}}`, `{{household-name}}`,
@@ -119,7 +119,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | `spend-time` | ″ | `max-work-hours` |
-| `rules/sections/things.md` | Items and `find` (find, take, then give to hand something over; with `amount`, part of a thing or of what a container holds) | ″ | (its `find-for-sale` fragments, a refusal at places of trade, went in docs/find-redesign-design.md) |
+| `rules/sections/things.md` | Items and `find` (find, take, then give to hand something over; with `amount`, part of a thing or of what a container holds) | ″ | (its `find-for-sale` fragments, a refusal at places of trade, went in docs/archived/find-redesign-design.md) |
 | `rules/sections/works.md` | Things marked `fixed`: moving one yourself with `take-hold`, `walk` and `put-down` (`heavy` under `carrying`), and someone else the same way: moving a thing is not a work; built-in things put in or taken away only by works (`plan-work`, `order-work`, `do-work`); open works of the home shown to all and given by anyone, one open work per thing; the kinds in a sentence (install, fabricate, alter, remove); an alter done away taken with `take-hold` at `take-leave`; `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping: goods sold from an open shop (by its keeper when they're there) or from a thing with `for-sale`, quoted by whoever sells (never the buyer), bought with `buy` while the seller is here; a thing's sale paid to the seller | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |

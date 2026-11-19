@@ -5,8 +5,8 @@ of 2026-11-18 (section 3) and an independent review (section 17); no questions o
 for a renamed remainder, decision 18; option (b) deferred, section 16). A real check (section
 13's last paragraph) and the interpreter case (test 13) wait for the user's go-ahead. Branch
 `quantity-split-design`. It carries out decision 1 of 2026-11-17
-(`docs/quotes-and-portions-design.md`, section 4). It is kept consistent with
-`docs/find-redesign-design.md`, built and merged into this branch first.
+(`docs/archived/quotes-and-portions-design.md`, section 4). It is kept consistent with
+`docs/archived/find-redesign-design.md`, built and merged into this branch first.
 
 Read `AGENTS.md` first, then `src/manor/mechanics/items/actions.clj` (the moving actions),
 `src/manor/engine/resolve.clj` (`run-query!`), `src/manor/mechanics/items/find.clj`
@@ -331,7 +331,7 @@ These state the general principle, not a list of kinds of thing:
 comment above `items/redescribe` (items.clj ~606). A split is the one exception, because one
 thing becomes two and "Fat goose" may no longer say what either half is; no other judge or
 action renames. Step 4 of section 14 updates those three places in the same commit: the decision
-gets "except in a split (docs/quantity-split-design.md)", and the other two say the same.
+gets "except in a split (docs/archived/quantity-split-design.md)", and the other two say the same.
 
 **The side effect on earlier lines.** Narration looks names up when a line is read
 (`items/names` builds id → name from the current world), not when it was written. The
@@ -449,7 +449,7 @@ the stock change in `taken-change`'s shape. Its contract is the same in both des
 the judged fields, the container it is drawn from, and **the placement explicitly** (one of
 `:in`, `:place` or `:custodian`), and gives a new item there with `:drawn-from` the container.
 The finder's `in` may differ from its `from`, so the helper never assumes it; a draw here always
-passes `{:in container}`. (`docs/find-redesign-design.md` is being revised to name the helper
+passes `{:in container}`. (`docs/archived/find-redesign-design.md` is being revised to name the helper
 with the same contract.) The finder's `find-events`, this draw and (if later wanted) the scene
 judge's `made` with `from` would all use it. The two designs stay consistent: `find` says where
 a thing is and never moves it; `take {item: container, amount}` draws and moves in one step,

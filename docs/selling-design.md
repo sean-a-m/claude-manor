@@ -3,7 +3,7 @@
 **Status:** agreed with the user (2026-11-11 and 2026-11-16; section 8). Phases 1 and 2 built and
 mock-tested (sections 9 to 11); phase 3, a first short real run, done (section 12). Branch `selling-design`.
 
-Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/payments-design.md`,
+Read `AGENTS.md` first, then `src/manor/mechanics/shop.clj`, `docs/archived/payments-design.md`,
 `docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
 (aspects, `stock`).
 
@@ -198,7 +198,7 @@ After an independent review of phases 1 and 2:
   (`items-test/things-for-sale-in-the-view`).
 - **The plain `things-find-everywhere.md`** has the seller's half again: someone selling quotes their
   goods rather than finding them, and finding is for the things at home. (Both `things-find-*`
-  fragments went in docs/find-redesign-design.md: `find` no longer hands things over.)
+  fragments went in docs/archived/find-redesign-design.md: `find` no longer hands things over.)
 - **Docs:** `ruleset/speaking-actions`'s docstring, a row for this design in `AGENTS.md`'s table,
   and `shop.clj`'s line in its Layout.
 - **Tests** in `shop_test.clj`: a line whose supply went during the appraisal is refused; a

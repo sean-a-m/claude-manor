@@ -3,8 +3,8 @@
 **Status:** observations and the user's first thoughts, for planning the next work. Nothing here is
 decided unless it says so. This is the starting point for the next session on this subject.
 
-Design: `docs/sending-for-design.md` (phases 0–3 done and mock-tested; this run is the first of
-phase 4). Roadmap: B21. Earlier review: `docs/works-run-review-2026-11-08.md`.
+Design: `docs/archived/sending-for-design.md` (phases 0–3 done and mock-tested; this run is the first of
+phase 4). Roadmap: B21. Earlier review: `docs/investigations/works-run-review-2026-11-08.md`.
 
 Sources:
 

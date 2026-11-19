@@ -164,7 +164,8 @@
        :items items
        :inner inner
        :relations {:keep 20}
-       :exclude-actions #{:move :work-on}
+       ;; :pray is the characters' only way to the GM, which these worlds don't use.
+       :exclude-actions #{:move :work-on :pray}
        :hibernate hibernation/hibernate
        :reference views/reference
        :observe views/observe

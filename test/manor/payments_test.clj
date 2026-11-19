@@ -1,5 +1,5 @@
 (ns manor.payments-test
-  "Paying people (docs/payments-design.md): `pay`, its checks, the purse it
+  "Paying people (docs/archived/payments-design.md): `pay`, its checks, the purse it
   opens, the household book, a line in a conversation, replay, and the
   `Paid:` line the payments that pay by themselves end with. On the test
   household (test/fixtures/household.edn: £3,000 in old pence, nobody with

@@ -1,7 +1,7 @@
 # Paying people: an informal `pay`, and automatic payments confirmed the same way
 
 **Status:** decided (the user, 2026-11-09; section 8). Phases 1 and 2 done and mock-tested; phase 5, a first real run, done (section 9). Phases 3 and 4 dropped. Source: item B1 of
-[sending-for-run-review-2026-11-09.md](sending-for-run-review-2026-11-09.md); roadmap B21 "Next".
+[sending-for-run-review-2026-11-09.md](../investigations/sending-for-run-review-2026-11-09.md); roadmap B21 "Next".
 
 ## 1. The problem
 

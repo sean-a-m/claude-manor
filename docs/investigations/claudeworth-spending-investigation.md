@@ -46,9 +46,9 @@ proposal in the 15:02 run:
 > without the whole parade through the hall. Nothing grand — a fire, a chair by the bay,
 > morning light through until eleven.
 
-Source: [20261020-150237 transcript, line 1587](../runs/claudeworth-20261020-150237/transcript.md#L1587).
+Source: [20261020-150237 transcript, line 1587](../../runs/claudeworth-20261020-150237/transcript.md#L1587).
 In the latest run he asks to know the consultation cost before admiring the drawings:
-[20261021-144231 transcript, lines 63–66](../runs/claudeworth-20261021-144231/transcript.md#L63).
+[20261021-144231 transcript, lines 63–66](../../runs/claudeworth-20261021-144231/transcript.md#L63).
 
 ## 1. The extravagant prompt is the strongest explanation for choosing grand schemes
 
@@ -73,7 +73,7 @@ The 11:29 run's recorded reasoning explicitly connects the decision to the chara
 > A grand room is £3000 — the whole fortune. … Funds are £3000, so it'd take everything.
 > … But let's be in character: grand schemes.
 
-Source: [20261020-112904 transcript, line 486](../runs/claudeworth-20261020-112904/transcript.md#L486).
+Source: [20261020-112904 transcript, line 486](../../runs/claudeworth-20261020-112904/transcript.md#L486).
 This supports the interpretation that the model understood the cost but treated extravagance
 as part of the role. Recorded reasoning is supporting evidence, not a controlled causal test.
 
@@ -88,11 +88,11 @@ The starting household balance is £3,000. The architect's entire size/price lad
 | `large` | £1,200 | 1 |
 | `grand` | £3,000 | 2 |
 
-Sources: [`resources/worlds/claudeworth.edn`](../resources/worlds/claudeworth.edn),
-[`mcp-servers/architect/prices.edn`](../mcp-servers/architect/prices.edn).
+Sources: [`resources/worlds/claudeworth.edn`](../../resources/worlds/claudeworth.edn),
+[`mcp-servers/architect/prices.edn`](../../mcp-servers/architect/prices.edn).
 
 The architect MCP server does not ask a model to calculate a bespoke construction price.
-Its [drafting code](../mcp-servers/architect/src/architect/drafting.clj) selects the price
+Its [drafting code](../../mcp-servers/architect/src/architect/drafting.clj) selects the price
 solely from the requested size. Dimensions, materials and removing a little ornament do
 not reduce a price within that category. There is no £2,500 or £2,998 option.
 
@@ -102,7 +102,7 @@ amount to spend. Nor is there an engine rule requiring a full-account expenditur
 
 The 11:29 run even recognises that trimming a few feet off the grand tower cannot make it
 fit the remaining funds, because the available prices are discrete:
-[transcript, line 1947](../runs/claudeworth-20261020-112904/transcript.md#L1947).
+[transcript, line 1947](../../runs/claudeworth-20261020-112904/transcript.md#L1947).
 
 ## 3. Household purchases compete with construction; no reserve is protected
 
@@ -111,8 +111,8 @@ building accounts. There is no protected household reserve. The `commission` val
 checks whether the price exceeds available funds, not whether enough would remain to run
 the household. If exactly £3,000 were available, spending all of it would be legal.
 
-Sources: [scenario rules](../src/manor/scenarios/claudeworth.clj),
-[`commission` action and household state](../src/manor/mechanics/building.clj).
+Sources: [scenario rules](../../src/manor/scenarios/claudeworth.clj),
+[`commission` action and household state](../../src/manor/mechanics/building.clj).
 The GM brief also says that this slice has no rents or other automatic income.
 
 Once ordinary shopping reduces the balance even slightly, the £3,000 tier is unaffordable.
@@ -120,7 +120,7 @@ In the 20:01 run, the rejection is:
 
 > the West Front and Tower would cost £3000; the household has £2999 18s 1d
 
-Source: [transcript, line 2350](../runs/claudeworth-20261020-200100/transcript.md#L2350).
+Source: [transcript, line 2350](../../runs/claudeworth-20261020-200100/transcript.md#L2350).
 The engine correctly refuses this; it is not silently allowing an overdraft.
 
 ## 4. Pugh encourages the expensive alternative
@@ -136,9 +136,9 @@ He later privately notes:
 
 > £300 my share if the grand scheme goes through.
 
-Sources: [transcript, line 589](../runs/claudeworth-20261020-112904/transcript.md#L589),
-[line 1411](../runs/claudeworth-20261020-112904/transcript.md#L1411);
-[fee and commissioning implementation](../src/manor/mechanics/building.clj).
+Sources: [transcript, line 589](../../runs/claudeworth-20261020-112904/transcript.md#L589),
+[line 1411](../../runs/claudeworth-20261020-112904/transcript.md#L1411);
+[fee and commissioning implementation](../../src/manor/mechanics/building.clj).
 This is evidence of an in-character upsell, not just the Earl choosing an amount alone.
 
 ## 5. Persistence after rejection is a distinct model/mechanics mismatch
@@ -152,11 +152,11 @@ increase household funds. Writing or discussing an entry does not change the num
 An affordable redraft would be possible, but the characters remain attached to the existing
 scheme and invent procedural explanations for the failure instead.
 
-Sources: [first rejection and proposed top-up, lines 2349–2352](../runs/claudeworth-20261020-200100/transcript.md#L2349),
-[renewed rejection and invented bank-book explanation, lines 5954–5957](../runs/claudeworth-20261020-200100/transcript.md#L5954).
-The household reducers in [building](../src/manor/mechanics/building.clj),
-[shop](../src/manor/mechanics/shop.clj) and
-[deliveries](../src/manor/mechanics/deliveries.clj) do not turn such prose into deposits.
+Sources: [first rejection and proposed top-up, lines 2349–2352](../../runs/claudeworth-20261020-200100/transcript.md#L2349),
+[renewed rejection and invented bank-book explanation, lines 5954–5957](../../runs/claudeworth-20261020-200100/transcript.md#L5954).
+The household reducers in [building](../../src/manor/mechanics/building.clj),
+[shop](../../src/manor/mechanics/shop.clj) and
+[deliveries](../../src/manor/mechanics/deliveries.clj) do not turn such prose into deposits.
 
 ## Assessment and possible follow-up
 

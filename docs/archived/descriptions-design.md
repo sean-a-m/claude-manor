@@ -23,7 +23,7 @@ Two causes:
 
 1. **No renames.** Names and ids never change; ids are referenced by events and plans, and a
    name that holds a state is a mistake in the writing. (User, 2026-11-10.) Except in a split
-   (docs/quantity-split-design.md, decision 17): when one thing becomes two, the portion judge
+   (docs/archived/quantity-split-design.md, decision 17): when one thing becomes two, the portion judge
    may give either side a new name where the old would no longer say what it is; the remainder
    keeps the original id, and the part gets a new one. No other judge or action renames.
 2. **Writing rules** (docs/scenario-authoring.md, "Writing names and descriptions"): a name says

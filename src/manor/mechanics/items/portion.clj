@@ -1,5 +1,5 @@
 (ns manor.mechanics.items.portion
-  "Moving part of a thing (docs/quantity-split-design.md): an optional
+  "Moving part of a thing (docs/archived/quantity-split-design.md): an optional
   freeform `amount` on `give`, `take`, `put-in`, `put-down` and `dispatch`
   makes the call a query, put to a very narrow judge that sees only the
   thing (or the container it comes from) and the amount asked for. It
@@ -196,7 +196,7 @@
 
 (defn mock-portion
   "A deterministic free portion judge, reading its :ctx: see
-  docs/quantity-split-design.md, section 12."
+  docs/archived/quantity-split-design.md, section 12."
   [{:keys [shown requested]}]
   (let [[n words] (mock-request requested)
         whole? (#{"all" "the lot" "all of it"} (str/lower-case (str/trim requested)))

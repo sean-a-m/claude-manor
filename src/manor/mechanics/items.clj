@@ -108,7 +108,7 @@
 (def max-amount
   "The longest freeform amount: a goods line's (\"a stone\", \"2 lb\") and the
   moving actions' `amount` (\"one\", \"half\", \"a dozen eggs\";
-  docs/quantity-split-design.md)."
+  docs/archived/quantity-split-design.md)."
   40)
 
 (def max-name 60)
@@ -139,7 +139,7 @@
 
 (defn counted-aspects
   "The aspects that count toward `max-aspects`: all but `amount`, so a
-  thing may have four aspects and an amount (docs/quantity-split-design.md,
+  thing may have four aspects and an amount (docs/archived/quantity-split-design.md,
   decision 4)."
   [aspects]
   (dissoc aspects :amount))
@@ -456,13 +456,13 @@
   other item keys a caller adds) with :drawn-from `container`, consumable or
   not, so it may be absorbed or cleared again. `placement` is exactly one of
   {:in id}, {:custodian id} or {:place id}; nil means {:in container}.
-  Shared by finding and work's `made` (and docs/quantity-split-design.md)."
+  Shared by finding and work's `made` (and docs/archived/quantity-split-design.md)."
   [world fields container placement]
   (new-item world (merge fields {:drawn-from container} (or placement {:in container}))))
 
 (def split-kept
   "The keys a part keeps from the whole it is split from: what it is, whose,
-  where it came from and where it is (docs/quantity-split-design.md, 8.2).
+  where it came from and where it is (docs/archived/quantity-split-design.md, 8.2).
   Never :fixed?, :container or :contact-id: such things aren't divided."
   [:name :desc :aspects :owner :consumable? :drawn-from :order-id :waiting :place :custodian :in])
 
@@ -681,9 +681,9 @@
     (reduce (fn [w [k v]] (changed w {:place place :aspect k :to v})) w aspects)))
 
 ;; Descriptions: an item's :desc, and a place's :desc and :detail, change only
-;; when a judge finds them plainly false (docs/descriptions-design.md). Names
+;; when a judge finds them plainly false (docs/archived/descriptions-design.md). Names
 ;; and ids never change, except in a split (`split-part`), where one thing
-;; becomes two and each side may need a new name (docs/quantity-split-design.md).
+;; becomes two and each side may need a new name (docs/archived/quantity-split-design.md).
 
 (defn redescribe
   "The world with one thing's description rewritten: `{:item id :desc d}`,
@@ -757,7 +757,7 @@
 (defmethod w/perceived-by :person/acted-on [_] :sight)
 (defmethod w/done-to :person/acted-on [{:keys [data]}] (:on data))
 
-;; Dividing (docs/quantity-split-design.md): a part made beside the whole,
+;; Dividing (docs/archived/quantity-split-design.md): a part made beside the whole,
 ;; or a thing drawn from a container's stock. Neither marks anything dirty:
 ;; both are where the whole (or the stock) was, and the move that follows
 ;; marks the container it leaves.

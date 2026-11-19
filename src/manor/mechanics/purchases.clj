@@ -22,7 +22,7 @@
 
   :status is :taken (carried away), :left (waiting at the shop as item
   :item-id), :ordered (to be delivered at :to by :due) or :delivered (at
-  :to, in round :delivered). See docs/deliveries-design.md.
+  :to, in round :delivered). See docs/archived/deliveries-design.md.
 
   A purchase from a thing someone sells from (docs/selling-design.md) has
   :seller, who was paid, in place of :shop; it's in no shop's book, and

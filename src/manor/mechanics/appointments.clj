@@ -1,5 +1,5 @@
 (ns manor.mechanics.appointments
-  "Changing posts (docs/role-change-design.md). Someone whose position has
+  "Changing posts (docs/archived/role-change-design.md). Someone whose position has
   the :appoints capability can `appoint` anyone to another post or
   `dismiss` them, at once and from anywhere, after the post check
   (manor.mechanics.appointments.post-check) has let it through, and can

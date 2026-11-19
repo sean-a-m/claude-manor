@@ -83,12 +83,13 @@ The scenario boundary is already clean: the engine only reads the keys listed in
     in. Scenarios can override them by name, and remove them with `:exclude-actions` (done
     2026-10-15).
   - The GM is always named "GM" with an empty persona.
-  - **Partly done (2026-10-29, `docs/settings-design.md`):** the agent preamble is now the template
+  - **Partly done (2026-10-29, `docs/archived/settings-design.md`):** the agent preamble is now the template
     `resources/prompts/agent/preamble.md`, and a setting pack can replace it (or any other shared
     template) with a file at the same path under its `prompts/`. The GM preamble
     (`gm/preamble.md`) and the turn closing (`agent/turn-closing.md`) are templates too
     (2026-10-29); the conversation rules are still code in `prompt.clj`
-    (`docs/prompt-extraction-design.md` 3.1).
+    (`docs/prompt-extraction-design.md` 3.1). The settings design's last phase, a short real
+    run of the palace (8–12 rounds, $0.20), has not been done.
 - **Approach:** optional scenario keys:
   - `:prompts {:agent-preamble "..." :gm-preamble "..." :turn-instruction "..."}`
   - `:gm {:name "Narrator" :persona "..."}` (used by `engine/init!`)
@@ -206,7 +207,7 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
 
 ### B4. Calendar events and GM review — done
 
-Implemented; see [the calendar design and outcome](events-design.md) and the scenario-authoring
+Implemented; see [the calendar design and outcome](archived/events-design.md) and the scenario-authoring
 contract. Parent validation and independent review passed, including the incomplete-review regression.
 Focused offline calendar tests and the full suite pass; no real-model run was made.
 
@@ -270,7 +271,7 @@ job (`:state` keyed by location id).
 
 Claudeworth's general store now has a shopkeeper and adjudicated, buyer-accepted quotes rather
 than a fixed inventory. Counter purchases create portable items only; larger orders can be
-delivered from shops with a `:delivery-profile` ([deliveries design](deliveries-design.md):
+delivered from shops with a `:delivery-profile` ([deliveries design](archived/deliveries-design.md):
 done, with per-shop couriers, and checked in a real run). **Hand-over and `send-up`: done**
 (branch `shop-hand-over`, mock-checked): `buy` is free and usable on a line, and takes or leaves
 the goods; goods left at a shop carry a `:waiting` marker until collected, and a delivering
@@ -293,7 +294,7 @@ sub-post office, forge and sweep's, barber's and laundress's cottages have resid
 bedrooms and quiet routines. Portable counter goods reuse quotes/buy; the draper joins the
 general store and butcher in sending larger orders up to houses, with the default errand-boy
 courier. Service work reuses `spend-time` on actual items, places or people. No new mechanics.
-Tradespeople, phases 1 and 2 done (2026-10-31, mock-tested; [trades-design.md](trades-design.md)):
+Tradespeople, phases 1 and 2 done (2026-10-31, mock-tested; [trades-design.md](archived/trades-design.md)):
 `recommend` with a `trade` makes a contact, on the map or from elsewhere, and `send-for` with the
 contact and a job is a visit expected 3 hours later. Next: a short real run; then merchants by
 letter (phase 3).
@@ -327,13 +328,15 @@ Follow-ups, by need:
   a GM announcement should be treated as money received. Income mechanics remain separate
   from the calendar/timed-events work.
 
-**[Stores, aspects and the scene judge](stores-and-aspects-design.md): phases 0–7 done**
+**[Stores, aspects and the scene judge](archived/stores-and-aspects-design.md): phases 0–7 done**
 (phase 7 mock-tested; its next real-model check needs the user's go-ahead). It answers the meals, room-conditions and GM-tools
 follow-ups below, replaces item conditions with keyed aspects (done), and removes the unused
-provisions counter (done).
+provisions counter (done). Its open questions, none pressing: the finder's likelihood thresholds
+(100/75/50/25/0) are a guess; the steward's `:idle-hours` and whether it should also rewrite room
+aspects overnight; whether `find`'s deterministic match should be fuzzier than a substring.
 
 - **Concealment and knowledge — investigation only:**
-  [discussion proposal](concealment-and-knowledge-investigation.md) explores hidden aspects,
+  [discussion proposal](investigations/concealment-and-knowledge-investigation.md) explores hidden aspects,
   concealed items, confirmed discoveries and stale knowledge across household and palace
   scenarios. It identifies interactions with judges, event privacy, finding, access and item
   lifecycle. No implementation or design decisions approved yet.
@@ -359,7 +362,7 @@ provisions counter (done).
   fixed-item and identity-preservation restrictions so the judge can avoid invalid removals.
   No mechanic changes; review the shared steward projection too. The user prefers leaving this
   until needed. Proposal and separate open questions about fixed furniture are in
-  [the stores design](stores-and-aspects-design.md#deferred-expose-item-restrictions-in-the-judges-scene).
+  [the stores design](archived/stores-and-aspects-design.md#deferred-expose-item-restrictions-in-the-judges-scene).
 - **Promoting things outside the `made` route.** `made` is the only way the work judge creates
   an item, and the instructions scope it to things really produced by the activity or fetched
   from a store; a particular thing that is neither in the scene nor carried "only such a thing
@@ -370,7 +373,7 @@ provisions counter (done).
   it. Decide later whether work may promote a named, plausible object, and, more generally, let a
   thing described in a room's, item's or person's aspects be promoted to an item (and demoted
   back), now that promotion/demotion may become frequent. Related: known issue 16, and
-  [the find-context design](find-context-design.md).
+  [the find-context design](archived/find-context-design.md).
 - Judge `error:` replies currently count in the transcript's overall error total; distinguish
   them from character errors.
 - The panel's per-agent usage table has no judge row, although judge cost is in the run total.
@@ -390,7 +393,7 @@ options are a "nothing has changed" reply to a repeat `look` and a `walk` reply 
 ### B8. Control panel improvements
 
 A graphical scene page as the new main page (an automatic plan of rooms and regions, clickable
-people, rooms and items) is tracked in [scene-view-design.md](scene-view-design.md). Phases 1–5
+people, rooms and items) is tracked in [scene-view-design.md](archived/scene-view-design.md). Phases 1–5
 are implemented and integration-checked: pure historical layout and offline preview, the scene at `/` and retained panel at
 `/panel`, and linked, omniscient person/place/item inspectors. The scene has directed routes,
 people/travellers, run controls, bounded feed, coherent SSE refresh and navigation. Inspectors show
@@ -456,14 +459,14 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Stage 2 (simultaneous rounds and conversations), not started:** every free agent plans in
   parallel on one snapshot, engine code resolves the plans in a fixed order, and only agents
   whose situation changed get a short follow-up call; conversations happen as exchanges within a
-  round. The research is in [turn-resolution-research.md](turn-resolution-research.md), with its
+  round. The research is in [turn-resolution-research.md](investigations/turn-resolution-research.md), with its
   recommended design and open questions. The user wants to see how far stage 1 goes first.
 
 ### B11. People, positions and hiring
 
 - **Why:** in `runs/claudeworth-20261018-111357` the earl had Hale find a driver; Hobbs named
   a man who doesn't exist and wrote him a character, and nobody could be met or engaged.
-- **Design:** [people-and-hiring-design.md](people-and-hiring-design.md), with the user's
+- **Design:** [people-and-hiring-design.md](archived/people-and-hiring-design.md), with the user's
   decisions of 2026-10-18. Four phases: (1) a people server that rolls Big Five temperament and
   faculties and a model polish, tried on the existing casts; (2) positions
   separated from people, a shared catalogue, situations and a higher agent cap (C13 stays separate); (3) a small
@@ -482,7 +485,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   written facts. See design section 3.7. Clearer period wording remains future work, without
   dropping or replacing the basic data.
   Real simulation acceptance runs remain with the user; outdoor housing is deferred.
-- **Generated arrival belongings (built, independently reviewed, full-suite offline-tested):** [arrival-belongings-design.md](arrival-belongings-design.md).
+- **Generated arrival belongings (built, independently reviewed, full-suite offline-tested):** [arrival-belongings-design.md](archived/arrival-belongings-design.md).
   In `runs/claudeworth-medium-20261107-132710`, Edith Gates promised a reference at off-map
   lodgings, could not reach them, and returned empty-handed even after `take-leave`. In the
   next run, Mabel's generated background granted a bundle and reference absent from inventory.
@@ -499,7 +502,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   `clojure -M:test` passed 573 tests / 10,617 assertions, all with zero failures/errors.
   Evidence paths and review dispositions are in design section 9. No paid-model assessment,
   cast refresh, retrieval feature or new leave mechanics were added.
-- **Changing posts (built, mock-tested):** `docs/role-change-design.md`. Appointers (a
+- **Changing posts (built, mock-tested):** `docs/archived/role-change-design.md`. Appointers (a
   position capability, `:appoints`) can `appoint` and `dismiss` through a light judge that
   refuses only the absurd, and `assign-bedroom` without one; the GM has `change-post`; the
   dismissed `take-leave` from anywhere; everyone's rules say the mechanism exists. The short
@@ -542,13 +545,22 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   named outsider put forward for a post, and the engine would create that candidate under the
   given name. Needs the people server to accept a name; a stated home on the map clashes with
   the candidate's off-map home.
+- **Open questions left in the design** (its section 8), none decided:
+  - The polish invents facts the record doesn't give (an age, a former place, wages sent home).
+    Tell it to add nothing, or is the colour wanted?
+  - One form of address for everyone: the countess is shown "my lord" for her husband. Should
+    the form depend on who is speaking?
+  - Situations don't change: the cook is "recently joined" for ever, and the earl still means
+    to enlarge the house after it is enlarged.
+  - Outdoor servants who live out have nowhere to live (deferred by the user).
+  - Appearance is static; temporary visible changes might be derived from state instead.
 
 ### B12. Person aspects
 
 - **Why:** characters' state never changes. A judge's summary said Lady Claudeworth was "evening
   gown on, hair done", but only the room's aspects could be recorded
   (`old-test-runs/claudeworth-stores-phase6`), and a cook sweeping the flue stays clean.
-- **Design:** [person-aspects-design.md](person-aspects-design.md), with the user's decisions of
+- **Design:** [person-aspects-design.md](archived/person-aspects-design.md), with the user's decisions of
   2026-10-20. People get open, keyed aspects that everyone present sees; `spend-time` changes
   the worker and the people named in `on` who are there at the end; the nightly steward removes
   sleepers' aspects that wouldn't last the night. Three phases, tested with a fixture world.
@@ -579,7 +591,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 
 - **Why:** characters have no inner state. Nothing records that a rebuke stung, that a day at
   the copper left someone aching, or that a worry kept them up.
-- **Design:** [inner-state-design.md](inner-state-design.md), with the user's decisions of
+- **Design:** [inner-state-design.md](archived/inner-state-design.md), with the user's decisions of
   2026-10-22. A private `inner` state per person, deliberately generic (moods, preoccupations,
   physical things that don't show): a few fixed keys (`mood`, `body`, `mind` for Claudeworth)
   plus up to 2 open ones, as short judged phrases with no meters, levels or automatic fading.
@@ -617,7 +629,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Why:** nobody could come to the manor except candidates and couriers. The household couldn't
   have anyone to dine or to stay, and the medium household's son had no way to come home
   (household proposal, decision 6).
-- **Design:** [visits-design.md](visits-design.md), written and revised with the user's
+- **Design:** [visits-design.md](archived/visits-design.md), written and revised with the user's
   answers on 2026-10-23. **Phase 1 is done** (guests in the world: `invite` with `who`, GM and
   operator visits, managed calendar entries, the all-day hibernation guard), and so is **phase 2
   part A** (guests from elsewhere: world-file `:away?` characters and the son, the GM's new people,
@@ -656,7 +668,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
     and delivery, telegrams, correspondence with people elsewhere, with invitations as one kind
     of message. A stopgap is built: the postmistress's `dispatch` takes a letter off the map
     so it isn't carried about forever (`manor.mechanics.post`,
-    `docs/letters-and-post-investigation.md`); nothing arrives and no reply comes.
+    `docs/investigations/letters-and-post-investigation.md`); nothing arrives and no reply comes.
 - **Also deferred (design section 14):**
   - cancelling invitations in-world;
   - invitations to places other than the manor;
@@ -669,7 +681,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Why:** nothing physical holds anyone. A bound butler can walk away, a gagged one can still
   talk, nobody can die, and an act on someone (`spend-time` with `on`) lands only when the job
   ends, so a fleeing burglar can't be stopped. Murders, burglaries and the like need it.
-- **Design:** [physical-status-design.md](physical-status-design.md), written with the user's
+- **Design:** [physical-status-design.md](archived/physical-status-design.md), written with the user's
   decisions of 2026-10-24. **Phases 1–2 built and mock/offline-tested:** statuses, death,
   impediments, faculty enforcement and perception, the work judge, immediate `act-on` with
   held-item transfers, and nightly recovery. The burglary mock night covers binding/gagging,
@@ -739,7 +751,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 - **Why:** nothing records how one person feels toward another. A rebuke can set someone's
   `mood`, but not who it was toward or why, and that fades from view once the events window
   moves on.
-- **Design:** [relations-design.md](relations-design.md), with the user's decisions of
+- **Design:** [relations-design.md](archived/relations-design.md), with the user's decisions of
   2026-10-29. Each person keeps, per other person, a queue of the last 20 judged feelings
   (`{feeling, because}`), added (never edited) by the conversation judge and the work judge
   among the people they already judge. The view shows the latest 3 toward each person present,
@@ -765,7 +777,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   everyday object but recorded nothing ("it doesn't seem to be listed, so I can't change it"), so
   the copied plate tally lived only in narration, and later finds matched the only tracked
   household book, carried off by Lord Claudeworth elsewhere. The finder's `inspect`
-  (`docs/find-context-design.md` phase 3) now lets it see that; these would go further.
+  (`docs/archived/find-context-design.md` phase 3) now lets it see that; these would go further.
 - **Work-judge rule: done (2026-11-07).** `scene.md` has a fourth `made` source: an everyday
   object the work used that had no record, when the work leaves something in or on it that
   someone will come back for. Checked on Merrick's two jobs, 3 samples each
@@ -815,7 +827,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
 - **First real runs (2026-11-08):** works were planned, tradespeople found and sent for, and a
   work ordered, haggled and paid; nothing carried out yet. Two guidance fixes followed (where a
   work goes, prices agreed in talk). The problems found are listed in
-  [works-run-review-2026-11-08.md](works-run-review-2026-11-08.md), for planning fixes.
+  [works-run-review-2026-11-08.md](investigations/works-run-review-2026-11-08.md), for planning fixes.
 - **Works away phase 2 is done** (mock-tested): `alter` and `fabricate` here, `install` with a
   target (a delivered thing brought and fitted), per
   [works-away-design.md](works-away-design.md) section 8; away (its phase 3) next.
@@ -825,6 +837,20 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
 - **Works away phase 4's code is done** (mock-tested): the finder makes no conveyance, animal or
   large arrival unless listed or carried; works texts no longer depend on a name's number. Its
   short real run waits for the user's go-ahead.
+- **Still open from that review** (as it recorded them on 2026-11-08; not rechecked against the
+  work since, so confirm each before fixing):
+  - The worker isn't told the materials are there (item 4): only `order-work`'s doc says a paid
+    work's materials are supplied, and the worker went looking for bricks with `find`.
+  - Building done with `spend-time` outside works (item 5): the scene judge records a laid
+    course of bricks as aspects, so the record and the story drift apart.
+  - The planning judge's prices are inconsistent, and an install's materials leave out the
+    thing installed (item 6): three plans for one range at £115, £12 and £21.
+  - Duplicate plans for the same job (item 7): plans are private, so two people plan one job.
+  - One phase of two hours and one worker per work (items 8 and 9), as designed for now.
+  - No judged `do-work` outcome seen on a real model (item 10): whether the scene judge weighs
+    the worker's fitness against the luck sensibly.
+  - Judge answers over their length limits, each costing a retry (item 16); also seen in the
+    sending-for run (its 12 errors).
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
 
 ### B21. Sending for people: one path for staff and tradespeople
@@ -833,7 +859,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   were dealt with differently, so one wrong choice in a conversation sent everything after it down
   the wrong path (works review items 11 and 14). Visitors staying the night had nowhere to sleep
   (item 13).
-- **Design:** [sending-for-design.md](sending-for-design.md), with the user's decisions of
+- **Design:** [sending-for-design.md](archived/sending-for-design.md), with the user's decisions of
   2026-11-08: `recommend {wanted for}` and a judge for who is meant, one contact record, `send-for`
   for everyone (2 hours, not turn-ending, offered on speaking turns), arrival as a `:caller`
   settled by `engage` or `order-work`, belongings that suit the person, visitors who decide when
@@ -857,8 +883,11 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   `prompts.md` brought into line (mock-tested). Merged to master 2026-11-09.
 - **First real run (2026-11-09):** the path worked end to end (four recommendations, two hired, a
   tradesperson came and left by himself). Problems found, with the user's first thoughts, are in
-  [sending-for-run-review-2026-11-09.md](sending-for-run-review-2026-11-09.md).
-- **Paying people:** [payments-design.md](payments-design.md), with the user's decisions of
+  [sending-for-run-review-2026-11-09.md](investigations/sending-for-run-review-2026-11-09.md).
+  Not yet seen in a run (its B4): someone staying the night in lodging, the judge picking
+  someone on the map for a job, `appoint` tried on a caller, a caller leaving and coming back
+  with a return time.
+- **Paying people:** [payments-design.md](archived/payments-design.md), with the user's decisions of
   2026-11-09: `pay {to amount for from?}` to anyone, here or not, also on lines; every payment,
   `pay` or automatic, narrated with one `Paid:` line; household payments in its book; shop money
   still vanishes; no double-payment guard. Phases 1 and 2 done; a first real run (8 rounds) used `pay`
@@ -961,10 +990,17 @@ built as a single location whose description promised rooms the map didn't have.
      This needs a decision: all characters may currently spend household funds by design.
   The grandiose/“mad lord” permissiveness test was optional and skipped with the user's assent;
   it is not a prerequisite to proceeding.
+- **Spending the whole account on one scheme — investigation only:**
+  [claudeworth-spending-investigation.md](investigations/claudeworth-spending-investigation.md) found that the
+  `grand` size is priced at exactly the starting household account, and that characters persist
+  with a commission they can't afford, narrating deposits that change nothing. Options it lists,
+  none approved: a top price below the whole balance, a building budget apart from household
+  money, a refusal that names the remedy (a cheaper size or a redraft), and a matched comparison
+  of models.
 
 ### B23. Descriptions that change: built (2026-11-10)
 
-- **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](descriptions-design.md).
+- **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](archived/descriptions-design.md).
   Writing rules (no state in names; each fact in one place); the scene judge's `redescribed`;
   the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
@@ -1061,13 +1097,23 @@ for to sell arrives with a `for-sale` thing (the belongings writer) and may have
 recommendation judge). First real run: `old-test-runs/selling-check-gardener-first-run`, staged by
 `dev/selling_check/check.clj`; a market gardener quoted from his basket and the household bought
 with `buy`, nobody using `pay` for goods. After it, a quote states its unit price and its total,
-and `quote-goods` says it is for whoever is selling.
+and `quote-goods` says it is for whoever is selling. Since (2026-11-18): only a shop's keeper sells
+from it while they are there (selling-design section 14), after customers quoted the shop's goods
+to the shopkeeper in real runs; `find` places things and never moves them, and part of a counted
+lot moves with `amount` ([archived/find-redesign-design.md](archived/find-redesign-design.md),
+[archived/quantity-split-design.md](archived/quantity-split-design.md); staged real checks in
+`old-test-runs/portion-check-haiku-*-2026-11-18`, by `dev/portion_check/check.clj`).
 
 Left, none started:
 - **A real-model check of the new quote wording** (design section 13): whether seller and buyer
   now read the same price.
 - **Not yet seen in a run:** a seller coming back, a sale from a thing lying somewhere, two
   supplies at once, `leave`, someone from off the map who comes to buy.
+- **Not yet seen with a real model:** the reworded reply to a move with `amount`, a keeper's
+  timed work making a thing from the shop's `store-profile`, `find` making something at a shop.
+- **Follow-ups decided but not built:** a scene-judge split of a lot in place, and option (b) for a
+  renamed remainder if keeping the original id confuses (archived/quantity-split-design.md
+  sections 15 and 16).
 - **Left out on purpose** (design section 6), to revisit with the user: orders for later from a
   person (a standing order is still talk), the seller naming a price, `for-sale` running down
   after sales, vehicles (a seller speaks of a cart and has a basket), shop tills.
@@ -1217,7 +1263,7 @@ Left, none started:
     believed it had been lent for a whole night. Turner couldn't have made it real: Claudeworth
     refused `find` at every place with `:services`, the keepers' own premises included. *Done:*
     `find` now works everywhere unless the option `:find-everywhere? false` (the old refusal;
-    the option went in docs/find-redesign-design.md, where `find` no longer hands things over);
+    the option went in docs/archived/find-redesign-design.md, where `find` no longer hands things over);
     the rules say goods for sale are bought, never found, and that to hand over or lend something
     you don't carry you `find` it, then `give` it; the speaking-turn rules say being told you were
     given something doesn't put it under `carrying`. A conversation's end now says, to everyone

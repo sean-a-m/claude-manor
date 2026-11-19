@@ -83,7 +83,7 @@ from, found) holds for a shop's `store-profile` too, for the people who keep it.
   refuses `find` at places of trade unless `:find-everywhere?`, and the shopping rules say goods
   for sale are bought. Should the finder, where allowed, refuse to hand out a shop's goods to
   anyone who isn't selling them? Probably yes: a line in `finder.md` that goods a place sells
-  are bought there, not found, except by whoever keeps it. (Superseded: docs/find-redesign-design.md
+  are bought there, not found, except by whoever keeps it. (Superseded: docs/archived/find-redesign-design.md
   removed the refusal; `find` makes a thing where it is and never moves it.)
 
 This alone would have kept the goose: the scene judge would have made a trussed goose on the
@@ -170,12 +170,12 @@ gives `qty × unit`), with code checking only structure: an integer below the it
 1. **Portions:** not D1. Moving actions (`give`, `take`, `put-down`, `put-in`, …) take an optional
    freeform quantity text, whatever the agent says. With one, a very narrow judge with next to no
    context decides whether that part can be split off and how the two amounts read, and the engine
-   splits. No structured numeric fields or units. Design: `docs/quantity-split-design.md`
+   splits. No structured numeric fields or units. Design: `docs/archived/quantity-split-design.md`
    (branch `quantity-split-design`; built and mock-tested, its section 18).
 2. **Finding:** overhaul `find` so it materialises the thing somewhere (if it doesn't already exist)
    and tells the agent where it is; taking it is then their choice, seen by others. This may let
    agents find things other people carry: asking for or taking them is up to them. Quotes for a
-   unique item are left for later. Design: `docs/find-redesign-design.md` (branch
+   unique item are left for later. Design: `docs/archived/find-redesign-design.md` (branch
    `find-redesign-design`).
 3. **Show the place's `store-profile` to the scene judge.** No other changes for now: fixes B and C
    are not taken up.

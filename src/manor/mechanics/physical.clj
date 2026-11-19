@@ -1,5 +1,5 @@
 (ns manor.mechanics.physical
-  "Physical status (docs/physical-status-design.md): fixed faculties that can
+  "Physical status (docs/archived/physical-status-design.md): fixed faculties that can
   be hindered, open impediments, and death. Code enforces the levels; what
   happens in a struggle is a judge's decision, recorded here.
 

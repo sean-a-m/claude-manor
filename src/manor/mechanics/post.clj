@@ -1,5 +1,5 @@
 (ns manor.mechanics.post
-  "The post, as a stopgap (docs/letters-and-post-investigation.md): someone
+  "The post, as a stopgap (docs/investigations/letters-and-post-investigation.md): someone
   whose position `:dispatches` (England: the postmistress) can `dispatch` a
   letter or parcel they carry, at a place with the `:post-office` service.
   It leaves the map at once, recorded under :items-gone with its fate, and

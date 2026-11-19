@@ -7,7 +7,7 @@ Claudeworth run (`runs/claudeworth-20261017-120559`). With one utterance per age
 office talks about the drawing room took four rounds (09:00-10:30). There were 71 `pass` actions,
 many of them waiting for a reply; 10 second utterances were rejected by the speech limit; and
 about 49 thoughts reasoned around that limit ("I already used my say, so I must pass"). The
-stage-2 research (`docs/turn-resolution-research.md`, worry 3) sketched a conversation occupation
+stage-2 research (`docs/investigations/turn-resolution-research.md`, worry 3) sketched a conversation occupation
 for simultaneous rounds. This brief is simpler: it works within today's rounds, where agents act
 one after another.
 

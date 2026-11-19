@@ -2,7 +2,7 @@
   "Finding: a narrow oracle identifies what's meant or rates the odds, and
   the engine rolls. A thing found is made where the finder places it (in a
   container here, on a person here, or lying here) and never moved: taking
-  it is the searcher's own act (docs/find-redesign-design.md). Its events
+  it is the searcher's own act (docs/archived/find-redesign-design.md). Its events
   are reduced and narrated in manor.mechanics.items."
   (:require [clojure.string :as str]
             [jsonista.core :as json]

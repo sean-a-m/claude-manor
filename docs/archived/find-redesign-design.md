@@ -5,7 +5,7 @@
 2026-11-18 (section 15), and an independent review's findings settled the same day (section
 16), none open. As built, see section 17. A real check (section 12's last paragraph) needs the
 user's go-ahead. It carries out the user's decision 2 of 2026-11-17
-(`docs/quotes-and-portions-design.md`, section 4). Quotes for a unique item are out of scope.
+(`docs/archived/quotes-and-portions-design.md`, section 4). Quotes for a unique item are out of scope.
 Read `docs/containers-as-stores-design.md` first.
 
 ## 1. Why
@@ -137,7 +137,7 @@ outcome is now a placement instead of a hand-over.
   of `:in`, `:place` or `:custodian`, as the finder placed it, and never a spot. The reducer is
   unchanged: it adds the item, applies `changes` and touches it. Replay holds, because the item and the roll are in the event.
   - It does **not** mark the container dirty, for the reason in
-    `docs/quantity-split-design.md`, section 4: a draw from a container leaves its `stock`
+    `docs/archived/quantity-split-design.md`, section 4: a draw from a container leaves its `stock`
     phrase alone until a judge looks ("a decent supply of eggs" stays the same after ten finds),
     and the finder never rewrites `stock` (it sets `lacking` only on a miss). Nothing has moved
     in or out yet. Taking the thing out later marks the container dirty, as it does today, and
@@ -210,7 +210,7 @@ The reply strings stay in code, as `find-reply`'s do now. Moving them is
   that container (the `from` default, when it is at the place) with `:drawn-from`, so it is
   absorbable again. A miss may set `lacking` as now.
 - **One helper for a thing drawn from stock: `items/drawn-item`** (decision 15), the helper
-  `docs/quantity-split-design.md` section 8.3 asks for, built by whichever design comes first:
+  `docs/archived/quantity-split-design.md` section 8.3 asks for, built by whichever design comes first:
 
   ```clojure
   (items/drawn-item world fields container placement)
@@ -574,7 +574,7 @@ The independent review of 2026-11-18 (its findings checked against the code befo
 | **4:** narration and replies that choose articles, number or pronouns from model text | Fixed (decision 12): fixed forms from the id and the name as written, as `hit-reply` (section 4's examples rewritten). |
 | **5:** a blind person given a thing `with` isn't told | Fixed (decision 13): `w/done-to :item/found`, with its comment, and `found-on-a-person-is-done-to-them` (sections 4 and 12). |
 | **6:** the finder could make evidence on a suspect | Not changed (decision 16): no special rule; the finder judges whether someone has a thing (section 7 says so). |
-| **7:** the helper shared with quantity-split is missing | Fixed (decision 15): `items/drawn-item` with an explicit placement and `:drawn-from` on every drawn thing; work's `made` switched to it; consistent with `docs/quantity-split-design.md` 8.3 (section 6). |
+| **7:** the helper shared with quantity-split is missing | Fixed (decision 15): `items/drawn-item` with an explicit placement and `:drawn-from` on every drawn thing; work's `made` switched to it; consistent with `docs/archived/quantity-split-design.md` 8.3 (section 6). |
 | **Minor 1:** `from` with `with` or another `in` unspecified | Fixed: an explicit `in` or `with` overrides the default (section 3). |
 | **Minor 2:** a `spot` on an existing thing elsewhere unspecified | Fixed: dropped, the ordinary miss (section 3), tested (section 12). |
 | **Minor 3:** the plain `things.md` has no `{{find-for-sale}}` | Corrected (section 8): its `things-find-*.md` files are already unused and still deleted. |

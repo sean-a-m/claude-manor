@@ -628,7 +628,7 @@
           (finally (e/stop-run run)))))))
 
 ;; ---------------------------------------------------------------------------
-;; Placement (docs/find-redesign-design.md)
+;; Placement (docs/archived/find-redesign-design.md)
 
 (def ^:private goods
   [{:id "jar" :name "Stone jar" :desc "A lidded jar." :place "hall" :container :closed}

@@ -7,7 +7,7 @@
   location has a :delivery-profile. Each shop's courier
   is named at the start (a free people-server record, so the shop and its
   customers know who sends orders up), written and spawned at its first
-  delivery, and comes back for every delivery after. See docs/deliveries-design.md."
+  delivery, and comes back for every delivery after. See docs/archived/deliveries-design.md."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]

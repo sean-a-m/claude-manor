@@ -6,7 +6,7 @@
   rewrites what has become false or repeats what the things say. It never
   changes items: their text is left to the judges of the work done on
   them. Nobody in the world sees it happen; its events are GM-only and
-  reduced in manor.mechanics.items. See docs/descriptions-design.md."
+  reduced in manor.mechanics.items. See docs/archived/descriptions-design.md."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]

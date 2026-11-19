@@ -442,7 +442,7 @@ trades and the forge use their own service markers. Their repairs, sweeping, hai
 `spend-time` on actual items, places or people; no paid-service or mail-transport contract is
 implied. Each resident has a bedroom and routine just like the existing shopkeepers.
 
-**The post, a stopgap** (`manor.mechanics.post`; why in `docs/letters-and-post-investigation.md`).
+**The post, a stopgap** (`manor.mechanics.post`; why in `docs/investigations/letters-and-post-investigation.md`).
 Someone whose position has the `:dispatches` capability (England: the postmistress), at a
 location with the `:post-office` service, can `dispatch {item to}` something they carry
 themselves: free, offered only there and only while they carry something, and on their line
@@ -458,7 +458,7 @@ override; a pack that sends letters some other way (a palace gate, a courier's o
 `:dispatches` to that position and `:post-office` to that place. A world's `:roles` entry that
 sets `:capabilities` replaces the set, so restate `:dispatches` with it.
 
-**Deliveries** (`manor.mechanics.deliveries`, design in `docs/deliveries-design.md`). A shop
+**Deliveries** (`manor.mechanics.deliveries`, design in `docs/archived/deliveries-design.md`). A shop
 sends goods out when its location has a `:delivery-profile`: at most 400 characters, describing
 its delivery scope in general terms, never a list of goods (so it doesn't suggest purchases).
 A `quote-goods` line may set `deliver true`; at a shop without a profile such a call is refused
@@ -648,7 +648,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
 | `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
-| `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round |
+| `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round. The household ruleset (`manor.ruleset`) leaves it out, so its characters have no sign of the GM; the GM's own arrival is GM-only in every scenario |
 | `move` | all | final | follow a route (see Locations); only offered when the agent has a location |
 | `look`, `take`, `put-down`, `give` | all | free | only when the scenario has `:items` (see Items) |
 | `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` and the world a clock (see Items) |
@@ -1186,7 +1186,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   - `give {item to}`: you carry it, or it's inside a container you carry (it comes out as it's
     handed over; the event's `:from-item` names the container), and `to` is someone else here.
   - All four, and the post's `dispatch`, take an optional `amount`: see Moving part of a thing.
-- **Moving part of a thing** (`manor.mechanics.items.portion`, docs/quantity-split-design.md):
+- **Moving part of a thing** (`manor.mechanics.items.portion`, docs/archived/quantity-split-design.md):
   `give`, `take`, `put-in`, `put-down` and `dispatch` take an optional freeform `amount` (at most
   40 characters, `items/max-amount`: "one", "half", "a dozen eggs"). Without it they are as
   above. With it the call is a `:query` (`:kind-for`), counted against `:max-queries` (a refusal
@@ -1269,7 +1269,7 @@ lands where everyone reads it. World files, and every prompt that writes things 
 #### Descriptions that change
 
 An item's `:desc`, and a place's `:desc` and `:detail`, may be rewritten when they become
-plainly false; names and ids never change (docs/descriptions-design.md), except in a split,
+plainly false; names and ids never change (docs/archived/descriptions-design.md), except in a split,
 where the portion judge may rename either side (see Moving part of a thing).
 
 - **The scene judge** may answer `redescribed: [{thing, desc?, detail?}]` (at most 3): the
@@ -1477,7 +1477,7 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
 #### Finding
 
 `find {what}` finds out where a particular thing is here, so the searcher can take it, ask
-for it or be sure it's there. **It never moves anything** (docs/find-redesign-design.md): a
+for it or be sure it's there. **It never moves anything** (docs/archived/find-redesign-design.md): a
 thing found is made where the finder places it, in a container here, on a person here or lying
 here, and taking it is the searcher's own `take` (free within the turn), seen as usual, so
 taking a shop's goods unpaid or another person's things is visible to whoever is there.
@@ -2359,7 +2359,7 @@ without `:inner`, since the same judges change both):
 
 ### Physical status (`manor.mechanics.physical`)
 
-People's bodies can be hindered, and people can die (docs/physical-status-design.md). Every
+People's bodies can be hindered, and people can die (docs/archived/physical-status-design.md). Every
 scenario has it; nothing is set unless a world file, the operator or a judge sets it.
 
 ```clojure
@@ -2967,7 +2967,7 @@ The GM/operator can see all balances. Architect fees credit the architect's ordi
 Purchases belong to the paying owner, whether carried, left, ordered or sent up. Shop money
 leaves the buyer's account and goes to nobody (for now).
 
-**Paying people** (`manor.mechanics.payments`, docs/payments-design.md): `pay {to amount for
+**Paying people** (`manor.mechanics.payments`, docs/archived/payments-design.md): `pay {to amount for
 from?}` is free, for every role, on turns and speaking turns (`ruleset/speaking-actions`). `to` is
 any non-GM person, here, elsewhere or away, but not the dead, the retired or oneself; `amount` is
 money text, more than nothing; `for` 1-200 characters; `from` as `buy` takes it, checked with
@@ -3057,7 +3057,7 @@ present post's, and they see the change. Hiring's `accept-place` also changes a 
 records optional `:employer` and `:conditions`.
 
 **Changing posts** (`manor.mechanics.appointments`, installed by the ruleset;
-`docs/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
+`docs/archived/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
 three tools, each `:final` and usable from anywhere, with nobody needing to be present:
 
 - `appoint {who position terms? reason?}` moves `who` to another post at once: a
@@ -3232,7 +3232,7 @@ not an exhaustive almanac; it has no recurrence and must be extended by hand bey
 
 ### Visits (`manor.mechanics.visits`)
 
-[visits-design.md](visits-design.md), phases 1 to 3: guests **in the world**
+[visits-design.md](archived/visits-design.md), phases 1 to 3: guests **in the world**
 (villagers, someone sent for still about) invited to the house for a date and time, who make their own
 way, and guests **from elsewhere** (away agents), who arrive at the meeting place at the time and
 go with `take-leave`. Which kind a guest is, is decided when the visit falls due: are they active
@@ -3434,9 +3434,9 @@ invitation judge, which matches someone in the world or writes someone new.
 
 ### Sending for people (`manor.mechanics.contacts`)
 
-[sending-for-design.md](sending-for-design.md) (it replaced the candidate pool of
-[people-and-hiring-design.md](people-and-hiring-design.md) and the separate trades path of
-[trades-design.md](trades-design.md)). There is one path for staff, tradespeople, craftsmen,
+[sending-for-design.md](archived/sending-for-design.md) (it replaced the candidate pool of
+[people-and-hiring-design.md](archived/people-and-hiring-design.md) and the separate trades path of
+[trades-design.md](archived/trades-design.md)). There is one path for staff, tradespeople, craftsmen,
 merchants and anyone else who isn't already in play:
 
 1. **Asking.** Someone asks someone who might know, and they call `recommend {wanted for}`, with

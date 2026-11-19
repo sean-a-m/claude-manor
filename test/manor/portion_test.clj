@@ -1,6 +1,6 @@
 (ns manor.portion-test
   "Moving part of a thing (manor.mechanics.items.portion,
-  docs/quantity-split-design.md section 13): `amount` on the moving
+  docs/archived/quantity-split-design.md section 13): `amount` on the moving
   actions, the portion judge's mock and check, the split and the draw, the
   re-check, waiting goods, the aspect limit, kinds and lines, narration and
   templates. In the hamlet test world, Ada and Ben in the hall."

@@ -1,5 +1,5 @@
 (ns manor.visits-test
-  "Visits (docs/visits-design.md): guests in the world, invited by post,
+  "Visits (docs/archived/visits-design.md): guests in the world, invited by post,
   messenger or in person, or arranged by the GM or operator (phase 1); and
   guests from elsewhere, away agents who arrive at the meeting place (phase
   2, part A); and people described in `invite`'s `person`, settled by the

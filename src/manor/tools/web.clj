@@ -12,6 +12,7 @@
             [manor.clock :as clock]
             [manor.engine :as e]
             [manor.engine.models :as models]
+            [manor.format :as fmt]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.narrate :as narrate]
@@ -512,7 +513,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
               [:section [:h2 "Their view of the world"]
                [:pre (if (= :gm (:role ag))
                        "The GM sees the full world state."
-                       (prompt/->pretty-json (prompt/agent-view (:scenario run) world id)))]]
+                       (fmt/->pretty-json (prompt/agent-view (:scenario run) world id)))]]
               (when (seq (:goals ag))
                 [:section [:h2 "Goals"]
                  [:pre (str "reviewed r" (:goals-reviewed ag) "\n"

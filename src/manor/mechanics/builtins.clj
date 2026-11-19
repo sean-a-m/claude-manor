@@ -1,15 +1,11 @@
 (ns manor.mechanics.builtins
   "Actions every scenario gets. Scenarios can override any of them by name."
-  (:require [clojure.string :as str]
+  (:require [manor.format :as fmt]
             [manor.mechanics.goals :as goals]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
             [manor.prompts :as prompts]
             [manor.world :as w]))
-
-(defn slug [s]
-  (let [s (-> s str/lower-case (str/replace #"[^a-z0-9]+" "-") (str/replace #"^-|-$" ""))]
-    (if (str/blank? s) "agent" s)))
 
 (defn unique-id [world base]
   (let [taken (set (keys (:agents world)))]
@@ -35,7 +31,7 @@
   they start dead (manor.mechanics.physical)."
   [scenario world {:keys [role name persona model interface controller location situation special-instructions appearance aspects inner goals
                           physical impediments status died] :as spec}]
-  (let [id (unique-id world (slug name))
+  (let [id (unique-id world (fmt/slug name))
         location (or location (get-in scenario [:roles role :start-location]))
         agent (cond-> (merge {:id id :name name :role role :persona (or persona "")}
                              (select-keys spec trait-keys))

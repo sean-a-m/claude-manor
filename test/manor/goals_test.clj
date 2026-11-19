@@ -5,12 +5,12 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.format :as fmt]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
             [manor.mechanics.goals :as goals]
-            [manor.prompt :as prompt]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.
@@ -19,7 +19,7 @@
 (defn- test-id [base] (str (gensym (str base "-"))))
 
 (defn- call [tool args]
-  (let [c {:id "c1" :name tool :arguments (prompt/->json args)}]
+  (let [c {:id "c1" :name tool :arguments (fmt/->json args)}]
     {:message {:role "assistant" :content nil
                :tool_calls [{:id "c1" :type "function" :function (select-keys c [:name :arguments])}]}
      :tool-calls [c]

@@ -5,6 +5,7 @@
   calls left, and the structural checks and comparison."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
+            [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.tools.plain-cases :as pc]
             [manor.tools.plain-cases-report :as rep]
@@ -18,7 +19,7 @@
   [calls text]
   (reify llm/LLM
     (complete [_ _]
-      (let [tcs (map-indexed (fn [i [t args]] {:id (str "c" i) :name t :arguments (manor.prompt/->json args)}) calls)]
+      (let [tcs (map-indexed (fn [i [t args]] {:id (str "c" i) :name t :arguments (fmt/->json args)}) calls)]
         {:message (cond-> {:role "assistant" :content text}
                     (seq tcs) (assoc :tool_calls (mapv (fn [{:keys [id name arguments]}]
                                                          {:id id :type "function" :function {:name name :arguments arguments}})

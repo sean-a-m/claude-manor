@@ -89,7 +89,7 @@
   (:require [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
-            [manor.mechanics.builtins :as b]
+            [manor.format :as fmt]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
             [manor.world :as w]))
@@ -246,14 +246,6 @@
   (sort-by (juxt :due :id) (vals (:item-jobs world))))
 
 (defn job [world id] (get-in world [:item-jobs id]))
-
-(defn names
-  "Item id -> name, as [:item id] keys for manor.narrate/names, gone
-  items included."
-  [world]
-  (into {} (map (fn [[id item-name]] [[:item id] item-name]))
-        (concat (map (fn [[id fate]] [id (:name fate)]) (:items-gone world))
-                (map (juxt :id :name) (all world)))))
 
 (defn by-name [items] (sort-by (juxt :name :id) items))
 
@@ -435,7 +427,7 @@
   "An item id from `item-name` that no item has or had: \"umbrella\", then
   \"umbrella-2\"."
   [world item-name]
-  (let [base (b/slug item-name)
+  (let [base (fmt/slug item-name)
         taken? #(or (item world %) (contains? (:items-gone world) %))]
     (first (remove taken? (cons base (map #(str base "-" %) (iterate inc 2)))))))
 

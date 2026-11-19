@@ -25,11 +25,11 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [malli.json-schema :as mjs]
+            [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.clients :as clients]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.items.activity-check :as activity-check]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]))
 
 (def cases-file "dev/activity_check_cases.edn")
@@ -48,7 +48,7 @@
   [system {:keys [doing place stores]}]
   (merge call-settings
          {:messages [{:role "system" :content system}
-                     {:role "user" :content (prompt/->json {:doing doing :place place :containers stores})}]
+                     {:role "user" :content (fmt/->json {:doing doing :place place :containers stores})}]
           :tools [{:type "function"
                    :function {:name "check-activity"
                               :description (prompts/render "judges/tools/check-activity.md" {})

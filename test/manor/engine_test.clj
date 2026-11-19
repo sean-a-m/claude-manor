@@ -1,6 +1,7 @@
 (ns manor.engine-test
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
+            [manor.format :as fmt]
             [manor.prompts :as prompts]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
@@ -86,8 +87,8 @@
                                          :else ["plant" {:grain 2}])]
                        {:message {:role "assistant" :content nil
                                   :tool_calls [{:id "c1" :type "function"
-                                                :function {:name tool :arguments (prompt/->json args)}}]}
-                        :tool-calls [{:id "c1" :name tool :arguments (prompt/->json args)}]
+                                                :function {:name tool :arguments (fmt/->json args)}}]}
+                        :tool-calls [{:id "c1" :name tool :arguments (fmt/->json args)}]
                         :usage {:prompt-tokens 10 :completion-tokens 5 :cost 0.001}})))
         run (rounds! (mock-village {:llm-impl scripted}) 1)
         world (e/world run)]
@@ -412,7 +413,7 @@
     (complete [_ {:keys [messages ctx]}]
       (swap! calls conj {:agent (:agent-id ctx) :step (:step ctx) :messages messages})
       (let [[tool args] (policy ctx)
-            call {:id (str "c" (:step ctx)) :name tool :arguments (prompt/->json args)}]
+            call {:id (str "c" (:step ctx)) :name tool :arguments (fmt/->json args)}]
         {:message {:role "assistant" :content nil
                    :tool_calls [{:id (:id call) :type "function"
                                  :function {:name tool :arguments (:arguments call)}}]}

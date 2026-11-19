@@ -10,9 +10,9 @@
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]
+            [manor.format :as fmt]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.positions :as positions]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -57,7 +57,7 @@
   "The judge's request about `actor`'s appoint or dismiss with `args`."
   [world actor args _events]
   {:messages [{:role "system" :content (prompts/render world "judges/post-check.md" {})}
-              {:role "user" :content (prompt/->json (proposal world actor args))}]
+              {:role "user" :content (fmt/->json (proposal world actor args))}]
    :tools [{:type "function"
             :function {:name "check-post"
                        :description (prompts/render world "judges/tools/check-post.md" {})

@@ -41,7 +41,7 @@
             [malli.core :as m]
             [malli.error :as me]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
+            [manor.format :as fmt]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.goals :as goals]
             [manor.mechanics.inner :as inner]
@@ -251,7 +251,7 @@
   names an agent of the file, and a :waiting marker's :for and :keeper
   become agent ids. Other owners (\"household\") are kept as they are."
   [{:keys [agents] :as wf}]
-  (let [ids (into {} (map (juxt :name (comp b/slug :name))) agents)]
+  (let [ids (into {} (map (juxt :name (comp fmt/slug :name))) agents)]
     (mapv (fn [it]
             (cond-> it
               (:custodian it) (update :custodian ids)
@@ -319,9 +319,9 @@
   have none now, and dead if they've died. People who came during the run
   aren't added, and nor are relations toward them."
   [world start]
-  (let [cast (map (comp b/slug :name) (:agents start))]
+  (let [cast (map (comp fmt/slug :name) (:agents start))]
     (mapv (fn [{agent-name :name :as a}]
-            (let [live (w/agent world (b/slug agent-name))
+            (let [live (w/agent world (fmt/slug agent-name))
                   physical (some-> (:physical live) (update-vals #(select-keys % [:level :cause])))
                   related (not-empty (relations/exported (select-keys (:relations live) cast)))]
               (cond-> (reduce (fn [a k] (if-let [v (get live k)] (assoc a k v) (dissoc a k)))

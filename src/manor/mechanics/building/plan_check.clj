@@ -10,8 +10,8 @@
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]
+            [manor.format :as fmt]
             [manor.mechanics.adjudication :as adjudication]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]))
 
 (def answer-schema
@@ -68,7 +68,7 @@
   "The judge's request about a scheme: `args` is building/check-args's {:rooms :house}."
   [world _actor args _events]
   {:messages [{:role "system" :content (prompts/render world "judges/plan-check.md" {})}
-              {:role "user" :content (prompt/->json (proposal world args))}]
+              {:role "user" :content (fmt/->json (proposal world args))}]
    :tools [{:type "function"
             :function {:name "check-plan"
                        :description (prompts/render world "judges/tools/check-plan.md" {})

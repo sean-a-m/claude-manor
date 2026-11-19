@@ -208,7 +208,7 @@
         (is (not (offered? run (e/world run) "daisy"))))
       (is (:ok (act! run "mrs-finch" :dismiss {:who "daisy"})))
       (let [world (e/world run)]
-        (is (visits/dismissed? world "daisy"))
+        (is (positions/dismissed? world "daisy"))
         (is (offered? run world "daisy"))
         (testing "from anywhere: the scullery, not the meeting place"
           (is (= "scullery" (:location (w/agent world "daisy")))))
@@ -247,8 +247,8 @@
 (deftest someone-with-no-post-was-not-dismissed
   (let [world (e/world (doto (start) e/stop-run))
         unplaced (w/apply-event world (positions/post-changed world "hale" :none {:household nil}))]
-    (is (not (visits/dismissed? unplaced "hale")))
-    (is (not (visits/dismissed? world "nellie")))))
+    (is (not (positions/dismissed? unplaced "hale")))
+    (is (not (positions/dismissed? world "nellie")))))
 
 (deftest visitors-and-callers-are-not-appointed-or-dismissed
   (let [calls (atom 0)

@@ -321,7 +321,7 @@
           (is (= {:custodian "ben" :drawn-from "pantry" :consumable? false}
                  (select-keys made [:custodian :place :drawn-from :consumable?])))
           (is (= {:state "full"} (:aspects made)))
-          (is (= "Dripping tin" (get (items/names (w/apply-event world event)) [:item (:id made)])))))
+          (is (= "Dripping tin" (get (n/names (w/apply-event world event)) [:item (:id made)])))))
       (testing "placement in a container, at a named place-bound focus, or in the hands"
         (doseq [[focus entry expected] [[["saucepan"] (assoc tin :in "saucepan") {:in "saucepan"}]
                                         [["hall"] tin {:place "hall"}]

@@ -8,6 +8,7 @@
             [jsonista.core :as json]
             [manor.actions]
             [manor.engine :as e]
+            [manor.format :as fmt]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -86,7 +87,7 @@
           (is (not (contains? (:you (view run "lady-ashby")) :aspects)) "none when you have none"))
         (testing "nobody elsewhere sees them"
           (is (nil? (person-here (view run "lady-ashby") "mrs-pell")))
-          (is (not (str/includes? (prompt/->json (view run "lady-ashby")) "grease"))))
+          (is (not (str/includes? (fmt/->json (view run "lady-ashby")) "grease"))))
         (testing "the people here see them beside the appearance, in people-here and look"
           (e/emit! run [{:type :agent/placed :data {:id "dawson" :to "kitchen"}}])
           (is (= {:id "mrs-pell" :name "Mrs Pell" :role "cook"

@@ -9,6 +9,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
             [manor.engine :as e]
+            [manor.format :as fmt]
             [manor.io.store :as store]
             [manor.io.worldfile :as wf]
             [manor.mechanics.builtins :as b]
@@ -142,7 +143,7 @@
           (is (not (contains? (:you (view world "mrs-pell")) :feelings-toward)) "not for Dawson, who is upstairs")
           (is (not (contains? (:you (view world "lady-ashby")) :feelings-toward)) "none when you have none"))
         (testing "not in anyone else's view, people-here or look"
-          (is (not (str/includes? (prompt/->json (view world "lady-ashby")) "anxious to please")))
+          (is (not (str/includes? (fmt/->json (view world "lady-ashby")) "anxious to please")))
           (is (not (str/includes? (pr-str (manor.mechanics.items.views/look world "lady-ashby")) "anxious to please"))))
         (testing "someone who can't see doesn't see whom they feel things toward"
           (let [blind (assoc-in world [:agents "dawson" :physical :sight] {:level :disabled})]

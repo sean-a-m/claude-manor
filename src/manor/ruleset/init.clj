@@ -4,8 +4,8 @@
   (`add-holidays`)."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.format :as fmt]
             [manor.io.worldfile :as worldfile]
-            [manor.mechanics.builtins :as b]
             [manor.mechanics.building :as building]
             [manor.mechanics.deliveries :as deliveries]
             [manor.mechanics.positions :as positions]
@@ -85,11 +85,11 @@
         {wf :world-file :as loaded} (worldfile/load-world source)]
     (when-let [ps (seq (problems wf))]
       (throw (ex-info (str "world file " source " has problems:\n- " (str/join "\n- " ps)) {:problems (vec ps)})))
-    (let [left-out (set (filter (set leave-out) (map (comp b/slug :name) (:agents loaded))))
+    (let [left-out (set (filter (set leave-out) (map (comp fmt/slug :name) (:agents loaded))))
           agents (->> (:agents loaded)
-                      (remove #(left-out (b/slug (:name %))))
+                      (remove #(left-out (fmt/slug (:name %))))
                       (map #(without-relations-toward left-out %)))
-          ids (set (map (comp b/slug :name) agents))
+          ids (set (map (comp fmt/slug :name) agents))
           table (positions/table wf opts)
           pack (settings/for-worldfile wf)]
       (assoc (cond-> loaded

@@ -6,6 +6,7 @@
             [manor.engine :as e]
             [manor.engine.plain :as plain]
             [malli.core :as m]
+            [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.worldfile :as worldfile]
             [manor.mechanics.builtins :as b]
@@ -25,7 +26,7 @@
 (defn- tool-calls
   "A model response calling each [tool args] of `calls`, with `text`."
   [step calls text]
-  (let [calls (map-indexed (fn [i [tool args]] {:id (str "c" step "-" i) :name tool :arguments (prompt/->json args)})
+  (let [calls (map-indexed (fn [i [tool args]] {:id (str "c" step "-" i) :name tool :arguments (fmt/->json args)})
                            calls)]
     {:message (cond-> {:role "assistant" :content text}
                 (seq calls) (assoc :tool_calls (mapv (fn [{:keys [id name arguments]}]

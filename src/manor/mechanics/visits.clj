@@ -747,13 +747,6 @@
                          at (assoc :returns {:at (meeting-place world) :when (clock/when-label world at)}))}
                 (ended-events world actor)))))
 
-(defn dismissed?
-  "Was `id` dismissed (manor.mechanics.appointments): no post, but an
-  :employer who ended it? Someone who never held one wasn't."
-  [world id]
-  (let [p (positions/post world id)]
-    (boolean (and (= :none (:position p)) (:employer p)))))
-
 (defn- dismissed-leave-reason [world actor args]
   (or (physical/disabled-reason world actor :movement "leave")
       (when (or (:return-date args) (:return-time args))
@@ -772,15 +765,15 @@
   anywhere and with no return; a guest or someone sent for, anywhere in the
   house's area, going home."
   {:name :take-leave :kind :final :roles :all
-   :available? (fn [world actor] (or (dismissed? world actor) (from-elsewhere? world actor)))
+   :available? (fn [world actor] (or (positions/dismissed? world actor) (from-elsewhere? world actor)))
    :doc hiring/take-leave-doc
    :args hiring/return-args
    :valid? (fn [world actor args]
-             (if (dismissed? world actor)
+             (if (positions/dismissed? world actor)
                (dismissed-leave-reason world actor args)
                (or (leave-reason world actor) (hiring/return-reason world args))))
    :effect (fn [world actor args]
-             (if (dismissed? world actor)
+             (if (positions/dismissed? world actor)
                (dismissed-leave-events world actor)
                (leave-events world actor args)))})
 

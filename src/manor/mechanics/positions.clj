@@ -120,6 +120,13 @@
   ([world id] (household-member? world id household))
   ([world id h] (= h (:household (post world id)))))
 
+(defn dismissed?
+  "Was `id` dismissed (manor.mechanics.appointments): no post, but an
+  :employer who ended it? Someone who never held one wasn't."
+  [world id]
+  (let [p (post world id)]
+    (boolean (and (= :none (:position p)) (:employer p)))))
+
 (defn fill
   "An address `template` filled from `person-name`, by `people` (a setting
   pack's people.edn), with its :honorifics left out of the name first. By

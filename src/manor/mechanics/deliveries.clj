@@ -21,7 +21,6 @@
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
-            [manor.mechanics.building :as building]
             [manor.mechanics.money :as money]
             [manor.mechanics.payments :as payments]
             [manor.world :as w]))
@@ -45,7 +44,7 @@
   [world lead-hours [open :as hours]]
   (let [c (:clock world)
         due (+ (:round world) (clock/rounds-for c (* 60 lead-hours)))]
-    (if (or (nil? hours) (building/open-now? (assoc world :round due) hours))
+    (if (or (nil? hours) (clock/open-now? (assoc world :round due) hours))
       due
       (clock/round-at c due open))))
 

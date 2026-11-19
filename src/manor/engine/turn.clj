@@ -7,7 +7,7 @@
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
-            [manor.prompt :as prompt]
+            [manor.format :as fmt]
             [manor.prompts :as prompts]))
 
 (defn- limit-reached
@@ -71,7 +71,7 @@
                     (update :queries inc)
                     (update :used conj name)
                     (cond-> (or (not error) (:reply response)) (use-up action))
-                    (reply (or (:reply response) (if error (str "error: " error) (prompt/->json result)))))))
+                    (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result)))))))
 
             (:final :act)
             (let [{:keys [rejected] judged :reply prepared :action} (commit action args)]

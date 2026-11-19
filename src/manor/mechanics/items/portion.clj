@@ -11,11 +11,11 @@
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as a]
+            [manor.format :as fmt]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.purchases :as purchases]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -153,7 +153,7 @@
   [world _actor {id :item amount :amount}]
   (let [shown (view world id)]
     {:messages [{:role "system" :content (prompts/render world "judges/portion.md" {:advised-aspect items/advised-aspect})}
-                {:role "user" :content (prompt/->json (shown-json shown amount))}]
+                {:role "user" :content (fmt/->json (shown-json shown amount))}]
      :tools [{:type "function"
               :function {:name "portion" :description (prompts/render world "judges/tools/portion.md" {})
                          :parameters (mjs/transform answer-schema)}}]

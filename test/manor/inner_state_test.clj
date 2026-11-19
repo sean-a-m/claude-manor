@@ -9,6 +9,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
             [manor.engine :as e]
+            [manor.format :as fmt]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -100,7 +101,7 @@
           (is (not (contains? (:you dawson) :inner)) "none when you have none"))
         (testing "not for someone in the same room, in people-here or look"
           (is (some #(= "lady-ashby" (:id %)) (get-in dawson [:location :people-here])))
-          (is (not (str/includes? (prompt/->json dawson) "impatient")))
+          (is (not (str/includes? (fmt/->json dawson) "impatient")))
           (is (not (str/includes? (pr-str (item-views/look world "dawson")) "impatient"))))
         (testing "the GM sees everyone's"
           (is (= {:mood "impatient for dinner"}

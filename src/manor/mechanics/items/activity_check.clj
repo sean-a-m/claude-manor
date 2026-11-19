@@ -8,13 +8,13 @@
   (:require [clojure.string :as str]
             [malli.json-schema :as mjs]
             [manor.actions :as actions]
+            [manor.format :as fmt]
             [manor.mechanics.adjudication :as adjudication]
             [manor.mechanics.items :as items]
             [manor.mechanics.items.judge :as item-judge]
             [manor.mechanics.items.work :as item-work]
             [manor.mechanics.physical :as physical]
             [manor.mechanics.space :as space]
-            [manor.prompt :as prompt]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -61,7 +61,7 @@
   first, so they are cached."
   [world actor {:keys [doing]} _events]
   {:messages [{:role "system" :content (prompts/render world "judges/activity-check.md" {})}
-              {:role "user" :content (prompt/->json (merge {:doing doing} (room world actor)))}]
+              {:role "user" :content (fmt/->json (merge {:doing doing} (room world actor)))}]
    :tools [{:type "function"
             :function {:name "check-activity"
                        :description (prompts/render world "judges/tools/check-activity.md" {})

@@ -81,7 +81,7 @@
                 (custody/add-to-view world id))
       (or (positions/household-member? world id) (visits/from-elsewhere? world id))
       (assoc-in [:household :bedrooms] (home-bedrooms world))
-      hours (update :here merge {:open (str/join "-" hours) :open-now? (building/open-now? world hours)})
+      hours (update :here merge {:open (str/join "-" hours) :open-now? (clock/open-now? world hours)})
       here (assoc :walkable (vec (sort (places/walkable world here)))
                   :journeys (journeys world here)))))
 

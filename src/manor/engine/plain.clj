@@ -23,6 +23,7 @@
             [manor.engine.models :as models]
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
+            [manor.format :as fmt]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.goals :as goals]
             [manor.prompt :as prompt]
@@ -101,7 +102,7 @@
   (update (prompt/agent-view scenario world agent-id) :you dissoc :inner :feelings-toward))
 
 (defn- view-json [scenario world agent-id]
-  (prompt/->json (interpreter-view scenario world agent-id)))
+  (fmt/->json (interpreter-view scenario world agent-id)))
 
 (defn- goals-text
   "The agent's current goals, for a turn that asks them to review them, so
@@ -282,7 +283,7 @@
 ;; Feedback
 
 (defn- action-line [[{:keys [name arguments]} {:keys [content]}]]
-  (str "`" name " " (if (string? arguments) arguments (prompt/->json arguments)) "`: " content))
+  (str "`" name " " (if (string? arguments) arguments (fmt/->json arguments)) "`: " content))
 
 (defn- feedback
   "What the character is told, written by code (decision 9): the actions

@@ -15,8 +15,8 @@
   records (journal, goals and notes) and what is asked of them now. The journal is there to keep the three together; it only grows at
   its end, twice a day, but nothing after the events is reused anyway."
   (:require [clojure.string :as str]
-            [jsonista.core :as json]
             [manor.clock :as clock]
+            [manor.format :as fmt]
             [manor.mechanics.calendar :as calendar]
             [manor.mechanics.conversation :as conversation]
             [manor.mechanics.custody :as custody]
@@ -32,18 +32,6 @@
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.world :as w]))
-
-(def ^:private pretty-mapper (json/object-mapper {:pretty true}))
-
-(defn ->json
-  "Compact JSON, for what models read: indentation costs tokens."
-  [x]
-  (json/write-value-as-string x))
-
-(defn ->pretty-json
-  "Indented JSON, for people (the control panel)."
-  [x]
-  (json/write-value-as-string x pretty-mapper))
 
 (def ^:private round-markers #{:round/started :round/ended})
 
@@ -235,7 +223,7 @@
   map, the places, a catalogue), as a system-prompt section, or nil."
   [scenario world agent-id]
   (when-let [reference (some-> (:reference scenario) (apply [world agent-id]) not-empty)]
-    (str "\n\n## Reference\nFacts that rarely change:\n```json\n" (->json reference) "\n```")))
+    (str "\n\n## Reference\nFacts that rarely change:\n```json\n" (fmt/->json reference) "\n```")))
 
 (defn special-instructions
   "`agent-id`'s special instructions: their own :special-instructions (from
@@ -305,7 +293,7 @@
                                  (visible-events events agent-id (or event-window 30) (some? (:clock world)))
                                  (narrate/names world))
                     "\n\n# Now: " (heading world)
-                    "\n\n## Your view\n```json\n" (->json view) "\n```\n\n"
+                    "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
                     ;; after the events: a calendar that changed before them
                     ;; would cost the cached events
                     (calendar/character-section world agent-id)
@@ -465,10 +453,10 @@
                     (str/join "\n" (map #(str "- " %) reasons))
                     (when (seq calendar-due)
                       (str "\n\n## Due calendar entries\nReview these due calendar entries and decide what, if anything, to do. Calling done is fine. Review does not mean an occasion occurred.\n```json\n"
-                           (->json calendar-due) "\n```"))
+                           (fmt/->json calendar-due) "\n```"))
                     "\n\n## Requests addressed to you\n"
                     (if-let [inbox (seq (get-in world [:gm :inbox]))]
                       (str/join "\n" (map #(str "- " (stamp world (:round %)) " " (:from %) ": " (:text %)) inbox))
                       "(none)")
-                    "\n\n## World state\n```json\n" (->json (cond-> (gm-view world) (:calendar world) (assoc :calendar (calendar/export-entries world)))) "\n```"
+                    "\n\n## World state\n```json\n" (fmt/->json (cond-> (gm-view world) (:calendar world) (assoc :calendar (calendar/export-entries world)))) "\n```"
                     "\n\nDecide what, if anything, to do.")}]))

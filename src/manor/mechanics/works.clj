@@ -36,6 +36,7 @@
             [manor.mechanics.items :as items]
             [manor.mechanics.money :as money]
             [manor.mechanics.payments :as payments]
+            [manor.mechanics.positions :as positions]
             [manor.mechanics.purchases :as purchases]
             [manor.mechanics.space :as space]
             [manor.mechanics.visits :as visits]
@@ -1505,11 +1506,11 @@
       (update :valid? (fn [valid?]
                         (fn [world actor args]
                           (or (valid? world actor args)
-                              (when-not (visits/dismissed? world actor) (leave-reason world actor args))))))
+                              (when-not (positions/dismissed? world actor) (leave-reason world actor args))))))
       (update :effect (fn [effect]
                         (fn [world actor args]
                           (let [at (hiring/return-at args)
-                                before (when (and at (not (visits/dismissed? world actor)))
+                                before (when (and at (not (positions/dismissed? world actor)))
                                          (away-events world actor at))]
                             (into (vec before) (effect world actor args))))))))
 

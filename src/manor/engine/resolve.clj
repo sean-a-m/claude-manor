@@ -6,6 +6,7 @@
   (:require [manor.actions :as a]
             [manor.engine.judges :as judges]
             [manor.engine.run :as run]
+            [manor.format :as fmt]
             [manor.io.bridge :as bridge]
             [manor.mechanics.builtins :as b]
             [manor.mechanics.items.work :as item-work]
@@ -44,7 +45,7 @@
     events))
 
 (defn- reply-text [data]
-  (if (string? data) data (prompt/->json data)))
+  (if (string? data) data (fmt/->json data)))
 
 (defn- resolve-judged!
   "Check a turn-ending action with :judge-job, have the work judge decide

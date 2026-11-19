@@ -4,7 +4,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.clock :as clock]
-            [manor.mechanics.builtins :as b]
+            [manor.format :as fmt]
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
@@ -12,8 +12,7 @@
             [manor.settings :as settings]
             [manor.mechanics.money :as money]
             [manor.mechanics.payments :as payments]
-            [manor.world :as w])
-  (:import (java.time LocalTime)))
+            [manor.world :as w]))
 
 (def fee-percent 10)
 (def query-record-limit 600)
@@ -33,10 +32,6 @@
 (defn- price-list [world] (get-in world [:state :architect-prices]))
 (defn- sizes [world] (mapv :size (:sizes (price-list world))))
 (defn- price-for [price-sizes size] (first (filter #(= size (:size %)) price-sizes)))
-
-(defn open-now? [world [open close]]
-  (let [t (.toLocalTime (clock/time-of (:clock world) (:round world)))]
-    (and (not (.isBefore t (LocalTime/parse open))) (.isBefore t (LocalTime/parse close)))))
 
 (defn- loc-name [world id] (:name (space/location world id) id))
 (defn- here [world actor] (space/location world (space/location-of world actor)))
@@ -62,7 +57,7 @@
   (first (remove (set taken) (cons base (map #(str base "-" %) (iterate inc 2))))))
 
 (defn- closed [world loc]
-  (when-not (and (:hours loc) (open-now? world (:hours loc)))
+  (when-not (and (:hours loc) (clock/open-now? world (:hours loc)))
     (str "the " (:name loc) " is closed; it is open " (str/join "-" (:hours loc)))))
 
 (defn office?
@@ -444,7 +439,7 @@
                      (for [a agents
                            :when (or (contains? a :purse)
                                      (contains? (get-in positions [(:role a) :capabilities]) :architect))]
-                       [(b/slug (:name a)) (money/authored->units spec (:purse a 0))]))
+                       [(fmt/slug (:name a)) (money/authored->units spec (:purse a 0))]))
      :architect-prices (some-> (get-in wf [:meta :architect-prices]) read-price-list)
      :plans {} :works [] :build-rounds (:build-rounds opts)}))
 
@@ -463,7 +458,7 @@
 
 (defn problems [{:keys [locations meta] :as wf}]
   (concat
-   (for [a (:agents wf) :when (= "household" (b/slug (:name a)))]
+   (for [a (:agents wf) :when (= "household" (fmt/slug (:name a)))]
      (str "agent " (pr-str (:name a)) ": household is reserved for the shared account; choose another name"))
    (when (some #(and (set? (:services %)) (contains? (:services %) :architect)) locations)
      (if-let [source (:architect-prices meta)]

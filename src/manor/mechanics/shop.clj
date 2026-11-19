@@ -18,7 +18,6 @@
             [manor.mechanics.space :as space]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
-            [manor.mechanics.building :as building]
             [manor.mechanics.deliveries :as deliveries]
             [manor.mechanics.money :as money]
             [manor.mechanics.payments :as payments]
@@ -94,7 +93,7 @@
         loc (space/location world here)]
     (if-not here
       []
-      (into (if (and (store? loc) (building/open-now? world (:hours loc)) (sells-from-shop? world seller loc))
+      (into (if (and (store? loc) (clock/open-now? world (:hours loc)) (sells-from-shop? world seller loc))
               [(place-supply loc)] [])
             (for [it (items/items-where world #(and (get-in % [:aspects :for-sale])
                                                     (= here (items/current-place world %))))]
@@ -221,7 +220,7 @@
 (defn- closed-reason
   "Why the shop at `loc` can't sell now, or nil: it's closed."
   [world loc]
-  (when (and (store? loc) (not (building/open-now? world (:hours loc))))
+  (when (and (store? loc) (not (clock/open-now? world (:hours loc))))
     (str "the " (:name loc) " is closed; it is open " (str/join "-" (:hours loc)))))
 
 (defn service-reason

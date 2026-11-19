@@ -26,10 +26,10 @@
             [manor.engine.seat :as seat]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
+            [manor.format :as fmt]
             [manor.io.clients :as clients]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
-            [manor.prompt :as prompt]
             [manor.world :as w])
   (:import (java.security MessageDigest)
            (java.time LocalDateTime)
@@ -81,7 +81,7 @@
   [run agent-id tool args]
   (let [st (turn/handle-call run agent-id (a/by-name (actions-of run agent-id)) (turn-opts run agent-id)
                              {:finals [] :queries 0 :used [] :replies []}
-                             {:id "setup" :name tool :arguments (prompt/->json args)})
+                             {:id "setup" :name tool :arguments (fmt/->json args)})
         reply (:content (last (:replies st)))]
     (when (re-find #"^(rejected|error):" (str reply))
       (throw (ex-info (str "setup " agent-id " " tool " was refused: " reply) {:agent agent-id :tool tool})))

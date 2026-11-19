@@ -180,6 +180,14 @@
   (format "LLM call for %s: %d+%d tokens, $%.5f" (:agent data)
           (or (:prompt-tokens data) 0) (or (:completion-tokens data) 0) (double (or (:cost data) 0))))
 
+(defn- item-names
+  "Item id -> name as [:item id] keys, gone items included. Read from the
+  world's own keys: the items mechanic requires this namespace."
+  [world]
+  (into {} (map (fn [[id item-name]] [[:item id] item-name]))
+        (concat (map (fn [[id fate]] [id (:name fate)]) (:items-gone world))
+                (map (juxt :id :name) (sort-by :id (vals (:items world)))))))
+
 (defn names
   "Display names: agent id -> name, [:loc id] -> location name, and
   [:item id] -> item name, and [:money] -> the currency spec.
@@ -188,8 +196,7 @@
   [world]
   (cond-> (merge (into {} (map (juxt key (comp :name val))) (:agents world))
                  (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
-                 ;; resolved at call time: manor.mechanics.items requires this namespace for its describe methods
-                 ((requiring-resolve 'manor.mechanics.items/names) world)
+                 (item-names world)
                  {[:money] (:money (settings/pack world))
                   [:prompts] (:prompts (settings/pack world))})
     (:clock world) (assoc [:clock] (:clock world) [:today] (:round world))))

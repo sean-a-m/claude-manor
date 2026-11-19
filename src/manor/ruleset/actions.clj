@@ -8,7 +8,6 @@
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.mechanics.builtins :as b]
-            [manor.mechanics.building :as building]
             [manor.mechanics.custody :as custody]
             [manor.mechanics.items.views :as item-views]
             [manor.mechanics.physical :as physical]
@@ -35,7 +34,7 @@
                                                             (item-views/add-to-view world id)
                                                             (custody/add-to-people-here world id))))]
     (cond-> (select-keys loc [:here :people-here :cant-see])
-      hours (update :here merge {:open (str/join "-" hours) :open-now? (building/open-now? world hours)}))))
+      hours (update :here merge {:open (str/join "-" hours) :open-now? (clock/open-now? world hours)}))))
 
 (defn- hearers
   "Everyone within walking distance of `id`'s place, and `id`."

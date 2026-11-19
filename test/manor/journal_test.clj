@@ -3,6 +3,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.mechanics.journal :as journal]
@@ -16,7 +17,7 @@
 (defn- test-id [base] (str (gensym (str base "-"))))
 
 (defn- call [tool args]
-  (let [c {:id "c1" :name tool :arguments (prompt/->json args)}]
+  (let [c {:id "c1" :name tool :arguments (fmt/->json args)}]
     {:message {:role "assistant" :content nil
                :tool_calls [{:id "c1" :type "function" :function (select-keys c [:name :arguments])}]}
      :tool-calls [c]

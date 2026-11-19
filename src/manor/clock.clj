@@ -115,3 +115,10 @@
   "Is `s` a time of day like \"07:00\"?"
   [s]
   (boolean (try (LocalTime/parse (str s)) (catch Exception _ nil))))
+
+(defn open-now?
+  "Is the world's time now within the hours [open close] (\"HH:mm\" each),
+  the opening time included and the closing time not?"
+  [world [open close]]
+  (let [t (.toLocalTime (time-of (:clock world) (:round world)))]
+    (and (not (.isBefore t (LocalTime/parse open))) (.isBefore t (LocalTime/parse close)))))

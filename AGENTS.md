@@ -21,40 +21,32 @@ user explicitly asks.
 | `README-FOR-AGENTS.md` | quick start, options, commands: the readme as far as agents are concerned |
 | `README.md` | for humans only; never edit it autonomously |
 | `DESIGN.md` | architecture and the decisions behind it |
-| `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario |
-| `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues |
-| `docs/claudeworth-design.md` | design, phases and numbered decisions for the Claudeworth Manor scenario |
-| `docs/architect-follow-up.md` | architect recovery and remaining design questions: floors/domains, room kinds, remodelling, references and commissioning authority; roadmap B22 |
-| `docs/stores-and-aspects-design.md` | phased plan: stores, keyed aspects, the scene judge, `find`, the steward |
-| `docs/containers-as-stores-design.md` | design: every container is a store (no `:store`, `:keeps` or `:serves`), judges and `find` see all contents, a tidy judge keeps `stock` and `lacking` true; replaces D4 of stores-and-aspects-design.md; agreed with the user; phases 0 (judges and `find` see inside every container, `holds` on closed ones), 1 (one kind: no `:store`, one `here.items` list, `stock` and `lacking` for containers only), 2 (dirty marks and the tidy judge, replacing the quick put-away job) and the steward's half of 3 (it sees every container, takes old things inside them, keeps `stock` and `lacking` true) built, with revisions after the real checks (two-pass folding, belongings' `stock`, an activity check that sees the room); widening what may be absorbed and phase 4 not |
-| `docs/people-and-hiring-design.md` | phased plan: the people server and traits, positions, a small test world, hiring |
-| `docs/personality-aspects-design.md` | personality: ten Big Five aspects rolled on a tunable bell curve from five traits, no phrenological faculties, a person's temperament shown to them only as notes about the world under `## Special Instructions`, and the judges of inner state and relations sent the same notes as each person's `outlook`; built, mock-tested and merged, the small and medium casts re-rolled; a real run with every change in place and the still-warm relations are next (its "What's next") |
-| `docs/arrival-belongings-design.md` | agreed design: the people writer generates first-arrival belongings for candidates, using containers/aspects; retrieval on return excluded for now |
-| `docs/scene-view-design.md` | graphical scene page: phases 1–5 implemented and integration-checked; independent review pending |
-| `docs/inner-state-design.md` | proposal: private inner state, changed by the work judge, a conversation judge and the steward |
-| `docs/relations-design.md` | per-person relations: a capped queue of judged feelings toward each other person, the user's decisions of 2026-10-29; built and mock-tested |
-| `docs/events-design.md` | in-world calendar contract and outcome: private/public entries and pre-turn GM review |
-| `docs/visits-design.md` | guests and visits (invitations by post, messenger or in person, GM visits, guests from the village or elsewhere, authored visits in world files); phases 1–3 implemented |
-| `docs/sending-for-design.md` | one `recommend {wanted}` and `send-for` for staff and tradespeople, a judge for who is meant, settled at arrival by `engage` or `order-work`; replaced the candidate/contact split; phases 0–3 implemented and mock-tested, a first real run reviewed |
-| `docs/payments-design.md` | `pay` and one `Paid:` line for every payment, the user's decisions of 2026-11-09; phases 1–2 built, a first real run reviewed |
-| `docs/selling-design.md` | selling from supplies: anyone sells with `quote-goods` from an open shop or a thing with a `for-sale` aspect where they are, a thing's sales paid to the seller's purse; sellers sent for arrive with a `for-sale` basket and a judged purse; the user's decisions of 2026-11-16; phases 1 and 2 built and mock-tested, a first real run reviewed (its section 12) |
-| `docs/sending-for-run-review-2026-11-09.md` | the first real run of sending for people: what worked, and the problems found (no informal `pay`, goods taken or made off the map, moving things across rooms), with the user's first thoughts; the starting point for the next session |
-| `docs/trades-design.md` | tradespeople and merchants found through `recommend` with a `trade`, contacts and `send-for`; phases 1–2 implemented, superseded in part by sending-for-design.md (one `recommend {wanted}`, `:caller`, no idle departure) |
-| `docs/physical-status-design.md` | physical status (bound, gagged, blind, deaf, unconscious, dead), impediments, the immediate `act-on`; built and mock/offline-tested, ordinary real-model compatibility smoke checked |
-| `docs/custody-design.md` | proposal: custody, one rule for what moves together (carried things, followers, people taken along, bodies, fixed things, later vehicles); one `:custodian` key replacing `:holder` and `:following`, a judged `take-hold`; replaces following, the works `move` kind and `:loaded`; agreed, phases 1 (the key), 2 (taking people), 3 (taking fixed things) and 4 (works: no `move` kind, no `:loaded`) built, phases in its section 8 |
-| `docs/settings-design.md` | one ruleset for many settings: setting packs, prompt templates, money specs and private accounts, `manor.ruleset`, a palace skeleton; progress in its section 8 |
-| `docs/fixtures-design.md` | design: work plans (`plan-work`, then `order-work` to anyone) to install, remove (and perhaps alter) things, fixed ones included (its `move` kind replaced by custody's `take-hold`); the outcome judged with luck by the scene judge; phases 1 and 2 (money and trades) done and mock-tested (roadmap B20), a real-model check next |
-| `docs/works-away-design.md` | proposal: `fabricate` and `alter` works, `install` of an existing thing, works done away off the map (taken with `take-hold`, brought back; its loading superseded by custody), `carry-out` renamed `do-work` (phase 1, done), the finder making no props; the rest not built |
-| `docs/works-run-review-2026-11-08.md` | problems found in the first real runs of works (and the hiring, trades and visits around them), for planning fixes; nothing decided |
-| `docs/household-1904-proposal.md` | proposal: a second Claudeworth scenario, a modest household with new ironstone income that means to expand; not started |
-| `docs/descriptions-design.md` | descriptions that change: writing rules (no state in names), the scene judge's `redescribed`, the place reviewer after works and on the GM's `review-place`; built and mock-tested |
-| `docs/agent-models-design.md` | per-agent models: a world-file agent's `:model`, an id or a map of call settings; built (the minimum) |
+| `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario, and how every built mechanic behaves |
+| `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues; each item links the design document behind it |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
-| `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code (request framing, replies, reasons, narration) |
-| `docs/plain-interface-design.md` | agents act in plain text, an interpreter model makes the tool calls (`:interface :plain`, `:interpreter`), documentation by audience, test harnesses; phases 1 and 2 built, then one action per message (decision 12, section 16), the harnesses of phase 3 (not "a round again"), and the interpreter's own guide with two ways of handling several things in one message, `:plain-calls :first` (the default) and `:chain` (experimental): section 18, with the head-to-head results; trimming the interpreter's rules (phase 4, roadmap B26), conversation lines and the presentation layer not started |
-| `docs/plain-interface-run-review-2026-11-13.md` | what the first real runs on `:plain` showed (stage business made into item handling, say against converse, long turns), with digests in `docs/plain-review/` and each tested approach's results beside them |
-| `docs/archived/` | finished build briefs and old handoff notes: history, not the present state |
+
+Design documents with work still to build or decide. Each one's own status line and phases are
+the authority on how far it has got. When one is finished, take its row out.
+
+| File | What's left in it |
+|---|---|
+| `docs/claudeworth-design.md` | the Claudeworth Manor scenario: phases (section 10) and numbered decisions (section 12); phase 3 (incentives) not started |
+| `docs/household-1904-proposal.md` | the larger household, built as `claudeworth-medium`; income is not built |
+| `docs/containers-as-stores-design.md` | every container is a store, with a tidy judge; widening what may be absorbed and the real run (phase 4) remain; roadmap B24 |
+| `docs/custody-design.md` | one rule for what moves together (`:custodian`, `take-hold`); built, with follow-ups in its section 10 (vehicles, people taken off the map) |
+| `docs/works-away-design.md` | `fabricate`, `alter` and `install` works are built; works done away off the map and the finder's rule are not; roadmap B20 |
+| `docs/selling-design.md` | selling from supplies (`quote-goods`, `for-sale`); built, with the first real run and its fixes in sections 12 and 13; roadmap B27 |
+| `docs/plain-interface-design.md` | agents act in plain text through an interpreter (`:interface :plain`); trimming the interpreter's rules, conversation lines, the presentation layer and the default mode remain; roadmap B26 |
+| `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
+| `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
+| `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
+
+The other `docs/*-design.md` files, the run reviews and the investigations are the record of
+features already built: why they are as they are, and what real runs showed. They aren't
+orientation. Read one when working on its feature, finding it from its roadmap item or from the
+code that cites it; where one disagrees with `docs/scenario-authoring.md` or the code, it is the
+one that is out of date. `docs/archived/` holds finished build briefs and old handoff notes.
 
 ## Current state
 

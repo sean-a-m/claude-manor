@@ -23,6 +23,7 @@ user explicitly asks.
 | `DESIGN.md` | architecture and the decisions behind it |
 | `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario, and how every built mechanic behaves |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues; each item links the design document behind it |
+| `docs/refactor-follow-ups.md` | handoff after the namespace tiers: clj-kondo linting, making the clock required, assessing what optional mechanics cost |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
 

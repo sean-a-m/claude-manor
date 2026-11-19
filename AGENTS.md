@@ -35,7 +35,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/household-1904-proposal.md` | the larger household, built as `claudeworth-medium`; income is not built |
 | `docs/containers-as-stores-design.md` | every container is a store, with a tidy judge; widening what may be absorbed and the real run (phase 4) remain; roadmap B24 |
 | `docs/custody-design.md` | one rule for what moves together (`:custodian`, `take-hold`); built, with follow-ups in its section 10 (vehicles, people taken off the map) |
-| `docs/works-away-design.md` | `fabricate`, `alter` and `install` works are built; works done away off the map and the finder's rule are not; roadmap B20 |
+| `docs/works-away-design.md` | `fabricate`, `alter` and `install` works, and works done away off the map; built and mock-tested, the away flow not yet seen with a real model, and open questions in its section 9; roadmap B20 and B21 |
 | `docs/selling-design.md` | selling from supplies (`quote-goods`, `for-sale`); built, with the first real run and its fixes in sections 12 and 13; roadmap B27 |
 | `docs/plain-interface-design.md` | agents act in plain text through an interpreter (`:interface :plain`); trimming the interpreter's rules, conversation lines, the presentation layer and the default mode remain; roadmap B26 |
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |

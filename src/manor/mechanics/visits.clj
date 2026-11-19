@@ -2,7 +2,7 @@
   "Visits: a guest expected at the house at a date and time (see
   docs/archived/visits-design.md). A visit is one engine-owned record in
   [:state :visits]. Every source (the `invite` action, the GM's
-  `schedule-visit`, the operator's `engine/schedule-visit!`, a world file's
+  `schedule-visit`, the operator's `(engine/command! run :schedule-visit spec)`, a world file's
   authored :visits at the start) makes the same record, and a system tick
   moves it on before turns. Whether the guest is in the world or away is
   decided when it falls due. A guest in the world
@@ -611,7 +611,7 @@
   (into [(status-event :visits/cancelled (visit world id))] (cancelled-entries world (visit world id))))
 
 (defn operator-events
-  "The operator's `engine/schedule-visit!`, for an existing person (`who`).
+  "The operator's :schedule-visit command, for an existing person (`who`).
   Throws with the reason if it can't be arranged."
   [world spec]
   (when-let [r (or (when (and (nil? (:who spec)) (new-person? spec))
@@ -621,7 +621,7 @@
   (arranged-events world :operator spec))
 
 (defn operator-cancel-events
-  "The operator's `engine/cancel-visit!`. Throws with the reason if it can't be cancelled."
+  "The operator's :cancel-visit command. Throws with the reason if it can't be cancelled."
   [world id]
   (when-let [r (cancel-reason world id)] (throw (ex-info r {:id id})))
   (cancel-events world id))
@@ -928,7 +928,9 @@
 (defn install
   "Add visits to a scenario: `invite`, `take-leave` for anyone from
   elsewhere, the GM's `schedule-visit` and
-  `cancel-visit`, the invitation judge (`:visits/invitee` in :adjudicators;
+  `cancel-visit`, the operator's commands of the same names (:commands, run
+  with `engine/command!`), the world file's authored :visits at the start
+  (:on-start), the invitation judge (`:visits/invitee` in :adjudicators;
   it needs the people writer), the tick, and the config in [:state :visit-config]: the
   defaults, the house's name from the world file's :meta :name, the
   scenario's :visits, then the run option :visits. Idempotent. Install it
@@ -950,5 +952,10 @@
                                            (:visits scenario) (:visits opts))))))
         (update :actions #(into (vec (remove (comp names :name) %)) actions))
         (update :adjudicators merge judge/adjudicators)
+        (update :commands merge {:schedule-visit operator-events :cancel-visit operator-cancel-events})
+        (update :on-start #(conj (vec (remove (fn [h] (= :visits/authored (:name h))) %))
+                                 {:name :visits/authored
+                                  :events (fn [world init]
+                                            (when (some? (:visits init)) (authored-events world (:visits init))))}))
         (update :systems #(conj (vec (remove (fn [s] (= :visits/tick (:name s))) %))
                                 {:name :visits/tick :tick (fn [world _] (tick scenario world))})))))

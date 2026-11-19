@@ -65,7 +65,6 @@
             [manor.mechanics.positions :as positions]
             [manor.mechanics.space :as space]
             [manor.mechanics.spawn :as spawn]
-            [manor.mechanics.visits :as visits]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
 
@@ -404,19 +403,16 @@
 (defn cancel-calendar-entry! [run id]
   (operator! run #(calendar/command-events % :cancel {:id id})))
 
-(defn schedule-visit!
-  "Arrange a visit by someone in the world (see manor.mechanics.visits):
-  {:who \"mrs-bell\" :date \"1904-10-16\" :time \"15:00\" :stay \"to tea\"
-   :reason \"...\" :bedroom \"...\" :known-to [\"lord-claudeworth\"]}. The guest is
-  told at once in their calendar; :known-to (default nobody) get the host's
-  entry. The time must be at least the next round's. Throws if it can't be arranged."
-  [run spec]
-  (operator! run #(visits/operator-events % spec)))
-
-(defn cancel-visit!
-  "Cancel a visit not yet begun, with its calendar entries."
-  [run id]
-  (operator! run #(visits/operator-cancel-events % id)))
+(defn command!
+  "Run one of the scenario's own operator commands, `(fn [world & args])`
+  returning events, from its :commands: a mechanic adds the ones it has when
+  it is installed (visits: :schedule-visit and :cancel-visit). Queued between
+  rounds like every operator command; throws through the returned future if
+  the command refuses."
+  [run command & args]
+  (let [f (or (get-in run [:scenario :commands command])
+              (throw (ex-info (str "this scenario has no operator command " command) {:command command})))]
+    (operator! run #(apply f % args))))
 
 (defn approve! [run req-id]
   (operator! run (fn [world]
@@ -513,10 +509,11 @@
   "Build the starting world from the scenario's :init. A :world-file in the
   result (see manor.io.worldfile) is saved as <run-dir>/world-start.edn. The
   run option :start overrides the clock's start time. If the scenario has
-  :items, the starting items are added after the agents. Authored visits
-  (:visits, see manor.mechanics.visits/authored-events) are made last, after
-  the cast and the calendar. Starting relations are given once the whole
-  cast is spawned, since they name other people."
+  :items, the starting items are added after the agents. Starting relations
+  are given once the whole cast is spawned, since they name other people.
+  Last, after the cast and the calendar, each of the scenario's :on-start
+  hooks, {:name :events (fn [world init])}, adds its events (visits' authored
+  :visits)."
   [run]
   (let [{:keys [scenario opts]} run
         {:keys [state agents clock world-file items] :as init} ((:init scenario) opts)
@@ -544,8 +541,8 @@
       (run/emit! run (items/init-events items)))
     (when (:calendar scenario)
       (run/emit! run (calendar/init-events @(:world run) (:calendar scenario) (:calendar init))))
-    (when (some? (:visits init))
-      (run/emit! run (visits/authored-events @(:world run) (:visits init))))))
+    (doseq [{:keys [events]} (:on-start scenario)]
+      (run/emit! run (events @(:world run) init)))))
 
 (defn start-run
   "Create and initialise a new run of `scenario-key` (e.g. :village)."

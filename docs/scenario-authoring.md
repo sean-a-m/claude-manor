@@ -90,6 +90,8 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :adjudicators  {...}                    ; optional, narrow internal model queries (see below)
    :mcp-servers   {...}                    ; optional, MCP servers that bridges call
    :systems       [...]                    ; optional, per-round world processes
+   :on-start      [{:name :k :events (fn [world init] [events])}]  ; optional: at a fresh run's start, after the cast and the calendar (visits: a world file's :visits)
+   :commands      {:k (fn [world & args] [events])}   ; optional: the scenario's own operator commands, run with (engine/command! run :k ...) (visits: :schedule-visit, :cancel-visit)
    :items         {:judge-brief (fn [world] "...")}   ; optional, turns on items (see Items)
    :after-job     [(fn [world job work result] [events])]  ; optional: after each item job's ending is emitted (works use it)
    :early-reminder (fn [world agent-id] "..." or nil)  ; optional: added to the early turn reminder (works: accepted work not yet done)
@@ -3396,8 +3398,8 @@ invitation judge, which matches someone in the world or writes someone new.
   still tell a staying guest at once. Or the new person's fields: they're written in the
   query, spawned away when it's done (the checks are run again on the world then), and arrive at
   the time; nobody is told unless named in `known-to`. A new name already in the world is refused
-  ("use who"). Operators use `engine/schedule-visit!` (with `:who` only) and `engine/cancel-visit!`
-  (REPL: `schedule-visit!`, `cancel-visit!`), queued between rounds; they throw with the reason,
+  ("use who"). Operators use the scenario's commands `:schedule-visit` (with `:who` only) and `:cancel-visit`,
+  `(engine/command! run :schedule-visit spec)` (REPL: `schedule-visit!`, `cancel-visit!`), queued between rounds; they throw with the reason,
   including the tool's limits on `stay` (1–200 characters) and `reason` (at most 300), which the
   operator's spec doesn't get from a schema. Their only lead time is the next round. Only a
   `:scheduled` visit can be cancelled; its entries are cancelled with it.
@@ -3411,7 +3413,7 @@ invitation judge, which matches someone in the world or writes someone new.
   ```
 
   At a fresh run's start, after the cast (away characters included), the final `:start` clock and
-  the calendar, the engine makes each in order (`visits/authored-events`) with the operator's
+  the calendar, visits' `:on-start` hook makes each in order (`visits/authored-events`) with the operator's
   checks and events, `:host` nil and `:by :authored`: someone about is told at once in their
   calendar, someone away arrives at the time told nothing before, and `:known-to` (character ids,
   default nobody) get the host's entry. `:who` is a character id, never a name or someone new; the

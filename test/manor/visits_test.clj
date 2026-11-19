@@ -221,11 +221,11 @@
     (try
       (testing "the operator's time must be at least the next round's"
         (is (thrown-with-msg? Exception #"the earliest they can be here is Saturday 15 October, 20:00"
-                              @(e/schedule-visit! run {:who "carter" :date "1904-10-15" :time "19:00" :stay "x"}))))
-      @(e/schedule-visit! run {:who "carter" :date "1904-10-15" :time "21:00" :stay "to look at a gate"
+                              @(e/command! run :schedule-visit {:who "carter" :date "1904-10-15" :time "19:00" :stay "x"}))))
+      @(e/command! run :schedule-visit {:who "carter" :date "1904-10-15" :time "21:00" :stay "to look at a gate"
                                :known-to ["lord-claudeworth"]})
-      @(e/schedule-visit! run {:who "mrs-bell" :date "1904-10-17" :time "01:00" :stay "a word at midnight"})
-      @(e/schedule-visit! run {:who "mrs-bell" :date "1904-10-18" :time "15:00" :stay "to tea" :known-to ["hale"]})
+      @(e/command! run :schedule-visit {:who "mrs-bell" :date "1904-10-17" :time "01:00" :stay "a word at midnight"})
+      @(e/command! run :schedule-visit {:who "mrs-bell" :date "1904-10-18" :time "15:00" :stay "to tea" :known-to ["hale"]})
       (let [world (e/world run)]
         (testing "told at once; the host side only to known-to"
           (is (every? :told? (vals (visits/visits world))))
@@ -275,7 +275,7 @@
       (testing "cancelling a visit not yet begun cancels its entries"
         (is (= "visit-1 is lapsed; only a visit not yet begun can be cancelled"
                (check run (e/world run) "gm" :cancel-visit {:id "visit-1"})))
-        @(e/cancel-visit! run "visit-3")
+        @(e/command! run :cancel-visit "visit-3")
         (is (= :cancelled (status (e/world run) "visit-3")))
         (is (not (str/includes? (calendar-of run "hale") "Mrs Bell")))
         (is (not (str/includes? (calendar-of run "mrs-bell") "18 October"))))
@@ -306,7 +306,7 @@
           (is (thrown-with-msg? Exception #"are kept for visits"
                                 @(e/add-calendar-entry! run {:id "visit-1-guest" :date "1904-10-16" :description "Mine."})))
           (is (nil? (check run world "gm" :add-calendar-entry {:id "visiting-day" :date "1904-10-16" :description "Fine."})))))
-      @(e/schedule-visit! run {:who "carter" :date "1904-10-16" :time "15:00" :stay "to see the earl" :known-to ["hale"]})
+      @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay "to see the earl" :known-to ["hale"]})
       (is (= #{"visit-1-host" "visit-1-guest"}
              (set (keep #(when (:managed-by %) (:id %)) (calendar/export-entries (e/world run))))))
       (testing "world-file export leaves managed entries out"
@@ -322,11 +322,11 @@
   (let [run (start {} {})]
     (try
       (is (thrown-with-msg? Exception #"stay must be 1 to 200 characters"
-                            @(e/schedule-visit! run {:who "carter" :date "1904-10-16" :time "15:00"})))
+                            @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00"})))
       (is (thrown-with-msg? Exception #"stay must be 1 to 200 characters"
-                            @(e/schedule-visit! run {:who "carter" :date "1904-10-16" :time "15:00" :stay (apply str (repeat 201 "x"))})))
+                            @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay (apply str (repeat 201 "x"))})))
       (is (thrown-with-msg? Exception #"reason must be 1 to 300 characters"
-                            @(e/schedule-visit! run {:who "carter" :date "1904-10-16" :time "15:00" :stay "to tea"
+                            @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay "to tea"
                                                      :reason (apply str (repeat 301 "x"))})))
       (is (empty? (visits/visits (e/world run))))
       (finally (e/stop-run run)))))
@@ -489,7 +489,7 @@
         (let [world (assoc-in (e/world run) [:agents "hale" :location] "post-office")]
           (is (= "by post, the earliest they can be here is Sunday 16 October, 23:00"
                  (check run world "hale" :invite {:by "post" :who "captain-hart" :date "1904-10-16" :time "10:00" :stay "x"})))))
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"
                                :bedroom "blue-room" :known-to ["lord-claudeworth"]})
       (until! run 3)
       (testing "with the agent cap full, he waits"
@@ -518,7 +518,7 @@
 (deftest guest-can-stay-and-sleep-in-an-ordinary-home-room
   (let [run (start {} {})]
     (try
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "21:00"
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "21:00"
                                :stay "overnight" :bedroom "drawing-room"})
       (until! run 3)
       (let [world (e/world run)]
@@ -583,7 +583,7 @@
         (testing "recommended again, the same contact is meant while they live"
           (is (nil? (:error (recommend!))))
           (is (= 1 (count (contacts/contacts (e/world run))))))
-        @(e/schedule-visit! run {:who id :date "1904-10-15" :time "20:30" :stay "to call"})
+        @(e/command! run :schedule-visit {:who id :date "1904-10-15" :time "20:30" :stay "to call"})
         (until! run 2)
         (is (= :here (status (e/world run) "visit-1")))
         @(e/afflict! run id {:died "a sudden illness"})
@@ -645,7 +645,7 @@
             (is (= :here (:status (visits/visit (reduce w/apply-event due events) "visit-1"))))))
         (testing "he came home from away"
           (is (= "carriage-sweep" (space/location-of after "master-claudeworth")))))
-      @(e/schedule-visit! run {:who "master-claudeworth" :date "1904-10-15" :time "08:30" :stay "a few days' holiday"
+      @(e/command! run :schedule-visit {:who "master-claudeworth" :date "1904-10-15" :time "08:30" :stay "a few days' holiday"
                                :known-to ["lord-claudeworth"]})
       (until! run 2)
       (let [world (e/world run)
@@ -1078,10 +1078,10 @@
 (deftest operator-schedules-a-guest-already-here-from-elsewhere
   (let [run (start {} {})]
     (try
-      @(e/schedule-visit! run homecoming)
+      @(e/command! run :schedule-visit homecoming)
       (until! run 3)
       (is (visitors/from-elsewhere? (e/world run) "captain-hart"))
-      @(e/schedule-visit! run (assoc homecoming :time "22:00"))
+      @(e/command! run :schedule-visit (assoc homecoming :time "22:00"))
       (testing "no instruction to call or guest calendar entry while already staying"
         (is (false? (:told? (visits/visit (e/world run) "visit-2"))))
         (is (nil? (get-in (e/world run) [:calendar :entries "visit-2-guest"]))))
@@ -1105,7 +1105,7 @@
   (doseq [faculty [:movement :consciousness]]
     (let [run (start {} {})]
       (try
-        @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
+        @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
         @(e/update-agent! run "captain-hart" {:physical {faculty {:level :disabled :since 0}}})
         (until! run 3)
         (is (= :scheduled (status (e/world run) "visit-1")))
@@ -1129,7 +1129,7 @@
 (deftest dead-guests-never-arrive-or-return
   (let [run (start {} {})]
     (try
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
       @(e/update-agent! run "captain-hart" {:status :dead :died {:cause "a sudden illness" :round 0}})
       (until! run 2)
       (is (= :lapsed (status (e/world run) "visit-1")))
@@ -1145,9 +1145,9 @@
 (deftest a-dead-staying-guest-is-visible-but-not-marked-arrived-again
   (let [run (start {} {})]
     (try
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
       (until! run 2)
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"})
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"})
       @(e/afflict! run "captain-hart" {:died "a sudden illness"})
       @(e/place! run "hale" "carriage-sweep")
       (until! run 3)
@@ -1168,7 +1168,7 @@
       @(e/place! run "lord-claudeworth" "carriage-sweep")
       @(e/place! run "hale" "carriage-sweep")
       @(e/afflict! run "hale" {:faculty :sight :level :disabled})
-      @(e/schedule-visit! run {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
+      @(e/command! run :schedule-visit {:who "captain-hart" :date "1904-10-15" :time "20:30" :stay "to call"})
       (until! run 2)
       (is (= #{"lord-claudeworth" "captain-hart"} (:visible-to (first (of-type run :visits/arrived)))))
       (is (nil? (get-in (e/world run) [:seen "hale" "captain-hart"])))

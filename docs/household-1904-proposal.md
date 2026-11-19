@@ -343,7 +343,7 @@ Timed arrivals are visits (`docs/archived/visits-design.md`). The son is in the 
 school (`:away? true`), and comes home by an authored visit in the file's `:visits`: 20 December
 1904 at 14:00, for the Christmas holidays, known to the baron and baroness, to the son's room.
 His family can also invite him home earlier, and the GM or the operator can bring him
-(`schedule-visit`, `engine/schedule-visit!`). The Dowager isn't in the file yet: when her suite
+(`schedule-visit`, the operator's `:schedule-visit` command). The Dowager isn't in the file yet: when her suite
 exists she can be written in as an away character with an authored visit of her own, or added by
 the operator with `(spawn! {...})` at the REPL (`dev/user.clj`).
 

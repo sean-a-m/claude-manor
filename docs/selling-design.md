@@ -270,3 +270,15 @@ someone off the map who comes to buy.
   to quote, then use buy".
 - A `deliver` line with only a thing to sell from is refused with "nothing here can send goods out;
   quote those lines without deliver".
+
+## 14. Only the keeper sells from a shop they are at (2026-11-18)
+
+In two real runs of claudeworth-medium (`old-test-runs/portion-check-haiku-2026-11-18` and
+`-2-2026-11-18`, main checkout) Mrs Thorne, shopping at the general store, quoted its goods with
+`for: briggs`, and Briggs bought them on the household account, so the goods ended in the
+shopkeeper's hands. Decision 8 (no check on who sells from a place) allowed it. A small rule for
+now (`shop/sells-from-shop?`): a shop's keeper (`purchases/kept-shops`) always sells from it; anyone
+else only while none of its keepers is present. Selling from a thing (`for-sale`) is unchanged.
+The refusal says the shop's goods are sold by whoever keeps it, who is here. Both audiences'
+`rules/sections/shopping.md` and `docs/shop/quote-goods.md` say so
+(`shop-test/only-the-keeper-sells-from-a-shop-they-are-at`). It may be made more flexible later.

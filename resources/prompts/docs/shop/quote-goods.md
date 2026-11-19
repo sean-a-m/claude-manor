@@ -1,4 +1,4 @@
-For whoever is selling, not the one shopping: to buy, ask the seller (with `converse`) to quote, then use `buy`. Check availability and quote firm prices for goods to a customer here, from what you can sell from: an open shop where you are, or anything here with goods for sale (a `for-sale` aspect, such as a basket or cart you've brought). This does not charge them. With nothing here to sell from, nothing can be quoted.
+For whoever is selling, not the one shopping: to buy, ask the seller (with `converse`) to quote, then use `buy`. Check availability and quote firm prices for goods to a customer here, from what you can sell from: an open shop where you are (one you keep, or any whose keeper isn't here), or anything here with goods for sale (a `for-sale` aspect, such as a basket or cart you've brought). This does not charge them. With nothing here to sell from, nothing can be quoted.
 
 - `for`: the customer's id; they must be present.
 - `goods`: up to {{max-lines}} lines. Each line describes one kind of goods with `item` and `amount`, using the amount the customer requested ({{amount-examples}}).

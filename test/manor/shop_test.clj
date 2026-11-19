@@ -1139,3 +1139,21 @@
                                                       {:minutes 30}))))
                          "store_profile")))
     (e/stop-run run)))
+
+(deftest only-the-keeper-sells-from-a-shop-they-are-at
+  (let [overrides {:init (fn [_]
+                           (assoc-in ((:init (scenario agents)) nil)
+                                     [:state :positions :shopkeeper :workplace] ["counter"]))}
+        run (start {:overrides overrides})]
+    (try
+      (let [world (e/world run)]
+        (testing "the keeper sells from their shop"
+          (is (= [:place] (map :kind (shop/supplies world "clerk")))))
+        (testing "a customer can't, while the keeper is here"
+          (is (empty? (shop/supplies world "customer")))
+          (is (str/includes? (shop/quote-reason world "customer" {:for "clerk" :goods [{:item "soap" :amount "1"}]})
+                             "sold by whoever keeps it")))
+        (testing "with the keeper away, anyone here may sell"
+          (let [away (assoc-in world [:agents "clerk" :location] "back-room")]
+            (is (= [:place] (map :kind (shop/supplies away "customer")))))))
+      (finally (e/stop-run run)))))

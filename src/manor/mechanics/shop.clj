@@ -66,18 +66,36 @@
   (cond-> {:kind :place :id (:id loc) :name (:name loc) :profile (:store-profile loc)}
     (deliveries/delivers? loc) (assoc :delivery-profile (:delivery-profile loc))))
 
+(defn- keeps-shop?
+  "Does `id` keep the shop `loc`: is it among their position's shops
+  (purchases/kept-shops)?"
+  [world id loc]
+  (boolean (some #{(:id loc)} (purchases/kept-shops world id))))
+
+(defn- sells-from-shop?
+  "May `seller` sell from the shop `loc`? Its keeper always may. Anyone else
+  only while none of its keepers is present: a customer who quotes the
+  shop's goods to the shopkeeper makes the shopkeeper the buyer (real runs
+  on claudeworth-medium, 2026-11-18). A small rule for now; it may be made
+  more flexible later."
+  [world seller loc]
+  (or (keeps-shop? world seller loc)
+      (not-any? #(keeps-shop? world % loc) (space/present world (:id loc)))))
+
 (defn supplies
   "What `seller` can sell from now, each {:kind :place|:thing :id :name
   :profile}, a place also with its :delivery-profile: the place they're
-  at, if it's a shop (a :general-store with a :store-profile) and open;
-  then every thing at that place, carried by anyone there or lying there,
-  with a `for-sale` aspect, whose text is its profile."
+  at, if it's a shop (a :general-store with a :store-profile), open, and
+  they may sell from it (`sells-from-shop?`); then every thing at that
+  place, carried by anyone there or lying there, with a `for-sale` aspect,
+  whose text is its profile."
   [world seller]
   (let [here (space/location-of world seller)
         loc (space/location world here)]
     (if-not here
       []
-      (into (if (and (store? loc) (building/open-now? world (:hours loc))) [(place-supply loc)] [])
+      (into (if (and (store? loc) (building/open-now? world (:hours loc)) (sells-from-shop? world seller loc))
+              [(place-supply loc)] [])
             (for [it (items/items-where world #(and (get-in % [:aspects :for-sale])
                                                     (= here (items/current-place world %))))]
               {:kind :thing :id (:id it) :name (:name it) :profile (get-in it [:aspects :for-sale])})))))
@@ -214,6 +232,10 @@
     (not (w/active? world clerk)) "only an active character can sell"
     (empty? (supplies world clerk))
     (or (closed-reason world (space/location world (space/location-of world clerk)))
+        (let [loc (space/location world (space/location-of world clerk))]
+          (when (store? loc)
+            (str "the " (:name loc) "'s goods are sold by whoever keeps it, who is here: "
+                 "to buy, ask them to quote, then use buy")))
         "there is nothing here to sell from: goods are sold from an open shop or from something with goods for sale (a for-sale aspect)")))
 
 (defn quote-reason [world clerk {:keys [for goods]}]

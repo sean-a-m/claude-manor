@@ -1,8 +1,9 @@
 # Works away, fabricate and alter: design proposal
 
 **Status:** proposal, from a discussion with the user on 2026-11-09/10. Phases 1 (the rename to
-`do-work`) and 2 (`alter` and `fabricate` here, `install` with a target) built and
-mock-tested; away (phase 3) and the finder's rule (phase 4) not. It extends
+`do-work`), 2 (`alter` and `fabricate` here, `install` with a target), 3 (away) and the code of
+4 (the finder's rule) built and mock-tested; the away flow has not been seen with a real model
+(section 8, roadmap B20 and B21). It extends
 the works of `docs/fixtures-design.md` (read that first, with its decision 13) and answers item B2
 of `docs/investigations/sending-for-run-review-2026-11-09.md` (goods worked on or made off the map).
 

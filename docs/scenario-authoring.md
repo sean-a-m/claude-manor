@@ -648,7 +648,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
 | `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
-| `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round |
+| `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round. The household ruleset (`manor.ruleset`) leaves it out, so its characters have no sign of the GM; the GM's own arrival is GM-only in every scenario |
 | `move` | all | final | follow a route (see Locations); only offered when the agent has a location |
 | `look`, `take`, `put-down`, `give` | all | free | only when the scenario has `:items` (see Items) |
 | `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` and the world a clock (see Items) |

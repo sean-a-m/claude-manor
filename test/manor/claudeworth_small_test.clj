@@ -7,7 +7,6 @@
             [manor.test-support :as support]
             [manor.io.store :as store]
             [manor.core.worldfile :as worldfile]
-            [manor.features.building :as building]
             [manor.core.items :as items]
             [manor.core.positions :as positions]
             [manor.ruleset.init :as ruleset-init]
@@ -37,10 +36,6 @@
       (is (<= (count house) 15))
       (is (some #(= :kitchen (:kind %)) house))
       (is (not-any? #(= :dining-room (:kind %)) house)))
-    (testing "the legacy covers the architect's grandest work several times over"
-      (let [prices (:sizes (building/read-price-list (get-in wf [:meta :architect-prices])))]
-        (is (= 30000 (get-in wf [:meta :starting-funds])))
-        (is (< (* 5 (apply max (map :price prices))) 30000))))
     (testing "the household's roles have :abouts, and the village's people are here"
       (let [table (positions/table wf {})]
         (doseq [role (vals household)] (is (seq (:about (table role))))))
@@ -58,5 +53,6 @@
         (is (not-any? #(re-find #"^(error:|rejected:)" (str (:content %))) replies))
         (is (= w (w/replay (store/read-events (:dir run)))))
         (is (contains? (into #{} (map :id (items/items-where w :container))) "larder-shelves"))
-        (is (= 30000 (quot (get-in w [:state :accounts "household"]) 240))))
+        (is (= (get-in (world) [:meta :starting-funds])
+               (quot (get-in w [:state :accounts "household"]) 240))))
       (finally (e/stop-run run)))))

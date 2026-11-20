@@ -332,6 +332,13 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   OpenRouter gave, and a digest of each tool sent (`:tool-digests`)). Count `error:`/`rejected:` tool replies
   and `:action/forfeited` events. That's how the argument-naming and reasoning-token issues were found.
 - Every new scenario goes in `bundled` in `test/manor/scenarios_test.clj`.
+- **Tests never assert a shipped world's content.** A mechanic's test stands on a fixture world
+  under `test/fixtures/` (frozen, so literals are fine); a shipped scenario is covered by the
+  generic whole-mock-day test over `bundled`, and anything more said about it is read from its
+  world file or mock day, not written as a literal (no cast counts, names, ids, amounts or
+  wording). So editing `resources/worlds/` needs no test edits beyond that world's mock day, and
+  a new mechanic needs no shipped world. Which fixture to use: `docs/scenario-authoring.md`,
+  "Stable test conditions".
 - **Run directories:** `runs/` holds the user's real runs. **Never delete anything there.**
   Anything you start for testing or checking must use `{:test? true}` (CLI: `--test`), which puts
   it under `test-runs/`. The suite keeps each invocation and worker under a unique

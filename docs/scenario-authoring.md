@@ -2956,7 +2956,7 @@ to touch every mechanic in a setting that isn't England. A new setting takes the
    authored unit. Leave out an architect's office or a post office and their mechanics don't
    appear. Write personas by hand, or `roll-cast!` once the data set exists (a real-model call).
 4. **A mock day** (`resources/worlds/<name>-day.edn`) and **a scenario** of a few lines on
-   `manor.ruleset` (see `palace.clj`). Add it to `bundled` and give it a test like
+   `manor.ruleset` (see `palace.clj`). Add it to `bundled`, which tests its mock day; a test of its own, if any, is like
    `test/manor/palace_test.clj`.
 5. **Read what it sends**: `dev/prompt_capture.clj` captures the palace's mock day and renders
    its judges', writers' and GM requests under `prompt-baseline/<label>/rendered/palace/`. Look
@@ -4052,9 +4052,29 @@ fixtures and check the intended diagnostic, not merely that some error occurred.
 audience, balance and timing assertions belong in controlled fixtures. Assertions about all
 current agents should enumerate the applicable agents rather than a historical cast list.
 
-Keep separate bundled-scenario smoke tests (`test/manor/scenarios_test.clj`) for current content:
-valid initialization, valid mock actions and exact replay. A deliberate default change may
-update its configuration test, but should not require changing unrelated mechanics tests.
+**Shipped worlds are free to change; fixtures are frozen.** Editing a world under
+`resources/worlds/` (funds, names, the order of agents, prose, another room or person) should
+need no test edits beyond that world's own mock day. Three rules keep it so:
+
+1. **A mechanic's test stands on a fixture world** under `test/fixtures/`, never a shipped one,
+   and may assert it literally. Reach for `household.edn` with `household-day.edn` (scenario
+   `manor.scenarios.household`: the ruleset, an English house), `visits.edn` (visits, hiring,
+   contacts, works, the post), `palace-pack.edn` with its day (`manor.scenarios.palace-pack`: a
+   setting pack other than England's, no architect and no post office), `hamlet.edn` (a world file
+   without the ruleset) and `burglary.edn` (physical status). Extend one of these, or add a small
+   one, when a test needs something they lack; not one fixture per test. A setting pack's
+   behaviour (money wording, name order, clock labels, which mechanics appear) is a mechanic.
+2. **Every shipped scenario gets the same generic checks**, from `bundled` in
+   `test/manor/scenarios_test.clj` with nothing to write: its whole mock day runs, with no
+   forfeits, no judge, steward or adjudication failures, no unexpected pause, no `error:` or
+   `rejected:` replies, and a replay equal to the live world.
+3. **Anything more a test says about a shipped world is read from its world file or its mock
+   day** and compared, never repeated as a literal: no counts of people, names, ids, starting
+   amounts, balances, description or aspect wording, or positions in a vector
+   (`test/manor/palace_court_test.clj` is the example). A shipped world's own mock day naming its
+   ids is accepted: it sits beside the world and fails loudly.
+
+`docs/investigations/test-coupling-audit.md` has what was measured and what was still coupled.
 
 ## Checklist for a new scenario
 

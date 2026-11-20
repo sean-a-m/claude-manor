@@ -1,7 +1,8 @@
 # Test coupling to shipped worlds: audit
 
-Status: audit written before any change (branch `resilient-tests`). The results of the work it led
-to are at the end, under "After".
+Status: done (2026-11-20). The audit below was written before any change; the results of the work
+it led to are at the end, under "After". The rule it led to is in `docs/scenario-authoring.md`,
+"Stable test conditions".
 
 ## The question
 
@@ -108,3 +109,45 @@ replay equal) passes for every one today; `treasure` and `quiz` pause only on th
    `positions_test` and `claudeworth_test`.
 4. Category (a) on `:claudeworth`: appointments, positions, containers, agent-models onto
    `household.edn` (extended where needed).
+
+## After
+
+The same ten throwaway edits, each followed by the full suite on master at `3fa00d1` (802 tests).
+
+| Edit | palace | claudeworth |
+|---|---|---|
+| starting funds | none | none |
+| rename a person (ids too, in world and mock day) | none | none |
+| reword a room's desc and a store's stock aspect | none | none |
+| reorder the agents | none | 3 failures: `every-bundled-mock-day` and `scenarios-test`'s two Claudeworth mock days |
+| add a room and a person | none | none |
+
+The one remaining failure is the accepted coupling: Claudeworth's mock day is choreographed for
+its turn order (a scripted turn assumes the earl has already walked to the dining room), so it
+fails beside the world, on the mock day's own tests and nowhere else.
+
+What was done:
+
+- **Palace:** the pack's behaviour and the day's mechanics are on `test/fixtures/palace-pack.edn`
+  (`manor.palace-pack-test`); `palace_test` compares the run with its world file.
+- **One generic test over `bundled`** (`every-bundled-mock-day`) runs each scenario's whole mock day
+  with the strict checks, in place of the 8-round smoke run.
+- **Medium, small, lodge:** their tests read people, rooms, visits, stores and funds from the world
+  file and the mock day. Authored visits and leaving people out of them are tested on an in-test
+  copy of `visits.edn` (`visits_test/son-away-world`); the office and home-area checks are on
+  `household.edn` (`ruleset_test`).
+- **Mechanic tests that borrowed `:claudeworth`** (appointments, positions, agent-models, one each
+  in containers, trades, people and settings) are on a new fixture,
+  `test/fixtures/household-staff.edn`: a household with staff, an appointer, spare servants' rooms
+  and tradesmen, run through the `:household` scenario with `:world-file`.
+- **Deleted as content only:** the medium and Claudeworth worlds having the same village and abbey;
+  room counts, absent rooms and named residents; a literal `crown-chamber`; the medium world's own
+  whole-day test (the generic one covers it).
+
+Still naming a shipped world, by audit category (a) and reading from the world rather than
+asserting it: `claudeworth_holidays_test`, `install-is-idempotent` in `visits_test`, the residents
+test in `claudeworth_trades_test`, the lodging test over three worlds in `claudeworth_test`, the
+scene-layout tests over `bundled`, and the engine's own tests on `village`, `treasure` and `quiz`,
+which are defined in code. Medium's arrival and after-the-visits tests pass without checking
+anything if every authored visit is removed from its world file; the mechanic is on the fixture.
+

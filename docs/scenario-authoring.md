@@ -4059,7 +4059,9 @@ need no test edits beyond that world's own mock day. Three rules keep it so:
 1. **A mechanic's test stands on a fixture world** under `test/fixtures/`, never a shipped one,
    and may assert it literally. Reach for `household.edn` with `household-day.edn` (scenario
    `manor.scenarios.household`: the ruleset, an English house), `visits.edn` (visits, hiring,
-   contacts, works, the post), `palace-pack.edn` with its day (`manor.scenarios.palace-pack`: a
+   contacts, works, the post), `household-staff.edn` (through `:household` with `:world-file` and
+   `:leave-out []`: a household with staff, an appointer, spare servants' rooms and tradesmen),
+   `palace-pack.edn` with its day (`manor.scenarios.palace-pack`: a
    setting pack other than England's, no architect and no post office), `hamlet.edn` (a world file
    without the ruleset) and `burglary.edn` (physical status). Extend one of these, or add a small
    one, when a test needs something they lack; not one fixture per test. A setting pack's

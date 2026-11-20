@@ -128,6 +128,7 @@
              {:from "22:00" :at "store-lodgings" :doing "asleep"}]}
   {:name "Pugh" :sex :male :role :architect :location "architects-office" :bedroom "architects-lodgings"
    :situation "You are the architect of Pugh & Sons, Architects, in Claudeworth village. You want the manor's custom."
+   ;; his day when nobody else is in the village: he is out of play (no model calls) and here instead
    :routine [{:from "07:30" :at "architects-lodgings" :doing "breakfasting in his lodgings"}
              {:from "09:00" :at "architects-office" :doing "at his drawing board"}
              {:from "18:00" :at "architects-lodgings" :doing "reading by the fire"}

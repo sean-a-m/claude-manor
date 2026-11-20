@@ -18,7 +18,7 @@
     (is (= (:calendar pack) (:calendar (ruleset-init/add-holidays {}))))))
 
 (deftest init-stores-the-pack-and-catalogue-overrides-still-work
-  (let [init (ruleset-init/init {:world-file "worlds/claudeworth.edn"})]
+  (let [init (ruleset-init/init {:world-file "test/fixtures/household-staff.edn"})]
     (is (= (settings/load-pack settings/default-path)
            (get-in init [:state :setting-pack])))
     (is (= (positions/read-catalogue "settings/england-1904/positions.edn")

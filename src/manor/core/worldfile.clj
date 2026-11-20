@@ -3,7 +3,9 @@
 
     {:meta {:name \"Claudeworth Manor\"
             :start \"1904-10-15T08:00\"       ; the clock (manor.clock)       
-            :minutes-per-round 30}
+            :minutes-per-round 30
+            :writing-blank {:name \"Letter\" :desc \"A sheet of writing paper.\"}} ; optional: what `write`
+                                                    ;   makes (manor.judging.read)
      :locations [{:id \"entrance-hall\" :name \"Entrance hall\" :desc \"...\"
                   :connects-to [\"study\" \"drawing-room\"]   ; next door: :travel 0
                   :aspects {:cleanliness \"dusty\"}          ; optional, see manor.core.items
@@ -234,6 +236,8 @@
                   :when p]
               (str "agent " (pr-str name) ": " p))
             (when-let [c (->clock wf)] (map #(str ":meta clock: " %) (clock/problems c)))
+            (when-let [blank (get-in wf [:meta :writing-blank])]
+              (some->> (items/writing-blank-problem blank) (str ":meta ") vector))
             (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))}))))))
 
 (defn ->space

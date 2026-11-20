@@ -1,7 +1,7 @@
 # Written text: reading and writing on things
 
-**Status:** in design with the user (2026-11-20). Decisions so far in section 2; still open in
-section 8. Nothing built. Branch `written-text`.
+**Status:** agreed with the user (2026-11-20; sections 2 and 8). Built and mock-tested
+(`manor.judging.read`, `test/manor/written_text_test.clj`; section 10); not yet seen with a real model. Branch `written-text`.
 
 Read `AGENTS.md` first, then `src/manor/core/items.clj`, `src/manor/core/items/views.clj`,
 `src/manor/judging/item_actions.clj` (the item actions), `src/manor/judging/find_person.clj` (a
@@ -56,7 +56,7 @@ dispatches (`[:state :post]`), so words carried on an item are what a later post
 ```clojure
 {:id "letter-3" :name "Letter" :desc "A sheet of writing paper, folded." :custodian "hale"
  :text "Dear Mother,\nAll is well at the house..."   ; optional, 1-2000 characters, only `write` adds to it
- :gist "A character for Ellen Pike, kitchen maid..."} ; optional, the reader judge's summary (4.3, open question A)
+ :summary-cache "A character for Ellen Pike..."}  ; optional, the reader judge's summary (4.3); engine and judge only
 ```
 
 - `items/max-text` is 2000. `Item` (the world-file schema) gets `[:text {:optional true} [:string {:min 1 :max max-text}]]`,
@@ -67,8 +67,8 @@ dispatches (`[:state :post]`), so words carried on an item are what a later post
   item. When `write` names no item, the same event's data carries the new item (as `items/added`
   makes one), so one event makes it and writes on it.
 - **`:item/read`**, visible to those present, perceived by sight: "Hale reads the letter", no
-  words. Its data carries the judge's gist when there was one, so replay sets `:gist` without
-  calling out (invariant 4).
+  words. Its data carries the judge's summary when there was one, so replay sets `:summary-cache`
+  without calling out (invariant 4).
 - Narration and the GM's view: the GM's `gm-view` shows every field, `:text` too, and so does
   the transcript (via the event). Nothing agent-facing does, except the `read` reply.
 
@@ -81,32 +81,31 @@ something here, closed or not, since reading it means getting it out). It needs 
 (`physical/sight-reason`). Not while travelling.
 
 The reply:
-- **It has `:text`:** the words exactly, under the item's name. If it also has a gist (open
-  question A), the gist first, then the words written on it.
-- **It has neither:** the reader judge is asked (4.2), and its answer is the reply.
-- **It has a gist but no text:** the gist, with no call.
+- **It has a `:summary-cache`:** that summary first, then any words written on it.
+- **It has `:text` only:** the words exactly.
+- **It has neither:** the reader judge is asked (4.3); its answer is the reply and is kept.
 
 ### 4.2 Kind and limits
 
-`read` is free when the item has text or a gist, and a query to the reader judge when it has
+`read` is free when the item has text or a summary, and a query to the reader judge when it has
 neither: `:kind-for` decides from the world and args, as `invite` and the moving actions already
-do. Free reads get a generous `:per-turn` (4), so a model can't spin on it. A judged read counts
-as a query, so on a conversation line it takes the line's query (one, `engine/talk`).
+do. It has a generous `:per-turn` (4) of its own, counted apart from every other tool's. A
+judged read also counts toward the turn's `:max-queries` (now 20, shared by all queries); on a
+conversation line, `read` adds one query and one call to what the line allows
+(`engine/talk/line-queries`), so a judged read there uses only its own.
 
 ### 4.3 The reader judge (`:items/read`, manor.judging.read)
 
 A narrow checked call, like `find-person`: never seen by characters, mocked in mock runs.
 
-- **It is given:** the reader (name, position), the place, the item's name, desc, aspects and
-  owner, whom it is for if it's a written character (the contact's name and line, never the
-  contact's private record), and the thing it's inside, if any. Nothing else of the world.
-- **It answers:** `{gist: "..."}`, 1-400 characters, in the setting's words: what it says,
-  in summary, as the item's description and kind make plausible ("A character for Ellen Pike
-  from Mrs Ward of Cranbrook: honest, clean, an early riser, two years in her kitchen"). For a
-  thing that bears no writing (a chair), it says so ("There is nothing written on it"). It must
-  invent no facts that change the world (no money owed, no crimes, no names of people who'd
-  then be expected to exist) beyond what the thing's description already implies (open
-  question C).
+- **It is given:** the reader's whole agent record (decision E), their position and the
+  place; the item's name, desc, aspects and owner, whom it is for if it's a written character
+  (the contact's name and line, never the contact's private record), and the thing it's
+  inside, if any; and the reader's recent lines, as other judges get them.
+- **It answers:** `{summary: "..."}`, 1-400 characters, in the setting's words: what it says,
+  in summary, as the item and context make plausible ("A character for Ellen Pike from Mrs
+  Ward of Cranbrook: honest, clean, an early riser, two years in her kitchen"). For a thing
+  that bears no writing (a chair), it says so. What is plausible is the judge's call (decision C).
 - **Checked:** structure only (a string within its length). A failure after the usual retries
   replies "you can't make out what it says" and changes nothing.
 
@@ -118,8 +117,8 @@ A narrow checked call, like `find-person`: never seen by characters, mocked in m
   Refused if the words would take the thing past 2000 characters, with the room left in the
   reason ("there's room for only 312 more characters on the letter").
 - Without `item`: a new thing to write on is made, carried by the writer, from the world's
-  blank (below), with `:owner` the writer. Its id is a fresh one from its name, as `items/added`
-  gives.
+  blank (below), named `name` if given, with `:owner` the writer. Its id is a fresh one from
+  its name, as `items/added` gives. `name` with `item` is refused.
 - Reply: "ok" plus the id of what was written on, so a new letter can be given, put in or
   dispatched in the same turn.
 
@@ -131,18 +130,17 @@ A narrow checked call, like `find-person`: never seen by characters, mocked in m
 
 `palace.edn` would give a sheet of xuan paper. Without one, the engine's default is
 `{:name "Note" :desc "A sheet of paper."}`. A scenario written in code (village, treasure)
-sets the same key on what its `:init` returns as `[:state :writing-blank]`, the way
-`:meeting-place` reaches the state from the world file (open question D).
+puts it in its `:init`'s `:state` as `:writing-blank`, where the ruleset puts the world file's.
 
 ## 6. Where text must survive
 
 - **Removal:** a thing with `:text` is never `absorbable?` or `clearable?`, so neither the
-  tidy judge nor the steward folds or clears it, and the scene judge's `gone` and left-`on`
-  checks refuse it, as they refuse identity-bound things (open question B about burning).
+  tidy judge nor the steward folds or clears it, and it is never left `on` something as an
+  aspect. The scene judge's `gone` may take it when the activity plainly destroys it (8.B).
 - **Splitting:** a move with `amount` (the portion judge) is refused for a thing with text, so
   words are never divided or copied.
 - **Redescription:** `redescribe` changes `:desc` only, so `:text` stays.
-- **The post:** `dispatched` keeps the whole item, `:text` and `:gist` with it. Nothing to do.
+- **The post:** `dispatched` keeps the whole item, `:text` and `:summary-cache` with it. Nothing to do.
 - **Arrivals and send-up** make new items without text. Nothing to do.
 
 Not `identity-bound?`: no mechanic depends on the particular item, only on its words not being
@@ -159,31 +157,52 @@ lost. The guards above check `:text` themselves.
 - The reader judge's instructions, `judges/read.md`, and its tool, `judges/tools/read.md`.
 - `docs/prompts.md`, `docs/scenario-authoring.md` (Items: `:text`, `read`, `write`, the blank).
 
-## 8. Open questions
+## 8. Decided after the first draft (the user, 2026-11-20)
 
-- **A. Is the reader judge's gist kept?** If not, two readers of the same character can be told
-  different things, and each read costs a call. Kept as `:gist` (recommended), the item says the
-  same thing to everyone, later reads are free, and `write` on a thing with a gist adds below
-  it. The gist never becomes `:text`, so it's never treated as real words.
-- **B. May a person destroy a written thing on purpose?** "No destroying text" could mean only
-  that the tidy judge and steward never clear it (housekeeping), or also that a `spend-time`
-  "burning the letter" can't remove it. Recommended: the housekeeping judges never; deliberate
-  work may (the scene judge's `gone`), when the activity is plainly destroying that thing.
-- **C. How freely may the reader judge invent?** A gist for "a letter from your mother" has to
-  say something. Recommended: ordinary, plausible content that fits the desc and the owner's
-  known circumstances is fine; anything that would set the world moving (a debt, a summons, a
-  named stranger, a crime) is not, and the judge keeps to the vague.
-- **D. Can the blank be named?** `write` without `item` gives every new one the blank's name,
-  so three letters are three "Letter"s. An optional `name` ("Letter to Mrs Ash") would tell
-  them apart. Recommended: allow it, within `max-name`.
-- **E. Does the reader judge see the person's own circumstances?** Helpful for "a letter from
-  my mother" (it would know she lives in Dudley), but it widens what the judge sees.
-  Recommended: only for things the reader owns.
+- **A. The reader judge's answer is kept** on the item as `:summary-cache`: seen only by the
+  engine and the reader judge, never shown as the thing's own words, never `:text`. Later
+  reads of it are free and everyone is told the same. `write` on such a thing adds real text
+  as usual; a read then shows the cached summary and the words written.
+- **B. Things may be thrown away or destroyed** when someone means to: the scene judge's `gone`
+  takes a written thing whose activity plainly destroys it. Only housekeeping (the tidy judge,
+  the steward) never removes one.
+- **C. The reader judge decides from context** what is plausible; no extra rule on invention.
+- **D. `write` takes an optional `name`** for a new thing (within `max-name`). Later: a very
+  small summarisation model could name it from its text instead.
+- **E. The reader judge sees everything about the reader**: their whole agent record as it
+  is, not a picked list of fields, so new fields reach it without changes here.
+- **`:max-queries` goes to 20** (was 5): like `:max-steps`, it is a guard against an agent
+  spinning, not a budget.
 
 ## 9. Later
 
 - A summary of what someone read, kept in their context for a while (decision 3).
+- Naming a new written thing from its text with a very small summarisation model (8.D).
 - A marker in views that something bears writing, if agents don't think to `read` (decision 1).
 - The tidy judge clearing away very old writing (decision 9).
 - Judges reading `:text` when an activity copies or acts on a document (decision 12).
 - A postal system delivering written things (roadmap B14).
+
+## 10. As built (2026-11-20)
+
+- `manor.judging.read`: `read-action`, `write-action`, the reader judge (`:items/read`,
+  `read-request`, `mock-reader`); offered with the item actions (`judging/item_actions`), its
+  adjudicator merged in `engine/make-run`. On a line, `engine/talk/read-on-a-line` adds `read`
+  when something is within reach; `write` never.
+- `manor.core.items`: `:text` and `:summary-cache` in `Item`, `max-text`, `max-summary-cache`,
+  `written?`, `with-text`, the blank (`WritingBlank`, `writing-blank`,
+  `default-writing-blank`), the `:item/written` and `:item/read` reducers and narration; written
+  things are never `absorbable?`, `clearable?` or divided (`split-part`, the portion judge).
+- `manor.judging.scene`: a written thing is shown `written: true`; `left-on-problem` refuses
+  keeping it as an aspect; the scene judge (not the steward) may give it in `gone`. The scene
+  judge's instructions say so.
+- World files: `:meta :writing-blank`, checked in `worldfile/problems`, kept by
+  `ruleset/init`. The bundled worlds set one (a letter; the palace, a sheet of xuan paper).
+- `:max-queries` defaults to 20 (`engine/default-opts`, and the ruleset's rules quote it).
+- Prompts: `docs/items/read.md`, `write.md`, `docs/hints/read.md`, `judges/read.md`,
+  `judges/tools/read.md`; the things and turns rules (`:tools` and `plain/`); kind 7 of the
+  interpreter's guide (`write`'s `text` only the words they gave).
+
+Not done: a real-model check. A short one on Claudeworth would show whether characters think to
+`read` a letter they're handed without a marker in the view (decision 1), and whether the reader
+judge's summaries are plausible without inventing too much (decision C).

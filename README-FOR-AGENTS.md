@@ -395,7 +395,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:build-rounds` | | override the build delay for one run, in rounds (Claudeworth; default one day per build day) |
 | `:leave-out` | | Claudeworth: ids of world-file characters to leave out of the run, e.g. `["pugh" "nellie"]` (REPL option) |
 | `:addressed-as?` | `true` | positions' forms of address in prompts ("People address you as my lord", and how to address each person present); `false` (CLI: `--no-address`) leaves every form of address out, to compare runs with and without |
-| `:max-steps` / `:max-queries` | 40 / 2 | model calls and bridge/adjudication queries per turn (a cost guard, not game time; on `:interface :plain` the interpreter's calls count towards `:max-steps` too) |
+| `:max-steps` / `:max-queries` | 40 / 20 | model calls and bridge/adjudication queries per turn (guards against an agent spinning, not budgets or game time; on `:interface :plain` the interpreter's calls count towards `:max-steps` too) |
 | `:event-window` | 30 | recent events in each prompt: at least this many and fewer than twice as many (the window's start jumps forward every this many events, so the provider's prompt cache can reuse it) |
 | `:gm-check-in-every` | 0 | rounds between GM check-ins (0 = only when triggered) |
 | `:goals-every` | 16 | rounds between asking each agent to review their private goals with `set-goals` (CLI: `--goals-every`; 0 = never) |

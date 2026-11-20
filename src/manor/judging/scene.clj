@@ -178,8 +178,8 @@
 (defn judged-json
   "The judged things as the judge sees them: the room marked :room, and
   items with :in only when the container is among them or `also-ids`,
-  :consumable, :container and :fixed when true, and :closed for a closed
-  container."
+  :consumable, :written (it has words on it, never shown), :container and
+  :fixed when true, and :closed for a closed container."
   ([things] (judged-json things #{}))
   ([things also-ids]
    (let [ids (into (set also-ids) (map :id things))]
@@ -187,6 +187,7 @@
               (:room? %) (assoc :room true)
               (ids (:in %)) (assoc :in (:in %))
               (:consumable? %) (assoc :consumable true)
+              (items/written? %) (assoc :written true)
               (:drawn-from %) (assoc :drawn_from (:drawn-from %))
               (:container %) (assoc :container true)
               (= :closed (:container %)) (assoc :closed true)
@@ -402,6 +403,9 @@
   (cond
     (:fixed? it) (str "the " (:name it) " (" (:id it) ") is fixed in place; leave it as it is and change its aspects instead")
     (items/identity-bound? it) (str "the " (:name it) " (" (:id it) ") must stay a separate thing; leave it as it is")
+    ;; its words would be lost in an aspect
+    (items/written? it) (str "the " (:name it) " (" (:id it) ") has writing on it and must stay a separate thing; "
+                             "leave it as it is, or if the work plainly destroys it, give it in gone without on")
     (and job (not (with-job? world job it))) (str "the " (:name it) " (" (:id it) ") isn't here, so it can't be left on anything here")))
 
 (defn- gone-problem
@@ -416,7 +420,11 @@
         items-here (filter #(and (not (:room? %)) (not (:person? %)) (items/item world (:id %))) things)
         ids (map :thing entries)
         gone (set ids)
-        usable? (set (map :id (filter #(and (:consumable? %) (not (:fixed? %))) usable)))
+        ;; a written thing is kept whole or destroyed, never kept as an aspect
+        ;; (left-on-problem), so work may destroy it; housekeeping never does
+        usable? (set (map :id (filter #(and (not (:fixed? %))
+                                            (or (:consumable? %) (and (not steward?) (items/written? %))))
+                                      usable)))
         hosted (filter #(some % [:on :aspect :value]) entries)
         stays (remove (comp gone :id) things)]
     (cond

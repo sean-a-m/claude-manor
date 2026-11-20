@@ -1,0 +1,1 @@
+Read what is written on a thing you carry or one here (use its id): a letter, a note, a book, a sign. Only reading it tells you what it says. What you read is not kept for you: act on it now, or `note` what you need to remember.

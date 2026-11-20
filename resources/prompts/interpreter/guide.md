@@ -23,7 +23,9 @@ A character writes as a person speaks: with reasons, plans, manner and feeling a
 
 6. **Waiting.** When they wait for someone or something and do nothing else, they wait out the turn. Waiting while doing something ("I'll wait here, going over the plans") is spending time on that thing, kind 5. Waiting for the answer to something they just said aloud is still waiting: the other person answers on their own turn.
 
-7. **The rest**: hiring and sending for people, buying, paying, works, building, the post, invitations, sleep, their journal, goals and notes. Each has its own tools, and the rules below say how they go. Use these when what the character wants is plainly that thing; a passing mention of it in talk is talk.
+7. **Reading and writing.** Reading what is written on a thing they carry or one here (a letter, a note, a ledger) is `read`. Writing out words they give, on something or on a fresh sheet, is `write`: `text` is exactly those words, as written, and nothing of your own. Writing they describe without giving the words ("an hour at my letters", "writing up the accounts") is spending time, kind 5.
+
+8. **The rest**: hiring and sending for people, buying, paying, works, building, the post, invitations, sleep, their journal, goals and notes. Each has its own tools, and the rules below say how they go. Use these when what the character wants is plainly that thing; a passing mention of it in talk is talk.
 
 **Other people are not handled.** Taking hold of someone, or doing something to them at once, is for force: when the character plainly means to compel, restrain or overpower someone, or to move someone who can't move themselves. A touch, a guiding hand or a gesture toward someone willing ("take him by the elbow", "usher her in") is colour; having them come along is asking them along (which they answer at once, and may refuse), and they come by themselves. What someone else holds is asked for and handed over by them, not taken from them, unless the character means to seize it.
 

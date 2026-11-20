@@ -1168,16 +1168,22 @@ After the refactor, features require each other in four places only: `contacts` 
 someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (goods sent up), and
 `appointments` → `hiring` for `not-a-post-reason`.
 
-### B29. Written text: reading and writing on things (in design, 2026-11-20)
+### B29. Written text: built and mock-tested (2026-11-20)
 
-Design: [written-text-design.md](written-text-design.md). Items get an optional `:text` (at most
-2000 characters) that views never show; `read` shows it, and a small reader judge summarises
-what a thing with no text would say; `write` (once a turn) adds words to a thing or makes the
-world's generic blank (`:meta :writing-blank`). Open questions in its section 8; nothing built.
+Design and the user's decisions: [written-text-design.md](written-text-design.md). Items may carry
+`:text` (at most 2000 characters), which no view shows; `read` shows it (free), and for a thing
+with none asks a reader judge once, keeping its summary (`:summary-cache`) for every later
+reader; `write` (once a turn, never on a line) adds words to a thing within reach or makes the
+world's blank (`:meta :writing-blank`), with an optional `name`. Written things are never folded,
+cleared, divided or kept as an aspect, but may be destroyed on purpose. `:max-queries` is now 20.
 
-Later, from the design's section 9: a summary of what someone read kept in their context; a
-view marker for written things if agents don't think to read; the tidy judge clearing very old
-writing; judges reading `:text` for copying.
+Left:
+- **A short real-model check** (design section 10): do characters `read` what they're handed,
+  and are the reader judge's summaries plausible?
+- **Later** (design section 9): a summary of what someone read kept in their context; naming a
+  new written thing from its text with a very small model; a view marker for written things if
+  agents don't think to read; the tidy judge clearing very old writing; judges reading `:text`
+  when work copies a document; a postal system delivering written things (B14).
 
 ## C. Known issues and small fixes
 

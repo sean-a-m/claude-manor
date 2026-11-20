@@ -61,6 +61,14 @@
           things (concat (items/held-by world speaker) (when here (items/visible-at world here)))]
       (when (some :container things) open))))
 
+(defn- read-on-a-line
+  "The run's `read` for a line, when `speaker` could read something here
+  (its :available?): a letter just handed over is read while talking.
+  Nil otherwise. `write` is never offered on a line."
+  [run world speaker]
+  (when-let [read (run/action-named run :read)]
+    (when ((:available? read (constantly true)) world speaker) read)))
+
 (defn- may-query?
   "Is `action` free with some arguments and a query with others (a move
   with an `amount`, manor.judging.portion)?"
@@ -133,9 +141,11 @@
         world @(:world run)
         give (give-on-a-line run world speaker conv)
         open (open-on-a-line run world speaker)
+        read (read-on-a-line run world speaker)
         extra-actions (cond-> (extra-speaking-actions scenario world speaker conv)
                         open (conj open)
-                        give (conj give))
+                        give (conj give)
+                        read (conj read))
         queries (line-queries extra-actions world speaker)
         max-steps (speaking-turn-steps queries (some? open) (boolean (some #(= :ask (a/kind %)) extra-actions)))
         actions (into (cond-> (conversation/speaking-actions world conv speaker)

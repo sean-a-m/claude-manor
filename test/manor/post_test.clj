@@ -120,9 +120,9 @@
         (finally (e/stop-run run))))))
 
 (deftest no-post-without-a-post-office
-  (testing "the palace has no post office: no rules section, no tool offered"
-    (let [run (e/start-run :palace {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
-                                    :run-id (str (gensym "post-palace-"))})]
+  (testing "the test palace has no post office: no rules section, no tool offered"
+    (let [run (e/start-run :palace-pack {:test? true :llm :mock :offline? true :gm :off
+                                         :run-id (str (gensym "post-palace-"))})]
       (try
         (is (not (post/applies? (e/world run))))
         (is (not (str/includes? (rules/rules (e/world run)) "### The post")))

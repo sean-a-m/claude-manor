@@ -84,7 +84,8 @@
       (is (= {:model "local/model" :max-cost 0.5 :provider {:order ["p"]}} (e/local-opts :village)))
       (is (= 0.25 (:max-cost (e/local-opts :household))))
       (is (= "local/model" (:model (e/defaults))))
-      (let [run (e/start-run :household {:llm :mock :offline? true :test? true :max-cost 0.1})]
+      (let [run (e/start-run :household {:llm :mock :offline? true :test? true :max-cost 0.1
+                                         :run-id (str (gensym "run-config-run-"))})]
         (try
           (is (= ["local/model" {:order ["p"]} 0.1] ((juxt :model :provider :max-cost) (:opts run))))
           (is (= "local/model" (get-in (store/read-config (:dir run)) [:opts :model])) "saved with the run")
@@ -104,6 +105,7 @@
         filename (str (gensym "agent-models-") ".edn")
         _ (store/write-text! store/test-runs-root filename (wf/->edn-string source))
         run (e/start-run :household {:llm :mock :offline? true :test? true :model "run/model"
+                                     :run-id (str (gensym "agent-models-run-"))
                                      :world-file (str (io/file store/test-runs-root filename))})]
     (try
       (e/auto! run 3)

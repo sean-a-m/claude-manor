@@ -42,6 +42,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
+| `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; in design, open questions in section 8; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 

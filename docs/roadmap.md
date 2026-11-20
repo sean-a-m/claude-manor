@@ -1168,6 +1168,17 @@ After the refactor, features require each other in four places only: `contacts` 
 someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (goods sent up), and
 `appointments` → `hiring` for `not-a-post-reason`.
 
+### B29. Written text: reading and writing on things (in design, 2026-11-20)
+
+Design: [written-text-design.md](written-text-design.md). Items get an optional `:text` (at most
+2000 characters) that views never show; `read` shows it, and a small reader judge summarises
+what a thing with no text would say; `write` (once a turn) adds words to a thing or makes the
+world's generic blank (`:meta :writing-blank`). Open questions in its section 8; nothing built.
+
+Later, from the design's section 9: a summary of what someone read kept in their context; a
+view marker for written things if agents don't think to read; the tidy judge clearing very old
+writing; judges reading `:text` for copying.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

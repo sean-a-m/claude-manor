@@ -1,6 +1,7 @@
 (ns manor.positions-test
   "Positions, posts, situations, capabilities, forms of address and the
-  household's bedrooms, on the bundled Claudeworth world (mock and offline)."
+  household's bedrooms, on the household-with-staff fixture
+  (test/fixtures/household-staff.edn, mock and offline)."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
@@ -29,13 +30,15 @@
 
 (def catalogue-source "settings/england-1904/positions.edn")
 
+(def world-file "test/fixtures/household-staff.edn")
+
 (defn- start
-  "A Claudeworth run starting at 08:00 on 15 October, which the tests' rounds
-  and opening hours assume, whatever the world file's own start."
+  "A run of the household-with-staff fixture, everyone in it."
   [& [opts]]
-  (e/start-run :claudeworth (merge {:llm :mock :offline? true :test? true :gm :off :start "1904-10-15T08:00"
-                                    :run-id (str (gensym "positions-"))}
-                                   opts)))
+  (e/start-run :household (merge {:llm :mock :offline? true :test? true :gm :off
+                                  :world-file world-file :leave-out []
+                                  :run-id (str (gensym "positions-"))}
+                                 opts)))
 
 (defn- system-prompt [run world id]
   (:content (first (prompt/agent-messages (:scenario run) world (e/events run) id (:opts run)))))
@@ -101,7 +104,7 @@
       (is (= (assoc (positions/read-catalogue catalogue-source) :ferryman (get-in wf [:roles :ferryman]))
              (positions/table (-> wf (update :meta dissoc :positions) (update :roles dissoc :butcher)) {}))))
     (testing "the scenario names bad entries and unknown workplaces"
-      (let [ps (str/join "\n" (ruleset-init/problems (-> (:world-file (wf/load-world "worlds/claudeworth.edn"))
+      (let [ps (str/join "\n" (ruleset-init/problems (-> (:world-file (wf/load-world world-file))
                                                (assoc-in [:roles :butcher :standing] :grand)
                                                (assoc-in [:roles :butcher :workplace] ["quay"]))))]
         (is (str/includes? ps "position :butcher: :standing must be one of"))
@@ -133,14 +136,14 @@
         (is (nil? (get-in (first (positions/starting-events world "bo" {})) [:data :household])))))))
 
 ;; ---------------------------------------------------------------------------
-;; Claudeworth's positions and situations
+;; Positions and situations
 
-(deftest claudeworths-positions-and-situations
+(deftest positions-and-situations
   (let [run (start)
         world (e/world run)]
     (try
       (testing "the world file is fine, and everyone holds their role as a post"
-        (is (empty? (ruleset-init/problems (:world-file (wf/load-world "worlds/claudeworth.edn")))))
+        (is (empty? (ruleset-init/problems (:world-file (wf/load-world world-file)))))
         (is (= :butcher (:role (w/agent world "hobbs"))))
         (doseq [a (w/active-agents world)]
           (is (= (:role a) (:position (positions/post world (:id a)))) (:id a))
@@ -370,12 +373,12 @@
 
 (deftest public-appearance-in-a-mock-meeting
   (let [dir (doto (store/run-dir (str (gensym "appearance-world-")) true) .mkdirs)
-        file (io/file dir "claudeworth.edn")
+        file (io/file dir "household-staff.edn")
         appearance (get-in (people/mock-polish {:record {:name "Daisy" :position "scullery-maid"}})
                            [:args :appearance])
         ;; Own the private sentinels: two rolled characters can legitimately
         ;; share a circumstance, so the real cast's wording is not a leak test.
-        _ (spit file (wf/set-agent-keys (slurp "resources/worlds/claudeworth.edn") "Daisy"
+        _ (spit file (wf/set-agent-keys (slurp world-file) "Daisy"
                                        [[:appearance appearance]
                                         [:persona "Daisy's private persona sentinel."]
                                         [:manner "Daisy's private manner sentinel."]

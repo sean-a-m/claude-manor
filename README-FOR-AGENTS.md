@@ -38,6 +38,18 @@ names family name first, palace positions): a consort, a noble lady, a chief eun
 stall keeper beyond the gate. Hand-written placeholder personas in `resources/worlds/palace.edn`,
 a free scripted day in `palace-day.edn`. No architect and no post office.
 
+`palace-court` is the same setting written for intrigue with content only (no mechanics of its
+own): the rival Palaces of Jade Splendour and Cloud Brocade, eleven people with conflicting
+goals, old grudges, secrets and the things that prove them, a store and charcoal both palaces
+want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) that the GM decides
+for the off-stage Noble Consort from the calendar. `resources/worlds/palace-court.edn`, a free
+scripted day in `palace-court-day.edn`, a $0.50 default cost cap. Not yet run with a real model;
+the baseline it is to be compared with is `docs/investigations/palace-baseline-run-review.md`.
+
+```sh
+clojure -M:run palace-court --mock --offline --test --port 8091
+```
+
 ## MCP bridges
 
 Agents can reach MCP servers through in-game actions: the engine is the MCP client, and each

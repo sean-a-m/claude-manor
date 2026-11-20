@@ -568,16 +568,18 @@
                   (ruleset-init/problems (with "yes"))))))
     (e/stop-run run)))
 
-(deftest claudeworth-worlds-have-lodging-at-the-crown
+(deftest claudeworth-worlds-offer-the-lodging-their-world-files-mark
+  ;; Read from each world file, so its content may change; the mechanic is `lodging` above.
   (doseq [k [:claudeworth :claudeworth-medium :claudeworth-small]]
     (testing (name k)
-      (let [run (e/start-run k {:llm :mock :offline? true :test? true :run-id (str (gensym (str "lodging-" (name k) "-")))})
+      (let [source (get-in (e/load-scenario k) [:defaults :world-file])
+            marked (sort (keep #(when (true? (:lodging %)) (:id %)) (:locations (wf/read-file source))))
+            run (e/start-run k {:llm :mock :offline? true :test? true :run-id (str (gensym (str "lodging-" (name k) "-")))})
             world (e/world run)]
         (try
-          (is (= ["crown-chamber"] (places/lodgings world)))
-          (is (contains? (space/area world "public-house") "crown-chamber"))
-          (is (not-any? #{"crown-chamber"} (vals (get-in world [:state :bedrooms]))))
-          (is (str/includes? (rules/rules world) "may sleep at Crown's back chamber (crown-chamber)"))
+          (is (= marked (places/lodgings world)))
+          (when (seq marked)
+            (is (str/includes? (rules/rules world) (str "may sleep at " (places/named world marked)))))
           (finally (e/stop-run run)))))))
 
 (deftest the-mock-day

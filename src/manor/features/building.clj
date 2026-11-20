@@ -379,7 +379,7 @@
                          ", not built yet: commission " (if (next missing) "those" "that") " first"))
                   (when-let [work (work-in-progress world)]
                     (str "the " (:name work) " is already being built; it will be finished "
-                         (clock/short-label (:clock world) (:due work) (:round world))
+                         (clock/short-time world (:due work))
                          ". Only one room is built at a time: commission the "
                          (:name (plan world plan-id)) " then."))
                   (when-let [reason (money/spend-reason world actor from (:price (plan world plan-id)))]
@@ -421,7 +421,7 @@
       (assoc :you {:purse (money/display (money/spec world) (get-in world [:state :accounts id]))})
       (seq works) (assoc :building (mapv (fn [work] {:name (:name work)
                                                     :beside (mapv #(loc-name world %) (:connects-to work))
-                                                    :finish (clock/short-label (:clock world) (:due work) (:round world))}) works))
+                                                    :finish (clock/short-time world (:due work))}) works))
       true (assoc :plans (vec (for [p (sort-by :id (vals (get-in world [:state :plans])))
                                    :when (contains? (:holders p) id)]
                                (assoc (select-keys p [:id :name :size :floor :connects-to :after])

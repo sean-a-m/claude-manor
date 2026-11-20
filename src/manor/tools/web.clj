@@ -89,7 +89,7 @@ button:disabled{opacity:.5;cursor:default}")]]
 (defn- event-li [event names]
   [:li {:class (vis-class (:visible-to event))}
    [:span.vis (format "#%d r%d%s [%s] " (:id event) (:round event)
-                      (if (get names [:clock]) (str " " (narrate/at names (:round event))) "")
+                      (str " " (narrate/at names (:round event)))
                       (vis-label (:visible-to event)))]
    (narrate/describe event names)])
 
@@ -139,9 +139,7 @@ button:disabled{opacity:.5;cursor:default}")]]
     (if busy (str name " (" (:activity busy) ")") name)))
 
 (defn- travel-label [world travel]
-  (if-let [c (:clock world)]
-    (str (* travel (:minutes-per-round c)) " min")
-    (str travel " rounds")))
+  (str (clock/minutes world travel) " min"))
 
 (defn- edges
   "Each open or closed route once: [[a b] travel open?]."
@@ -206,7 +204,7 @@ button:disabled{opacity:.5;cursor:default}")]]
         grid? (some #(:domain (space/location world %)) locs)
         {:keys [width height pos labels]} (if grid? (grid-layout world locs) (circle-layout world locs))
         travellers (filter :travel (w/active-agents world))
-        arrives #(if (:clock world) (clock/world-label world %) (str "r" %))]
+        arrives #(clock/world-label world %)]
     [:svg {:width width :height height :style "background:#111;border-radius:4px"}
      (for [[domain y] labels]
        [:text {:x 4 :y y :fill "#999" :font-size 11} (str/upper-case domain)])
@@ -274,7 +272,7 @@ button:disabled{opacity:.5;cursor:default}")]]
 ;; Relations (manor.core.relations): operator views of judged feelings
 
 (defn- when-said [world round]
-  (if (:clock world) (clock/world-label world round) (str "r" round)))
+  (clock/world-label world round))
 
 (defn- agent-name [world id] (:name (w/agent world id) id))
 
@@ -350,7 +348,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
      [:section
       [:h2 "Run"]
       [:div [:b (:id run)] " - round " [:b (:round world)]
-       (when (:clock world) (list " - " [:b (clock/world-label world (:round world))]))
+       " - " [:b (clock/world-label world (:round world))]
        " - " (name state) " / " (name mode)
        (when remaining (str " (" remaining " left)"))
        (format " - cost $%.4f" (double (w/total-cost world)))]

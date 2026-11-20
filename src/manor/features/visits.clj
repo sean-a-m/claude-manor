@@ -70,7 +70,7 @@
   [world]
   (if-let [place (meeting-place world)] (space/area world place) #{}))
 
-(defn- now ^LocalDateTime [world] (clock/time-of (:clock world) (:round world)))
+(defn- now ^LocalDateTime [world] (clock/now world))
 
 (defn- newest-here
   "`guest`'s newest visit that is :here, or nil."
@@ -81,7 +81,7 @@
   "The first round starting at or after a time (manor.clock/round-of)."
   clock/round-of)
 
-(defn- rounds-for-hours [world hours] (clock/rounds-for (:clock world) (* 60 hours)))
+(defn- rounds-for-hours [world hours] (clock/rounds world (* 60 hours)))
 
 (defn- parse-time [date time]
   (try (LocalDateTime/of (LocalDate/parse (str date)) (LocalTime/parse (str time)))
@@ -136,7 +136,7 @@
   (let [a (w/agent world guest)
         from (or (:location a) (get-in a [:travel :to]))
         rounds (when (and from (meeting-place world)) (space/distance world from (meeting-place world)))]
-    (* (or rounds 0) (:minutes-per-round (:clock world)))))
+    (clock/minutes world (or rounds 0))))
 
 (defn- wake-round
   "From when a visit at `at` keeps `guest` in play: :wake-from on its day, or
@@ -780,7 +780,7 @@
     (cond-> view
       v (assoc-in [:you :visit]
                   (cond-> {(if (sent-for? v) :about :invited-for) (:stay v)
-                           :arrived (clock/short-label (:clock world) (:arrived v) (:round world))}
+                           :arrived (clock/short-time world (:arrived v))}
                     (:host v) (assoc (if (sent-for? v) :sent-for-by :host) (agent-name world (:host v)))
                     (:reason v) (assoc :reason (:reason v))
                     (:bedroom v) (assoc :bedroom (:bedroom v))))

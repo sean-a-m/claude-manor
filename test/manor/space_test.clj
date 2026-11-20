@@ -172,15 +172,4 @@
             w2 (w/apply-event w1 {:type :agent/retired :data {:id "ada" :reason "moved away"}})]
         (is (= ["ada"] (map :id (seen w1 "ben"))))
         (is (nil? (seen w2 "ben")))))
-    (e/stop-run run))
-  (testing "without a clock, the round"
-    (let [run (village)
-          world (e/world run)
-          [a b] (take 2 (map :id (w/active-agents world)))
-          here (space/location-of world a)
-          other (some #(when (and (not= here %) (<= (:travel (space/route world here %)) 1)) %)
-                      (keys (get-in world [:space :routes here])))
-          world (w/apply-event world {:type :agent/placed :data {:id b :to here}})
-          [moved] (perform run world a :move {:to other})]
-      (is (= (:round world) (:round (first (get-in (prompt/agent-view (:scenario run) moved b) [:location :last-seen])))))
-      (e/stop-run run))))
+    (e/stop-run run)))

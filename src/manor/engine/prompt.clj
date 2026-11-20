@@ -35,11 +35,9 @@
             [manor.world :as w]))
 
 (defn- heading
-  "\"Round 3\", or with a clock \"Saturday 15 October 1904, 09:30\"."
+  "The time now in full: \"Saturday 15 October 1904, 09:30\"."
   [world]
-  (if (:clock world)
-    (clock/world-label world (:round world))
-    (str "Round " (:round world))))
+  (clock/world-label world (:round world)))
 
 (defn with-calls-mode
   "`world` marked, for rendering only, with how a :plain agent's messages
@@ -100,9 +98,7 @@
   [scenario world agent-id]
   (let [a (w/agent world agent-id)
         observe (:observe scenario (fn [_ _] {}))]
-    (->> (cond-> (-> (merge (if (:clock world)
-                              {:time (clock/world-label world (:round world))}
-                              {:round (:round world)})
+    (->> (cond-> (-> (merge {:time (clock/world-label world (:round world))}
                             (observe world agent-id))
                      (update :you #(merge {:id agent-id :name (:name a) :role (name (:role a))} %)))
            (seq (:aspects a)) (assoc-in [:you :aspects] (:aspects a))
@@ -217,7 +213,7 @@
      {:role "user"
       :content (str "## Recent events you witnessed\n"
                     (recent/event-lines world
-                                 (recent/visible-events events agent-id (or event-window 30) (some? (:clock world)))
+                                 (recent/visible-events events agent-id (or event-window 30) true)
                                  (narrate/names world))
                     "\n\n# Now: " (heading world)
                     "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
@@ -383,7 +379,7 @@
       :content (str "## Recent events\n"
                     (recent/event-lines world (recent/visible-events events :gm (or event-window 40)) (narrate/names world))
                     "\n\n# Now: " (heading world)
-                    (when (:clock world) (str " (round " (:round world) ")"))
+                    " (round " (:round world) ")"
                     " - you were called because:\n"
                     (str/join "\n" (map #(str "- " %) reasons))
                     (when (seq calendar-due)

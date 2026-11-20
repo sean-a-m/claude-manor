@@ -442,18 +442,15 @@
 ;; Creating, loading and branching runs
 
 (defn- with-start
-  "The scenario's `clock` with its :start replaced by the run option `start`,
-  if given. Throws if the scenario has no clock or `start` is not a time."
-  [scenario clock start]
-  (cond
-    (nil? start) clock
-    (nil? clock) (throw (ex-info (str "the :start option needs a scenario with a clock; "
-                                      (name (:name scenario)) " has none")
-                                 {:start start}))
-    :else (let [c (assoc clock :start start)]
-            (when-let [ps (clock/problems c)]
-              (throw (ex-info (str "bad :start option: " (str/join "; " ps)) {:start start})))
-            c)))
+  "`clock` with its :start replaced by the run option `start`, if given.
+  Throws if `start` is not a time."
+  [clock start]
+  (if (nil? start)
+    clock
+    (let [c (assoc clock :start start)]
+      (when-let [ps (clock/problems c)]
+        (throw (ex-info (str "bad :start option: " (str/join "; " ps)) {:start start})))
+      c)))
 
 (defn- check-items!
   "Throw if the starting items don't fit the world: ids, fields, places and custodians."
@@ -512,7 +509,7 @@
 (defn- init!
   "Build the starting world from the scenario's :init. A :world-file in the
   result (see manor.core.worldfile) is saved as <run-dir>/world-start.edn. The
-  run option :start overrides the clock's start time. If the scenario has
+  :init must return a :clock (manor.clock); the run option :start overrides the clock's start time. If the scenario has
   :items, the starting items are added after the agents. Starting relations
   are given once the whole cast is spawned, since they name other people.
   Last, after the cast and the calendar, each of the scenario's :on-start
@@ -521,14 +518,16 @@
   [run]
   (let [{:keys [scenario opts]} run
         {:keys [state agents clock world-file items] :as init} ((:init scenario) opts)
-        _ (when-let [ps (and clock (clock/problems clock))]
+        _ (when-not clock
+            (throw (ex-info (str "scenario " (name (:name scenario)) " has no clock: its :init must return "
+                                 ":clock {:start \"1904-10-15T08:00\" :minutes-per-round 30}") {})))
+        _ (when-let [ps (clock/problems clock)]
             (throw (ex-info (str "bad clock from :init: " (str/join "; " ps)) {:clock clock})))
-        clock (with-start scenario clock (:start opts))]
+        clock (with-start clock (:start opts))]
     (when world-file
       (store/write-text! (:dir run) "world-start.edn" (worldfile/->edn-string world-file)))
     (run/emit! run [{:type :world/initialized :visible-to :gm
-                     :data (cond-> {:scenario (:name scenario) :seed (:seed opts) :state state}
-                             clock (assoc :clock clock))}])
+                     :data {:scenario (:name scenario) :seed (:seed opts) :state state :clock clock}}])
     (run/emit! run (space/init-events (:space init)))
     (check-agents! scenario agents)
     (let [spawn! (fn [spec]

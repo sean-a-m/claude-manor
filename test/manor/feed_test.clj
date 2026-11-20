@@ -13,26 +13,28 @@
 
 (defn- evs [rounds] (vec (map-indexed (fn [i r] {:id i :round r}) rounds)))
 
-(deftest days-without-a-clock
-  (let [events (evs (concat (repeat 3 1) (repeat 2 48) (repeat 4 49)))
-        latest (feed/select {} events {})]
-    (testing "the latest block by default, newest first"
-      (is (= ["0" "1"] (mapv :key (:days latest))))
+(deftest days
+  (let [world {:clock {:start "1904-10-15T08:00" :minutes-per-round 30}}
+        ;; rounds 1..32 are 15 October (08:00 to 23:30), 33 on is the 16th
+        events (evs (concat (repeat 3 1) (repeat 2 32) (repeat 4 33)))
+        latest (feed/select world events {})]
+    (testing "the latest day by default, newest first"
+      (is (= ["1904-10-15" "1904-10-16"] (mapv :key (:days latest))))
       (is (= [5 4] (mapv :count (:days latest))))
-      (is (= "1" (:day latest)))
+      (is (= "1904-10-16" (:day latest)))
       (is (= [8 7 6 5] (mapv :id (:events latest))))
       (is (:live? latest))
-      (is (= "0" (:prev-day latest)))
+      (is (= "1904-10-15" (:prev-day latest)))
       (is (nil? (:next-day latest))))
-    (testing "an earlier block isn't live"
-      (let [first-day (feed/select {} events {:day "0"})]
+    (testing "an earlier day isn't live"
+      (let [first-day (feed/select world events {:day "1904-10-15"})]
         (is (= [4 3 2 1 0] (mapv :id (:events first-day))))
         (is (not (:live? first-day)))
-        (is (= "1" (:next-day first-day)))))
+        (is (= "1904-10-16" (:next-day first-day)))))
     (testing "an unknown day falls back to the latest"
-      (is (= "1" (:day (feed/select {} events {:day "nope"})))))))
+      (is (= "1904-10-16" (:day (feed/select world events {:day "nope"})))))))
 
-(deftest days-with-a-clock-and-pages
+(deftest pages
   (let [world {:clock {:start "1904-10-15T08:00" :minutes-per-round 30}}
         ;; rounds 1..32 are 15 October (08:00 to 23:30), 33 on is the 16th
         events (evs (concat (repeat (+ feed/page-size 10) 2) [33]))

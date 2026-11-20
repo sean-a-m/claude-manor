@@ -15,8 +15,7 @@
   is due. Nobody is asked while asleep
   or busy: someone who missed a time is asked on their next turn, and their
   entry covers everything since the last one, so nothing falls between two
-  entries. Without a clock an entry falls due every `clockless-every`
-  rounds."
+  entries."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.narrate :as narrate]
@@ -33,11 +32,6 @@
   up to 300 characters, as slack, and advises longer lines down to this."
   200)
 
-(def clockless-every
-  "Rounds between journal times in a world without a clock: half of the
-  48-round day manor.clock/day-of counts there."
-  24)
-
 (defn entries
   "`agent-id`'s journal, oldest first: a vector of {:round :lines}."
   [world agent-id]
@@ -48,12 +42,10 @@
   `times`. A time before the clock's start counts as round 1."
   [world times]
   (when (seq times)
-    (if-let [c (:clock world)]
-      (let [now (clock/time-of c (:round world))]
-        (apply max (for [hh-mm times
-                         :let [t (.atTime (.toLocalDate now) (LocalTime/parse hh-mm))]]
-                     (clock/round-of c (if (.isAfter t now) (.minusDays t 1) t)))))
-      (inc (* clockless-every (quot (dec (max 1 (:round world))) clockless-every))))))
+    (let [now (clock/now world)]
+      (apply max (for [hh-mm times
+                       :let [t (.atTime (.toLocalDate now) (LocalTime/parse hh-mm))]]
+                   (clock/round-of (:clock world) (if (.isAfter t now) (.minusDays t 1) t)))))))
 
 (defn- since
   "The round `agent-id`'s next entry starts from: the one they last wrote

@@ -37,14 +37,13 @@
   "For each other area: its nearest place, how long the journey takes, and
   when you would arrive."
   [world here]
-  (let [c (:clock world)
-        round (:round world)]
+  (let [round (:round world)]
     (vec (for [area (places/area-names world)
                :when (not= area (places/area-of world here))
                :let [[place d] (places/way-in world here area)]
                :when place]
-           {:to area :place place :minutes (* d (:minutes-per-round c))
-            :arrive (clock/short-label c (+ (max 1 round) d) round)}))))
+           {:to area :place place :minutes (clock/minutes world d)
+            :arrive (clock/short-time world (+ (max 1 round) d))}))))
 
 (defn- home-bedrooms
   "The home area's bedrooms and other rooms assigned for sleeping, with all

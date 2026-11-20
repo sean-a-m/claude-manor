@@ -5,6 +5,7 @@
   the world and the actions. Only the GM has a role of its own: everyone
   else gets `agent-brief`, which reads their position from the world."
   (:require [clojure.string :as str]
+            [manor.clock :as clock]
             [manor.core.builtins :as b]
             [manor.features.building :as building]
             [manor.features.contacts :as contacts]
@@ -60,7 +61,7 @@
   template under resources/prompts/rules/sections/; this chooses which
   apply and passes their numbers."
   [world]
-  (let [turn (duration (:minutes-per-round (:clock world)))
+  (let [turn (duration (clock/minutes world 1))
         max-queries (get-in world [:state :max-queries] 2)
         architect? (building/office? world)
         visits? (visits/config world)]

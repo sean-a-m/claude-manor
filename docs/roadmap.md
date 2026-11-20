@@ -475,7 +475,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   Lodge's mock/offline day completes an interview and hire with conditions and a bedroom;
   tests cover privacy, pool bounds, refusal/return, departure timing, caps, failures and replay.
   **Candidate waiting/home fix implemented:** a full 24-hour grace since arrival or latest
-  conversation (clockless worlds: 24 rounds), with briefs to wait locally while hiring is
+  conversation, with briefs to wait locally while hiring is
   pending. Potential hires get a dedicated generated off-map `:candidate-home`; no internal
   area ids are presented as their addresses and `:origin` is unchanged. Explicit departure
   remains possible, and courier/other visitor timing and homes are unchanged.
@@ -1125,7 +1125,7 @@ Left, none started:
   person (a standing order is still talk), the seller naming a price, `for-sale` running down
   after sales, vehicles (a seller speaks of a cart and has a basket), shop tills.
 
-### B28. Namespace tiers: done (2026-11-18); two follow-ups to assess
+### B28. Namespace tiers: done (2026-11-18); one follow-up to assess
 
 `src/manor/mechanics/` became `core/`, `judging/` and `features/`, with the rule that a namespace
 requires only its own tier and those below (AGENTS.md, "Namespace tiers";
@@ -1143,14 +1143,23 @@ has; and it removed the unused requires, bindings and one private function. Offe
 for: `clojure-lsp diagnostics`, which finds public vars nothing uses (kondo sees only private
 ones), and a report from kondo's analysis output of the longest functions and largest files.
 
-Not done; the handoff for both is `docs/refactor-follow-ups.md`:
+**The clock is required: done.** It was optional only so that a scenario could run on bare round
+numbers ("Round 3", `[r3]`), and `(:clock world)` was tested about ninety times in thirty-odd
+files for it. Now every scenario's `:init` returns a clock and a run without one doesn't start
+(`engine/init!`); `village`, `treasure`, `quiz` and the test scenario `prize` were given one (a
+round is a day in the first two). Every no-clock branch is gone, with the mechanics that refused
+to work without one, the journal's every-24-rounds fallback and the feed's blocks of 48 rounds.
+`manor.clock` gained helpers that take the world (`now`, `short-time`, `minutes`, `rounds`), so
+most callers no longer reach for `(:clock world)`: it is read eighteen times outside
+`manor.clock`, each passing the clock on to its arithmetic. Rounds stay the engine's unit;
+only showing them to models and people went. Every prompt and tool of three mock days of
+`claudeworth`, `lodge`, `claudeworth-medium` and `palace` is byte-identical before and after
+(`dev/prompt_capture.clj`). One thing is kept for that: `spend-time` still has an `:available?`
+check, now always true, because tools with one are listed after those without and dropping it
+would move the tool up the list for every model.
 
-- **The optional clock.** `(:clock world)` is tested about ninety times in thirty-odd files so
-  that a scenario may run on bare round numbers ("Round 3", `[r3]`). It is not about other
-  calendars: `manor.clock` is the Gregorian `java.time` either way, and the palace uses it too.
-  Only `village`, `treasure`, `quiz` and the test scenario `prize` have no clock. The
-  user's view: if it is only for bare rounds, take it out, as a follow-up. Approach: give those
-  four a clock, make a clock required at start-up, then delete each no-clock branch.
+Not done; the handoff is `docs/refactor-follow-ups.md`:
+
 - **Optional mechanics.** Every real scenario is on the shared ruleset and has every mechanic;
   only the test scenarios choose. Assess what the choice costs (the "does this scenario have X"
   checks, `enabled?`, the `install` functions' ordering rules) before deciding whether to keep it.

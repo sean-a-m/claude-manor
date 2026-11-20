@@ -1,59 +1,15 @@
 # Follow-ups to the namespace tiers refactor
 
 A handoff for a new session, written 2026-11-18 after the namespace tiers were merged to master
-(roadmap B28; the rule is in AGENTS.md, "Namespace tiers"). Two pieces of work are left, each
-independent of the other (a third, clj-kondo linting, is done: `clojure -M:lint`, roadmap B28). The user's aim behind all of it: agents were taking a long time to
-reason through changes, so cut what they have to read and check.
+(roadmap B28; the rule is in AGENTS.md, "Namespace tiers"). One piece of work is left. Two
+others are done and recorded in roadmap B28: clj-kondo linting (`clojure -M:lint`) and making the
+clock required. The user's aim behind all of it: agents were taking a long time to reason through
+changes, so cut what they have to read and check.
 
-Suggested order: the clock (decided, mechanical but wide), then the optional-features assessment
-(an investigation that ends in a recommendation, not code).
+What is left is the optional-features assessment: an investigation that ends in a recommendation,
+not code. When it is done, record it in roadmap B28 and move this file to `docs/archived/`.
 
-When a piece is done, record it in roadmap B28 and delete its section here; move this file to
-`docs/archived/` when both are.
-
-## 1. The clock is no longer optional
-
-**Decided by the user:** if the optional clock is only there to allow bare round numbers, take it
-out. It is. `manor.clock` is the Gregorian `java.time` clock in every scenario that has one, the
-Qing palace included (its `calendar.edn` says there are no lunar dates yet). A different calendar
-would be a different piece of work and is not a reason to keep this.
-
-**State.** `(:clock world)` appears 90 times in 35 files under `src`. Many are a branch between
-a time and a round number: `[09:30]` or `[r3]`, "Saturday 15 October 1904, 09:30" or "Round 3",
-"30 min" or "2 rounds". The rest just read the clock to pass it on, and stay. The files with the
-most: `features/works`, `features/visits`, `features/deliveries`, `tools/scene`, `core/purchases`,
-`engine/prompt`, `judging/steward`, `tools/web`. Some mechanics refuse to work without one
-(`calendar` throws; `arrivals/return-reason` says "there is no clock here").
-
-**Who has no clock.** The scenarios `village`, `treasure` and `quiz` under `src/manor/scenarios/`
-and the test scenario `prize`. Tests may also start runs or build worlds with no clock inline
-(`engine_test`, `prompt_test` and others): find them by making the clock required and running the
-suite. The roadmap entry B28 was first written naming `hamlet` too; that was wrong (its fixture
-has a clock) and is corrected.
-
-**Approach.**
-
-1. Give the four clockless scenarios a clock in their `:init` (`{:start "..."
-   :minutes-per-round 30}`), and fix the tests that assert on `[r3]` or "Round 3" text.
-2. Make a missing clock an error at start-up, in `engine/init!` beside the existing
-   `clock/problems` check, and say so in `docs/scenario-authoring.md` (`:init`'s `:clock` becomes
-   required).
-3. Delete each no-clock branch. A good half-way step is helpers in `manor.clock` that take the
-   world, so call sites stop destructuring the clock at all.
-4. Update the docstring of `manor.clock` ("for scenarios that want it") and the docs that call
-   the clock optional (AGENTS.md's layout line, DESIGN.md, scenario-authoring).
-
-**Watch for.**
-
-- Replay must still reproduce old events (invariant 2), but old runs needn't load (AGENTS.md:
-  don't keep backwards compatibility with old runs for major changes).
-- Narration and prompt text change for the four scenarios only. Check the prompt-cache layout in
-  `engine/prompt` isn't disturbed for the others: their text should be byte-identical. The
-  `prompt-baseline/` directory at the repo root may help; I haven't looked at what it holds.
-- `:max-rounds`, `:build-rounds` and the like stay in rounds. Rounds remain the engine's unit;
-  only showing them to models and people goes.
-
-## 2. Assessment: what do optional features cost?
+## Assessment: what do optional features cost?
 
 **The question, from the user:** every real scenario uses the shared ruleset (`manor.ruleset`)
 and gets every mechanic. `village`, `treasure` and `quiz` are test scenarios too, and the user
@@ -89,7 +45,8 @@ recommendation, and change nothing until the user decides.
   unconditional among themselves: inside `core/`, `judging/` and `features/`, stop asking whether
   items, space, positions or a calendar exist. This is where most of the checks are.
 - Or keep things as they are, if the count of absence-only code turns out small. The first
-  counts suggest optional mechanics cost much less than the optional clock did.
+  counts suggest optional mechanics cost much less than the optional clock did (about ninety
+  tests of `(:clock world)`, all gone now).
 
 **Related, noticed during the refactor.** After it, features require each other in four places:
 `contacts` → `visits` (sending for someone is a visit), `contacts` → `hiring` (place offers),
@@ -100,7 +57,7 @@ bodies to check.
 
 ## Tools left from the refactor
 
-Useful for both, and not in the repo (they were scratch files; rewrite as needed):
+Useful here, and not in the repo (they were scratch files; rewrite as needed):
 
 - kondo's analysis output gives every var definition and usage with file, row and column. A
   short babashka script over it answers "who uses this var", "which requires exist for one

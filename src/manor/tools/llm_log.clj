@@ -14,7 +14,7 @@
             [manor.io.store :as store]))
 
 (defn- run-clock
-  "The clock in `dir`'s :world/initialized event, or nil."
+  "The clock in `dir`'s :world/initialized event."
   [dir]
   (some #(when (= :world/initialized (:type %)) (get-in % [:data :clock]))
         (store/read-events dir)))

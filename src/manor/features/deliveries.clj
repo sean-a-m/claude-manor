@@ -43,11 +43,10 @@
   "The round an order placed now with `lead-hours` arrives: at least next
   round, and within the shop's opening `hours`, else at its next opening."
   [world lead-hours [open :as hours]]
-  (let [c (:clock world)
-        due (+ (:round world) (clock/rounds-for c (* 60 lead-hours)))]
+  (let [due (+ (:round world) (clock/rounds world (* 60 lead-hours)))]
     (if (or (nil? hours) (clock/open-now? (assoc world :round due) hours))
       due
-      (clock/round-at c due open))))
+      (clock/round-at (:clock world) due open))))
 
 (def amount purchases/amount)
 (def courier-line purchases/courier-line)
@@ -75,7 +74,7 @@
      :data (merge (select-keys quote [:location :clerk :item :unit :qty :price :desc :condition :consumable])
                   {:id (str/replace quote-id #"^quote-" "order-") :quote-id quote-id :buyer buyer
                    :due due :to (get-in quote [:deliver :to]) :account account :owner account
-                   :due-label (clock/short-label (:clock world) due (:round world))})}))
+                   :due-label (clock/short-time world due)})}))
 
 (defmethod w/apply-event :deliveries/ordered [world {:keys [data]}]
   (-> world
@@ -128,7 +127,7 @@
         place (delivery-place world)
         due (due-round world within-hours (:hours (space/location world shop)))]
     {:type :deliveries/sent-up :visible-to (space/here world clerk)
-     :data {:location shop :to place :due-label (clock/short-label (:clock world) due (:round world))
+     :data {:location shop :to place :due-label (clock/short-time world due)
             :orders (vec (for [id item-ids
                                :let [it (items/item world id)]]
                            (cond-> {:id (sent-up-id id) :item-id id :location shop :clerk clerk
@@ -168,7 +167,7 @@
                                      {:id (str "order-" (inc (:seq world)) "-" (inc i)) :location shop :clerk clerk
                                       :buyer buyer :to place :due due :price (* qty unit-price)
                                       :account "household" :owner "household"
-                                      :due-label (clock/short-label (:clock world) due (:round world))})))
+                                      :due-label (clock/short-time world due)})))
                           lines))}}))
 
 (defmethod w/apply-event :deliveries/sent-out [world {:keys [data]}]
@@ -376,7 +375,7 @@
          (cond-> {:goods (goods-label o) :shop (shop-name world (:location o))
                   :buyer (:name (w/agent world (:buyer o)) (:buyer o))
                   :to (shop-name world (:to o))
-                  :due (clock/short-label (:clock world) (:due o) (:round world))}
+                  :due (clock/short-time world (:due o))}
            (courier-line world (:location o)) (assoc :sent_up_by (courier-line world (:location o)))))))
 
 (defn judge-orders
@@ -419,7 +418,7 @@
              :when (party-to? world id o)]
          (cond-> (merge (cond-> {:item (:item o)} (order-amount o) (assoc :amount (order-amount o)))
                         {:from (:location o) :buyer (:buyer o) :to (:to o)
-                         :due (clock/short-label (:clock world) (:due o) (:round world))})
+                         :due (clock/short-time world (:due o))})
            (courier-line world (:location o)) (assoc :sent-up-by (courier-line world (:location o)))))))
 
 (defn problems

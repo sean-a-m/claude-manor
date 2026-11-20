@@ -139,7 +139,7 @@ From the REPL (`clj -M:dev`):
 (roll-cast! "test-runs/x/claudeworth.edn" {:llm :mock})   ; free, with the mock polish
 ```
 
-Scenarios may opt into an in-world calendar with `:calendar {:lookahead-days 30}` and a clock.
+Scenarios may opt into an in-world calendar with `:calendar {:lookahead-days 30}`.
 Known arrangements appear after the view, before the records, in turns and conversations; due entries receive
 one GM review before character turns. Review is not proof the occasion occurred and changes no
 money or presence by itself. In such a scenario the operator can use:
@@ -241,7 +241,7 @@ and viewport across updates. Claudeworth also shows construction ghosts, funds, 
 Room positions stay fixed within their floor panel; growing panels can shift the outer picture.
 
 The original control panel remains at `/panel`, including `?as=<agent-id>` feed filtering and the
-human act form. The feed is paged by in-world day (blocks of 48 rounds without a clock), newest
+human act form. The feed is paged by in-world day, newest
 first, 400 events a page (`manor.tools.feed`): earlier/later day links, a day menu with counts,
 newer/older pages, and `?day=1904-10-15&page=2` in the URL. Only the latest day's first page
 updates live (trimmed to 400 entries); others stay as loaded, with a "latest (live)" link back.
@@ -357,7 +357,7 @@ Loading an ad-hoc test run needs `{:test? true}` too: `(load! id {:test? true})`
 
 Every model call (prompt, response, thoughts, replies, usage) goes to the run's llm log, a debug
 record nothing replays: `llm/day-NNN.PP.edn.zst`, zstd-compressed EDN, one call per line, one file
-per game day (blocks of 48 rounds without a clock). Each time a run opens its log (a new day, or a
+per game day. Each time a run opens its log (a new day, or a
 load) it starts a new part `PP`, because a part cut off by a kill can't be continued. Entries are
 flushed as written, so a kill loses at most the one being written, and readers drop a cut-off last
 line. Read it with `zstdcat runs/<id>/llm/*.zst | ...` (the glob sorts the parts in order), or `store/read-llm` / `store/reduce-llm`. Runs made before this have
@@ -391,7 +391,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:test?` | `false` | store the run under `test-runs/` (disposable) instead of `runs/` |
 | `:max-cost` | `1.0` | USD; the run pauses when reached |
 | `:max-rounds` | | pause at this round (CLI: `--max-rounds N`); use a small cap for real checks |
-| `:start` | | start the scenario's clock at this time, e.g. `"1904-10-15T21:00"` (CLI: `--start`); scenarios with a clock only. People still start where the world puts them |
+| `:start` | | start the scenario's clock at this time, e.g. `"1904-10-15T21:00"` (CLI: `--start`). People still start where the world puts them |
 | `:build-rounds` | | override the build delay for one run, in rounds (Claudeworth; default one day per build day) |
 | `:leave-out` | | Claudeworth: ids of world-file characters to leave out of the run, e.g. `["pugh" "nellie"]` (REPL option) |
 | `:addressed-as?` | `true` | positions' forms of address in prompts ("People address you as my lord", and how to address each person present); `false` (CLI: `--no-address`) leaves every form of address out, to compare runs with and without |
@@ -399,7 +399,7 @@ defaults for calls outside a run (`roll-cast!`).
 | `:event-window` | 30 | recent events in each prompt: at least this many and fewer than twice as many (the window's start jumps forward every this many events, so the provider's prompt cache can reuse it) |
 | `:gm-check-in-every` | 0 | rounds between GM check-ins (0 = only when triggered) |
 | `:goals-every` | 16 | rounds between asking each agent to review their private goals with `set-goals` (CLI: `--goals-every`; 0 = never) |
-| `:journal-at` | `["12:00" "21:00"]` | times of day a journal entry falls due: each agent's next turn at or after one asks for at most two lines with `journal` on what happened since their last entry (someone asleep or busy is asked on their next turn; without a clock, every 24 rounds). CLI: `--journal-at 12:00,21:00`; `[]` = never (`manor.core.journal`) |
+| `:journal-at` | `["12:00" "21:00"]` | times of day a journal entry falls due: each agent's next turn at or after one asks for at most two lines with `journal` on what happened since their last entry (someone asleep or busy is asked on their next turn). CLI: `--journal-at 12:00,21:00`; `[]` = never (`manor.core.journal`) |
 | `:reasoning` / `:max-tokens` | `{:effort "low"}` / 4000 | passed to OpenRouter |
 | `:mcp-servers` | | per-server overrides, e.g. `{:pi {:env {"PI_MCP_TOOLS" "read"}}}` |
 

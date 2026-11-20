@@ -95,7 +95,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :items         {:judge-brief (fn [world] "...")}   ; optional, turns on items (see Items)
    :after-job     [(fn [world job work result] [events])]  ; optional: after each item job's ending is emitted (works use it)
    :early-reminder (fn [world agent-id] "..." or nil)  ; optional: added to the early turn reminder (works: accepted work not yet done)
-   :calendar      {:lookahead-days 30}     ; optional, in-world schedule (requires a clock)
+   :calendar      {:lookahead-days 30}     ; optional, in-world schedule
    :inner         {:keys {:mood "gloss" ...} :open 2}  ; optional, turns on inner state (see Inner state)
    :relations     {:keep 20}               ; optional, needs :inner: turns on relations (see Relations)
    :hibernate     (fn [world agent-id] {:activity .. :location ..} or nil)  ; optional, see Hibernation
@@ -165,7 +165,7 @@ world-only `:ghosts` sketch is deliberately replaced by `:history`, because curr
 recover completed reservations on reload.
 
 Generic closed-hours shading uses the existing same-day inclusive-open/exclusive-close hours and
-clock; unknown timing makes no closure claim. Busy arcs use existing job `:started`/`:due`, or the
+clock; unknown hours make no closure claim. Busy arcs use existing job `:started`/`:due`, or the
 current occupation's recorded start event and `:until`. They show scheduled elapsed time, not a
 claim that work effects have succeeded. Missing timing and indefinite hibernation get status
 marks, never invented percentages. None of these displays gates actions or changes scheduling.
@@ -196,7 +196,8 @@ option keys pass through, e.g. the village reads `:start-date`.
   `:special-instructions` (see "`:reference` and how a request is laid out"). Other keys stay off the agent, but the scenario's `:on-spawn` sees
   them all (Claudeworth's reads `:bedroom`, `:routine` and `:household`).
 
-- `:clock`: optional game time, `{:start "1904-10-15T08:00" :minutes-per-round 30}` (see Time).
+- `:clock`: required, the game time: `{:start "1904-10-15T08:00" :minutes-per-round 30}` (see Time).
+  A run whose `:init` returns none doesn't start.
 - `:items`: optional starting items, used only when the scenario has the `:items` key (see Items).
   Holders and agent owners are agent ids here.
 - `:calendar`: optional starting entries, only used with scenario `:calendar` (see Calendar).
@@ -666,14 +667,14 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `carry-on` | all | final | only offered to an interrupted agent: keep the occupation and ignore the interruption |
 | `note` | all | free | private note, shown to the agent every round (last 15) with the date and time it was written ("Saturday 15 October at 21:30"); told 400 characters, accepts 500 |
 | `set-goals` | all | free | replaces the agent's private `:goals` (at most 10, each told 200 characters, accepts 300; empty clears), shown only to them under `### Your goals` with when they last reviewed it and, after each goal, when it was first set (`:goals-since`, by the goal's text: one kept word for word keeps its date, a reworded one counts as new); once per turn. Every `:goals-every` rounds (default 16; 0 = never) and until they first set some, their turn closing asks them to review the list (`manor.core.goals`). A world file or spawn spec may give starting `:goals` (at most 10, each at most 300 characters), counted as reviewed in the round they're spawned; the exported `map.edn` writes the live ones back. Put a character's standing aims there rather than in their situation, persona or circumstances. Drop it with `:exclude-actions [:set-goals]` |
-| `journal` | all | free | adds an entry of at most 2 lines (each told 200 characters, accepts 300; none if nothing was notable) to the agent's private `:journal`, shown only to them under `### Your journal`, every entry, oldest first, with the date and time it was written; entries can't be changed. An entry falls due at each of the run's `:journal-at` times (default `["12:00" "21:00"]`; without a clock every 24 rounds; `[]` = no journal and no tool): from then their turn closing asks for one covering the time since their last, until they call it. Nobody is asked while asleep or busy, so the evening's entry is written before bed or on waking, and it covers everything since the last one. The tool is always listed (so the tool list stays the same for the cache) and refused when no entry is due (`manor.core.journal`). Drop it with `:exclude-actions [:journal]` |
+| `journal` | all | free | adds an entry of at most 2 lines (each told 200 characters, accepts 300; none if nothing was notable) to the agent's private `:journal`, shown only to them under `### Your journal`, every entry, oldest first, with the date and time it was written; entries can't be changed. An entry falls due at each of the run's `:journal-at` times (default `["12:00" "21:00"]`; `[]` = no journal and no tool): from then their turn closing asks for one covering the time since their last, until they call it. Nobody is asked while asleep or busy, so the evening's entry is written before bed or on waking, and it covers everything since the last one. The tool is always listed (so the tool list stays the same for the cache) and refused when no entry is due (`manor.core.journal`). Drop it with `:exclude-actions [:journal]` |
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
 | `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
 | `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round. The household ruleset (`manor.ruleset`) leaves it out, so its characters have no sign of the GM; the GM's own arrival is GM-only in every scenario |
 | `move` | all | final | follow a route (see Locations); only offered when the agent has a location |
 | `look`, `take`, `put-down`, `give` | all | free | only when the scenario has `:items` (see Items) |
-| `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` and the world a clock (see Items) |
+| `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` (see Items) |
 | `spawn-agent` | gm | final | spawn a `:spawnable?` role, optional location; respects `:limits` (default 50 active agents; retired ones don't count) |
 | `retire-agent` | gm | final | remove an agent |
 | `announce` | gm | final | message to everyone or a list of ids |
@@ -737,8 +738,8 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   ```
   Reducers must be pure and depend only on the world and the event: no clock, no rng, no I/O.
   Event types without a reducer are informational (e.g. speech).
-- Engine-owned world keys: `:round :seq :agents :space :gm :pending-bridges :pause-requests :usage`,
-  `:clock` when the scenario has one, and `:items` (and `:item-jobs`) once a world has items.
+- Engine-owned world keys: `:round :seq :agents :space :gm :pending-bridges :pause-requests :usage
+  :clock`, and `:items` (and `:item-jobs`) once a world has items.
   Scenario reducers should only touch `:state`, unless deliberately using engine semantics via
   engine events.
 - **Perception:** an event type may say which sense it's perceived by, with
@@ -765,7 +766,7 @@ Every event type an agent can see should have a description. That text *is* what
 ```
 
 `names` resolves agent ids (`narrate/who`), location ids (`narrate/place`) and rounds
-(`(narrate/at names round)`: a time like "Sun 07:00" with a clock, else "round 7"). Without a method
+(`(narrate/at names round)`: a short time, "09:30" or on another day "Sun 07:00"). Without a method
 you get a generic `"Iris: dug {:at ...}"`. Write descriptions so they read correctly for everyone
 who can see the event.
 
@@ -773,14 +774,14 @@ who can see the event.
 
 `(fn [world agent-id] map)` returns the agent's private view, sent as JSON every turn. The engine
 adds:
-- `:round`, or with a clock `:time` ("Saturday 15 October 1904, 09:30")
+- `:time` ("Saturday 15 October 1904, 09:30")
 - `:you {:id :name :role}`, merged with whatever you put under `:you`
-- `:location {:here .. :exits [{:to :name :travel-rounds}] :people-here [..]}` when the world
-  has locations, or `{:travelling {..}}` while in transit. With a clock, exits give
-  `:travel-minutes` instead. People who are occupied have `:doing` ("asleep").
+- `:location {:here .. :exits [{:to :name :travel-minutes}] :people-here [..]}` when the world
+  has locations, or `{:travelling {:from :to :to-name :arrives}}` (`:arrives` a time) while in
+  transit. People who are occupied have `:doing` ("asleep").
   It also has `:last-seen [{:id :name :place :at :went}]` once the agent has parted from
-  someone: for each active person not with them now, where and when they last saw them (`:round`
-  instead of `:at` without a clock), most recent first, and `:went` (a place name) if they saw
+  someone: for each active person not with them now, where and when they last saw them, most
+  recent first, and `:went` (a place name) if they saw
   them go. See Space.
 
 Rules: include only what this agent may know: its own holdings, public facts, and things at its
@@ -1663,7 +1664,7 @@ candidate name matches: then it gives `existing`. Ordinary mock scripts need not
 #### Work and the judge
 
 `spend-time {doing, hours?, on?}` (turn-ending, every role but the GM, offered only with
-`:items` and a clock) spends time on work or a pastime:
+`:items`) spends time on work or a pastime:
 
 The tool and scene-judge prompts restrict timed activities to the current location: no travel,
 round trips, collection or delivery elsewhere, or work across several rooms. Movement within
@@ -1882,7 +1883,7 @@ classification has not yet been checked.
   `people` lists everyone present and the judged people: those the judge may change are marked
   `person: true` and have their id, `appearance` and `aspects`; the others are context, by
   name and what they're doing. All may show `physical` (each faculty as `{level, cause?, set_at}`,
-  with `set_at` a short time or, without a clock, `"round N"`), `impediments`, and `dead: true`.
+  with `set_at` a short time), `impediments`, and `dead: true`.
   When the scenario has `:inner` (see Inner state), everyone's
   entry also has `inner` (every fixed key, an empty one as `{"value": ""}`, then the open
   ones, each `{"value": "...", "set_at": "18:30"}`), and the judged people's also have their
@@ -2159,7 +2160,7 @@ tidy judge sees them: id, name, desc, aspects, owner, `in`, `consumable`, `drawn
 marked `candidate: true` (`item-steward/scene-things`); without candidates both are empty. Then
 `sleepers [{id name appearance aspects physical? impediments?}]`, plus
 `hindered [{id name appearance physical? impediments?}]`. Faculties have `level`, optional
-`cause`, and `set_at` (a short time, or a round without a clock). Hindered people have no
+`cause`, and `set_at` (a short time). Hindered people have no
 private context or inner state in this request. With inner state each sleeper also has their
 `outlook` (the notes their temperament gives them), their `inner` state (as the work judge sees it: every fixed key, with when each
 entry was set), and how they spend the night: someone asleep has `went_to_sleep` (the round
@@ -2472,7 +2473,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
 - **Judges:** work and immediate `act-on` may set or clear faculties and impediments, or kill
   judged people. The steward may clear or ease living people's existing problems overnight,
   never set or worsen them. `physical/judge-view` gives each faculty's `level`, optional
-  `cause`, and `set_at` from `:since`, as a short time (or round without a clock); agent views
+  `cause`, and `set_at` from `:since`, as a short time; agent views
   keep the phrases above. `:mock-judge` and `:mock-steward` may return the same physical fields
   as their real counterparts. Neither default mock changes bodies.
 - **What to tell agents:** `physical/rules`, plus guidance on `act-on` in scenarios offering it
@@ -2854,8 +2855,8 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   `:people/departed {id reason towards off-map?}` makes someone `:away`, clears
   location/travel/occupation and stops turns; their notes and history survive.
 - **Leaving with a return time** (visits' `take-leave`): `arrivals/return-args`,
-  `arrivals/return-reason` (both or neither, later than now, within `arrivals/max-return-days` (7),
-  only with a clock) and `arrivals/take-leave-doc`.
+  `arrivals/return-reason` (both or neither, later than now, within `arrivals/max-return-days` (7))
+  and `arrivals/take-leave-doc`.
 - **A written character** is ordinary work: `spend-time {doing hours? contact?}` may name a contact
   the writer knows of (`:known-to`); omit `contact` (or give an empty string) for other activities.
   Its job snapshots only the writer's knowledge (contact id as `:contact-id`, name, line, their
@@ -2902,8 +2903,7 @@ params)` constructs one, `(actions/description action world)` resolves it, and `
 action world)` builds its model-facing tool, including kind/limit hints. Pass the world in model
 requests and human-seat panel forms. Shorter renderer/tool arities use the default setting for
 old callers. `clock/world-label` applies the pack's clock label. Dated tool docs use
-`prompts/example-date`: the run's start date, or `1970-01-01` without a clock, solely as a format
-example. Judge briefs include architect/delivery paragraphs only with the corresponding places;
+`prompts/example-date`: the run's start date, solely as a format example. Judge briefs include architect/delivery paragraphs only with the corresponding places;
 visits' post option is described only with a post office. `docs/prompts.md` lists every shared
 template, what it's for and its parameters: the paths a pack can override.
 
@@ -3152,21 +3152,28 @@ Neither the polish nor `roll-cast!` rewrites it.
 
 ### Time (`manor.clock`)
 
-If `:init` returns a `:clock`, rounds have times. Round 1 starts at `:start`, and each round is
-`:minutes-per-round` later.
+Every world has a clock: `:init` must return a `:clock`, and a run without one doesn't start.
+Round 1 starts at `:start`, and each round is `:minutes-per-round` later. Rounds stay the engine's
+unit (`:round` on the world and on events, `:max-rounds`, `:build-rounds`, a job's `:due`); models
+and people are shown times, never round numbers. A scenario whose round is a day sets
+`:minutes-per-round 1440` (`village`, `treasure`).
 
-- Prompts show the time instead of the round: the header ("# Saturday 15 October 1904, 09:30"),
+- Prompts show the time, not the round: the header ("# Saturday 15 October 1904, 09:30"),
   event and note lines (`[09:30]`, or `[Sun 07:00]` on another day), and the view's `:time`.
   Round start and end markers are left out of agent prompts; the GM still sees them.
-- Helpers: `(clock/label c round)`, `(clock/short-label c round today)`,
-  `(clock/round-at c round "07:00")` (the round when someone waiting until 07:00 acts again),
-  `(clock/rounds-for c minutes)`, `(clock/rounds-per-day c)`, `(clock/hh-mm? s)`.
-- The clock is in the world (`(:clock world)`), so actions and views can use it.
+- Helpers that take the world, which is what most code wants: `(clock/now world)` (a
+  `LocalDateTime`), `(clock/short-time world round)` ("09:30", or "Sun 07:00" on another day),
+  `(clock/world-label world round)` (in full, in the setting's format), `(clock/minutes world
+  rounds)`, `(clock/rounds world minutes)`, `(clock/open-now? world [open close])`.
+- The arithmetic underneath takes the clock, `(:clock world)`: `(clock/time-of c round)`,
+  `(clock/round-of c time)`, `(clock/round-at c round "07:00")` (the round when someone waiting
+  until 07:00 acts again), `(clock/rounds-per-day c)`, `(clock/day-of c round)`, and
+  `(clock/hh-mm? s)`.
 - The run option `:max-rounds` (CLI: `--max-rounds N`) pauses at that round, independently of
   the clock; use it with `:max-cost` for short real checks.
 - The run option `:start` (CLI: `--start 1904-10-15T21:00`) replaces the clock's `:start` for one
   run and keeps its `:minutes-per-round`, so you can begin near what you want to test (bedtime,
-  say). It's checked like the clock, and a scenario without a clock refuses it. Only the time
+  say). It's checked like the clock. Only the time
   changes: people start where the world file puts them (at 21:00 still in their 08:00 places), so
   a late start may need a mock script or world file that makes sense then.
 

@@ -12,7 +12,7 @@
 (defn now
   "The time of day of the current round, as a LocalTime."
   ^LocalTime [world]
-  (.toLocalTime (clock/time-of (:clock world) (:round world))))
+  (.toLocalTime (clock/now world)))
 
 (defn bedroom-of [world id] (get-in world [:state :bedrooms id]))
 

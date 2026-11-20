@@ -881,7 +881,7 @@
         role (:role (w/agent world id))]
     (str/join "\n" (concat (map :content (prompt/agent-messages (:scenario run) world (e/events run) id (:opts run)))
                            (for [act (a/available (a/for-role (:actions run) role) world id)]
-                             (get-in (a/->tool act) [:function :description]))))))
+                             (get-in (a/->tool act world) [:function :description]))))))
 
 (deftest briefs-come-from-the-world-file
   (let [run (start)

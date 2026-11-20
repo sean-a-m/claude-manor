@@ -8,7 +8,8 @@
 
 (def scenario
   {:name :prize
-   :init (fn [_] {:state {:winner nil}
+   :init (fn [_] {:clock {:start "1904-10-15T08:00" :minutes-per-round 30}
+                  :state {:winner nil}
                   :agents [{:name "P1" :role :player} {:name "P2" :role :player}]})
    :roles {:player {:brief "Claim the prize." :spawnable? true}
            :gm {:brief "Test GM."}}

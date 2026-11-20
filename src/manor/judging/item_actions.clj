@@ -201,8 +201,7 @@
            (here-list world actor) "; " (carried-list world actor) "; " (people-list world actor)))))
 
 (defn- work-on-reason [world actor {ids :items}]
-  (cond (nil? (:clock world)) "there is no game time to work in"
-        (nil? (space/location-of world actor)) "you can't work on things while travelling"
+  (cond (nil? (space/location-of world actor)) "you can't work on things while travelling"
         :else (some #(work-reason world actor %) (distinct ids))))
 
 (defn- work-on-events
@@ -212,7 +211,7 @@
   deterministic."
   [world actor {ids :items :keys [doing hours]}]
   (let [id (str "job-" (inc (:seq world)))
-        due (+ (:round world) (clock/rounds-for (:clock world) (* 60 (or hours items/default-work-hours))))
+        due (+ (:round world) (clock/rounds world (* 60 (or hours items/default-work-hours))))
         {people true things false} (group-by #(boolean (person-id? world actor %)) (distinct ids))]
     [{:type :item/work-begun :visible-to :gm
       :data (cond-> {:id id :actor actor :items (vec things) :doing doing
@@ -245,7 +244,10 @@
              [:vector {:min (if alias? 1 0) :max items/max-work-items} :string]]
             [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]
             [:hours {:optional true} [:double {:min 0.5 :max items/max-work-hours}]]]
-     :available? (fn [world _] (some? (:clock world)))
+     ;; Always offered. The check only keeps the tool's place in the list, after the
+     ;; tools without one (manor.actions/available), where it was while a world
+     ;; could lack a clock; dropping it moves the tool up for every model.
+     :available? (constantly true)
      :admission :items/activity-check
      :valid? (fn [world actor args] (work-on-reason world actor (activity-args args)))
      :effect (fn [world actor args] (work-on-events world actor (activity-args args)))}))

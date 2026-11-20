@@ -47,11 +47,14 @@
                                     [(:id ag) (prompt/agent-view (:scenario run) (e/world run) (:id ag))])))))
           (finally (e/stop-run run)))))))
 
-(defn- events-of [specs]
+(defn- events-of
+  "`specs` stamped in order, after the event that gives the world its clock."
+  [specs]
   (:events (reduce (fn [{:keys [world events]} event]
                      (let [event (w/stamp world event)]
                        {:world (w/apply-stamped world event) :events (conj events event)}))
-                   {:world (w/new-world) :events []} specs)))
+                   {:world (w/new-world) :events []}
+                   (cons {:type :world/initialized :data {:scenario :fixture :state {} :clock support/clock}} specs))))
 (defn- location [id & [extra]] {:type :space/location-added :data {:location (merge {:id id :name id} extra)}})
 (defn- route [a b travel one-way?] {:type :space/route-opened :data {:from a :to b :travel travel :one-way? one-way?}})
 (defn- snapshot-of [events]
@@ -113,7 +116,7 @@
     (is (str/includes? rendered "data-id=\"person /&quot;&lt;&gt;&amp;?[]\""))
     (is (str/includes? rendered "person asleep acting"))
     (is (str/includes? rendered "stair"))
-    (is (str/includes? rendered "4 rounds"))
+    (is (str/includes? rendered "120 min"))
     (is (str/includes? rendered "data-id=\"traveller\""))
     (is (str/includes? (html (scene/away-strip snap result)) "retired"))
     (is (str/includes? (html (scene/away-strip snap result)) "away"))
@@ -162,8 +165,8 @@
     (let [roads (snapshot-of (events-of [(location "a") (location "b")
                                           (route "a" "b" 2 true) (route "b" "a" 5 true)]))
           rendered (html (scene/svg roads (scene/presentation roads)))]
-      (is (str/includes? rendered "2 rounds"))
-      (is (str/includes? rendered "5 rounds")))
+      (is (str/includes? rendered "60 min"))
+      (is (str/includes? rendered "150 min")))
     (let [incomplete (assoc-in snap [:world :agents "traveller"]
                                  {:id "traveller" :name "Traveller" :status :active :role :guest
                                   :travel {:from "a" :to "b"}})]

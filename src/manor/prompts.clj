@@ -140,9 +140,7 @@
   ([path params] (fn [world] (render world path params))))
 
 (defn example-date
-  "The run's start date, stable across requests; a format example without
-  a clock uses the Gregorian epoch, never the machine's current date."
+  "The run's start date, stable across requests: a format example, never
+  the machine's current date."
   [world]
-  (if-let [c (:clock world)]
-    (str (.toLocalDate (clock/time-of c 1)))
-    "1970-01-01"))
+  (str (.toLocalDate (clock/time-of (:clock world) 1))))

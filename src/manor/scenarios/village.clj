@@ -16,6 +16,7 @@
   approval (send-letter), world systems, and the GM spawning newcomers."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
+            [manor.clock :as clock]
             [manor.io.bridge :as bridge]
             [manor.core.space :as space]
             [manor.narrate :as narrate]
@@ -33,8 +34,10 @@
 
 (defn- hold [world id k] (get-in world [:state :holdings id k] 0))
 
-(defn- date-for-round [world round]
-  (str (.plusDays (LocalDate/parse (get-in world [:state :start-date])) (dec round))))
+(defn- date-for-round
+  "The date of `round`, by the clock: a round is a day."
+  [world round]
+  (str (.toLocalDate (clock/time-of (:clock world) round))))
 
 (defn- villagers [world] (filter #(not= :gm (:role %)) (w/active-agents world)))
 
@@ -454,9 +457,12 @@
                                   :data {:holdings {:coins 20 :grain 6}}}])}
    :gm {:brief "This is a small farming village near Lisbon. The engine runs the economy and the weather. Respond to villagers' requests sensibly (for example, invite a newcomer if the village really needs one), and rarely help a starving villager with a caravan. You can close or reopen routes for events like storms, but only rarely. Do not intervene otherwise."}})
 
-(defn init [{:keys [start-date]}]
-  {:state {:place {:name "Sintra, near Lisbon" :lat 38.80 :lon -9.38}
-           :start-date (or start-date "2025-04-01")
+(defn init
+  "The village at its start. A round is a day from `start-date`, and the
+  clock's dates are the ones whose weather is asked for (`date-for-round`)."
+  [{:keys [start-date] :or {start-date "2025-04-01"}}]
+  {:clock {:start (str start-date "T08:00") :minutes-per-round 1440}
+   :state {:place {:name "Sintra, near Lisbon" :lat 38.80 :lon -9.38}
            :date nil
            :weather nil
            :tax-percent 0

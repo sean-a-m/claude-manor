@@ -121,7 +121,7 @@
       [{:role "system" :content (instructions world config relations-config (some? books))}
        {:role "user"
         :content (str "# The conversation\n\n"
-                      "- Time: " (if (:clock world) (clock/world-label world (:round world)) (str "round " (:round world))) "\n"
+                      "- Time: " (clock/world-label world (:round world)) "\n"
                       (when place (str "- Place: " (:name (space/location world place) place) "\n"))
                       "\n```json\n"
                       (json/write-value-as-string scene pretty)

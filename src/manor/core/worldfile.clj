@@ -2,7 +2,7 @@
   "World files: a scenario's starting world as EDN data instead of code.
 
     {:meta {:name \"Claudeworth Manor\"
-            :start \"1904-10-15T08:00\"       ; optional clock (manor.clock)
+            :start \"1904-10-15T08:00\"       ; the clock (manor.clock)       
             :minutes-per-round 30}
      :locations [{:id \"entrance-hall\" :name \"Entrance hall\" :desc \"...\"
                   :connects-to [\"study\" \"drawing-room\"]   ; next door: :travel 0

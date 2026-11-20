@@ -488,11 +488,10 @@
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall, 21:00
         work-on (action run :work-on)
         check (fn [world actor args] (a/check work-on world actor args))]
-    (testing "turn-ending, for everyone but the GM, and offered only in worlds with a clock"
+    (testing "turn-ending, for everyone but the GM"
       (is (= :final (a/kind work-on)))
       (is (not (a/allowed? work-on :gm)))
       (is (= [work-on] (a/available [work-on] world "ada")))
-      (is (empty? (a/available [work-on] (dissoc world :clock) "ada")))
       (is (not-any? #(= :work-on (:name %)) (e/all-actions (e/load-scenario :village)))))
     (testing "the arguments: 1-6 items, doing 3-400 characters, hours 0.5-4"
       (is (str/includes? (:error (a/decode-args work-on {:items [] :doing "dusting"})) "items has 0 items"))
@@ -512,7 +511,6 @@
         (is (nil? (check world "ada" {:items ["hall" "clock"] :doing "dusting"})))
         (is (str/starts-with? (check world "ada" {:items ["porch"] :doing "sweeping"}) "porch is neither here nor carried by you")))
       (is (str/starts-with? (check world "ada" {:items ["teapot"] :doing "mending"}) "teapot is neither here nor carried by you"))
-      (is (= "there is no game time to work in" (check (dissoc world :clock) "ada" {:items ["clock"] :doing "dusting"})))
       (let [[travelling] (perform run (at world "ada" "green") "ada" :move {:to "farm"})]
         (is (= "you can't work on things while travelling" (check travelling "ada" {:items ["clock"] :doing "dusting"})))))
     (testing "the job (seen by the GM) and the occupation that carries its id (seen by the room)"
@@ -980,7 +978,6 @@
         args {:doing "taking stock" :hours 1 :on ["pantry" "pantry"]}]
     (is (= :final (a/kind spend)))
     (is (not (a/allowed? spend :gm)))
-    (is (empty? (a/available [spend] (dissoc world :clock) "ben")))
     (is (nil? (a/check spend world "ben" args)))
     (is (= (a/effect-events spend world "ben" args)
            (a/effect-events alias world "ben" {:doing "taking stock" :hours 1 :items ["pantry" "pantry"]})))

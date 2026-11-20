@@ -24,8 +24,7 @@
     (is (= 1 (clock/day-of c 32)) "23:30 on the first day")
     (is (= 2 (clock/day-of c 33)) "midnight starts the second")
     (is (= 2 (clock/day-of c 80)))
-    (is (= 3 (clock/day-of c 81))))
-  (is (= [1 1 2 2] (map #(clock/day-of nil %) [0 48 49 96]))))
+    (is (= 3 (clock/day-of c 81)))))
 
 (deftest parts-per-day-and-per-opening
   (let [dir (temp-dir) log (store/llm-log)]

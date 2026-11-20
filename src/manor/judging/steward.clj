@@ -34,8 +34,8 @@
   clock start and hasn't run yet. An already-past time on a partial first
   day is skipped; starting exactly at :at runs immediately."
   [world {:keys [at]}]
-  (when (and at (:clock world))
-    (let [now (clock/time-of (:clock world) (:round world))
+  (when at
+    (let [now (clock/now world)
           time (java.time.LocalTime/parse at)
           today (.atTime (.toLocalDate now) time)
           target (if (.isAfter today now) (.minusDays today 1) today)
@@ -163,10 +163,9 @@
               :parameters (mjs/transform (answer-schema inner-config))}})
 
 (defn- at-label
-  "When `round` is, as the steward reads it: \"21:00\", \"Sun 07:00\", or
-  without a clock \"round 6\"."
+  "When `round` is, as the steward reads it: \"21:00\" or \"Sun 07:00\"."
   [world round]
-  (if-let [c (:clock world)] (clock/short-label c round (:round world)) (str "round " round)))
+  (clock/short-time world round))
 
 (defn- with-marks
   "`json` of the thing `it` as the steward sees it: marked `candidate` when

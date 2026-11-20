@@ -227,7 +227,7 @@
 (defn expected-at
   "When someone sent for now is expected: `lead-hours` on."
   ^LocalDateTime [world]
-  (.plusMinutes (clock/time-of (:clock world) (:round world)) (* 60 lead-hours)))
+  (.plusMinutes (clock/now world) (* 60 lead-hours)))
 
 (defn about-for
   "What `actor` sends for contact `c` about: `about` if given, else what
@@ -278,7 +278,7 @@
         at (expected-at world)]
     (into [{:type :contacts/sent-for :visible-to (cond-> #{actor} (w/active? world id) (conj id))
             :data {:id id :by actor :about about :at (meeting-place world)
-                   :when (clock/short-label (:clock world) (clock/round-of (:clock world) at) (:round world))}}]
+                   :when (clock/short-time world (clock/round-of (:clock world) at))}}]
           (visits/sent-for-events world actor (cond-> {:guest id :about about :at at}
                                                 (not (:local? c)) (assoc :situation (arrival-situation world actor c about)))))))
 

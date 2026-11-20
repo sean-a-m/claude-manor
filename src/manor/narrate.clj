@@ -24,11 +24,9 @@
   (get names [:loc loc-id] loc-id))
 
 (defn at
-  "When `round` starts: a time with a clock (\"Sun 07:00\"), else \"round N\"."
+  "When `round` starts, as a short time (\"09:30\", or \"Sun 07:00\" on another day)."
   [names round]
-  (if-let [c (get names [:clock])]
-    (clock/short-label c round (get names [:today]))
-    (str "round " round)))
+  (clock/short-label (get names [:clock]) round (get names [:today])))
 
 (defn render
   "The prompt template at `path` (manor.prompts), filled from `params`, for
@@ -190,13 +188,13 @@
 
 (defn names
   "Display names: agent id -> name, [:loc id] -> location name, and
-  [:item id] -> item name, and [:money] -> the currency spec.
-  With a clock, also [:clock] and [:today] (the
-  current round), for `at`."
+  [:item id] -> item name, [:money] -> the currency spec, and [:clock] and
+  [:today] (the current round), for `at`."
   [world]
-  (cond-> (merge (into {} (map (juxt key (comp :name val))) (:agents world))
-                 (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
-                 (item-names world)
-                 {[:money] (:money (settings/pack world))
-                  [:prompts] (:prompts (settings/pack world))})
-    (:clock world) (assoc [:clock] (:clock world) [:today] (:round world))))
+  (merge (into {} (map (juxt key (comp :name val))) (:agents world))
+         (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
+         (item-names world)
+         {[:money] (:money (settings/pack world))
+          [:prompts] (:prompts (settings/pack world))
+          [:clock] (:clock world)
+          [:today] (:round world)}))

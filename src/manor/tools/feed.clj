@@ -1,7 +1,6 @@
 (ns manor.tools.feed
   "The panel's event feed in pages, so a long run never puts every event in
-  the browser at once. Events group into days: in-world dates with a clock,
-  else blocks of `block-rounds` rounds. A day's events are shown newest
+  the browser at once. Events group into days, by in-world date. A day's events are shown newest
   first, `page-size` to a page. Pure: it takes the world and the events
   already filtered for the viewer."
   (:require [manor.clock :as clock])
@@ -9,20 +8,14 @@
            (java.util Locale)))
 
 (def page-size 400)
-(def block-rounds 48)
-
 (defn- day-key-fn
-  "A function from a round to its day's key: a LocalDate with a clock, else
-  the block number. Memoised per call, since many events share a round."
+  "A function from a round to its day's key, a LocalDate. Memoised per
+  call, since many events share a round."
   [world]
-  (memoize (if-let [c (:clock world)]
-             #(.toLocalDate (clock/time-of c %))
-             #(quot (dec (max 1 %)) block-rounds))))
+  (memoize #(.toLocalDate (clock/time-of (:clock world) %))))
 
 (defn day-label [world k]
-  (if (:clock world)
-    (.format k (DateTimeFormatter/ofPattern (str (clock/date-pattern world) " yyyy") Locale/ENGLISH))
-    (str "rounds " (inc (* k block-rounds)) "–" (* (inc k) block-rounds))))
+  (.format k (DateTimeFormatter/ofPattern (str (clock/date-pattern world) " yyyy") Locale/ENGLISH)))
 
 (defn- days
   "The events grouped by day, oldest day first: [{:key :label :events}].

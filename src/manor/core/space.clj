@@ -146,23 +146,21 @@
 
 (defn- seen-where
   "Where `agent-id` last saw each person `keep?` accepts (an id), most recent
-  first: [{:id :name :place (a place name) :at (a time, or :round) :went (a
-  place name, if they saw them go)}]."
+  first: [{:id :name :place (a place name) :at (a time) :went (a place
+  name, if they saw them go)}]."
   [world agent-id keep?]
-  (let [c (:clock world)
-        loc-name #(:name (location world %) %)]
+  (let [loc-name #(:name (location world %) %)]
     (->> (get-in world [:seen agent-id])
          (filter (fn [[id _]] (keep? id)))
          (sort-by (fn [[id {:keys [round]}]] [(- round) (:name (w/agent world id))]))
          (mapv (fn [[id {:keys [place round went]}]]
-                 (cond-> {:id id :name (:name (w/agent world id)) :place (loc-name place)}
-                   c (assoc :at (clock/short-label c round (:round world)))
-                   (not c) (assoc :round round)
+                 (cond-> {:id id :name (:name (w/agent world id)) :place (loc-name place)
+                          :at (clock/short-time world round)}
                    went (assoc :went (loc-name went))))))))
 
 (defn last-seen
   "Where `agent-id` last saw each active person who isn't with them now, most
-  recent first: [{:id :name :place (a place name) :at (a time, or :round)
+  recent first: [{:id :name :place (a place name) :at (a time)
   :went (a place name, if they saw them go)}]."
   [world agent-id]
   (let [with-me (present world (location-of world agent-id))]
@@ -181,19 +179,14 @@
   round numbers."
   [world agent-id]
   (let [a (w/agent world agent-id)
-        c (:clock world)
         loc-name #(:name (location world %))]
     (cond->
       (if-let [{:keys [from to arrives]} (:travel a)]
-        {:travelling (cond-> {:from from :to to :to-name (loc-name to)}
-                       c (assoc :arrives (clock/world-label world arrives))
-                       (not c) (assoc :arrives-round arrives))}
+        {:travelling {:from from :to to :to-name (loc-name to) :arrives (clock/world-label world arrives)}}
         (let [loc (:location a)]
           {:here (select-keys (location world loc) [:id :name :desc :aspects])
            :exits (mapv (fn [{:keys [to travel]}]
-                          (cond-> {:to to :name (loc-name to)}
-                            c (assoc :travel-minutes (* travel (:minutes-per-round c)))
-                            (not c) (assoc :travel-rounds travel)))
+                          {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)})
                         (exits world loc))
            :people-here (mapv #(person world %) (sort (into (disj (present world loc) agent-id)
                                                              (physical/dead-at world loc))))}))

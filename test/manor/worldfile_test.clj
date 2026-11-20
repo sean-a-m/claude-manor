@@ -149,5 +149,4 @@
   (let [run (e/start-run :village {:llm :mock :offline? true :test? true :run-id (str (gensym "village-"))})]
     (is (nil? (store/read-world-start (:dir run))))
     (is (not (.exists (io/file (:dir run) "map.edn"))))
-    (is (nil? (:clock (e/world run))))
     (e/stop-run run)))

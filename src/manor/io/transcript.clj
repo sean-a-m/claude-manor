@@ -25,9 +25,7 @@
 (def ^:private hidden #{:llm/usage :round/started :round/ended})
 
 (defn- round-label [world round]
-  (if-let [c (:clock world)]
-    (str (clock/short-label c round 1) " (round " round ")")
-    (str "Round " round)))
+  (str (clock/short-label (:clock world) round 1) " (round " round ")"))
 
 (defn- visibility [{v :visible-to}]
   (if (set? v) (str/join "," (sort v)) (name v)))

@@ -23,7 +23,7 @@
   (:events (reduce (fn [{:keys [world events]} event]
                      (let [event (w/stamp world event)]
                        {:world (w/apply-stamped world event) :events (conj events event)}))
-                   {:world (w/new-world) :events []} specs)))
+                   {:world (support/new-world) :events []} specs)))
 (defn- snap [events]
   {:id "temporal" :events events :world (w/replay events) :scenario {:scene household/hooks}
    :status {:state :idle :mode :manual :acting #{}}})
@@ -37,7 +37,8 @@
                           :price 240 :account "household" :due 5 :by "owner" :connects-to ["hall"]}})
 (def completed {:type :building/works-completed
                 :data {:plan-id "extension" :room "extension-2" :name "Morning room" :domain :house :connects-to ["hall"]}})
-(def initial [{:type :world/initialized :data {:state {:accounts {"household" 5000} :works [] :plans {}}}}
+(def initial [{:type :world/initialized :data {:state {:accounts {"household" 5000} :works [] :plans {}}
+                                               :clock support/clock}}
               (location "hall") (location "study") (route "hall" "study")
               {:type :round/started :data {:round 1}}
               {:type :building/plans-drawn :data {:plan plan}}])
@@ -127,7 +128,6 @@
       (is (str/includes? (html (scene/svg early (scene/presentation early))) "closed-shop")))
     (is (false? (time/closed? (:world snapshot) {:hours ["09:00" "18:00"]})))
     (is (true? (time/closed? (assoc (:world snapshot) :round 21) {:hours ["09:00" "18:00"]})))
-    (is (nil? (time/closed? (dissoc (:world snapshot) :clock) {:hours ["09:00" "18:00"]})))
     (is (nil? (time/closed? (:world snapshot) {:hours ["bad"]})))
     (let [occupation (snap (events-of (conj specs
                                            {:type :agent/occupied :actor "worker" :data {:activity "resting" :until 5}}

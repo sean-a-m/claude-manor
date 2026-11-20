@@ -91,7 +91,7 @@
 
 (defn- due [world round]
   (when (number? round)
-    (if (:clock world) (clock/world-label world round) (str "r" round))))
+    (clock/world-label world round)))
 
 (defn inspect [world kind id]
   (case kind

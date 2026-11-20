@@ -325,7 +325,6 @@
 (deftest shared-initial-validation-and-deterministic-order
   (with-run [run {}]
     (let [world (e/world run)]
-      (is (thrown-with-msg? Exception #"requires a simulation clock" (c/init-events (dissoc world :clock) {} [])))
       (is (thrown-with-msg? Exception #"non-negative integer" (c/init-events world {:lookahead-days -1} [])))
       (is (thrown-with-msg? Exception #"already reserved" (c/init-events world {} [day day])))
       (is (thrown-with-msg? Exception #"persisted calendar lifecycle"

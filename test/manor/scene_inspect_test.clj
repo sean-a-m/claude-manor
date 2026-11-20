@@ -26,7 +26,7 @@
         (reduce (fn [{:keys [events world]} event]
                   (let [event (w/stamp world event)]
                     {:events (conj events event) :world (w/apply-stamped world event)}))
-                {:events [] :world (w/new-world)} specs)]
+                {:events [] :world (support/new-world)} specs)]
     {:events events :world world}))
 (defn- location [id] {:type :space/location-added :data {:location {:id id :name id}}})
 (defn- agent [id & [extra]]

@@ -102,9 +102,9 @@
 
 (defn until-round
   "The round someone knocked out now for `minutes` comes to: at least the
-  next one. Without a clock, the next round."
+  next one."
   [world minutes]
-  (+ (:round world) (if-let [c (:clock world)] (clock/rounds-for c minutes) 1)))
+  (+ (:round world) (clock/rounds world minutes)))
 
 ;; ---------------------------------------------------------------------------
 ;; Reasons: what an action's :valid? says, repeating the status and its cause
@@ -193,9 +193,7 @@
       (into (array-map)
             (for [faculty (keys faculties) :let [e (get entries faculty)] :when e]
               [faculty (cond-> (select-keys e [:level :cause])
-                         (:since e) (assoc :set_at (if-let [c (:clock world)]
-                                                    (clock/short-label c (:since e) (:round world))
-                                                    (str "round " (:since e)))))])))))
+                         (:since e) (assoc :set_at (clock/short-time world (:since e))))])))))
 
 (def cant-see
   "What someone who can't see is told in their view, in place of the people

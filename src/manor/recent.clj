@@ -26,7 +26,7 @@
   "The latest events `viewer` can see, oldest first: at least the last `n`
   and fewer than 2n (see `window`). Usage bookkeeping is never shown to
   agents or the GM. With `hide-rounds?`, round start and end markers are left
-  out too (with a clock, every line carries its time)."
+  out too (every line carries its time)."
   ([events viewer n] (visible-events events viewer n false))
   ([events viewer n hide-rounds?]
    (->> events
@@ -36,11 +36,9 @@
         (window n))))
 
 (defn stamp
-  "Line prefix for something that happened in `round`: [09:30] with a clock, else [r3]."
+  "Line prefix for something that happened in `round`: [09:30]."
   [world round]
-  (if-let [c (:clock world)]
-    (str "[" (clock/short-label c round (:round world)) "]")
-    (str "[r" round "]")))
+  (str "[" (clock/short-time world round) "]"))
 
 (defn event-lines
   "`events` as one text, a stamped narrated line each, or \"(nothing yet)\"."

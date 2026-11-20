@@ -56,12 +56,7 @@
       (is (not (due? (assoc-in (clocked 12) [:agents "ada" :spawned-round] 10)))))
     (testing "no times, no entries"
       (is (not (journal/due? (clocked 30) "ada" [])))
-      (is (empty? (journal/actions []))))
-    (testing "without a clock, every 24 rounds"
-      (let [world #(-> (clocked %) (dissoc :clock))]
-        (is (not (due? (world 24))))
-        (is (due? (world 25)))
-        (is (not (due? (wrote (world 30) 25))))))))
+      (is (empty? (journal/actions []))))))
 
 (deftest journal-takes-at-most-two-lines
   (let [action (first (journal/actions ["12:00"]))

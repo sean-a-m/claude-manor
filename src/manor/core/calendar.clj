@@ -30,7 +30,7 @@
    [:status [:enum :pending :due :reviewed :historical :cancelled]]
    [:revision pos-int?]])
 
-(defn now [world] (clock/time-of (:clock world) (:round world)))
+(def now clock/now)
 (defn- date-of [entry]
   (if (:date entry) (LocalDate/parse (:date entry))
       (.toLocalDate (LocalDateTime/parse (:at entry)))))
@@ -170,7 +170,6 @@
   "Fresh initialization, after the final clock and cast. Same-day all-day catch-up
   queues here; no model call. Exported lifecycle is preserved, not reinitialized."
   [world config entries]
-  (when-not (:clock world) (throw (ex-info "calendar requires a simulation clock" {})))
   (when-not (and (map? config) (nat-int? (:lookahead-days config 30)))
     (throw (ex-info "calendar lookahead-days must be a non-negative integer" {})))
   (when-not (or (nil? entries) (vector? entries)) (throw (ex-info "initial calendar must be a vector" {})))

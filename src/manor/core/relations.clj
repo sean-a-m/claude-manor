@@ -76,10 +76,7 @@
 ;; ---------------------------------------------------------------------------
 ;; What people and judges see
 
-(defn- when-set [world round]
-  (if-let [c (:clock world)]
-    (clock/short-label c round (:round world))
-    (str "round " round)))
+(defn- when-set [world round] (clock/short-time world round))
 
 (defn- shown
   "The latest `n` of `entries` as a prompt shows them: when, the feeling and why."

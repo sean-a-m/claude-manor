@@ -117,10 +117,9 @@
   [world {:keys [return-date return-time] :as args}]
   (when (or return-date return-time)
     (let [at (return-at args)]
-      (cond (not (:clock world)) "there is no clock here to come back by; leave without a return time"
-            (not (and return-date return-time)) "give both return-date and return-time, or neither"
+      (cond (not (and return-date return-time)) "give both return-date and return-time, or neither"
             (nil? at) (prompts/render world "docs/hiring/return-time-format.md"
                                       {:example-date (prompts/example-date world)})
-            (not (.isAfter at (clock/time-of (:clock world) (:round world)))) "the return time must be later than now"
-            (.isAfter at (.plusDays (clock/time-of (:clock world) (:round world)) max-return-days))
+            (not (.isAfter at (clock/now world))) "the return time must be later than now"
+            (.isAfter at (.plusDays (clock/now world) max-return-days))
             (str "say you'll be back within " max-return-days " days")))))

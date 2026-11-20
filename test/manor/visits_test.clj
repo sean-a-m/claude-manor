@@ -755,9 +755,9 @@
     (try
       (is (= :free (a/kind invite {} {:who "mrs-bell"})))
       (is (= :query (a/kind invite {} {:person "Mrs Bell"})))
-      (is (str/includes? (get-in (a/->tool invite) [:function :description]) "my father, Sir Henry Vane"))
-      (is (str/includes? (visits/rules {}) "my father, Sir Henry Vane"))
       (let [world (e/world run)]
+        (is (str/includes? (get-in (a/->tool invite world) [:function :description]) "my father, Sir Henry Vane"))
+        (is (str/includes? (visits/rules world) "my father, Sir Henry Vane"))
         (testing "hiring's rules say new staff come only when sent for"
           (is (str/includes? (rules/rules world) "come only when sent for")))
         (is (= "give who (their id) or person (who they are, in your words), not both"

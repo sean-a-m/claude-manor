@@ -69,7 +69,6 @@
     (is (= "2000-01-02 08:30" (clock/world-label world 2)))
     (is (= "Sunday 2 January 2000, 08:30" (clock/world-label (update world :state dissoc :setting-pack) 2)))
     (is (= "2000-01-02" (prompts/example-date world)))
-    (is (= "1970-01-01" (prompts/example-date {})))
     (testing "explicit parameters win; shared templates still render"
       (is (= "An agent in another era."
              (prompts/render world "agent/preamble.md" {:era "another era"})))

@@ -124,7 +124,8 @@
 (def scenario
   {:name :quiz
    :init (fn [_opts]
-           {:state {:current nil :answers {} :scores {} :finished? false}
+           {:clock {:start "2026-01-10T19:00" :minutes-per-round 10}
+            :state {:current nil :answers {} :scores {} :finished? false}
             :agents [{:name "Ana" :role :contestant :persona "Careful; checks facts before answering."}
                      {:name "Bo" :role :contestant :persona "Quick and confident."}]})
    :roles {:contestant {:brief "You are a contestant in a quiz. Each round one question is asked. You have a private personal assistant you can message with ask-assistant before answering; then submit your answer with the answer tool. You score a point for each correct answer. Your assistant's replies are private to you."

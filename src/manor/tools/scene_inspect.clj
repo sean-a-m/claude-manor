@@ -156,11 +156,11 @@
 (defn- label [x] (cond (nil? x) "not recorded" (keyword? x) (name x) (string? x) x :else (pr-str x)))
 (defn- at [world round]
   (if (number? round)
-    (str "r" round (when (:clock world) (str " · " (clock/world-label world round))))
+    (str "r" round " · " (clock/world-label world round))
     "not recorded"))
 (defn- duration [world rounds]
   (if (number? rounds)
-    (if-let [c (:clock world)] (str (* rounds (:minutes-per-round c)) " min") (str rounds " rounds"))
+    (str (clock/minutes world rounds) " min")
     "not recorded"))
 (defn- field [title value] [:div [:b (str title ": ")] (label value)])
 (defn- fields [values]
@@ -255,9 +255,9 @@
    (folded "Dialogue · said, whispered or heard" (events-view world dialogue))])
 
 (defn- routine-view [world routine]
-  (let [now (when-let [c (:clock world)] (.toString (.toLocalTime (clock/time-of c (:round world)))))
+  (let [now (.toString (.toLocalTime (clock/now world)))
         entries (sort-by :from routine)
-        current (when (and now (seq entries))
+        current (when (seq entries)
                   (or (last (filter #(and (clock/hh-mm? (:from %)) (<= (compare (:from %) now) 0)) entries))
                       (last entries)))]
     (if (seq entries)

@@ -3,7 +3,8 @@
   in independent batches: for each it asks the judge (manor.judging.scene
   builds the request) about the items still in reach, checks the answer, and
   emits the result."
-  (:require [manor.core.inner :as inner]
+  (:require [manor.clock :as clock]
+            [manor.core.inner :as inner]
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as physical-changes]
@@ -18,7 +19,7 @@
   (boolean (some #{place} items)))
 
 (defn minutes-of [world rounds]
-  (* (max 0 rounds) (get-in world [:clock :minutes-per-round])))
+  (clock/minutes world (max 0 rounds)))
 
 (defn- job-outcome
   "How `job` stands as the round starts, or nil while it's still going on."

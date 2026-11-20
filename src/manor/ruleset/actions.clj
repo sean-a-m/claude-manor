@@ -147,8 +147,7 @@
     :doc (prompts/doc "docs/sleep.md" {:max-sleep-hours max-sleep-hours})
     :args [:map [:until :string]]
     :valid? (fn [world actor {:keys [until]}]
-              (let [c (:clock world)
-                    round (:round world)
+              (let [round (:round world)
                     bed (places/bedroom-of world actor)
                     here (space/location-of world actor)
                     lodgings (places/lodgings world)]
@@ -160,7 +159,7 @@
                            (when (seq lodgings)
                              (str "; anyone without a bed of their own may sleep at " (places/named world lodgings))))
                       (not (clock/hh-mm? until)) "until must be a time of day like \"07:00\""
-                      (> (- (clock/round-at c round until) round) (clock/rounds-for c (* max-sleep-hours 60)))
+                      (> (- (clock/round-at (:clock world) round until) round) (clock/rounds world (* max-sleep-hours 60)))
                       (str until " is more than " max-sleep-hours " hours away; sleep until an earlier time"))))
     :effect (fn [world actor {:keys [until]}]
               [(occupation/occupy world actor "asleep" (clock/round-at (:clock world) (:round world) until) {:asleep? true})])}

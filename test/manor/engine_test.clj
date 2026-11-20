@@ -11,6 +11,7 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
+            [manor.scenarios.prize :as prize]
             [manor.adjudication :as adjudication]
             [manor.core.builtins :as b]
             [manor.narrate :as n]
@@ -320,11 +321,13 @@
         (is (= (:clock (e/world run)) (:clock (e/world b))))
         (e/stop-run b)))
     (e/stop-run run))
-  (testing "a bad :start, or a scenario without a clock, fails at start"
+  (testing "a bad :start fails at start"
     (is (thrown-with-msg? Exception #"bad :start option: :start must look like \"1904-10-15T08:00\", not \"23:00\""
-                          (hamlet {:start "23:00"})))
-    (is (thrown-with-msg? Exception #"the :start option needs a scenario with a clock; village has none"
-                          (mock-village {:start "1904-10-15T23:00"})))))
+                          (hamlet {:start "23:00"}))))
+  (testing "so does a scenario whose :init gives no clock"
+    (with-redefs [e/load-scenario (constantly (update prize/scenario :init (fn [init] #(dissoc (init %) :clock))))]
+      (is (thrown-with-msg? Exception #"scenario prize has no clock"
+                            (e/start-run :prize {:llm :mock :test? true :run-id (test-id "clockless")}))))))
 
 (deftest scenarios-can-exclude-actions
   (let [sc (e/load-scenario :hamlet)

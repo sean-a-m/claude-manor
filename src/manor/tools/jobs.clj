@@ -14,8 +14,7 @@
 
 (defn- when-at [world round]
   (cond (not (number? round)) ""
-        (:clock world) (str "r" round " · " (clock/short-label (:clock world) round (:round world)))
-        :else (str "r" round)))
+        :else (str "r" round " · " (clock/short-time world round))))
 
 (defn- who [world id] (when id [:a {:href (str "/agent/" id)} (:name (w/agent world id) id)]))
 (defn- place [world id] (when id (:name (space/location world id) id)))
@@ -102,6 +101,6 @@
   [world]
   (list
    [:style "tr.overdue td{color:#fc8} tr.closed td{color:#777} td{vertical-align:top}"]
-   [:div.vis "Round " (:round world) (when (:clock world) (str " · " (clock/world-label world (:round world))))
+   [:div.vis "Round " (:round world) " · " (clock/world-label world (:round world))
     ". Orange: due before this round. Grey: closed works."]
    (item-jobs world) (busy world) (work-orders world) (building world) (orders world) (visits world)))

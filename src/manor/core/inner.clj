@@ -84,9 +84,7 @@
   as \"\", then their open keys, each {:value v :set_at time}."
   [config world id]
   (let [{:keys [inner inner-at]} (w/agent world id)
-        when-set (fn [round] (if-let [c (:clock world)]
-                               (clock/short-label c round (:round world))
-                               (str "round " round)))]
+        when-set #(clock/short-time world %)]
     (into (array-map)
           (for [k (distinct (concat (fixed-keys config) (sort (keys inner))))]
             [k (cond-> {:value (get inner k "")}

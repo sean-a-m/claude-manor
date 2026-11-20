@@ -7,8 +7,8 @@
             [manor.tools.scene :as scene]
             [manor.tools.scene-inspect :as inspect]
             [manor.tools.scene-preview :as preview]
-            [manor.tools.web :as web]
-            [manor.world :as w]))
+            [manor.test-support :as support]
+            [manor.tools.web :as web]))
 
 (defn- crosses-interior? [[[ax ay] [bx by]] {:keys [x y w h]}]
   (cond
@@ -24,7 +24,7 @@
         after (layout/layout {:initial initial :current current})
         connection (last (:connections after))
         middle (get-in after [:rooms "b" :global])
-        snap {:world (w/new-world) :events [] :status {} :scenario {}}
+        snap {:world (support/new-world) :events [] :status {} :scenario {}}
         svg (str (h/html (scene/svg snap after)))
         basic (preview/svg after)]
     (is (= (:placement before) (:placement after)))
@@ -59,7 +59,7 @@
       (is (= routes (mapv :route connections))))))
 
 (defn- fixture [id]
-  (let [world (assoc (w/new-world)
+  (let [world (assoc (support/new-world)
                      :agents {id {:id id :name id :role :gm :status :active :controller :human}}
                      :agent-order [id])]
     {:id "synthetic" :world (atom world) :events (atom []) :last-calls (atom {})

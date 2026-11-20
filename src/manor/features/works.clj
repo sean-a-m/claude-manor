@@ -863,7 +863,6 @@
   (let [{:keys [worker status target] :as wo} (work-order world id)
         place (when wo (work-place world wo))]
     (or (known-reason world actor id)
-        (when (nil? (:clock world)) "there is no game time to work in")
         (when (not= actor worker) (str "work " id " isn't yours to carry out"))
         (when (and (away? wo) (= :accepted status))
           (str "work " id " is done away, not here: " (away-next world wo)))
@@ -889,7 +888,7 @@
         {:keys [doing] :as phase} (nth phases i)
         place (space/location-of world actor)
         job-id (str "job-" (inc (:seq world)))
-        due (+ (:round world) (clock/rounds-for (:clock world) (remaining phase)))]
+        due (+ (:round world) (clock/rounds world (remaining phase)))]
     [{:type :item/work-begun :visible-to :gm
       :data {:id job-id :actor actor :items [(if (or (#{:install :fabricate} kind) (place-alter? wo)) place target)] :doing doing
              :place place :started (:round world) :due due :work-order {:id id :phase i}}}
@@ -1288,7 +1287,7 @@
   "The earliest time the worker of away work `wo` may give for coming back
   if they leave now: `away-days` from now."
   [world wo]
-  (.plusDays (clock/time-of (:clock world) (:round world)) (long (:away-days wo))))
+  (.plusDays (clock/now world) (long (:away-days wo))))
 
 (defn- earliest-text [world wo]
   (str "take-leave with a return time on or after " (clock/when-label world (earliest-return world wo))))
@@ -1313,16 +1312,14 @@
 (defn away-next
   "The worker's next step for away work `wo` not yet away: for an alter,
   get its thing into their custody (`getting-text`) unless they have it,
-  then leave with a late enough return time; for a fabricate, only leave.
-  Nil without a clock."
+  then leave with a late enough return time; for a fabricate, only leave."
   [world {:keys [kind target back-at] :as wo}]
-  (when (:clock world)
-    (let [thing (str "the " (:name (items/item world target) target))]
-      (cond (and (= :alter kind) (has-target? world wo))
-            (str "you have " thing "; " (earliest-text world wo) ", and bring " thing " back done")
-            (= :alter kind) (str (getting-text world wo) "; then " (earliest-text world wo) ", and bring " thing " back done")
-            :else (str (earliest-text world wo) "; it will be left at the "
-                       (place-name world (or back-at (:place wo))) " when you come back")))))
+  (let [thing (str "the " (:name (items/item world target) target))]
+    (cond (and (= :alter kind) (has-target? world wo))
+          (str "you have " thing "; " (earliest-text world wo) ", and bring " thing " back done")
+          (= :alter kind) (str (getting-text world wo) "; then " (earliest-text world wo) ", and bring " thing " back done")
+          :else (str (earliest-text world wo) "; it will be left at the "
+                     (place-name world (or back-at (:place wo))) " when you come back"))))
 
 (defn- away-status
   "How an :away work stands, for anyone who sees it."
@@ -1446,7 +1443,7 @@
   (let [lines (for [wo (open-works world id)
                     :when (and (= :accepted (:status wo)) (nil? (job-for world (:id wo))))
                     :let [place (work-place world wo)]]
-                (if (and (away? wo) (:clock world))
+                (if (away? wo)
                   (prompts/render world "agent/reminder-work-away.md" {:id (:id wo) :next (away-next world wo)})
                   (prompts/render world "agent/reminder-work.md"
                                   {:id (:id wo)
@@ -1564,10 +1561,10 @@
              :worker (cond-> {:name (:name a worker) :is (worker-fitness world worker)}
                        (:persona a) (assoc :nature (:persona a)))
              :away-days away-days
-             :luck (return-luck world id)}
+             :luck (return-luck world id)
+             :days-away (days-away world wo)}
       item (assoc (if (= :alter kind) :as-planned :planned-thing) (select-keys item [:name :desc :aspects]))
-      it (assoc :thing-before (select-keys it [:name :desc :aspects]))
-      (:clock world) (assoc :days-away (days-away world wo)))))
+      it (assoc :thing-before (select-keys it [:name :desc :aspects])))))
 
 (defn return-compose
   "The works system's :compose: the return judge's checked verdict for each

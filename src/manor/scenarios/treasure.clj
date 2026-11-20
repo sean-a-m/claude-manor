@@ -73,7 +73,8 @@
 (def scenario
   {:name :treasure
    :init (fn [_opts]
-           {:state {:treasure-at "cave" :found-by nil :dug-by {} :nights 0}
+           {:clock {:start "1904-06-01T08:00" :minutes-per-round 1440}   ; a round is a day
+            :state {:treasure-at "cave" :found-by nil :dug-by {} :nights 0}
             :space {:locations [{:id "camp" :name "Camp" :desc "Tents and a fire."}
                                 {:id "forest" :name "Forest" :desc "Dense pines."}
                                 {:id "cave" :name "Cave" :desc "Dark and damp."}]

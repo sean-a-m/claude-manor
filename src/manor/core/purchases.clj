@@ -210,7 +210,7 @@
 (defn- work-status
   "How a work in the book stands, in words."
   [world r]
-  (let [at #(clock/short-label (:clock world) % (:round world))]
+  (let [at #(clock/short-time world %)]
     (case (:status r)
       :accepted "agreed and paid, to be carried out"
       :away (str "agreed and paid, away with the worker, due back by " (at (:due r)))
@@ -220,7 +220,7 @@
 (defn- status
   "Where a record's goods are now, in words."
   [world r]
-  (let [at #(clock/short-label (:clock world) % (:round world))
+  (let [at #(clock/short-time world %)
         place #(:name (space/location world %) %)]
     (case (:status r)
       :taken (if (:seller r) "taken away" "taken away at the counter")
@@ -241,7 +241,7 @@
     {:work (str (:id r) ": " (:item r))
      :done-by (who (:worker r))
      :ordered-by (who (:orderer r))
-     :agreed (clock/short-label (:clock world) (:bought r) (:round world))
+     :agreed (clock/short-time world (:bought r))
      :price (money/display (money/spec world) (:price r))
      :status (work-status world r)}))
 
@@ -251,7 +251,7 @@
   (let [who #(:name (w/agent world %) %)]
     {:payment (str "to " (who (:payee r)) ", for " (:for r))
      :paid-by (who (:payer r))
-     :paid (clock/short-label (:clock world) (:bought r) (:round world))
+     :paid (clock/short-time world (:bought r))
      :amount (money/display (money/spec world) (:price r))}))
 
 (defn- shop-entry
@@ -263,7 +263,7 @@
                      (:name (w/agent world seller) seller)
                      (:name (space/location world (:shop r)) (:shop r)))
              :for (:name (w/agent world (:buyer r)) (:buyer r))
-             :bought (clock/short-label (:clock world) (:bought r) (:round world))
+             :bought (clock/short-time world (:bought r))
              :goods (mapv #(str (:item %) " (" (:amount %) "), " (money/display spec (:price %))) rs)
              :total (money/display spec (reduce + (map :price rs)))
              :status (status world r)}

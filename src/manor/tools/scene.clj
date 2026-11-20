@@ -57,19 +57,18 @@
   (->> (str/split (str s) #"\s+") (remove str/blank?) (take 2) (map first) (apply str) str/upper-case))
 
 (defn- travel-label [world travel]
-  (if-let [c (:clock world)] (str (* travel (:minutes-per-round c)) " min")
-          (str travel " rounds")))
+  (str (clock/minutes world travel) " min"))
 
 (defn- agent-tooltip [world ag]
   (str (:name ag) " · " (label (:role ag)) " · " (label (:status ag))
        (when-let [{:keys [to arrives]} (:travel ag)]
          (str " · travelling to " (or (:name (space/location world to)) to)
               (when (number? arrives)
-                (str " · arrives " (if (:clock world) (clock/world-label world arrives) (str "r" arrives))))))
+                (str " · arrives " (clock/world-label world arrives)))))
        (when-let [busy (:busy ag)]
          (str " · " (:activity busy)
               (when-let [until (:until busy)]
-                (str " until " (if (:clock world) (clock/world-label world until) (str "r" until))))))))
+                (str " until " (clock/world-label world until)))))))
 
 (defn- token [snap ag x y]
   (let [world (:world snap)
@@ -147,8 +146,7 @@
                         (when closed? "closed ")
                         (when (:reservation? r)
                           (str "⚒ done " (if-let [due (:due r)]
-                                           (if-let [c (:clock world)] (clock/short-label c due (:round world))
-                                                   (str "r" due)) "time unknown") " "))
+                                           (clock/short-time world due) "time unknown") " "))
                         (str/join " · " badges))]
     [:g
      [:g (merge (selection "place" id) {:class (str "room" (when (:outside? r) " outside")
@@ -159,8 +157,7 @@
                    (when (seq badges) (str "\n" (str/join " · " badges)))
                    (when (:reservation? r)
                      (str "\nUnder construction" (when-let [due (:due r)]
-                                                  (str " · done " (if (:clock world)
-                                                                   (clock/world-label world due) (str "r" due)))))))]
+                                                  (str " · done " (clock/world-label world due))))))]
       [:rect (rect g)]
       [:text {:x (+ (:x g) 0.06) :y (+ (:y g) 0.26) :font-size 0.16
               :textLength (min (- (:w g) 0.12) (* 0.088 (count (str (or (:name r) id)))))
@@ -263,7 +260,7 @@
   (let [{:keys [state mode remaining acting pause-reasons error last-human-feedback]} status]
     [:section.scene-toolbar
      [:div [:b id] " · round " [:b (:round world)]
-      (when (:clock world) (str " · " (clock/world-label world (:round world))))
+      " · " (clock/world-label world (:round world))
       " · " (label state) " / " (label mode) (when remaining (str " (" remaining " left)"))
       (format " · cost $%.4f" (double (w/total-cost world)))]
      (when-let [f (get-in scenario [:scene :toolbar])] (f world))

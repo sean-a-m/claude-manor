@@ -1,12 +1,17 @@
 (ns manor.clock
-  "Game time for scenarios that want it. A clock maps rounds to times:
+  "Game time. Every world has a clock, which maps rounds to times:
 
     {:start \"1904-10-15T08:00\" :minutes-per-round 30}
 
   Round 1 starts at :start, round 2 one round later, and so on. A scenario's
-  :init returns the clock; the engine stores it in the world (:clock) through
-  :world/initialized, so it is replayed like everything else. Without a
-  clock, prompts and the panel show round numbers as before."
+  :init returns the clock (the engine refuses to start without one) and the
+  engine stores it in the world (:clock) through :world/initialized, so it
+  is replayed like everything else. Rounds stay the engine's unit (:round,
+  :max-rounds, an event's :round); models and people are shown times.
+
+  The functions that take a clock are the arithmetic; those that take the
+  world (`now`, `short-time`, `minutes`, `rounds`, `world-label`) are what
+  most callers want."
   (:require [manor.settings :as settings])
   (:import (java.time Duration LocalDateTime LocalTime)
            (java.time.format DateTimeFormatter)
@@ -41,16 +46,28 @@
   ^LocalDateTime [{:keys [start minutes-per-round]} round]
   (.plusMinutes (LocalDateTime/parse start) (* minutes-per-round (dec (max 1 round)))))
 
+(defn now
+  "The time now in `world`: when its current round starts."
+  ^LocalDateTime [world]
+  (time-of (:clock world) (:round world)))
+
+(defn minutes
+  "How long `rounds` rounds last in `world`, in minutes."
+  [world rounds]
+  (* rounds (:minutes-per-round (:clock world))))
+
+(defn rounds
+  "Whole rounds needed for `minutes` in `world` (at least 1)."
+  [world minutes]
+  (rounds-for (:clock world) minutes))
+
 (defn day-of
-  "Which day `round` falls on, counting from 1 at the start: by the calendar
-  date (days turn at midnight) with a clock, or in blocks of 48 rounds
-  without one."
+  "Which day `round` falls on, counting from 1 at the start, by the calendar
+  date (days turn at midnight)."
   [clock round]
-  (if clock
-    (inc (.between java.time.temporal.ChronoUnit/DAYS
-                   (.toLocalDate (LocalDateTime/parse (:start clock)))
-                   (.toLocalDate (time-of clock round))))
-    (inc (quot (dec (max 1 round)) 48))))
+  (inc (.between java.time.temporal.ChronoUnit/DAYS
+                 (.toLocalDate (LocalDateTime/parse (:start clock)))
+                 (.toLocalDate (time-of clock round)))))
 
 (defn round-of
   "The first round starting at or after the time `t`."
@@ -79,6 +96,12 @@
                  time-format
                  (fmt (:day-label clock default-day-label))))))
 
+(defn short-time
+  "When `round` is, as someone in `world` now would say it (`short-label`
+  against the current round): \"09:30\" today, else \"Sun 07:00\"."
+  [world round]
+  (short-label (:clock world) round (:round world)))
+
 (defn date-pattern
   "The pattern of a day's date in prose for this world's setting (its
   pack's :clock :date-label), by default \"EEEE d MMMM\" (\"Friday 21 October\")."
@@ -93,12 +116,9 @@
 
 (defn round-when-label
   "When `round` was, in full, so the text never changes as days pass (the
-  provider's prompt cache can reuse it): \"Friday 21 October at 19:00\", or
-  \"round 3\" in a world without a clock."
+  provider's prompt cache can reuse it): \"Friday 21 October at 19:00\"."
   [world round]
-  (if-let [c (:clock world)]
-    (when-label world (time-of c round))
-    (str "round " round)))
+  (when-label world (time-of (:clock world) round)))
 
 (defn round-at
   "The first round after `round` that starts at or after the next `hh:mm`
@@ -120,5 +140,5 @@
   "Is the world's time now within the hours [open close] (\"HH:mm\" each),
   the opening time included and the closing time not?"
   [world [open close]]
-  (let [t (.toLocalTime (time-of (:clock world) (:round world)))]
+  (let [t (.toLocalTime (now world))]
     (and (not (.isBefore t (LocalTime/parse open))) (.isBefore t (LocalTime/parse close)))))

@@ -4,12 +4,12 @@
             [manor.core.items :as items]))
 
 (defn closed?
-  "Unknown clock/hours means no closure claim. Hours use the existing same-day,
+  "Unknown hours mean no closure claim. Hours use the existing same-day,
   inclusive-open/exclusive-close convention; this does not gate any action."
   [world location]
   (let [[open close :as hours] (:hours location)]
-    (when (and (:clock world) (= 2 (count hours)) (every? clock/hh-mm? hours))
-      (let [now (.toString (.toLocalTime (clock/time-of (:clock world) (:round world))))]
+    (when (and (= 2 (count hours)) (every? clock/hh-mm? hours))
+      (let [now (.toString (.toLocalTime (clock/now world)))]
         (not (and (<= (compare open now) 0) (neg? (compare now close))))))))
 
 (defn busy-progress

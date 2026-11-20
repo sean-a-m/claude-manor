@@ -4,8 +4,18 @@
   (:require [clojure.java.io :as io]
             [manor.engine :as e]
             [manor.engine.judges :as judges]
-            [manor.io.store :as store])
+            [manor.io.store :as store]
+            [manor.world :as w])
   (:import (java.util.concurrent ExecutorService TimeUnit)))
+
+(def clock
+  "A clock for worlds a test builds by hand: every world has one (manor.clock)."
+  {:start "1904-10-15T08:00" :minutes-per-round 30})
+
+(defn new-world
+  "An empty world with `clock`, as a run's is once it is initialised."
+  []
+  (assoc (w/new-world) :clock clock))
 
 (defn- stop-and-wait! [stop run]
   (let [^ExecutorService exec (:exec run)]

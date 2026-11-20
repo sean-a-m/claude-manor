@@ -16,8 +16,7 @@
     :system   the operator only; never put into any prompt
 
   Engine-owned keys: :round :seq :agents :space :gm :pending-bridges
-  :pause-requests :usage, :calendar when opted in, and :clock when the
-  scenario has one (manor.clock)."
+  :pause-requests :usage, :clock (manor.clock), and :calendar when opted in."
   (:refer-clojure :exclude [agent]))
 
 (defn new-world []
@@ -124,8 +123,7 @@
 ;; Engine event reducers
 
 (defmethod apply-event :world/initialized [world {:keys [data]}]
-  (cond-> (assoc world :state (:state data) :scenario (:scenario data) :seed (:seed data))
-    (:clock data) (assoc :clock (:clock data))))
+  (assoc world :state (:state data) :scenario (:scenario data) :seed (:seed data) :clock (:clock data)))
 
 (defmethod apply-event :round/started [world {:keys [data]}]
   (assoc world :round (:round data)))

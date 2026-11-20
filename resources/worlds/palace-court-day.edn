@@ -1,0 +1,89 @@
+;; The court's day, for free checks (manor.ruleset.mock): agent id -> time of day
+;; -> the tool calls of that turn, in order (free ones first). Turns not listed pass.
+;; Morning calls in both palaces (conversations), Xiaoyun whispering to her consort
+;; about her lady's letter, Zhang taking the pledge slip from Gao's box and giving it
+;; to Sun, who pays him; Fuca looking into her dressing case and whispering to
+;; Wanggiya in the garden; Tunggiya taking her letter out of her sewing box; Qiuyue's
+;; errand to the stall; Ma and Gao over the store ledger; Sun paying Ma for the
+;; red-silver charcoal and Gao carrying it off to Jade Splendour's shelves; and bed.
+;; request-goods/accept-offer are mock-only markers translated by the shop policy.
+{"niohuru-yuzhen"
+ {"08:00" [[:walk {:to "jade-front-hall"}] [:spend-time {:doing "taking breakfast" :hours 0.5}]]
+  "09:00" [[:say {:text "Noble Lady Wanggiya. You are late."}]]
+  "11:00" [[:walk {:to "jade-bedchamber"}] [:open {:container "jade-chest"}]
+           [:spend-time {:on ["jade-chest"] :doing "going through her ornaments against the gift register" :hours 1}]]
+  "21:00" [[:sleep {:until "07:00"}]]}
+
+ "gao-changlu"
+ {"08:00" [[:walk {:to "jade-front-hall"}] [:say {:text "Your servant is here, Your Highness."}]]
+  "13:30" [[:walk {:to "inner-court-store"}]]
+  "14:00" [[:spend-time {:on ["store-ledger"] :doing "reading the store ledger's charcoal column" :hours 1}]]
+  "15:00" [[:take {:item "red-silver-charcoal"}] [:walk {:to "jade-side-room"}]
+           [:put-in {:item "red-silver-charcoal" :container "jade-shelves"}]]
+  "21:00" [[:walk {:to "jade-eunuchs-quarters"}] [:sleep {:until "06:00"}]]}
+
+ "zhang-sanxi"
+ {"08:00" [[:spend-time {:on ["jade-eunuchs-quarters"] :doing "sweeping the eunuchs' quarters" :hours 1}]]
+  "10:00" [[:open {:container "gao-box"}] [:take {:item "pledge-slip"}]]
+  "10:30" [[:walk {:to "cloud-front-hall"}] [:give {:item "pledge-slip" :to "sun-fugui"}]
+           [:whisper {:to "sun-fugui" :text "From Gao's own box. You said it would be worth something."}]]
+  "11:00" [[:walk {:to "jade-front-hall"}]]
+  "21:00" [[:walk {:to "jade-eunuchs-quarters"}] [:sleep {:until "06:00"}]]}
+
+ "wanggiya-lanxin"
+ {"08:00" [[:walk {:to "jade-pavilion"}] [:spend-time {:doing "having her hair dressed" :hours 0.5}]]
+  "08:30" [[:walk {:to "jade-front-hall"}]]
+  "09:00" [[:converse {:with ["niohuru-yuzhen"] :text "I come to pay my respects, Your Highness. Did you sleep well?"}]]
+  "10:00" [[:walk {:to "jade-pavilion"}] [:spend-time {:doing "copying poems" :hours 4}]]
+  "14:30" [[:walk {:to "garden"}] [:spend-time {:doing "walking among the chrysanthemums" :hours 1}]]
+  "16:00" [[:walk {:to "jade-pavilion"}]]
+  "21:30" [[:walk {:to "wanggiya-bedchamber"}] [:sleep {:until "07:00"}]]}
+
+ "chen-xiaoyun"
+ {"08:00" [[:walk {:to "jade-pavilion"}] [:spend-time {:on ["jade-pavilion"] :doing "dusting the pavilion" :hours 0.5}]]
+  "08:30" [[:walk {:to "jade-front-hall"}]
+           [:whisper {:to "niohuru-yuzhen" :text "Your Highness, my lady reads a letter with another lady's seal, and keeps it in her sleeve."}]]
+  "09:30" [[:walk {:to "jade-pavilion"}] [:spend-time {:doing "mending a robe" :hours 2}]]
+  "21:30" [[:walk {:to "jade-maids-room"}] [:sleep {:until "06:00"}]]}
+
+ "fuca-shuying"
+ {"08:00" [[:walk {:to "cloud-front-hall"}]]
+  "11:30" [[:walk {:to "cloud-bedchamber"}] [:open {:container "dressing-case"}]
+           [:spend-time {:doing "resting on the kang" :hours 2}]]
+  "15:00" [[:walk {:to "garden"}]
+           [:whisper {:to "wanggiya-lanxin" :text "Your consort has pledged something that is not hers to pledge. Watch her chest."}]]
+  "15:30" [[:walk {:to "cloud-front-hall"}]]
+  "21:00" [[:walk {:to "cloud-bedchamber"}] [:sleep {:until "07:00"}]]}
+
+ "sun-fugui"
+ {"08:00" [[:walk {:to "cloud-front-hall"}] [:spend-time {:doing "going over the palace accounts" :hours 2}]]
+  "11:00" [[:pay {:to "zhang-sanxi" :amount "200 cash" :for "a paper worth having" :from "own"}]]
+  "13:30" [[:walk {:to "inner-court-store"}]]
+  "14:00" [[:pay {:to "ma-jinbao" :amount "3 taels" :for "the red-silver charcoal for Cloud Brocade" :from "own"}]]
+  "14:30" [[:walk {:to "cloud-front-hall"}]]
+  "21:00" [[:walk {:to "cloud-eunuchs-quarters"}] [:sleep {:until "06:00"}]]}
+
+ "li-qiuyue"
+ {"08:00" [[:walk {:to "cloud-bedchamber"}] [:spend-time {:doing "dressing the consort's hair" :hours 1}]]
+  "09:30" [[:walk {:to "palace-gate"}]]
+  "10:00" [[:travel {:to "silk-stall"}]]
+  "10:30" [[:request-goods {:item "packet of tea" :amount "1"}]]
+  "11:00" [[:accept-offer {:item "packet of tea" :from "own"}]]
+  "11:30" [[:travel {:to "palace-gate"}]]
+  "12:00" [[:walk {:to "cloud-maids-room"}] [:spend-time {:doing "washing handkerchiefs" :hours 1}]]
+  "21:30" [[:sleep {:until "06:00"}]]}
+
+ "tunggiya-meixiang"
+ {"08:00" [[:walk {:to "cloud-pavilion"}]]
+  "08:30" [[:walk {:to "cloud-front-hall"}]]
+  "09:00" [[:converse {:with ["fuca-shuying"] :text "Your Highness. Has the Office of Respectful Service asked for our name yet?"}]]
+  "10:00" [[:walk {:to "tunggiya-bedchamber"}] [:open {:container "sewing-box"}] [:take {:item "guard-letter"}]
+           [:walk {:to "cloud-pavilion"}] [:spend-time {:on ["zither"] :doing "playing the zither" :hours 2}]]
+  "21:30" [[:walk {:to "tunggiya-bedchamber"}] [:sleep {:until "07:00"}]]}
+
+ "ma-jinbao"
+ {"08:00" [[:walk {:to "inner-court-store"}] [:spend-time {:on ["store-ledger"] :doing "going over the ledger's charcoal column" :hours 2}]]
+  "21:00" [[:walk {:to "storekeepers-room"}] [:sleep {:until "06:00"}]]}
+
+ "du-wenhai"
+ {"21:00" [[:sleep {:until "06:00"}]]}}

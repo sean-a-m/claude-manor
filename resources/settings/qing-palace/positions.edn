@@ -13,6 +13,10 @@
  {:title "Consort (fei)" :standing :consort :sleeps :in-house :capabilities #{:appoints} :addressed-as "Your Highness" :ages [18 45] :sex :female
   :about "You are an imperial consort of the fourth rank, mistress of your own palace in the inner court. Its eunuchs and maids serve you, its allowance is yours to direct through your chief eunuch, and lower-ranked ladies defer to you. You answer to the Empress and, above all, to the Emperor's favour."}
 
+ :concubine
+ {:title "Concubine (pin)" :standing :consort :sleeps :in-house :addressed-as "Concubine {surname}" :ages [16 40] :sex :female
+  :about "You are an imperial concubine of the fifth rank, living within a consort's palace or in a smaller palace of your own. Noble ladies defer to you and you defer to the consorts; you keep a maid of your own and live on a concubine's allowance."}
+
  :noble-lady
  {:title "Noble lady (guiren)" :standing :consort :sleeps :in-house :addressed-as "Noble Lady {surname}" :ages [15 35] :sex :female
   :about "You are an imperial concubine of the sixth rank, living in a pavilion within a consort's palace. You owe the consort courtesy and deference, keep a maid of your own, and live on a modest allowance."}
@@ -29,6 +33,10 @@
  :errand-eunuch
  {:title "Errand eunuch" :standing :eunuch :sleeps :out :addressed-as "{first-name}" :ages [14 40] :sex :male
   :about "You fetch goods from the stalls and shops beyond the palace gate and carry them in to the inner court for whoever bought them."}
+
+ :storekeeper-eunuch
+ {:title "Storekeeper eunuch" :standing :eunuch :sleeps :in-house :addressed-as "Storekeeper {surname}" :ages [30 60] :sex :male
+  :about "You keep a store of the inner court that several palaces draw on: its charcoal, candles, lamp oil, paper and silk. You issue each palace its allowance against a requisition sealed with that palace's seal, write every issue in the store's ledger, and answer for the ledger to the Imperial Household Department."}
 
  :palace-maid
  {:title "Palace maid" :standing :palace-maid :sleeps :in-house :addressed-as "{first-name}" :ages [13 25] :sex :female

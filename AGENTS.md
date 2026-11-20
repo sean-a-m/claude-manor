@@ -255,12 +255,13 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  docs/household-1904-proposal.md), claudeworth_small.clj (a
                  baron, baroness and one butler with a £30,000 legacy and a shabby farmhouse to build
                  out: a test bed for building, furnishing and hiring), lodge.clj (Ashby Lodge), palace.clj (a Qing palace
-                 skeleton: the second setting)
+                 skeleton: the second setting), palace_court.clj (two rival consorts' palaces: the same
+                 setting written for intrigue, content only)
 resources/worlds/ world files on the classpath; claudeworth.edn is the small test world,
                  claudeworth-medium.edn the larger household (see docs/household-1904-proposal.md);
                  claudeworth-small.edn the build-out test bed (same village and abbey as medium);
-                 palace.edn the Qing palace skeleton; claudeworth-day.edn, lodge-day.edn and palace-day.edn
-                 are mock days
+                 palace.edn the Qing palace skeleton, palace-court.edn the rival palaces; claudeworth-day.edn,
+                 lodge-day.edn, palace-day.edn and palace-court-day.edn are mock days
 resources/prompts/ shared prompt templates (see manor.prompts; catalogued in docs/prompts.md); plain/ and
                  interpreter/ are the plain interface's: its own, and audience variants of the others
 resources/settings/ setting packs, one directory each (england-1904/, qing-palace/): setting.edn, money.edn,
@@ -277,7 +278,8 @@ dev/user.clj     REPL helpers (start! step! auto! feed view last-prompt transcri
 test/            engine, conversation, space, items, MCP, clock, world-file, panel, transcript, cache-report, Claudeworth and scenario smoke tests;
                  test scenarios prize.clj and hamlet.clj (world file test/fixtures/hamlet.edn);
                  household.clj is on the ruleset with fixed household.edn / household-day.edn fixtures,
-                 and burglary.clj with burglary.edn (physical status); palace_test checks the palace skeleton;
+                 and burglary.clj with burglary.edn (physical status); palace_test checks the palace skeleton,
+                 palace_court_test the rival palaces (structure only);
                  test/fixtures/fake-pi.mjs (fake `pi --mode rpc` for free MCP tests)
 runs/            real runs (gitignored; the user's data; never delete). runs/smoke-llm is a real 5-round village run
 test-runs/       test and ad-hoc runs ({:test? true} / --test); mock runs are safe to delete

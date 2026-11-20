@@ -1,5 +1,5 @@
 (ns manor.appointments-test
-  "Appointments on the bundled Claudeworth world (mock and offline):
+  "Appointments on the household-with-staff fixture (mock and offline):
   `appoint`, `dismiss`, `assign-bedroom`, the GM's `change-post` and the post
   check that admits the first two."
   (:require [clojure.string :as str]
@@ -16,7 +16,7 @@
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
             [manor.ruleset.rules :as rules]
-            [manor.scenarios.claudeworth :as cw]
+            [manor.scenarios.household :as household]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -24,16 +24,19 @@
 
 (def refusal "A housemaid cannot dismiss the lady of the house.")
 
+(def world-file "test/fixtures/household-staff.edn")
+
 (defn- start
-  "A Claudeworth run whose post check answers with `checker` (default: allowed),
-  counting its calls in `calls`."
+  "A run of the household-with-staff fixture whose post check answers with
+  `checker` (default: allowed), counting its calls in `calls`."
   ([] (start (constantly {:allowed true}) (atom 0)))
   ([checker calls]
-   (let [scenario (assoc-in cw/scenario [:adjudicators :people/post-check :mock]
+   (let [scenario (assoc-in household/scenario [:adjudicators :people/post-check :mock]
                             (fn [ctx] (swap! calls inc) {:tool :check-post :args (checker ctx)}))]
      (with-redefs [e/load-scenario (constantly scenario)]
-       (e/start-run :claudeworth {:llm :mock :offline? true :test? true :gm :off :start "1904-10-15T08:00"
-                                  :run-id (str (gensym "appointments-"))})))))
+       (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+                                :world-file world-file :leave-out []
+                                :run-id (str (gensym "appointments-"))})))))
 
 (defn- action [run name] (first (filter #(= name (:name %)) (:actions run))))
 (defn- act! [run actor name args] (resolve/resolve! run actor (action run name) args))
@@ -183,7 +186,7 @@
         (is (= {:allowed true} (post-check/check-answer {:allowed true})))
         (doseq [bad [{} {:allowed false} {:allowed false :reason " "} {:allowed "maybe"}]]
           (is (:error (post-check/check-answer bad)))))
-      (is (= appointments/adjudicators (select-keys (get-in cw/scenario [:adjudicators]) [:people/post-check])))
+      (is (= appointments/adjudicators (select-keys (get-in household/scenario [:adjudicators]) [:people/post-check])))
       (finally (e/stop-run run)))))
 
 (deftest the-posts-rules-show-only-with-appointers

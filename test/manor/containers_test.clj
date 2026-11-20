@@ -564,8 +564,9 @@
       (finally (e/stop-run run)))))
 
 (deftest ordinary-container-put-in-needs-no-judge
-  (let [run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :gm :off
-                                       :run-id (str (gensym "sideboard-no-judge-"))})]
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+                                     :world-file "test/fixtures/household-staff.edn" :leave-out []
+                                     :run-id (str (gensym "sideboard-no-judge-"))})]
     (try
       (e/emit! run [{:type :agent/placed :data {:id "hale" :to "dining-room"}}])
       (let [act (first (filter #(= :put-in (:name %)) (:actions run)))

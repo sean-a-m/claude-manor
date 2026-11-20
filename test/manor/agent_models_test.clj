@@ -12,6 +12,7 @@
             [manor.io.openrouter :as openrouter]
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
+            [manor.scenarios.household :as household]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -77,13 +78,13 @@
         before (System/getProperty "manor.run-config")]
     (io/make-parents file)
     (spit file (pr-str {:model "local/model" :max-cost 0.5 :provider {:order ["p"]}
-                        :scenarios {:claudeworth {:max-cost 0.25}}}))
+                        :scenarios {:household {:max-cost 0.25}}}))
     (System/setProperty "manor.run-config" (str file))
     (try
       (is (= {:model "local/model" :max-cost 0.5 :provider {:order ["p"]}} (e/local-opts :village)))
-      (is (= 0.25 (:max-cost (e/local-opts :claudeworth))))
+      (is (= 0.25 (:max-cost (e/local-opts :household))))
       (is (= "local/model" (:model (e/defaults))))
-      (let [run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :max-cost 0.1})]
+      (let [run (e/start-run :household {:llm :mock :offline? true :test? true :max-cost 0.1})]
         (try
           (is (= ["local/model" {:order ["p"]} 0.1] ((juxt :model :provider :max-cost) (:opts run))))
           (is (= "local/model" (get-in (store/read-config (:dir run)) [:opts :model])) "saved with the run")
@@ -95,14 +96,15 @@
   (mapv #(if (= agent-name (:name %)) (f %) %) agents))
 
 (deftest an-agent's-model-reaches-their-turns-and-lines-only
+  ;; The household fixture's day opens with a breakfast conversation between the two.
   (let [lady-settings {:reasoning {:effort "high"} :max-tokens 123 :cache-control {:type "ephemeral"}}
-        source (-> (wf/read-file "worlds/claudeworth.edn")
+        source (-> (wf/read-file household/world-file)
                    (update :agents update-agent "Lord Claudeworth" #(assoc % :model "other/lord"))
                    (update :agents update-agent "Lady Claudeworth" #(assoc % :model lady-settings)))
         filename (str (gensym "agent-models-") ".edn")
         _ (store/write-text! store/test-runs-root filename (wf/->edn-string source))
-        run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :model "run/model"
-                                       :world-file (str (io/file store/test-runs-root filename))})]
+        run (e/start-run :household {:llm :mock :offline? true :test? true :model "run/model"
+                                     :world-file (str (io/file store/test-runs-root filename))})]
     (try
       (e/auto! run 3)
       (e/wait-idle run)

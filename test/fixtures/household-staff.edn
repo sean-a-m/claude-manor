@@ -1,0 +1,135 @@
+;; Fixed household with staff for mechanics tests: the family, a secretary and
+;; servants (a cook who appoints, a housemaid, a hall boy, a scullery maid),
+;; spare servants' rooms (a box-room off the kitchen, a servants' landing) and
+;; village tradesmen (a shopkeeper and a butcher whose shops send goods up, an
+;; architect). Run it on the :household scenario with
+;; {:world-file "test/fixtures/household-staff.edn" :leave-out []}.
+;; Positions come from England's catalogue; :roles adds only workplaces.
+;; Frozen: do not sync with resources/worlds/claudeworth.edn.
+{:meta {:name "Claudeworth Manor"
+        :meeting-place "carriage-sweep"
+        :start "1904-10-15T08:00"
+        :minutes-per-round 30
+        :starting-funds 3000
+        :architect-prices "architect/prices-1904.edn"
+        :setting-pack "settings/england-1904"
+        :setting "Claudeworth Manor is a modest Edwardian country house, the seat of the Earls of Claudeworth. Claudeworth village lies nearby, a sloping green with a general store, a butcher's and the offices of Pugh & Sons, Architects."}
+
+ :locations
+ [;; ------------------------------------------------ the manor
+  {:id "carriage-sweep" :name "Carriage sweep" :domain :house :floor :outside :kind :approach
+   :connects-to ["entrance-hall"]
+   :desc "A gravel turning circle before the front door."}
+  {:id "entrance-hall" :name "Entrance hall" :domain :house :floor :ground :kind :hall
+   :connects-to ["drawing-room" "study" "dining-room" "kitchen" "staircase"]
+   :desc "A modest hall with a fireplace."}
+  {:id "drawing-room" :name "Drawing room" :domain :house :floor :ground :kind :sitting-room
+   :desc "A pleasant room with chintz chairs."}
+  {:id "study" :name "Study" :domain :house :floor :ground :kind :study
+   :desc "The earl's business room: a leather-topped desk and a view of the drive."}
+  {:id "dining-room" :name "Dining room" :domain :house :floor :ground :kind :dining-room
+   :desc "A mahogany table for eight."}
+  {:id "kitchen" :name "Kitchen" :domain :house :floor :ground :kind :kitchen
+   :connects-to ["maids-room" "scullery" "kitchen-box-room"]
+   :desc "An old kitchen with a cast-iron range and a broad worktable."}
+  {:id "kitchen-box-room" :name "Box-room off the kitchen" :domain :house :floor :ground :kind :bedroom
+   :desc "A little box-room off the kitchen, with a folding iron bed among the stored trunks."}
+  {:id "scullery" :name "Scullery" :domain :house :floor :ground :kind :scullery
+   :desc "A plain workroom off the kitchen, with a deep stone sink."}
+  {:id "maids-room" :name "Maid's room" :domain :house :floor :ground :kind :bedroom
+   :desc "A small room off the kitchen: a narrow bed and a chest of drawers."}
+  {:id "staircase" :name "Staircase" :domain :house :floor :ground :kind :stair
+   :connects-to ["gallery"]
+   :desc "A narrow oak staircase."}
+  {:id "gallery" :name "First-floor gallery" :domain :house :floor :first :kind :landing
+   :connects-to ["earls-bedroom" "countess-bedroom" "secretarys-room" "servants-landing"]
+   :desc "A short landing, the bedroom doors opening off it."}
+  {:id "earls-bedroom" :name "Earl's bedroom" :domain :house :floor :first :kind :bedroom
+   :desc "A large bed with heavy curtains."}
+  {:id "countess-bedroom" :name "Countess's bedroom" :domain :house :floor :first :kind :bedroom
+   :desc "A bright room with a dressing table."}
+  {:id "secretarys-room" :name "Secretary's room" :domain :house :floor :first :kind :bedroom
+   :desc "A small, plain room under the eaves."}
+  {:id "servants-landing" :name "Servants' landing" :domain :house :floor :first :kind :landing
+   :connects-to ["cooks-room" "scullery-maids-room"]
+   :desc "A narrow passage at the back of the first floor."}
+  {:id "cooks-room" :name "Cook's room" :domain :house :floor :first :kind :bedroom
+   :desc "A small but comfortable room: an iron bed and a washstand."}
+  {:id "scullery-maids-room" :name "Scullery maid's room" :domain :house :floor :first :kind :bedroom
+   :desc "A little room with a narrow bed and a peg for an apron."}
+
+  ;; ------------------------------------------------ the village
+  {:id "village-green" :name "Village green" :domain :village :kind :green
+   :connects-to ["general-store" "butchers-shop" "architects-office"]
+   :desc "A sloping green with a pump. The shops face it."}
+  {:id "general-store" :name "General store" :domain :village :kind :shop :hours ["08:00" "18:00"]
+   :services #{:general-store}
+   :store-profile "A modest village general store in rural England, 1904: groceries, dry goods, haberdashery and simple domestic tools, sold over the counter."
+   :delivery-profile "Orders too large to carry away are sent up to houses in the neighbourhood."
+   :connects-to ["store-lodgings"]
+   :desc "Groceries, candles and household necessities, sold over one long counter."}
+  {:id "store-lodgings" :name "Shopkeeper's lodgings" :domain :village :kind :bedroom
+   :desc "A snug room above the general store."}
+  {:id "butchers-shop" :name "Butcher's shop" :domain :village :kind :shop :hours ["08:00" "18:00"]
+   :services #{:general-store}
+   :store-profile "A small village butcher's shop in rural England, 1904: beef, mutton, lamb and pork in household cuts, sausages and bacon, over the counter."
+   :delivery-profile "Larger orders are sent up to houses in the neighbourhood."
+   :connects-to ["butchers-lodgings"]
+   :desc "A small shop facing the green, with a scrubbed counter."}
+  {:id "butchers-lodgings" :name "Butcher's lodgings" :domain :village :kind :bedroom
+   :desc "Rooms above the butcher's shop."}
+  {:id "architects-office" :name "Architect's office" :domain :village :kind :office :hours ["09:00" "18:00"]
+   :services #{:architect}
+   :connects-to ["architects-lodgings"]
+   :desc "Pugh & Sons, Architects: drawing boards and plan chests."}
+  {:id "architects-lodgings" :name "Architect's lodgings" :domain :village :kind :bedroom
+   :desc "Rooms above the office."}]
+
+ :routes [["carriage-sweep" "village-green" 1]]
+
+ :roles
+ {:secretary {:workplace ["study"]}
+  :architect {:workplace ["architects-office"]}
+  :shopkeeper {:workplace ["general-store"]}
+  :butcher {:workplace ["butchers-shop"]}
+  :gm {:about "A quiet period household: the family, their staff and the village tradesmen."}}
+
+ :items
+ [{:id "sideboard" :name "Sideboard" :place "dining-room" :owner "household" :fixed? true :container :closed :aspects {:cleanliness "polished"} :desc "A long mahogany sideboard with cupboards below."}
+  {:id "table-linen" :name "Table linen" :in "sideboard" :owner "household" :aspects {:state "starched and folded"} :desc "Damask tablecloths and napkins."}
+  {:id "kitchen-range" :name "Kitchen range" :place "kitchen" :owner "household" :fixed? true :aspects {:state "cold and unlit"} :desc "A black cast-iron range."}
+  {:id "pocket-notebook" :name "Pocket notebook" :custodian "Hale" :owner "Hale" :aspects {:amount "half full"} :desc "A small black notebook with a pencil in its spine."}
+  {:id "pocket-watch" :name "Pocket watch" :custodian "Lord Claudeworth" :owner "Lord Claudeworth" :aspects {:state "keeping good time"} :desc "A gold half-hunter on a chain."}]
+
+ :agents
+ [{:name "Lord Claudeworth" :sex :male :role :earl :location "earls-bedroom" :bedroom "earls-bedroom"
+   :situation "You are the Earl of Claudeworth, and Claudeworth Manor is your seat. The house is too small for your station, and you intend to enlarge it."}
+  {:name "Lady Claudeworth" :sex :female :role :countess :location "countess-bedroom" :bedroom "countess-bedroom"
+   :situation "You are the Countess of Claudeworth, and Claudeworth Manor's household is yours to run."}
+  {:name "Hale" :sex :male :role :secretary :location "secretarys-room" :bedroom "secretarys-room"
+   :situation "You are private secretary to Lord Claudeworth at Claudeworth Manor."}
+  {:name "Nellie" :sex :female :role :housemaid :location "maids-room" :bedroom "maids-room"
+   :situation "You are the housemaid at Claudeworth Manor."}
+  {:name "Mrs Finch" :sex :female :role :cook :location "kitchen" :bedroom "cooks-room"
+   :situation "You are the cook at Claudeworth Manor, and you have only recently joined the household."}
+  {:name "Bert" :sex :male :role :hall-boy :location "kitchen" :bedroom "kitchen-box-room"
+   :situation "You are a local boy helping at Claudeworth Manor for your keep."}
+  {:name "Daisy" :sex :female :role :scullery-maid :location "scullery" :bedroom "scullery-maids-room"
+   :situation "You are the scullery maid at Claudeworth Manor."}
+  {:name "Hobbs" :sex :male :role :butcher :location "butchers-shop" :bedroom "butchers-lodgings"
+   :situation "You keep the butcher's shop on the village green, and live above it."
+   :routine [{:from "07:00" :at "butchers-shop" :doing "serving at his butcher's shop"}
+             {:from "18:00" :at "butchers-lodgings" :doing "having supper above the shop"}
+             {:from "22:00" :at "butchers-lodgings" :doing "asleep"}]}
+  {:name "Briggs" :sex :male :role :shopkeeper :location "general-store" :bedroom "store-lodgings"
+   :situation "You keep the general store on the village green, and live above it."
+   :routine [{:from "07:00" :at "general-store" :doing "tending his shop"}
+             {:from "18:00" :at "store-lodgings" :doing "having supper above the shop"}
+             {:from "22:00" :at "store-lodgings" :doing "asleep"}]}
+  {:name "Pugh" :sex :male :role :architect :location "architects-office" :bedroom "architects-lodgings"
+   :situation "You are the architect of Pugh & Sons, Architects, in Claudeworth village. You want the manor's custom."
+   ;; his day when nobody else is in the village: he is out of play (no model calls) and here instead
+   :routine [{:from "07:30" :at "architects-lodgings" :doing "breakfasting in his lodgings"}
+             {:from "09:00" :at "architects-office" :doing "at his drawing board"}
+             {:from "18:00" :at "architects-lodgings" :doing "reading by the fire"}
+             {:from "22:00" :at "architects-lodgings" :doing "asleep"}]}]}

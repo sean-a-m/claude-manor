@@ -1,9 +1,12 @@
 (ns manor.claudeworth-small-test
-  "The small household: a baron and baroness with a new legacy and one
-  butler in a shabby farmhouse they mean to build out. Checks the world file
-  as designed and a whole mock day, all offline."
+  "The small household: a test bed for building a house out. Checks the
+  world file's structure and a whole mock day, all offline, never the
+  authored cast, rooms or prose: whatever is compared is read from the world
+  file, so it can be rewritten freely."
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.engine :as e]
+            [manor.format :as fmt]
+            [manor.money :as money]
             [manor.test-support :as support]
             [manor.io.store :as store]
             [manor.core.worldfile :as worldfile]
@@ -22,28 +25,31 @@
   (e/start-run :claudeworth-small {:llm :mock :offline? true :test? true
                                    :run-id (str (gensym "small-"))}))
 
-(def household {"Lord Claudeworth" :baron "Lady Claudeworth" :baroness "Mr Fenwick" :butler})
+(defn- household
+  "The world file's agents whose bedroom is in the house."
+  [wf]
+  (let [domain (into {} (map (juxt :id :domain)) (:locations wf))]
+    (filter #(= :house (domain (:bedroom %))) (:agents wf))))
 
-(deftest the-small-household-is-the-designed-one
+(deftest the-small-household-world-file
   (let [wf (world)
         house (filter #(= :house (:domain %)) (:locations wf))]
     (is (empty? (ruleset-init/problems wf)))
-    (testing "three people in the household, each with a bedroom in the house"
-      (let [members (filter #(= :house (:domain (first (filter (fn [l] (= (:bedroom %) (:id l))) (:locations wf)))))
-                            (:agents wf))]
-        (is (= household (into {} (map (juxt :name :role)) members)))))
-    (testing "the house is small, and only the basics are there"
-      (is (<= (count house) 15))
-      (is (some #(= :kitchen (:kind %)) house))
-      (is (not-any? #(= :dining-room (:kind %)) house)))
-    (testing "the household's roles have :abouts, and the village's people are here"
+    (testing "someone of the household, each with a bedroom in the house, and a kitchen there"
+      (is (seq (household wf)))
+      (is (some #(= :kitchen (:kind %)) house)))
+    (testing "the household's roles have :abouts"
       (let [table (positions/table wf {})]
-        (doseq [role (vals household)] (is (seq (:about (table role))))))
-      (is (some #(= "Pugh" (:name %)) (:agents wf))))))
+        (doseq [{:keys [name role]} (household wf)]
+          (is (seq (:about (table role))) name))))))
 
 (deftest a-whole-mock-day-of-the-small-household
-  (let [run (start)]
+  (let [wf (world)
+        run (start)]
     (try
+      (testing "the world file's cast is the run's cast"
+        (is (= (set (map (comp fmt/slug :name) (:agents wf)))
+               (set (map :id (remove #(= :gm (:role %)) (w/active-agents (e/world run))))))))
       (e/auto! run 48)
       (is (= :idle (e/wait-idle run 300000)))
       (let [w (e/world run)
@@ -52,7 +58,10 @@
         (is (empty? (filter #(= :action/forfeited (:type %)) (e/events run))))
         (is (not-any? #(re-find #"^(error:|rejected:)" (str (:content %))) replies))
         (is (= w (w/replay (store/read-events (:dir run)))))
-        (is (contains? (into #{} (map :id (items/items-where w :container))) "larder-shelves"))
-        (is (= (get-in (world) [:meta :starting-funds])
-               (quot (get-in w [:state :accounts "household"]) 240))))
+        (testing "every container of the world file is still one at the end of the day"
+          (let [containers (into #{} (map :id) (items/items-where w :container))]
+            (doseq [{:keys [id]} (filter :container (:items wf))]
+              (is (contains? containers id) id))))
+        (is (= (money/authored->units (money/spec w) (get-in wf [:meta :starting-funds]))
+               (get-in w [:state :accounts "household"]))))
       (finally (e/stop-run run)))))

@@ -1,6 +1,9 @@
 (ns manor.scenarios-test
   "Every bundled scenario should run offline with its mock policy and replay
-  to the same world. Add new scenarios to `bundled`."
+  to the same world. Add new scenarios to `bundled`: `every-bundled-mock-day`
+  checks each one whatever its content, so a scenario's own test says only
+  what it reads from its world file or mock day (docs/scenario-authoring.md,
+  \"Stable test conditions\")."
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
@@ -16,18 +19,44 @@
 
 (use-fixtures :once support/with-runs)
 
-(deftest bundled-scenarios-run-offline
+(def failures
+  "Events that say a mock day went wrong: an invalid action, or a judge, the
+  steward, an adjudicator or the place reviewer that never answered well."
+  #{:action/forfeited :item/judge-failed :items/steward-failed :adjudication/failed
+    :conversation/judge-failed :items/place-review-failed})
+
+(defn mock-day-rounds
+  "The rounds of a mock day: a day of the scenario's clock, or 8 rounds when
+  a round is a day or longer."
+  [world]
+  (let [minutes (get-in world [:clock :minutes-per-round])]
+    (if (< minutes 1440) (quot 1440 minutes) 8)))
+
+(deftest every-bundled-mock-day
+  ;; Holds whatever the scenario's content: its world file is accepted (the
+  ;; run starts), its mock day runs to the end, or to the scenario's own
+  ;; :pause-when, with no failures or bad replies, and replays to the same world.
   (doseq [k bundled]
     (testing (name k)
       (let [run (e/start-run k {:llm :mock :offline? true :test? true
-                                :run-id (str (gensym (str "smoke-" (name k) "-")))})]
-        (e/auto! run 8)
-        (is (= :idle (e/wait-idle run 60000)))
-        (is (pos? (:round (e/world run))))
-        (is (empty? (filter #(= :action/forfeited (:type %)) (e/events run)))
-            "the mock policy should only choose valid actions")
-        (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
-        (e/stop-run run)))))
+                                :run-id (str (gensym (str "mock-day-" (name k) "-")))})
+            rounds (mock-day-rounds (e/world run))]
+        (try
+          (e/auto! run rounds)
+          (is (= :idle (e/wait-idle run 300000)))
+          (let [world (e/world run)
+                events (e/events run)
+                own-pause (some-> (:pause-when (:scenario run)) (apply [world]))]
+            (is (or (= rounds (:round world)) (some? own-pause))
+                "the day runs to its last round unless the scenario says it is over")
+            (is (every? #(= [own-pause] (get-in % [:data :reasons])) (filter #(= :run/paused (:type %)) events))
+                "no pause but the scenario's own")
+            (is (empty? (filter #(failures (:type %)) events))
+                "the mock policy chooses valid actions, and every judge answers")
+            (is (not-any? #(re-find #"^(error:|rejected:)" (str (:content %)))
+                          (mapcat :replies (store/read-llm (:dir run)))))
+            (is (= world (w/replay (store/read-events (:dir run))))))
+          (finally (e/stop-run run)))))))
 
 (deftest household-cast-options
   ;; Character options and permissions use fixed test content, not the live cast.
@@ -154,15 +183,15 @@
             pastimes (filter #(and (= :item/work-done (:type %))
                                    (empty? (:items (begun (get-in % [:data :job]))))) events)]
         (is (= 48 (:round world)))
-        (testing "goods left at the shop are sent up by the shopkeeper and arrive at the carriage sweep"
+        (testing "goods left at the shop are sent up by the shopkeeper and arrive at the meeting place"
           (let [sent (filter #(= :deliveries/sent-up (:type %)) events)
                 ids (set (map :id (mapcat (comp :orders :data) sent)))]
             (is (seq sent))
             (is (some #(= "leave" (get-in % [:data :hand-over])) (filter #(= :shop/bought (:type %)) events)))
             (is (every? #(contains? (:items-gone world) %) (mapcat #(map :item-id (get-in % [:data :orders])) sent)))
             (is (every? (set (mapcat (comp :orders :data) (filter #(= :deliveries/arrived (:type %)) events))) ids))
-            (is (every? (set (keep :order-id (items/items-where world #(= "carriage-sweep" (:place %))))) ids)
-                "and lies at the carriage sweep")))
+            (is (every? (set (keep :order-id (items/items-where world #(= (space/meeting-place world) (:place %))))) ids)
+                "and lies at the meeting place")))
         (is (seq pastimes))
         (is (every? #(every? empty? ((juxt :changes :gone :made) (:data %))) pastimes))
         (is (not-any? #(#{:action/forfeited :item/judge-failed :items/steward-failed :adjudication/failed} (:type %)) events))

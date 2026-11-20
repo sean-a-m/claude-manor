@@ -99,7 +99,7 @@
           (is (= "Written on the note (note)." (reply st)))
           (is (= {:name "Note" :desc "A sheet of paper." :custodian "ben" :owner "ben" :text "Gone to the farm."}
                  (select-keys it [:name :desc :custodian :owner :text])))
-          (is (= "Ben writes a note." (n/describe (last (of-type run :item/written)) (n/names (e/world run)))))))
+          (is (= "Ben writes the note." (n/describe (last (of-type run :item/written)) (n/names (e/world run)))))))
       (testing "named"
         (call! run "ada" :write {:text "Dear Sir," :name "Letter to the vicar"})
         (is (= "Dear Sir," (:text (item run "letter-to-the-vicar")))))

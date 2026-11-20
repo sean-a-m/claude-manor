@@ -1,7 +1,8 @@
 # Written text: reading and writing on things
 
 **Status:** agreed with the user (2026-11-20; sections 2 and 8). Built and mock-tested
-(`manor.judging.read`, `test/manor/written_text_test.clj`; section 10); not yet seen with a real model. Branch `written-text`.
+(`manor.judging.read`, `test/manor/written_text_test.clj`; section 10); a first real run, and the
+reader judge's fix after it, in section 11. Branch `written-text`.
 
 Read `AGENTS.md` first, then `src/manor/core/items.clj`, `src/manor/core/items/views.clj`,
 `src/manor/judging/item_actions.clj` (the item actions), `src/manor/judging/find_person.clj` (a
@@ -203,6 +204,31 @@ lost. The guards above check `:text` themselves.
   `judges/tools/read.md`; the things and turns rules (`:tools` and `plain/`); kind 7 of the
   interpreter's guide (`write`'s `text` only the words they gave).
 
-Not done: a real-model check. A short one on Claudeworth would show whether characters think to
-`read` a letter they're handed without a marker in the view (decision 1), and whether the reader
-judge's summaries are plausible without inventing too much (decision C).
+## 11. The first real run (2026-11-20)
+
+`old-test-runs/written-text-check-haiku-2026-11-20`, staged by `dev/written_check/check.clj`:
+Claudeworth at 09:00, `claude-haiku-5-5` (the local run config), 8 rounds, $0.42 (cap $0.40,
+reached in the last round), no forfeits, no rejected `read` or `write`. Hale had a sealed letter
+from his mother with no text, Lady Claudeworth an opened one from her sister with real words;
+their goals named the letters, never the tools.
+
+- **Characters read without a marker** (decision 1 holds for now): both read their letters on
+  their first turn. Nobody was told to; Mrs Finch, Bert and Lord Claudeworth later read lists
+  handed to them.
+- **Writing was used widely and well.** Lady Claudeworth answered every point of Meg's letter
+  ("Letter to Meg"), wrote a list of household needs for her husband, who read it; Mrs Finch
+  wrote a shortage list for her ladyship, which Bert carried to Briggs and read there; Hale
+  wrote to his mother and to a Birmingham firm, bought stamps and handed both to Mrs Bell, who
+  `dispatch`ed them with their text (in `[:state :post]`). Names were given every time.
+- **The reader judge's one call was wrong**, from its instructions: told it was asked "when no
+  words have been written on it yet", it said Hale's sealed letter had nothing to read. Hale
+  answered it blind, and his journal says it is still unread. Fixed: the instructions now say
+  the thing's words exist and only the judge knows them, that reading opens it, and to give its
+  content, not the paper. A direct probe of the fixed judge on the same letter, a written
+  character and the estate ledgers gave plausible content each time
+  (`old-test-runs/written-text-reader-judge-probe-2026-11-20`, under a cent).
+- Narration of a new thing now uses "the" ("writes the household needs"), since a writer's
+  name may be anything.
+
+Not yet seen: a judged read with the fixed instructions in a full run; a summary read by a
+second person; anything destroyed on purpose.

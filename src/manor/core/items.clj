@@ -896,7 +896,8 @@
 
 (defmethod n/describe :item/written [{:keys [actor data]} names]
   (if-let [made (:made data)]
-    (str (n/who names actor) " writes " (a-or-an (:name made)) ".")
+    ;; "the": a writer's name may be anything ("Household needs")
+    (str (n/who names actor) " writes the " (lower-first (:name made)) ".")
     (str (n/who names actor) " writes on " (the names (:item data)) ".")))
 
 (defmethod n/describe :item/read [{:keys [actor data]} names]

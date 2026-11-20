@@ -228,7 +228,7 @@ must call.
 | `judges/conversation.md` | The conversation judge: how a conversation left its members' inner state | `conversation.judge/instructions` | `advised-value`, `max-summary`, `keys` |
 | `judges/relations.md` | The work and conversation judges' lines on relations, after their other instructions | `relations/instructions` | `max-feeling`, `max-because` |
 | `judges/find-person.md` | Whom a `find-person` seeker means | `find-person/instructions` | |
-| `judges/read.md` | The reader judge: what a thing with no words written on it says, in summary, from the thing, the reader's whole record and their recent lines; kept for every later reader | `judging.read/read-request` | `max-summary` |
+| `judges/read.md` | The reader judge: what a thing whose words aren't kept says, in summary (its content, never the paper; reading opens it), from the thing, the reader's whole record and their recent lines; kept for every later reader | `judging.read/read-request` | `max-summary` |
 | `judges/tools/read.md` | The reader judge's `read` tool | ″ | |
 | `judges/invitation.md` | Whom an `invite` means | `visits.judge/instructions` | `invitation-examples` (the pack's fragment) |
 | `judges/recommendation.md` | Whom a `recommend` with `wanted` means: for a place or a job; for someone new, an optional `purse` for someone who'd carry money to trade with | `contacts.judge/instructions` | `money-example`, `max-purse` |

@@ -1168,7 +1168,7 @@ After the refactor, features require each other in four places only: `contacts` 
 someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (goods sent up), and
 `appointments` → `hiring` for `not-a-post-reason`.
 
-### B29. Written text: built and mock-tested (2026-11-20)
+### B29. Written text: built, a first real run reviewed (2026-11-20)
 
 Design and the user's decisions: [written-text-design.md](written-text-design.md). Items may carry
 `:text` (at most 2000 characters), which no view shows; `read` shows it (free), and for a thing
@@ -1178,8 +1178,11 @@ world's blank (`:meta :writing-blank`), with an optional `name`. Written things 
 cleared, divided or kept as an aspect, but may be destroyed on purpose. `:max-queries` is now 20.
 
 Left:
-- **A short real-model check** (design section 10): do characters `read` what they're handed,
-  and are the reader judge's summaries plausible?
+- **First real run done** (design section 11, `old-test-runs/written-text-check-haiku-2026-11-20`):
+  characters read and wrote unprompted, and written letters went through the post with their
+  text. The reader judge called a sealed letter blank; its instructions are fixed and a probe
+  gave plausible content. Still to see in a run: a judged read with the fixed instructions, a
+  second reader of a kept summary, something destroyed on purpose.
 - **Later** (design section 9): a summary of what someone read kept in their context; naming a
   new written thing from its text with a very small model; a view marker for written things if
   agents don't think to read; the tidy judge clearing very old writing; judges reading `:text`

@@ -1531,7 +1531,7 @@ shows it or marks that it's there; judges are shown `written: true` and never th
   line between, refused when they'd take it past `max-text` (the reason says how much room is
   left). Without it a new thing is made from the world's blank, carried and owned by the writer,
   named `name` if given. One `:item/written` event does both (`:made` holds the new thing),
-  narrated "Ada writes on the letter." or "Ben writes a note.", seen by those present. The reply
+  narrated "Ada writes on the letter." or "Ben writes the note.", seen by those present. The reply
   names the thing and its id.
 - **The blank** is the world file's `:meta :writing-blank {:name .. :desc ..}` (checked), kept in
   `[:state :writing-blank]` by the ruleset's init; a scenario of its own puts it there itself.

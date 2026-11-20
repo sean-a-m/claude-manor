@@ -107,8 +107,8 @@
   :gm {:about "Two consorts' palaces in the inner court, rivals for the Emperor's notice, sharing one store and one allowance. The Emperor, Noble Consort Hitara and the officials of the Imperial Household Department stay off stage: never spawn or play them, and never let a character meet them. They act only through the calendar: when an entry falls due, decide it from what the characters have done and what could plausibly have reached the Noble Consort or the Department (a name delivered, a petition sent, a rumour spread, a fault exposed or a proof handed in), tell only the people concerned with a short announce in a messenger's or a decree's words, and record what follows in the calendar. Don't reward or punish what nobody off stage could know, and don't hand out favour nobody worked for. Otherwise call done."}}
 
  :calendar
- [{:id "charcoal-issue" :at "1784-10-20T14:00"
-   :description "The inner court store issues the winter charcoal this afternoon, against each palace's sealed requisition. The Department's allotment is short: there is good red-silver charcoal for only one palace's month."
+ [{:id "charcoal-issue" :at "1784-10-20T10:30"
+   :description "The inner court store issues the winter charcoal this morning, against each palace's sealed requisition. The Department's allotment is short: there is good red-silver charcoal for only one palace's month."
    :visible-to :all
    :gm-notes "Nothing to announce: who gets the charcoal is the characters' business (the store's things are in play). If both palaces quarrel openly at the store, a word of rebuke from the Noble Consort to both chief eunuchs is fair."}
   {:id "viewing-names" :at "1784-10-21T12:00"
@@ -354,7 +354,7 @@
   ;; ------------------------------------------------ shared
   {:name "Ma Jinbao" :sex :male :role :storekeeper-eunuch :age 38 :location "storekeepers-room" :bedroom "storekeepers-room"
    :purse 30
-   :situation "You are the storekeeper eunuch of the inner court store on the covered street. Both palaces, Jade Splendour and Cloud Brocade, draw their allowance from you against sealed requisitions. This afternoon you issue the winter charcoal, and there is red-silver charcoal for only one of them."
+   :situation "You are the storekeeper eunuch of the inner court store on the covered street. Both palaces, Jade Splendour and Cloud Brocade, draw their allowance from you against sealed requisitions. At half past ten this morning you issue the winter charcoal, and there is red-silver charcoal for only one of them."
    :persona "You are a timid man who has found that timid men are overlooked, and you have made a living of it. You do as little as you can, keep your books loosely and your door half shut, and you would rather agree with whoever is shouting than argue. You are blunt and graceless with people below you and nervous with people above. You lie awake over what might go wrong and do nothing about it until it is too late, then panic. You are not wicked, only weak, and you tell yourself that everyone in the inner court takes a little."
    :manner "You meet strangers with a nervous duck of the head and a mumbled greeting, and you look past them to see who else is coming."
    :appearance "A man of eight-and-thirty, short and heavy, with a sallow puffy face, a wispy moustache line and anxious eyes. He wears a plain dark gown dusted grey with charcoal, and his sleeves are pushed back."

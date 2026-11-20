@@ -619,15 +619,33 @@
       (is (= (visits/visits world) (visits/visits after)))
       (finally (e/stop-run run)))))
 
+(defn- son-away-world
+  "A copy of the fixture world in a temporary file, with the earl's son away
+  at school, his own bedroom off the hall, and his authored homecoming on
+  20 October, known to the earl and Hale (visit-1)."
+  []
+  (let [f (java.io.File/createTempFile "visits-son-" ".edn")
+        wf (worldfile/read-file world-file)]
+    (.deleteOnExit f)
+    (spit f (worldfile/->edn-string
+             (-> wf
+                 (update :locations (fn [ls] (conj (mapv #(cond-> % (= "entrance-hall" (:id %)) (update :connects-to conj "sons-room")) ls)
+                                                   {:id "sons-room" :name "Son's room" :domain :house :kind :bedroom :desc "A boy's room."})))
+                 (update :agents conj {:name "Master Claudeworth" :role :son-of-the-house :away? true
+                                       :location "sons-room" :bedroom "sons-room"
+                                       :situation "You are the earl's son, at Eton in term."})
+                 (assoc :visits [{:who "master-claudeworth" :date "1904-10-20" :time "14:00" :stay "the holidays"
+                                  :bedroom "sons-room" :known-to ["lord-claudeworth" "hale"]}]))))
+    (str f)))
+
 (deftest the-son-can-be-invited-home
-  (let [run (e/start-run :claudeworth-medium {:llm :mock :offline? true :test? true :start "1904-10-15T08:00"
-                                              :run-id (str (gensym "medium-visit-"))})]
+  (let [run (start {} {:world-file (son-away-world) :start "1904-10-15T08:00"})]
     (try
       (let [world (assoc-in (e/world run) [:agents "lord-claudeworth" :location] "post-office")
             world (reduce w/apply-event world (effect run world "lord-claudeworth" :invite
                                                       {:by "post" :who "master-claudeworth" :date "1904-10-16"
                                                        :time "14:00" :stay "the holidays"}))
-            ;; visit-1 is the world file's homecoming on 20 December.
+            ;; visit-1 is the world file's homecoming on 20 October.
             v (visits/visit world "visit-2")
             world (assoc world :round (:arrive v))
             after (reduce w/apply-event world (visits/tick (:scenario run) world))]
@@ -636,7 +654,7 @@
           (is (= {:guest "master-claudeworth" :host "lord-claudeworth" :by :post} (select-keys v [:guest :host :by])))
           (is (= :here (:status (visits/visit after "visit-2"))))
           (is (= :scheduled (:status (visits/visit after "visit-1")))))
-        (testing "still home on 20 December, the homecoming is :here at once; he isn't told of it while he stays"
+        (testing "still home on 20 October, the homecoming is :here at once; he isn't told of it while he stays"
           (let [later (assoc after :round (inc (:round after)))
                 _ (is (empty? (visits/tick (:scenario run) later)))
                 due (assoc after :round (:arrive (visits/visit after "visit-1")))
@@ -658,6 +676,24 @@
         (is (str/includes? (:situation (w/agent world "master-claudeworth")) "Eton") "his own situation is kept"))
       (replay! run)
       (finally (e/stop-run run)))))
+
+(deftest authored-visits-respect-leave-out
+  (testing "leaving out the guest drops his authored visit"
+    (let [run (start {} {:world-file (son-away-world) :leave-out ["master-claudeworth"]})]
+      (try
+        (is (nil? (w/agent (e/world run) "master-claudeworth")))
+        (is (empty? (visits/visits (e/world run))))
+        (replay! run)
+        (finally (e/stop-run run)))))
+  (testing "leaving out either or both of the audience removes only their ids"
+    (doseq [left-out [["lord-claudeworth"] ["hale"] ["lord-claudeworth" "hale"]]]
+      (let [run (start {} {:world-file (son-away-world) :leave-out left-out})]
+        (try
+          (is (= (apply disj #{"lord-claudeworth" "hale"} left-out)
+                 (set (:known-to (visits/visit (e/world run) "visit-1")))))
+          (is (= :scheduled (:status (visits/visit (e/world run) "visit-1"))))
+          (replay! run)
+          (finally (e/stop-run run)))))))
 
 (deftest a-guest-who-goes-away-first-arrives-from-elsewhere
   (let [run (start {} {})

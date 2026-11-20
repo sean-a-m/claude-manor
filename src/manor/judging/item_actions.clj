@@ -244,10 +244,6 @@
              [:vector {:min (if alias? 1 0) :max items/max-work-items} :string]]
             [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]
             [:hours {:optional true} [:double {:min 0.5 :max items/max-work-hours}]]]
-     ;; Always offered. The check only keeps the tool's place in the list, after the
-     ;; tools without one (manor.actions/available), where it was while a world
-     ;; could lack a clock; dropping it moves the tool up for every model.
-     :available? (constantly true)
      :admission :items/activity-check
      :valid? (fn [world actor args] (work-on-reason world actor (activity-args args)))
      :effect (fn [world actor args] (work-on-events world actor (activity-args args)))}))

@@ -1152,11 +1152,11 @@ to work without one, the journal's every-24-rounds fallback and the feed's block
 `manor.clock` gained helpers that take the world (`now`, `short-time`, `minutes`, `rounds`), so
 most callers no longer reach for `(:clock world)`: it is read eighteen times outside
 `manor.clock`, each passing the clock on to its arithmetic. Rounds stay the engine's unit;
-only showing them to models and people went. Every prompt and tool of three mock days of
-`claudeworth`, `lodge`, `claudeworth-medium` and `palace` is byte-identical before and after
-(`dev/prompt_capture.clj`). One thing is kept for that: `spend-time` still has an `:available?`
-check, now always true, because tools with one are listed after those without and dropping it
-would move the tool up the list for every model.
+only showing them to models and people went. The prompts and tools of the mock days of
+`claudeworth`, `lodge`, `claudeworth-medium` and `palace` (`dev/prompt_capture.clj`) differ in
+one way only: `spend-time` lost its `:available?` check (it asked for a clock), and tools with
+one are listed after those without, so the tool now comes second in the tool list and in the
+turn reminder, after `pass`, instead of near the end.
 
 Not done; the handoff is `docs/refactor-follow-ups.md`:
 

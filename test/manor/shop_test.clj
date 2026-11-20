@@ -12,9 +12,7 @@
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
             [manor.core.purchases :as purchases]
-            [manor.core.space :as space]
             [manor.narrate :as n]
-            [manor.engine.prompt :as prompt]
             [manor.ruleset :as ruleset]
             [manor.ruleset.actions :as ruleset-actions]
             [manor.ruleset.hibernation :as hibernation]
@@ -250,8 +248,7 @@
   (let [run (start {:appraisal list-appraisal :policy list-policy})]
     (try
       (rounds! run 1)
-      (let [world (e/world run)
-            events (e/events run)
+      (let [events (e/events run)
             quotes (filter #(= :shop/goods-quoted (:type %)) events)
             calls (store/read-llm (:dir run))]
         (testing "one appraisal and one query for three lines"

@@ -103,7 +103,7 @@
 (defn round-at
   "The first round after `round` that starts at or after the next `hh:mm`
   (e.g. \"07:00\"): the round in which someone who waits until then acts again."
-  [{:keys [minutes-per-round] :as clock} round hh-mm]
+  [clock round hh-mm]
   (let [now (time-of clock round)
         at (LocalTime/parse hh-mm)
         target (cond-> (.atTime (.toLocalDate now) at)

@@ -281,7 +281,7 @@
                      (when-not (str/blank? brief) (str "\n\n## The setting\n" brief)))}
       {:role "user"
        :content (str "# The activity\n\n"
-                     "- Time: " (if-let [c (:clock world)] (clock/world-label world (:round world)) (str "round " (:round world))) "\n"
+                     "- Time: " (if (:clock world) (clock/world-label world (:round world)) (str "round " (:round world))) "\n"
                      (when act? "- An immediate act, a few minutes: done to the people named, judged at once\n")
                      (if act? "- Actor: " "- Worker: ") (:name worker) (when-not (str/blank? (:persona worker)) (str ". " (:persona worker))) "\n"
                      "- Place: " (:name (space/location world (:place job)) (:place job)) "\n"
@@ -434,7 +434,7 @@
           (first (for [{:keys [on aspect value]} hosted
                        :when (not (and on aspect (not (str/blank? value))))]
                    "to leave a thing on something, give `on` (its id), `aspect` (the key) and `value` (the phrase there that records it)"))
-          (first (for [{:keys [thing on]} hosted :when (not (some #(= on (:id %)) stays))]
+          (first (for [{:keys [on]} hosted :when (not (some #(= on (:id %)) stays))]
                    (str "on must name the place, a thing or a judged person that stays: " (ids-or-none stays) "; not " on)))
           (first (keep #(left-on-problem world job (by-id (:thing %))) hosted))
           (contents-problem world things (vec gone))))))

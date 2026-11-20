@@ -127,10 +127,10 @@
                     "refused" [:outcome :reason]
                     "split" [:outcome :thing :part :remainder]
                     "whole" [:outcome :thing]
-                    "drawn" [:outcome :drawn :stock])]
-    (let [kept (select-keys args keep-keys)]
-      (cond-> kept
-        (:drawn kept) (update :drawn #(first (item-judge/made-entries [%])))))))
+                    "drawn" [:outcome :drawn :stock])
+        kept (select-keys args keep-keys)]
+    (cond-> kept
+      (:drawn kept) (update :drawn #(first (item-judge/made-entries [%]))))))
 
 (defn portion-check
   "The checked answer, on the `world` the request was built from, with

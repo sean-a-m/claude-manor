@@ -414,6 +414,7 @@ error and requests a run pause; its error message includes the number of attempt
 ```sh
 clojure -M:test                                      # full suite, up to four JVM workers
 clojure -M:test --workers 1                          # serial, for comparison or debugging
+clojure -M:lint                                      # clj-kondo (.clj-kondo/config.edn); reports nothing when clean
 clojure -M:test -n manor.items-test                  # one namespace
 clojure -M:test -v manor.engine-test/branching        # one test
 clojure -X:test :workers 2 :nses '[manor.items-test]'  # exec API

@@ -13,7 +13,6 @@
             [manor.core.items :as items]
             [manor.judging.steward :as item-steward]
             [manor.core.items.work :as item-work]
-            [manor.narrate :as n]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)

@@ -249,7 +249,7 @@
        " Use order-work with id \"" id "\" to give it to someone to carry out; it is offered at the estimate"
        " unless you give price, so if you've agreed another price with them, give that."
        (when (or (#{:install :fabricate} (:kind data)) (place-alter? data))
-         (str " If this isn't where it should go, cancel-work it and plan it again with place, the id of the right room."))))
+         " If this isn't where it should go, cancel-work it and plan it again with place, the id of the right room.")))
 
 (defmethod n/describe :works/planned [{:keys [data]} names]
   (describe-plan data names))
@@ -534,7 +534,7 @@
   "Why `actor` can't accept work `id`, or nil: they must be the side that
   didn't set the current price, with the other side, and its account must
   cover the price."
-  [world actor {:keys [id] :as args}]
+  [world actor {:keys [id]}]
   (let [wo (work-order world id)]
     (or (party-reason world actor id "accept")
         (when-not (= actor (answerer wo))

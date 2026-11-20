@@ -152,7 +152,7 @@ button:disabled{opacity:.5;cursor:default}")]]
 
 (defn- circle-layout
   "Locations on a circle (small worlds without areas)."
-  [world locs]
+  [_world locs]
   (let [n (count locs)]
     {:width 400 :height 300
      :pos (into {} (map-indexed (fn [i id]
@@ -206,7 +206,7 @@ button:disabled{opacity:.5;cursor:default}")]]
         grid? (some #(:domain (space/location world %)) locs)
         {:keys [width height pos labels]} (if grid? (grid-layout world locs) (circle-layout world locs))
         travellers (filter :travel (w/active-agents world))
-        arrives #(if-let [c (:clock world)] (clock/world-label world %) (str "r" %))]
+        arrives #(if (:clock world) (clock/world-label world %) (str "r" %))]
     [:svg {:width width :height height :style "background:#111;border-radius:4px"}
      (for [[domain y] labels]
        [:text {:x 4 :y y :fill "#999" :font-size 11} (str/upper-case domain)])
@@ -342,7 +342,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
 
 (defn- status-fragment [run]
   (let [world (e/world run)
-        {:keys [state mode remaining acting awaiting pause-reasons error last-human-feedback]} (e/status run)
+        {:keys [state mode remaining acting pause-reasons error last-human-feedback]} (e/status run)
         input @(:input run)
         ;; the scenario's roles, and the world's positions (manor.core.positions)
         roles (sort (map name (keys (dissoc (merge (:roles (:scenario run)) (get-in world [:state :positions])) :gm))))]
@@ -350,7 +350,7 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
      [:section
       [:h2 "Run"]
       [:div [:b (:id run)] " - round " [:b (:round world)]
-       (when-let [c (:clock world)] (list " - " [:b (clock/world-label world (:round world))]))
+       (when (:clock world) (list " - " [:b (clock/world-label world (:round world))]))
        " - " (name state) " / " (name mode)
        (when remaining (str " (" remaining " left)"))
        (format " - cost $%.4f" (double (w/total-cost world)))]

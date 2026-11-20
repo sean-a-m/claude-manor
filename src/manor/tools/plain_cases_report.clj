@@ -7,8 +7,7 @@
                                [--repeat N] [--max-cost USD] [--label name] [--model id] [--effort low]
     clojure -M:plain-cases compare <a/results.edn> <b/results.edn> [out.md]
     clojure -M:plain-cases list"
-  (:require [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [manor.tools.plain-cases :as cases]))
 
 (defn- trunc [s n]

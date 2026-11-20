@@ -339,9 +339,6 @@
              (>= (:round world) (- (:arrive v) (rounds-for-hours world 1))))
     [(status-event :visits/arrived v)]))
 
-(defn- position-title [world position]
-  (str/lower-case (get-in world [:state :positions position :title] (name position))))
-
 (defn- returning-situation
   "A short situation for someone sent for once, or a courier, arriving as
   a guest, in place of the one they came with before (\"…sent for you to

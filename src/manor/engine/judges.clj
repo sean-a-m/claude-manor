@@ -56,41 +56,41 @@
                     (swap! records conj #(apply f args))
                     (apply f args)))
         opts (:opts run)
-        model (or model (:judge-model opts) (:model opts))]
-    (let [result
-          (try
-            (loop [messages messages, attempt 0, step 0, looked 0]
-              (when before-call (before-call))
-              (let [request (cond-> {:model model :messages messages :tools tools
-                                     :max-tokens (:max-tokens opts) :reasoning (:reasoning opts)
-                                     :tool-choice (:tool-choice opts)}
-                              (:provider opts) (assoc :provider (:provider opts)))
-                    response (models/complete! run identity (assoc request :ctx (assoc ctx :step step :looked looked)))
-                    _ (record! models/record-usage! run identity request response)
-                    calls (:tool-calls response)
-                    lookup-calls (filter #(contains? lookups (:name %)) calls)
-                    only-lookups? (and (seq calls) (= (count lookup-calls) (count calls)))
-                    {:keys [verdict error replies used?]}
-                    (try (cond
-                           (and only-lookups? (< looked max-lookups)) (lookup-step lookups lookup-calls)
-                           only-lookups? {:error "no lookups left"
-                                          :replies (lookups-spent lookup-calls "(none left): answer now")}
-                           :else (let [answer (check (update response :tool-calls #(vec (remove (set lookup-calls) %))))]
-                                   (update answer :replies #(into (lookups-spent lookup-calls "(only an answer counts here)") %))))
-                         (catch Throwable t
-                           (record! models/record-call! run identity request response [])
-                           (throw t)))
-                    next-messages (into (models/conj-reply messages (:message response)) replies)]
-                (record! models/record-call! run identity request response replies)
-                (cond verdict {:verdict verdict :messages next-messages}
-                      used? (recur next-messages attempt (inc step) (inc looked))
-                      (< (inc attempt) max-attempts) (recur next-messages (inc attempt) (inc step) looked)
-                      :else {:failure (str "no valid answer after " max-attempts " attempts: " error)})))
-            (catch Throwable t
-              {:failure (str "the " label " call failed: " (ex-message t))}))]
-      (cond-> result
-        (not keep-messages?) (dissoc :messages)
-        defer-records? (assoc :records @records)))))
+        model (or model (:judge-model opts) (:model opts))
+        result
+        (try
+          (loop [messages messages, attempt 0, step 0, looked 0]
+            (when before-call (before-call))
+            (let [request (cond-> {:model model :messages messages :tools tools
+                                   :max-tokens (:max-tokens opts) :reasoning (:reasoning opts)
+                                   :tool-choice (:tool-choice opts)}
+                            (:provider opts) (assoc :provider (:provider opts)))
+                  response (models/complete! run identity (assoc request :ctx (assoc ctx :step step :looked looked)))
+                  _ (record! models/record-usage! run identity request response)
+                  calls (:tool-calls response)
+                  lookup-calls (filter #(contains? lookups (:name %)) calls)
+                  only-lookups? (and (seq calls) (= (count lookup-calls) (count calls)))
+                  {:keys [verdict error replies used?]}
+                  (try (cond
+                         (and only-lookups? (< looked max-lookups)) (lookup-step lookups lookup-calls)
+                         only-lookups? {:error "no lookups left"
+                                        :replies (lookups-spent lookup-calls "(none left): answer now")}
+                         :else (let [answer (check (update response :tool-calls #(vec (remove (set lookup-calls) %))))]
+                                 (update answer :replies #(into (lookups-spent lookup-calls "(only an answer counts here)") %))))
+                       (catch Throwable t
+                         (record! models/record-call! run identity request response [])
+                         (throw t)))
+                  next-messages (into (models/conj-reply messages (:message response)) replies)]
+              (record! models/record-call! run identity request response replies)
+              (cond verdict {:verdict verdict :messages next-messages}
+                    used? (recur next-messages attempt (inc step) (inc looked))
+                    (< (inc attempt) max-attempts) (recur next-messages (inc attempt) (inc step) looked)
+                    :else {:failure (str "no valid answer after " max-attempts " attempts: " error)})))
+          (catch Throwable t
+            {:failure (str "the " label " call failed: " (ex-message t))}))]
+    (cond-> result
+      (not keep-messages?) (dissoc :messages)
+      defer-records? (assoc :records @records))))
 
 (defn- review-made
   "The judge's `result` after its second look at the new things it made

@@ -150,8 +150,8 @@
 (defmethod describe :gm/called [{:keys [data]} _]
   (str "The game master is called (" (str/join "; " (:reasons data)) ")."))
 
-(defmethod describe :gm/intervened [{:keys [data]} _]
-  (str "The game master finishes intervening."))
+(defmethod describe :gm/intervened [_ _]
+  "The game master finishes intervening.")
 
 (defmethod describe :action/rejected [{:keys [actor data]} names]
   (str (who names actor) "'s action " (:action data) " was rejected: " (:reason data)))

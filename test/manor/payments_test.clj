@@ -13,7 +13,6 @@
             [manor.core.purchases :as purchases]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
-            [manor.ruleset :as ruleset]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
             [manor.scenarios.household :as household]

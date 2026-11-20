@@ -1,6 +1,6 @@
 (ns manor.calendar-test
   (:require [clojure.string :as str]
-            [clojure.test :refer [deftest is testing use-fixtures]]
+            [clojure.test :refer [deftest is use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.test-support :as support]

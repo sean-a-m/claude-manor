@@ -124,7 +124,7 @@
   "The interpreter's first user message of a turn, ordered by how often each
   part changes (the provider caches the longest shared start): the calendar
   and the recent events first, the view and the character's words last."
-  [{:keys [scenario] :as run} world agent-id {:keys [goals-due? journal-due?]} view text]
+  [run world agent-id {:keys [goals-due? journal-due?]} view text]
   (let [lines (recent/lines world (run/events run) agent-id recent-events)]
     (prompts/render world "interpreter/context.md"
                     {:name (:name (w/agent world agent-id))

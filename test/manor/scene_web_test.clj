@@ -197,9 +197,9 @@
         (let [snap (scene/snapshot run)]
           (is (= (:world snap) (w/replay (:events snap))))))
       (e/wait-idle run 60000)
-      (let [id (:id run) live (scene/presentation (scene/snapshot run))]
-        (let [loaded (e/load-run id {:llm :mock :offline? true :test? true})]
-          (try
-            (is (= live (scene/presentation (scene/snapshot loaded))))
-            (finally (e/stop-run loaded)))))
+      (let [id (:id run) live (scene/presentation (scene/snapshot run))
+            loaded (e/load-run id {:llm :mock :offline? true :test? true})]
+        (try
+          (is (= live (scene/presentation (scene/snapshot loaded))))
+          (finally (e/stop-run loaded))))
       (finally (e/stop-run run)))))

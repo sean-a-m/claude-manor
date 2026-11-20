@@ -124,7 +124,7 @@
                       :else {:tool :reply :args {:text "There."}}))
         run (round! (household (earl-opens {:with ["hale"]} speak)))
         world (e/world run)
-        [first-give second-give] (keep #(get-in % [:replies 0 :content])
+        [first-give] (keep #(get-in % [:replies 0 :content])
                                        (filter #(= :last-word (get-in % [:conversation :pass]))
                                                (store/read-llm (:dir run))))]
     (testing "a line can give what the speaker carries, to someone in the conversation only"
@@ -228,7 +228,7 @@
       (is (= 3 (count (lines run))))
       (e/stop-run run)))
   (testing "everyone else leaves"
-    (let [run (round! (household (earl-opens {} (fn [{:keys [agent-id conversation] :as ctx}]
+    (let [run (round! (household (earl-opens {} (fn [{:keys [conversation] :as ctx}]
                                                    (if (= 1 (:pass conversation)) {:tool :leave} (chatty ctx))))))]
       (is (= :everyone-left (ending run)))
       (is (= ["lady-claudeworth" "hale"] (map :actor (of-type run :conversation/left))))

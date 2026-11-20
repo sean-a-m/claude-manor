@@ -1133,7 +1133,17 @@ requires only its own tier and those below (AGENTS.md, "Namespace tiers";
 feature (`:commands`, `:on-start`), and helpers that caused one-function requires moved down.
 Behaviour is unchanged.
 
-Not done; the handoff for all of it, with clj-kondo linting, is `docs/refactor-follow-ups.md`:
+**Linting: done.** `clojure -M:lint` runs clj-kondo (pinned in `deps.edn`) over `src`, `test`
+and `dev` and reports nothing; `.clj-kondo/config.edn` silences only the engine's emit lock, the
+`with-run` test macro and the namespace names of the `dev/*_check/` scripts. Getting there fixed
+`dev/replay.clj`'s call of `speaking-actions` (an argument short), five tests that used a
+namespace they never required, an assertion in `deliveries_test` whose second comparison was
+passed as its message and so never checked, and one in `find_test` on a key the request never
+has; and it removed the unused requires, bindings and one private function. Offered and not asked
+for: `clojure-lsp diagnostics`, which finds public vars nothing uses (kondo sees only private
+ones), and a report from kondo's analysis output of the longest functions and largest files.
+
+Not done; the handoff for both is `docs/refactor-follow-ups.md`:
 
 - **The optional clock.** `(:clock world)` is tested about ninety times in thirty-odd files so
   that a scenario may run on bare round numbers ("Round 3", `[r3]`). It is not about other

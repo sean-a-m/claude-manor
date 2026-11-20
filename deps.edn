@@ -16,6 +16,9 @@
                 :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
   :plain-report {:main-opts ["-m" "manor.tools.plain-run-report"] :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
   :llm-log {:main-opts ["-m" "manor.tools.llm-log"] :jvm-opts ["--enable-native-access=ALL-UNNAMED"]}
+  ;; clojure -M:lint: clj-kondo over everything, configured in .clj-kondo/config.edn; it should report nothing
+  :lint {:replace-deps {clj-kondo/clj-kondo {:mvn/version "2026.10.26"}}
+         :main-opts ["-m" "clj-kondo.main" "--lint" "src" "test" "dev"]}
   :test {:extra-paths ["test"]
          :extra-deps {io.github.cognitect-labs/test-runner {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
          :jvm-opts ["-Xmx2g" "--enable-native-access=ALL-UNNAMED"]

@@ -1,5 +1,6 @@
 (ns manor.prompts-test
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
             [manor.core.arrivals :as arrivals]
             [manor.prompts :as prompts]
             [manor.actions :as a]
@@ -104,14 +105,14 @@
                :space {:locations {}}}
         with-post (assoc-in world [:space :locations "post"] {:services #{:post-office}})
         doc #(a/description (first (visits/actions {})) %)]
-    (is (not (clojure.string/includes? (visits/rules world) "by post")))
-    (is (clojure.string/includes? (visits/rules with-post) "by post (at a post office)"))
-    (is (not (clojure.string/includes? (doc world) "\"post\"")))
-    (is (clojure.string/includes? (doc with-post) "\"post\" (you're at a post office)"))
-    (is (clojure.string/includes? (doc world) "date (\"1780-06-12\")"))
+    (is (not (str/includes? (visits/rules world) "by post")))
+    (is (str/includes? (visits/rules with-post) "by post (at a post office)"))
+    (is (not (str/includes? (doc world) "\"post\"")))
+    (is (str/includes? (doc with-post) "\"post\" (you're at a post office)"))
+    (is (str/includes? (doc world) "date (\"1780-06-12\")"))
     (testing "the return-date examples are the world's date"
-      (is (clojure.string/includes? (arrivals/take-leave-doc world) "\"1780-06-12\""))
-      (is (clojure.string/includes? (arrivals/return-reason world {:return-date "bad" :return-time "bad"}) "\"1780-06-12\"")))
+      (is (str/includes? (arrivals/take-leave-doc world) "\"1780-06-12\""))
+      (is (str/includes? (arrivals/return-reason world {:return-date "bad" :return-time "bad"}) "\"1780-06-12\"")))
     (is (= :errand-boy (deliveries/courier-position world "shop")))
     (is (= :runner (deliveries/courier-position
                     (assoc-in world [:state :setting-pack] {:courier-position :runner}) "shop")))))
@@ -130,7 +131,7 @@
     (is (= (hint "final") (tool {})))
     (is (= (hint "free" {} "once-per-turn") (tool {:kind :free :per-turn 1})))
     (is (= (hint "query" {} "times-per-turn" {:n 2}) (tool {:kind :query :per-turn 2})))
-    (is (clojure.string/includes? (tool {:kind :query :per-turn 2}) "2"))
+    (is (str/includes? (tool {:kind :query :per-turn 2}) "2"))
     (is (= (hint "act") (tool {:kind :act})))
     (is (= (hint "converse") (tool {:kind :converse})))
     (is (= (hint "ask" {} "once-per-turn") (tool {:kind :ask :per-turn 1})))

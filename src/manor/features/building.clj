@@ -284,7 +284,7 @@
   drafts its rooms in order, each seeing the rooms drafted
   before it as part of the house. {:refused reason}, {:drafts results} or
   {:error text} when the server refuses a room (nothing is stored)."
-  [world actor {:keys [rooms] :as args} {:keys [adjudicate bridge]}]
+  [world _actor {:keys [rooms] :as args} {:keys [adjudicate bridge]}]
   (let [{:keys [allowed reason]} (adjudicate :building/plan-check (check-args world args))]
     (if-not allowed
       {:refused reason}
@@ -350,7 +350,7 @@
     :doc (prompts/doc "docs/architect/price-list.md")
     :args [:map] :valid? (fn [world actor _] (office-reason world actor))
     :query-fn (fn [world _ _ _] (price-list world))
-    :on-result (fn [_ actor result-args result]
+    :on-result (fn [_ actor _ result]
                  [{:type :building/prices-quoted :visible-to #{actor} :data result}])}
    {:name :draw-plans :kind :query :roles :all :needs :architect :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/draw-plans.md")

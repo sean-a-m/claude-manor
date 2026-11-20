@@ -13,6 +13,7 @@
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
+            [manor.io.transcript :as transcript]
             [manor.core.worldfile :as wf]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
@@ -127,7 +128,7 @@
         (is (= #{"lady-ashby" "dawson"} (:visible-to done))))
       (testing "Dawson, in the room, sees it; the transcript shows it"
         (is (= {:dress "changed: changing for dinner"} (:aspects (person-here (view run "dawson") "lady-ashby"))))
-        (is (str/includes? (manor.io.transcript/render (:dir run)) "(Lady Ashby: changed: changing for dinner)")))
+        (is (str/includes? (transcript/render (:dir run)) "(Lady Ashby: changed: changing for dinner)")))
       (testing "the exported map keeps the live aspects, and loads again"
         (let [map-file (io/file (:dir run) "map.edn")
               agents (:agents (wf/load-world (str map-file)))]

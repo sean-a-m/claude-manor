@@ -8,6 +8,7 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
+            [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
@@ -113,7 +114,7 @@
 (deftest a-work-done-is-followed-by-reviews-of-the-places-it-changed
   (let [asked (atom [])
         run (start-household carry-day
-                             (fn [{:keys [place] :as ctx}]
+                             (fn [{:keys [place]}]
                                (swap! asked conj place)
                                {:tool :review_place
                                 :args (if (= "drawing-room" place)
@@ -179,7 +180,7 @@
 
 (deftest a-judged-rewrite-through-a-run-replays
   (let [run (e/start-run :hamlet {:test? true :run-id (str (gensym "descriptions-"))
-                                  :llm-impl (manor.io.llm/mock
+                                  :llm-impl (llm/mock
                                              (fn [{:keys [role agent-id world step task]}]
                                                (cond
                                                  (= :items/activity-check task) {:tool :check-activity :args {:allowed true}}

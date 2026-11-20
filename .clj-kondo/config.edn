@@ -1,0 +1,14 @@
+;; clj-kondo's configuration: `clojure -M:lint` should report nothing.
+;; Only what is known to be a false positive is silenced here, each with its reason.
+{:linters
+ {;; (locking (:world run) ...) is the engine's emit lock (manor.engine.run/emit!):
+  ;; the world atom is shared through the run, not local to the form.
+  :locking-suspicious-lock {:level :off}}
+
+ ;; (with-run [run opts] body...) binds a name as let does.
+ :lint-as {manor.calendar-test/with-run clojure.core/let}
+
+ ;; The scripts under dev/*_check/ are loaded with load-file and name their
+ ;; namespaces for the command line (containers-check/main), not for their paths.
+ :ns-groups [{:pattern "(containers|finder|portion|selling)-[a-z]+" :name check-scripts}]
+ :config-in-ns {check-scripts {:linters {:namespace-name-mismatch {:level :off}}}}}

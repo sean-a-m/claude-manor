@@ -15,12 +15,10 @@
   Checks: :larder-work :kitchen-work :find :view :tidy-a .. :tidy-e
   :steward :played."
   (:require [clojure.pprint :refer [pprint]]
-            [clojure.string :as str]
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.engine.judges :as judges]
             [manor.engine.resolve :as resolve]
-            [manor.engine.run :as run]
             [manor.engine.work :as work]
             [manor.io.store :as store]
             [manor.core.items :as items]

@@ -16,7 +16,7 @@
               :roles #{:player}
               :doc "Claim the prize."
               :valid? (fn [world _ _] (when (get-in world [:state :winner]) "already claimed"))
-              :effect (fn [_ actor _] [{:type :prize/claimed :visible-to :all}])}]
+              :effect (fn [_ _ _] [{:type :prize/claimed :visible-to :all}])}]
    :observe (fn [world _] {:winner (get-in world [:state :winner])})
    :schedule :simultaneous
    :mock-policy (fn [{:keys [role]}] (if (= role :gm) {:tool :done} {:tool :claim}))})

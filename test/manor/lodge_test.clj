@@ -11,7 +11,6 @@
             [manor.features.visits :as visits]
             [manor.core.items :as items]
             [manor.core.space :as space]
-            [manor.features.visits :as visits]
             [manor.engine.prompt :as prompt]
             [manor.ruleset.init :as ruleset-init]
             [manor.ruleset.mock :as mock]

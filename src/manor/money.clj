@@ -78,7 +78,7 @@
   [spec text]
   (when-not (parse spec text)
     (str (if (and (string? text) (re-matches #"\s*\d+\s*" text))
-           (str "a bare number doesn't say which coin it counts")
+           "a bare number doesn't say which coin it counts"
            (str "\"" text "\" isn't an amount of money"))
          "; write it in money with its units, e.g. \"" (example spec) "\"")))
 

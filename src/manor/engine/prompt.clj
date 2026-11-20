@@ -37,7 +37,7 @@
 (defn- heading
   "\"Round 3\", or with a clock \"Saturday 15 October 1904, 09:30\"."
   [world]
-  (if-let [c (:clock world)]
+  (if (:clock world)
     (clock/world-label world (:round world))
     (str "Round " (:round world))))
 
@@ -100,7 +100,7 @@
   [scenario world agent-id]
   (let [a (w/agent world agent-id)
         observe (:observe scenario (fn [_ _] {}))]
-    (->> (cond-> (-> (merge (if-let [c (:clock world)]
+    (->> (cond-> (-> (merge (if (:clock world)
                               {:time (clock/world-label world (:round world))}
                               {:round (:round world)})
                             (observe world agent-id))

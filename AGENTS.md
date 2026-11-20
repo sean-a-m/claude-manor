@@ -23,7 +23,7 @@ user explicitly asks.
 | `DESIGN.md` | architecture and the decisions behind it |
 | `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario, and how every built mechanic behaves |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues; each item links the design document behind it |
-| `docs/refactor-follow-ups.md` | handoff after the namespace tiers: clj-kondo linting, making the clock required, assessing what optional mechanics cost |
+| `docs/refactor-follow-ups.md` | handoff after the namespace tiers: making the clock required, assessing what optional mechanics cost |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
 
@@ -64,7 +64,7 @@ dates, test counts or "phase N is next" here.
   Uncommitted changes may be the user's own; never discard them.
 - **What's left:** `docs/roadmap.md`. The Claudeworth phases are section 10 of
   `docs/claudeworth-design.md`, and its decisions (section 12) say which are done or deferred.
-- **Whether the code works:** `clojure -M:test` run before committing, otherwise don't run unless asked or if there are doubts about whether the current state is functional
+- **Whether the code works:** `clojure -M:lint` and `clojure -M:test` run before committing, otherwise don't run unless asked or if there are doubts about whether the current state is functional
 - **When you finish something,** record the outcome where it belongs: mark the roadmap item or
   design decision done, and update `docs/scenario-authoring.md` for contract changes. Don't start a
   new handoff file; build briefs and notes go to `docs/archived/` once their work is committed.
@@ -289,10 +289,16 @@ old-test-runs/   kept real-model test runs (gitignored); never delete
 ```sh
 clojure -M:test                               # all tests, up to four isolated JVMs (free, offline)
 clojure -M:test --workers 1                   # serial; -n namespace / -v namespace/test select tests
+clojure -M:lint                               # clj-kondo over src, test and dev: five seconds, and it reports nothing
 clojure -M:run village --mock --offline --test --port 8091   # panel at http://localhost:8091, free, disposable
 clj -M:dev                                    # REPL; see dev/user.clj docstring
 clojure -M:cache report runs/<id>             # cache hits and cost by kind and agent; also simulate, compare (README-FOR-AGENTS)
 ```
+
+- **Lint before committing.** `clojure -M:lint` is clean, so anything it reports is yours: an
+  unused binding or require, a namespace used without being required, a wrong arity. Fix the
+  code; silence a finding in `.clj-kondo/config.edn` only when it is a false positive, with the
+  reason beside it.
 
 - **Port 8080 is the user's.** They watch their own runs in the panel there, often while agents
   work. Agents never use 8080: give every `clojure -M:run` a `--port` from 8090–8099 (check it's

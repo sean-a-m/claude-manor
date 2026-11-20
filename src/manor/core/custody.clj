@@ -532,7 +532,7 @@
     :args [:map [:who :string]]
     :valid? follow-reason
     :effect (fn [world actor {:keys [who]}] (follow-events world actor who))
-    :reply (fn [world actor {:keys [who]}]
+    :reply (fn [world _ {:keys [who]}]
              (str "You are following " (name-of world who) ": you go wherever they go until you use follow-stop."))}
 
    {:name :follow-stop

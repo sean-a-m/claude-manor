@@ -11,7 +11,6 @@
             [manor.core.occupation :as occupation]
             [manor.test-support :as support]
             [manor.engine.resolve :as resolve]
-            [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
@@ -139,7 +138,6 @@
 (deftest shop-and-building-validation
   (let [run (start) world (assoc (e/world run) :round 3)
         office (-> world (at "lord-claudeworth" "architects-office"))
-        shop (at world "hale" "general-store")
         check (fn [world actor tool args] (a/check (action run tool) world actor (cond-> args (= :draw-plans tool) scheme)))]
     (testing "office, hours, architect, client, floor and connections"
       (is (str/includes? (check world "lord-claudeworth" :draw-plans draft) "go to an architect's office"))

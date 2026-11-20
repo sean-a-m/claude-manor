@@ -1,7 +1,7 @@
 (ns manor.scene-temporal-test
   "Presentation history survives missed refreshes, reload and disposable caches."
   (:require [clojure.string :as str]
-            [clojure.test :refer [deftest is testing use-fixtures]]
+            [clojure.test :refer [deftest is use-fixtures]]
             [hiccup2.core :as h]
             [manor.engine :as e]
             [manor.test-support :as support]

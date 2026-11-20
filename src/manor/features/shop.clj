@@ -113,7 +113,7 @@
   given `supplies`) and the purchase request reach the model. No world
   dump, customer wealth, notes, or dialogue history."
   ([world clerk args] (request world clerk args (supplies world clerk)))
-  ([world clerk args supplies]
+  ([world _clerk args supplies]
    (let [data {:setting (get-in world [:state :setting])
                :date (clock/world-label world (:round world))
                :supplies (mapv #(supply-data world %) supplies)

@@ -14,6 +14,7 @@
             [manor.core.worldfile :as wf]
             [manor.judging.conversation :as conversation-judge]
             [manor.core.items :as items]
+            [manor.core.items.views :as item-views]
             [manor.judging.scene :as item-judge]
             [manor.judging.steward :as item-steward]
             [manor.core.items.work :as item-work]
@@ -144,7 +145,7 @@
           (is (not (contains? (:you (view world "lady-ashby")) :feelings-toward)) "none when you have none"))
         (testing "not in anyone else's view, people-here or look"
           (is (not (str/includes? (fmt/->json (view world "lady-ashby")) "anxious to please")))
-          (is (not (str/includes? (pr-str (manor.core.items.views/look world "lady-ashby")) "anxious to please"))))
+          (is (not (str/includes? (pr-str (item-views/look world "lady-ashby")) "anxious to please"))))
         (testing "someone who can't see doesn't see whom they feel things toward"
           (let [blind (assoc-in world [:agents "dawson" :physical :sight] {:level :disabled})]
             (is (not (contains? (:you (view blind "dawson")) :feelings-toward)))))

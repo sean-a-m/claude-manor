@@ -76,7 +76,7 @@
       (:fixed? it) (str "the " (:name it) " can't be sent")
       (items/identity-bound? it) (str "the " (:name it) " can't be sent by post")
       (not (seq to)) "say where it's going in `to`"
-      (and from (or (= from actor) (nil? (w/agent world from)))) (str "`from` must be the id of the person who handed it in, or left out"))))
+      (and from (or (= from actor) (nil? (w/agent world from)))) "`from` must be the id of the person who handed it in, or left out")))
 
 (defn records
   "Every dispatched thing's record, by id (see the namespace docstring)."
@@ -128,7 +128,7 @@
    :args [:map [:item :string] [:to [:string {:min 1 :max max-to}]] [:from {:optional true} :string]]
    :valid? dispatch-reason
    :effect (fn [world actor args] [(dispatched world actor args)])
-   :reply (fn [world actor args] (prompts/render world "docs/post/reply.md" {:to (:to args)}))})
+   :reply (fn [world _ args] (prompts/render world "docs/post/reply.md" {:to (:to args)}))})
 
 (def action
   "`dispatch`, with an optional `amount` (manor.judging.portion):

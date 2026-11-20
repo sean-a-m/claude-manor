@@ -9,7 +9,6 @@
   between calls."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
-            [manor.io.http :as http]
             [manor.io.llm :as llm]))
 
 (defn api-key

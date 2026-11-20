@@ -8,7 +8,6 @@
             [manor.engine :as e]
             [manor.test-support :as support]
             [manor.core.items :as items]
-            [manor.core.space :as space]
             [manor.engine.prompt :as prompt]
             [manor.scenarios-test :refer [bundled]]
             [manor.tools.scene :as scene]

@@ -1,8 +1,6 @@
 (ns manor.tools.scene-inspect
   "Read-only, omniscient operator inspectors. Never an agent-view projection."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.engine.models :as models]
             [manor.core.items :as items]
@@ -158,7 +156,7 @@
 (defn- label [x] (cond (nil? x) "not recorded" (keyword? x) (name x) (string? x) x :else (pr-str x)))
 (defn- at [world round]
   (if (number? round)
-    (str "r" round (when-let [c (:clock world)] (str " · " (clock/world-label world round))))
+    (str "r" round (when (:clock world) (str " · " (clock/world-label world round))))
     "not recorded"))
 (defn- duration [world rounds]
   (if (number? rounds)

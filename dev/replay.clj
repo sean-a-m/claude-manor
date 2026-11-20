@@ -40,8 +40,8 @@
 (defn- tool-pool [scenario-key]
   (let [scenario (e/load-scenario scenario-key)]
     (merge (a/by-name (e/all-actions scenario))
-           (a/by-name (conv/speaking-actions {:initiator "x"} "x"))
-           (a/by-name (conv/speaking-actions {:initiator "x"} "y")))))
+           (a/by-name (conv/speaking-actions {} {:initiator "x"} "x"))
+           (a/by-name (conv/speaking-actions {} {:initiator "x"} "y")))))
 
 (defn tools-for
   "The call's tools rebuilt from the current code: the scenario's actions,

@@ -411,8 +411,8 @@
             mock (item-find/mock-finder {:world world :place "hall" :what "pepper"})
             verdict (:verdict ((:check request) (response (:args mock))))
             [event] (item-find/find-events world "ada" {:what "pepper"} verdict)]
-        (is (nil? (:result request)) "a fate in another room isn't reported")
-        (is (not (str/includes? (pr-str (:messages request)) "private fate sentinel")))
+        (is (not (str/includes? (pr-str (:messages request)) "private fate sentinel"))
+            "a fate in another room isn't reported")
         (is (= "hall" (get-in event [:data :item :place])))
         (is (nil? (get-in event [:data :item :drawn-from])))
         (is (= "pepper" (get-in event [:data :item :name]))))

@@ -601,7 +601,7 @@
 (defn- send-sugar
   "The clerk sends a sack of sugar, and a carriage the shop can't supply, up
   for the butler in round 1, without the butler there."
-  [{:keys [world agent-id used] :as ctx}]
+  [{:keys [world agent-id used]}]
   (if (and (= "clerk" agent-id) (= 1 (:round world)) (not (some #{"send-up"} used)))
     {:tool :send-up :args {:for "butler" :goods [{:item "sugar" :amount "1½ stone"} {:item "carriage" :amount "1"}]}}
     {:tool :pass}))
@@ -754,7 +754,8 @@
         statuses (fn [entries] (into {} (for [{:keys [goods status]} entries, g goods] [g status])))]
     (try
       (testing "before anything is bought the books are shown, empty"
-        (is (= [] (book "customer")) (= [] (book "butler")))
+        (is (= [] (book "customer")))
+        (is (= [] (book "butler")))
         (is (= [] (:shop-orders (shop/observe (e/world run) "clerk"))))
         (is (nil? (get-in (shop/observe (e/world run) "clerk") [:household :orders])) "the clerk isn't of the household")
         (is (nil? (:shop-orders (shop/observe (e/world run) "customer")))))
@@ -787,12 +788,11 @@
             (is (= (book "butler") (get-in (json-of (:content (second (:messages finder)))) [:searcher :household_orders])))
             (is (= #{:household_orders :shop_orders} (set (keys talk)))))))
       (rounds! run 1)
-      (let [world (e/world run)]
-        (testing "goods sent up are to be delivered, and new goods sent up say who sent them"
-          (is (= {"tea (1 lb), 2s 6d" "to be delivered at the Front door by 12:00"
-                  "side of mutton (1 side), 10s" "to be delivered at the Front door by 12:30"
-                  "sugar (one), 1s 6d" "sent up by Clerk, to be delivered at the Front door by 13:00"}
-                 (statuses (book "customer"))))))
+      (testing "goods sent up are to be delivered, and new goods sent up say who sent them"
+        (is (= {"tea (1 lb), 2s 6d" "to be delivered at the Front door by 12:00"
+                "side of mutton (1 side), 10s" "to be delivered at the Front door by 12:30"
+                "sugar (one), 1s 6d" "sent up by Clerk, to be delivered at the Front door by 13:00"}
+               (statuses (book "customer")))))
       (rounds! run 4)
       (let [world (e/world run)]
         (testing "delivered goods stay in the book, marked delivered"

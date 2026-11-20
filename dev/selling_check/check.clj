@@ -17,7 +17,6 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
-            [manor.features.contacts :as contacts]
             [manor.core.goals :as goals]
             [manor.core.items :as items]
             [manor.world :as w]))

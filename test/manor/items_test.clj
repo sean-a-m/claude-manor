@@ -14,6 +14,7 @@
             [manor.engine.work :as work]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
+            [manor.io.transcript :as transcript]
             [manor.core.worldfile :as wf]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
@@ -581,7 +582,7 @@
           (is (= ["judge"] (:tools call)))
           (is (= [{:role "tool" :tool_call_id "mock-0-judge" :content "ok"}] (:replies call)))))
       (testing "the transcript lists the judge like any other agent"
-        (let [text (manor.io.transcript/render (:dir run))]
+        (let [text (transcript/render (:dir run))]
           (is (str/includes? text "| judge | 1 | $0.0100 |"))
           (is (str/includes? text "- **judge** judge {"))
           (is (str/includes? text "Ben finishes polishing the clock. (Grandfather clock: just seen to; Pipe: just seen to)."))))

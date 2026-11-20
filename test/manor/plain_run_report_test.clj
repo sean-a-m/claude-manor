@@ -3,7 +3,7 @@
   from a mock run's llm log, and from a written log with refusals,
   questions back and own mistakes."
   (:require [clojure.string :as str]
-            [clojure.test :refer [deftest is testing use-fixtures]]
+            [clojure.test :refer [deftest is use-fixtures]]
             [manor.engine :as e]
             [manor.tools.plain-run-report :as rr]
             [manor.test-support :as support]))

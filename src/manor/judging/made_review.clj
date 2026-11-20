@@ -81,7 +81,7 @@
   "The verdict once reviewed: each fresh made thing kept, or dropped as the
   same object as a candidate. A candidate in reach of the job is used, not
   copied; dropping one out of reach needs a new summary."
-  [world job verdict {:keys [made summary]}]
+  [verdict {:keys [made summary]}]
   (let [same (into {} (keep #(when (:same %) [(:index %) (:same %)])) made)
         kept (vec (keep-indexed (fn [i m] (when-not (contains? same i) m)) (:made verdict)))]
     (cond-> (assoc verdict :made kept)
@@ -100,7 +100,7 @@
              dropped? (some #(when-let [id (:same %)] (not (to-hand? world job (items/item world id)))) (:made args))]
          (if-let [problem (or error (review-problem args fresh-indexes candidate-ids dropped?))]
            {:error problem}
-           (apply-review world job verdict args)))))))
+           (apply-review verdict args)))))))
 
 (defn mock-review
   "For mock runs: every new thing is new."

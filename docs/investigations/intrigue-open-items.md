@@ -144,7 +144,7 @@ ones reach only `:plain` runs.
 | `judges/activity-check.md` * | "serving at table, then washing up in the scullery; raking the grate" |
 | `judges/post-check.md` * | "the master may move the butler", "the cook dismissing the vicar", "the earl made scullery maid by the footman" |
 | `judges/works.md` * | "a strong manservant, such as a footman" |
-| `docs/items/write.md` * (new) | "Letter to Mrs Ash" (Mrs Ashby is `lodge`'s mistress) |
+| `docs/items/write.md` * (new) | "Letter to Mrs Ash" (no such character; `lodge` has a Mrs Ashby) |
 | `judges/plan-check.md`, `rules/sections/building.md`, `docs/architect/draw-plans.md` | sculleries, larders, parlours (sent only where there is an architect's office, so not in the palace) |
 | `plain/rules/sections/sending-for.md` | "recommend a housemaid wanting a place for Lord Baronsworth" (no such character) |
 | `interpreter/guide.md`, `interpreter/several-things*.md`, `plain/agent/turn-closing*.md`, `plain/agent/preamble-chain.md` | Fenwick (the butler of `claudeworth-small`), Briggs and Pugh (tradesmen of the Claudeworth worlds), the kitchen, the larder, the range |

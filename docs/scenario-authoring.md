@@ -2381,7 +2381,7 @@ without `:inner`, since the same judges change both):
 - **Shape:** `[:agents id :relations]` is `{other-id [{:feeling :because :round :source}]}`.
   `feeling` is the holder's own feeling, a word or a short phrase (at most 40 characters);
   `because` says why, written to the holder: "you" is them and the other person is named
-  ("Mrs Thorne scolded you for spilling the sugar"), at most 160 characters. A queue starts
+  ("Mrs Thorne scolded you for spilling the sugar", in a world with a Mrs Thorne), at most 160 characters. A queue starts
   the first time an entry names someone, so people who come during the run need nothing set up.
   Any agent but the holder and the GM can be named, whatever their status. Code checks only
   structure, never the wording.
@@ -3561,7 +3561,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
   (`:contacts/evicted`; their away agent stays), and with none to evict a recommendation with
   `wanted` is refused.
 - **`recommend {wanted for}`**: `wanted` is 1-120 characters, who or what is wanted in the
-  recommender's words ("a housemaid wanting a place", "a joiner to mend the stair tread"). The
+  recommender's words ("a servant wanting a place", "a carpenter to mend a door"). The
   person asking (`for`) must be someone else, present (`hiring/recipient-reason`); then a query:
   the recommendation judge, then for someone new `people/person-record` (position = the judge's
   line, the judge's sex and age, living where they're based) and `people/write-person` (the
@@ -4113,6 +4113,16 @@ need no test edits beyond that world's own mock day. Three rules keep it so:
    ids is accepted: it sits beside the world and fails loudly.
 
 `docs/investigations/test-coupling-audit.md` has what was measured and what was still coupled.
+
+**Examples in shared templates are setting-neutral.** A template under `resources/prompts/` is
+sent to every setting, so its examples name no one and nothing that belongs to one setting: "the
+cook", "a carpenter to mend a door", "a rare old vintage", not a butler, a joiner or a bottle of
+port, and never a person's name. An example that must be of the setting comes from the pack
+(`{{known-as-example}}`, `{{everyday-things}}`, a fragment such as `invitation-examples.md`).
+`prompts-test/shared-templates-name-nobody-in-a-shipped-world` fails when a template contains
+the name of anyone in a world file under `resources/worlds/`. The architect's templates
+(`judges/plan-check.md`, `rules/sections/building.md`, `docs/architect/`) still speak of English
+rooms: they are sent only where there is an architect's office.
 
 ## Checklist for a new scenario
 

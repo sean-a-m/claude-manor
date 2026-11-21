@@ -110,10 +110,13 @@ eleven-person cast on Haiku cost about $0.07 a round. Needs the user's go-ahead.
 Both palaces share one account and one set of appointers (`docs/archived/settings-design.md`,
 decision 2). Related to item 4, but a structural job of its own.
 
-### 11. English examples in shared prompts
+### 11. English examples in shared prompts: done, except the architect's
 
-Shared judge and rules templates illustrate with English household examples, some using names of
-characters in shipped worlds. Listed in "Examples in shared prompts" below.
+Shared judge and rules templates illustrated with English household examples, some using names of
+characters in shipped worlds. Made setting-neutral the same day (the user's choice of option 1
+below); the table is what they were. Left: the architect's templates, sent only where there is an
+architect's office; code docstrings and `dev/plain_cases.edn`, which no setting's model reads as
+instructions. If more turns up, it is a clean-up of its own.
 
 ### 12. Things named in prose that don't exist
 
@@ -131,7 +134,8 @@ authoring check, not a mechanic.
 
 ## Examples in shared prompts
 
-Templates under `resources/prompts/` that every setting is sent, with English examples in them.
+Templates under `resources/prompts/` that every setting is sent, as they were before the
+clean-up: the English examples they had.
 Those marked * reached the palace runs (the `:tools` interface); the `plain/` and `interpreter/`
 ones reach only `:plain` runs.
 
@@ -164,7 +168,7 @@ are a different matter from the flavour: in the world whose character it is, a j
 interpreter reads an example about a real person ("Mrs Thorne scolded you") beside the true record
 of that person.
 
-**Options, none chosen.** (a) Setting-neutral examples in the shared templates, with no proper
+**Options; (a) was chosen and done, with the test.** (a) Setting-neutral examples in the shared templates, with no proper
 names. (b) Examples as pack fragments or `setting.edn` parameters, as `invitation-examples.md`,
 `{{invite-example}}` and `{{everyday-things}}` already are. (c) Leave the flavour and remove only
 the names of shipped characters. A test could keep names out: no template under

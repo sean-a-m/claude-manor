@@ -1,11 +1,11 @@
 Plan a work: a lasting change to the things of a place, done by someone's labour. You can plan from anywhere: planning takes no time, and you needn't be where the work is done. The plan says what will be done, how long it takes, what it would cost, and who is best placed to do it.
 
 - `kind`:
-  - `install`: something fixed in a room: `place`, or the room where you stand. With no `target`, something new made and fitted there (a range, a gasolier); with a `target`, a thing already in the home (a chandelier delivered at the front door) brought there and fitted.
+  - `install`: something fixed in a room: `place`, or the room where you stand. With no `target`, something new made and fitted there (a stove, a hanging lamp); with a `target`, a thing already in the home (a hanging lamp delivered at the entrance) brought there and fitted.
   - `fabricate`: something new made in `place`, or where you stand, and left standing there (a carpenter building a wardrobe in the yard); `install` it afterwards, or take hold of it with `take-hold` and walk it where it belongs.
   - `alter`: a thing changed in what it is, where it stands (chairs re-stuffed, a table cut down); with no `target`, a room itself (its doors, walls, floors, windows: new hinges on the doors): `place`, or the room where you stand.
   - `remove`: a thing taken away for good.
-- `request`: what you want, in your words ("a three-light gas chandelier over the dining table").
+- `request`: what you want, in your words ("a three-light hanging lamp over the dining table").
 - `target`: for remove, and for alter on a thing, the id of the thing, wherever it is (not carried, not inside something): the work is done where it stands; for install, optionally the id of a thing anywhere in the home (not carried, not inside something).
 - `place` (optional): for an install, a fabricate or an alter of a room itself, the id of the room the work is done in, when that isn't where you are ("back-stairs" while you sit in the morning room). Left out, it is the room where you stand.
 

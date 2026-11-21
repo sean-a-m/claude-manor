@@ -1,5 +1,6 @@
 (ns manor.prompts-test
-  (:require [clojure.string :as str]
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [manor.core.arrivals :as arrivals]
             [manor.prompts :as prompts]
@@ -10,6 +11,7 @@
             [manor.ruleset.rules :as rules]
             [manor.features.deliveries :as deliveries]
             [manor.core.people :as people]
+            [manor.core.worldfile :as worldfile]
             [manor.engine.prompt :as prompt]
             [manor.settings :as settings]))
 
@@ -172,3 +174,28 @@
     (testing "where the audience has no variant, the pack's override is read"
       (is (= "Find someone at the test court; at most 80 characters."
              (prompts/render (prompts/for-audience world :plain) "docs/find-person.md" {:max-who 80}))))))
+
+(defn- shipped-names
+  "The names of the people in the world files under resources/worlds, and
+  each name's words apart from titles (\"Mrs Thorne\" gives \"Thorne\" too)."
+  []
+  (let [titles #{"Mr" "Mrs" "Miss" "Lord" "Lady" "Sir" "Dr" "Master" "Father"}]
+    (set (for [f (.listFiles (io/file "resources/worlds"))
+               :when (str/ends-with? (.getName f) ".edn")
+               agent (:agents (worldfile/read-file (str "worlds/" (.getName f))))
+               word (cons (:name agent) (remove titles (str/split (:name agent) #" ")))]
+           word))))
+
+(deftest shared-templates-name-nobody-in-a-shipped-world
+  ;; A template every world is sent must not use a shipped character as its
+  ;; example: in that character's world it reads as a fact about them. A check
+  ;; of identifiers, not of prose.
+  (let [names (shipped-names)
+        named? (fn [text n] (re-find (re-pattern (str "\\b" (java.util.regex.Pattern/quote n) "\\b")) text))]
+    (is (seq names))
+    (is (empty? (for [f (file-seq (io/file "resources/prompts"))
+                      :when (str/ends-with? (.getName f) ".md")
+                      :let [text (slurp f)]
+                      n names
+                      :when (named? text n)]
+                  (str (.getPath f) " names " n))))))

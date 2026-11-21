@@ -89,7 +89,8 @@ The scenario boundary is already clean: the engine only reads the keys listed in
     (`gm/preamble.md`) and the turn closing (`agent/turn-closing.md`) are templates too
     (2026-10-29); the conversation rules are still code in `prompt.clj`
     (`docs/prompt-extraction-design.md` 3.1). The settings design's last phase, a short real
-    run of the palace (8–12 rounds, $0.20), has not been done.
+    run of the palace, was done 2026-11-20 (`investigations/palace-baseline-run-review.md`);
+    what it and the `palace-court` run leave open is in `investigations/intrigue-open-items.md`.
 - **Approach:** optional scenario keys:
   - `:prompts {:agent-preamble "..." :gm-preamble "..." :turn-instruction "..."}`
   - `:gm {:name "Narrator" :persona "..."}` (used by `engine/init!`)
@@ -335,6 +336,10 @@ provisions counter (done). Its open questions, none pressing: the finder's likel
 (100/75/50/25/0) are a guess; the steward's `:idle-hours` and whether it should also rewrite room
 aspects overnight; whether `find`'s deterministic match should be fuzzier than a substring.
 
+- **Intrigue and other settings — open items (2026-11-20):**
+  [handoff](investigations/intrigue-open-items.md) from the palace work: concealment, private talk
+  and eavesdropping, off-stage groups, stakes, access to places, separate households, English
+  examples in shared prompts. Each is a question for research; nothing is designed or approved.
 - **Concealment and knowledge — investigation only:**
   [discussion proposal](investigations/concealment-and-knowledge-investigation.md) explores hidden aspects,
   concealed items, confirmed discoveries and stale knowledge across household and palace

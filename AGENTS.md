@@ -42,6 +42,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
+| `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 
@@ -207,6 +208,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    and aspects where now false (docs/archived/descriptions-design.md)
     made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
     item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
+    read.clj       reading and writing on things (`read`, `write`, an item's :text) and the reader judge
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
   -- features: what a household can do; each keeps its own judge beside it --

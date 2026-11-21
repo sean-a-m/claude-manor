@@ -9,6 +9,7 @@
             [manor.core.items :as items]
             [manor.judging.find :as item-find]
             [manor.judging.portion :as portion]
+            [manor.judging.read :as reading]
             [manor.core.items.views :as item-views]
             [manor.core.items.work :as item-work]
             [manor.core.occupation :as occupation]
@@ -467,7 +468,8 @@
 (declare find-events find-reply)
 
 (defn actions
-  "The item actions, configured by a scenario's :items: `act-on?` to offer
+  "The item actions (`read` and `write` among them, manor.judging.read),
+  configured by a scenario's :items: `act-on?` to offer
   `act-on` and `take-hold`, and `fixed-hint`, the end of take's refusal of a fixed thing."
   ([] (actions {}))
   ([{:keys [act-on? fixed-hint]}]
@@ -539,5 +541,7 @@
       give-reason)
 
      (timed-activity :spend-time act-on?)
-     (timed-activity :work-on act-on?)]
+     (timed-activity :work-on act-on?)
+     reading/read-action
+     reading/write-action]
     act-on? (conj act-on take-hold))))

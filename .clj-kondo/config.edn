@@ -10,5 +10,5 @@
 
  ;; The scripts under dev/*_check/ are loaded with load-file and name their
  ;; namespaces for the command line (containers-check/main), not for their paths.
- :ns-groups [{:pattern "(containers|finder|portion|selling)-[a-z]+" :name check-scripts}]
+ :ns-groups [{:pattern "(containers|finder|portion|selling|written)-[a-z]+" :name check-scripts}]
  :config-in-ns {check-scripts {:linters {:namespace-name-mismatch {:level :off}}}}}

@@ -72,11 +72,11 @@
 (defn- source-id [shown] (:id (or (:container shown) (:thing shown))))
 
 (defn- divisible-content?
-  "May the content `id` of a container be split: not a container, fixed
-  or a written character?"
+  "May the content `id` of a container be split: not a container, fixed,
+  a written character or a thing with writing on it?"
   [world id]
   (let [it (items/item world id)]
-    (not (some it [:container :fixed? :contact-id]))))
+    (not (or (some it [:container :fixed? :contact-id]) (items/written? it)))))
 
 (defn- side-problem [k {:keys [amount]}]
   (when (str/blank? amount) (str k " needs a non-blank amount")))
@@ -234,7 +234,7 @@
       (str/blank? amount) "amount needs some words saying how much; leave it out to move the whole thing"
       (w/agent world id) "a person can't be divided; leave out amount"
       (nil? it) (a/check action world actor (dissoc args :amount))
-      (:contact-id it) (str "the " (:name it) " can't be divided")
+      (or (:contact-id it) (items/written? it)) (str "the " (:name it) " can't be divided")
       (and (:container it) (nil? source-reason))
       (str "take what you want out of the " (:name it) " first (`take` with `amount`), then " (name (:name action)) " it")
       (:container it) (or (source-reason world actor args)

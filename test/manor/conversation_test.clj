@@ -103,9 +103,9 @@
       (let [calls (filter :conversation (store/read-llm (:dir run)))]
         (is (= 6 (count calls)))
         (is (= {:pass :last-word} (select-keys (:conversation (last calls)) [:pass])))
-        (is (= #{"reply" "end-conversation" "note" "follow" "ask-along" "recommend" "send-for" "engage" "plan-work" "order-work" "give" "pay"} (set (:tools (last calls))))
-            "the earl carries his watch, so his line can give it")
-        (is (= #{"reply" "stay-silent" "leave" "note" "follow" "ask-along" "recommend" "send-for" "engage" "plan-work" "order-work" "pay"} (set (:tools (first calls))))
+        (is (= #{"reply" "end-conversation" "note" "follow" "ask-along" "recommend" "send-for" "engage" "plan-work" "order-work" "give" "pay" "read"} (set (:tools (last calls))))
+            "the earl carries his watch, so his line can give it; both can read what's in the room")
+        (is (= #{"reply" "stay-silent" "leave" "note" "follow" "ask-along" "recommend" "send-for" "engage" "plan-work" "order-work" "pay" "read"} (set (:tools (first calls))))
             "the countess carries nothing, so hers can't"))
       (let [text (transcript/render (:dir run))]
         (is (re-find #"\*\*hale\*\* _\(conv-\d+, pass 2\)_ reply" text))

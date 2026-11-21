@@ -73,6 +73,7 @@ Leave unchanged things out. Do not both consume an item and absorb it. Do not de
 `gone: [{thing, fate, on?, aspect?, value?}]` removes a separate item record. `fate` briefly says what became of it. Choose the appropriate form:
 
 - **Used up:** omit `on`. Only eligible, non-fixed items marked `consumable` can be used up, such as food or fuel. Partial use changes an amount aspect instead; it does not remove the item.
+- **Destroyed:** omit `on`. A thing marked `written` (it has words written on it) is never kept as an aspect: it stays as it is, or, only when the work plainly destroys it (burnt, torn up, thrown away for good), it goes.
 - **Still exists as an aspect:** give `on`, the id of a host that stays, and `aspect` and `value` recording the object there. The host may be the place, a listed thing or a judged person. For example, a note attached to a board can become an aspect of that board. Only movable items may be represented this way; items that a mechanic requires to remain separate are refused.
 
 Consumption and aspect storage are not interchangeable: if the object survives, preserve it in the host's aspect. A container can go only if every item inside it also has a valid `gone` entry, and one with a `stock` aspect only if the same answer clears that stock (`""`) and the summary says what became of it: nothing a container holds may vanish without a word. An object merely used and still held stays carried.

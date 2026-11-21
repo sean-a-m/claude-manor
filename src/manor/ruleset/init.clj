@@ -110,8 +110,9 @@
                                     :setting (get-in wf [:meta :setting])
                                     :meeting-place (get-in wf [:meta :meeting-place])
                                     :quotes {}
-                                    :max-queries (:max-queries opts 2)})
-                      (get-in wf [:meta :home-domain]) (assoc :home-domain (get-in wf [:meta :home-domain])))))))
+                                    :max-queries (:max-queries opts 20)})
+                      (get-in wf [:meta :home-domain]) (assoc :home-domain (get-in wf [:meta :home-domain]))
+                      (get-in wf [:meta :writing-blank]) (assoc :writing-blank (get-in wf [:meta :writing-blank])))))))
 
 (defn add-holidays
   "Add the setting pack's holidays (explicitly dated starting calendar

@@ -23,6 +23,11 @@
                                                       ;   container in scope of work at these places too
                               ;; :waiting {:for \"thorne\" :keeper \"garland\" :at \"poulterer\" :since 12}
                               ;;   optional: goods kept for someone; see `waiting?`
+                              ;; :text \"Dear Mother, ...\"  ; optional: words written on it, 1-2000 chars,
+                              ;;   only `write` adds to them; never shown but by `read`
+                              ;; :summary-cache \"A character for ...\" ; optional: the reader judge's
+                              ;;   summary of what it says, kept for later reads; engine and judge only
+                              ;;   (manor.judging.read, docs/written-text-design.md)
                               :touched 12}}           ; set by the reducers: the round it was last
                                                       ;   taken, put down or in, given or changed
     :items-dirty #{\"larder-shelves\"}  ; set by the reducers: containers whose contents
@@ -113,6 +118,15 @@
 
 (def max-name 60)
 
+(def max-text
+  "The most words a thing may carry in :text, all writing on it together
+  (docs/written-text-design.md)."
+  2000)
+
+(def max-summary-cache
+  "The longest summary the reader judge may give of what a thing says."
+  400)
+
 (def max-detail
   "A place's :detail, the paragraph `look` shows, when a judge rewrites it."
   800)
@@ -200,7 +214,9 @@
                                [:keeper :string]
                                [:at :string]
                                [:since :int]]]
-   [:serves {:optional true} [:vector :string]]])
+   [:serves {:optional true} [:vector :string]]
+   [:text {:optional true} [:string {:min 1 :max max-text}]]
+   [:summary-cache {:optional true} [:string {:min 1 :max max-summary-cache}]]])
 
 (def container-aspects
   "The aspect keys only a container may have: `stock`, what it holds that
@@ -302,6 +318,38 @@
   (AGENTS.md)."
   [it]
   (boolean (some #(contains? it %) [:contact-id :waiting])))
+
+(def default-writing-blank
+  "What `write` makes when it names no thing to write on, in a world that
+  sets none."
+  {:name "Note" :desc "A sheet of paper."})
+
+(def WritingBlank
+  "A world's thing to write on (a world file's :meta :writing-blank, kept in
+  [:state :writing-blank]): its name and description."
+  [:map {:closed true}
+   [:name [:string {:min 1 :max max-name}]]
+   [:desc [:string {:min 1 :max max-desc}]]])
+
+(defn writing-blank-problem
+  "Why `blank` won't do as a world's :writing-blank, readably, or nil."
+  [blank]
+  (when-let [e (m/explain WritingBlank blank)]
+    (str ":writing-blank " (pr-str (me/humanize e)))))
+
+(defn writing-blank
+  "The fields of a new thing to write on in this world: its
+  [:state :writing-blank], or `default-writing-blank`."
+  [world]
+  (or (get-in world [:state :writing-blank]) default-writing-blank))
+
+(defn written?
+  "Does `it` carry words someone wrote on it (:text)? Such things are
+  never folded into stock, cleared by housekeeping, left on something as an
+  aspect or divided, so the words are never lost or copied; they may still
+  be destroyed on purpose (docs/written-text-design.md, 8.B)."
+  [it]
+  (contains? it :text))
 
 (defn waiting-for
   "The items shown as waiting for `agent-id` (see `waiting?`), in id order."
@@ -476,7 +524,8 @@
         left-problem (when whole (m/explain Item (dissoc (merge whole changes) :touched)))]
     (cond
       (nil? whole) {:problem (str "there is no item " id)}
-      (some whole [:fixed? :container :contact-id]) {:problem (str "the " (:name whole) " can't be divided")}
+      ;; written words are never divided or copied (written?)
+      (or (some whole [:fixed? :container :contact-id]) (written? whole)) {:problem (str "the " (:name whole) " can't be divided")}
       left-problem {:problem (str "what's left would not be a valid thing: " (pr-str (me/humanize left-problem)))}
       :else (try {:part (new-item world part-item) :remainder changes}
                  (catch clojure.lang.ExceptionInfo e {:problem (ex-message e)})))))
@@ -608,7 +657,7 @@
   would be lost. A container goes only with everything inside it, which the
   judges' checks see to."
   [it]
-  (boolean (and it (not (:fixed? it)) (not (identity-bound? it))
+  (boolean (and it (not (:fixed? it)) (not (identity-bound? it)) (not (written? it))
                 (not (get-in it [:aspects :stock]))
                 (or (:consumable? it) (:drawn-from it)))))
 
@@ -616,9 +665,10 @@
   "May the nightly steward clear this thing away (use it up, or absorb it if
   it's also `absorbable?`): an unfixed consumable or a thing drawn from
   stock, identity-bound or not, so that goods left waiting at a shop and
-  plainly forgotten can still go. Never a container with stock of its own."
+  plainly forgotten can still go. Never a container with stock of its own,
+  nor a thing with writing on it (`written?`)."
   [it]
-  (boolean (and it (not (:fixed? it)) (not (get-in it [:aspects :stock]))
+  (boolean (and it (not (:fixed? it)) (not (get-in it [:aspects :stock])) (not (written? it))
                 (or (:consumable? it) (:drawn-from it)))))
 
 (defn- remove-things
@@ -753,6 +803,29 @@
 ;; or a thing drawn from a container's stock. Neither marks anything dirty:
 ;; both are where the whole (or the stock) was, and the move that follows
 ;; marks the container it leaves.
+(defn with-text
+  "`old` text with `added` written after it, a blank line between; `added`
+  alone when there was none."
+  [old added]
+  (if (str/blank? old) added (str old "\n\n" added)))
+
+(defmethod w/apply-event :item/written [world {:keys [data]}]
+  ;; a new thing to write on comes in the same event (:made), so one event
+  ;; makes it and writes on it
+  (let [{:keys [item text made]} data
+        world (cond-> world made (assoc-in [:items (:id made)] made))]
+    (if (get-in world [:items item])
+      (-> world (update-in [:items item :text] with-text text) (touch item))
+      world)))
+
+(defmethod w/apply-event :item/read [world {:keys [data]}]
+  (let [{:keys [item summary-cache]} data]
+    (cond-> world
+      (and summary-cache (get-in world [:items item])) (assoc-in [:items item :summary-cache] summary-cache))))
+
+(defmethod w/perceived-by :item/written [_] :sight)
+(defmethod w/perceived-by :item/read [_] :sight)
+
 (defmethod w/apply-event :item/split [world {:keys [data]}]
   (let [{:keys [item part remainder]} data]
     (-> world
@@ -820,6 +893,15 @@
                   (if amount (lower-first named) (a-or-an item-name)) ".")
       in (str "Item added to " (the names in) ": " named ".")
       :else (str "Item added in " (n/place names place) ": " named "."))))
+
+(defmethod n/describe :item/written [{:keys [actor data]} names]
+  (if-let [made (:made data)]
+    ;; "the": a writer's name may be anything ("Household needs")
+    (str (n/who names actor) " writes the " (lower-first (:name made)) ".")
+    (str (n/who names actor) " writes on " (the names (:item data)) ".")))
+
+(defmethod n/describe :item/read [{:keys [actor data]} names]
+  (str (n/who names actor) " reads " (the names (:item data)) "."))
 
 (defn- moved-thing
   "The thing a move names: \"the fat goose\", with its `:amount` after it

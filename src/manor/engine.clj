@@ -52,6 +52,7 @@
             [manor.core.relations :as relations]
             [manor.core.items :as items]
             [manor.judging.item-actions :as item-actions]
+            [manor.judging.read :as reading]
             [manor.judging.activity-check :as activity-check]
             [manor.judging.portion :as portion]
             [manor.judging.find :as item-find]
@@ -85,7 +86,7 @@
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
    :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
-   :max-queries 5                   ; bridge/adjudication queries per agent turn
+   :max-queries 20                  ; bridge/adjudication queries per agent turn (a guard, like :max-steps)
    :gm-max-actions 4
    :event-window 90                 ; recent events shown to each agent
    :gm-check-in-every 0             ; 0 = only when triggered
@@ -202,7 +203,7 @@
         (:openrouter :pi) (clients/for-run (:llm opts) ctx))))
 
 (defn- make-run [id dir scenario opts]
-  (let [scenario (cond-> scenario (:items scenario) (update :adjudicators #(merge (item-find/adjudicators (:items scenario)) activity-check/adjudicators portion/adjudicators %)))
+  (let [scenario (cond-> scenario (:items scenario) (update :adjudicators #(merge (item-find/adjudicators (:items scenario)) activity-check/adjudicators portion/adjudicators reading/adjudicators %)))
         opts (cond-> opts
                (:offline? opts) (update :bridge-stubs #(merge (:offline-stubs scenario) %)))]
     {:id id

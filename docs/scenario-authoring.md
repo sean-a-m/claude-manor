@@ -968,7 +968,7 @@ Helpers for your actions and views:
 
 **Finding people** (`manor.judging.find-person`, used by Claudeworth): add
 `find-person/action` to your actions and `find-person/adjudicators` to your `:adjudicators`.
-`find-person {who}` is a `:query` (counts against `:max-queries`, once per turn), offered
+`find-person {who}` is a `:query` (counts against `:max-queries`, 20 by default, once per turn), offered
 wherever the agent has a place. `who` (1-80 characters) describes the person in the seeker's own
 words. The `:people/find-person` judge sees the seeker's name, position, nature, situation,
 place, last 15 notes and last ten narrated lines, and `people`: everyone in the seeker's
@@ -1079,6 +1079,7 @@ An item:
  :fixed? true               ; optional: furniture, can't be taken
  :consumable? true          ; optional: food, fuel, soap: work may use it up (see Work and the judge)
  ;; :waiting {:for "hale" :keeper "briggs" :at "general-store" :since 12}  ; optional: goods kept for someone
+ ;; :text "Dear Mother, ..." ; optional: words written on it, 1-2000 characters (see Reading and writing)
  :container :open}          ; optional: it holds things (see Containers)
 ```
 
@@ -1504,6 +1505,41 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
   `:serves` names the place; `(items/in-scope? world place id)` asks whether an item is one of
   those or in one. `items/container-aspects` is `#{:stock :lacking}`, and
   `(items/container-aspects-problem what aspects)` the reason they won't do on a non-container.
+
+#### Reading and writing (`manor.judging.read`)
+
+Why and the user's decisions: `docs/written-text-design.md`. An item may carry `:text`, the words
+written on it, at most 2000 characters in all (`items/max-text`). No view, `look` or `open`
+shows it or marks that it's there; judges are shown `written: true` and never the words.
+
+- **`read {item}`**, offered on a turn and on a conversation line whenever something is carried
+  or lying here, needs sight and the thing within reach (`items/reachable?`: carried, or lying
+  here, inside something here at any depth). The reply gives what it says; those present see
+  `:item/read` ("Ada reads the letter."), never the words. It is free when the thing has `:text`
+  or a `:summary-cache`, `:per-turn 4`. A thing with neither (a written character, a ledger, a
+  letter made by `spend-time`) makes it a query (`:kind-for`, counted against `:max-queries`)
+  to the reader judge (`:items/read`), which is shown the reader's whole agent record (every
+  field, so new ones reach it), their position and place, the thing (name, desc, aspects, owner,
+  what it's in, who carries it, and for a written character the contact's name, line and
+  known-as) and their recent lines, and answers `summary` (1-400 characters) of what it
+  plausibly says. That is kept on the item as `:summary-cache` (engine and judge only) by the
+  `:item/read` event, so later reads are free and everyone is told the same; words written
+  after it come after it in the reply. A failed judgement replies "You can't make out what it
+  says." and changes nothing. What is read is not kept for the reader.
+- **`write {text, item?, name?}`**, free, `:per-turn 1`, on a turn only, needs grasp and sight.
+  With `item` (within reach, fixed things too) the words go after what's written there, a blank
+  line between, refused when they'd take it past `max-text` (the reason says how much room is
+  left). Without it a new thing is made from the world's blank, carried and owned by the writer,
+  named `name` if given. One `:item/written` event does both (`:made` holds the new thing),
+  narrated "Ada writes on the letter." or "Ben writes the note.", seen by those present. The reply
+  names the thing and its id.
+- **The blank** is the world file's `:meta :writing-blank {:name .. :desc ..}` (checked), kept in
+  `[:state :writing-blank]` by the ruleset's init; a scenario of its own puts it there itself.
+  Without one, `items/default-writing-blank` ("Note", "A sheet of paper.").
+- **Words are never lost by housekeeping or divided** (`items/written?`): a thing with `:text`
+  is never `absorbable?` or `clearable?`, never left `on` something as an aspect, never split
+  with `amount`. The scene judge may still give it in `gone` when the work plainly destroys it.
+  `spend-time` writes no `:text`: real words come only from `write`.
 
 #### Finding
 

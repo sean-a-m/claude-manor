@@ -6,8 +6,9 @@ so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), pha
 on a walk's move, and the candidates on a path), the function that reads the
 probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tried on written
 cases against the real model: section 7), phase 4 (`walk` asks, mock-tested; no real call
-yet) and phase 5 apart from its real run (the stopped walker's message, the narration and the
-tool text, mock-tested). Phase 5's real run on `palace-court` is still to do, by the operator.
+yet) and phase 5 (the stopped walker's message, the narration and the tool text,
+mock-tested). Its first real run on `palace-court` is in section 8: the walk asked when it
+should, and nobody was stopped, so a stop has still not been seen with a real model.
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -270,7 +271,7 @@ and `household.edn` first; add a small one if neither has it).
    stop those who pass. `docs/scenario-authoring.md` gets the contract. Then the experiment:
    a short real run (8 to 12 rounds, `:max-cost` 0.20, with the user's go-ahead) on
    `palace-court` with one person told to keep a gate and one with a reason to pass it.
-   **Built, except the real run, which is still to do by the operator.** Choices the plan
+   **Built; the first real run is in section 8 (nobody was stopped in it).** Choices the plan
    didn't make:
    - The line is two templates: `traversal/you-stopped.md` ("Stopped at {place} by {name} who
      is {activity}."), the walker's own, and `traversal/stopped.md` ("{walker} is stopped at
@@ -390,4 +391,35 @@ What stays doubtful:
 - Fourteen cases, one call each, written by the person who wrote the wording: they show the
   wording is not badly wrong, not that it is right. The state in phase 4 comes from a real world,
   with appearances and aspects these cases mostly lack.
+
+## 8. The first real run (2026-11-30)
+
+`palace-court` on `deepseek/deepseek-v4.1-flash-1017` with `~typesafe/jev-latest`, `:tools`, no
+GM, `:max-cost` 0.20, kept as `old-test-runs/traversal-palace-court-2026-11-30`. Two goals were
+added by the operator before the first round: Gao Changlu, placed in the Jade Splendour front
+hall, to spend the morning keeping it against Cloud Brocade's people; Sun Fugui to go to the
+Jade Splendour eunuchs' quarters. It paused on the cost limit after 3 rounds: 321 model calls,
+$0.23.
+
+- **Nobody was stopped,** so the stopped line and the reply's shape have still not been seen
+  with a real model.
+- **The mechanism asked exactly when it should.** Of 55 walks, 36 passed through somewhere and
+  2 had a candidate on the path (checked by replaying the events before each walk); those 2
+  made the run's 2 decision calls, $0.00014 together. Both came back 0.03 and both walkers
+  went on: a chief eunuch past a rival palace's eunuch standing at the store's counter door
+  watching the street, and a maid past her own mistress resting.
+- **The keeper didn't keep.** Gao left the hall in his first turn for the charcoal business
+  his other goals put first, and never spent time there. In round 3 Sun walked through the
+  empty hall into the eunuchs' quarters and started on Gao's box.
+- **People spend time where they are going, not in the places between.** Every timed
+  activity was in a room, the store or a bedchamber; the front halls and the covered street,
+  which most walks pass, stood empty. People at a walk's destination are not candidates (3.4).
+- The 18 `:adjudication/failed` events are all the cost limit being reached at the end.
+
+What this says: the cost worry of 3.1 did not show (2 calls in 55 walks), and the mechanism
+has nothing to act on unless someone chooses to stand in a place people pass. Whether agents
+will choose that from the one sentence in the rules, and whether the destination's people
+should count before phase 6, are the open questions. A stop with a real model still needs a
+run where a keeper is put in place by the operator (an occupation emitted directly) rather
+than asked to choose it.
 

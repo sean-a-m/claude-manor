@@ -1203,7 +1203,8 @@ Decisions API (`manor.io.decisions`); `manor.engine.models/decide!` asks it type
 
 Left:
 - **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
-  a journey carries on), perhaps feeding a judge only when the answer is uncertain.
+  a journey carries on), perhaps feeding a judge only when the answer is uncertain. Planned in
+  `docs/traversal-design.md` (a draft, with open questions).
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

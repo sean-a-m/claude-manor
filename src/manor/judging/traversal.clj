@@ -17,6 +17,7 @@
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
+            [manor.core.relations :as relations]
             [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
@@ -64,10 +65,9 @@
 (defn- shown-person
   "`id` as anyone with them sees them (manor.core.items.views/look-person:
   appearance, aspects, physical statuses, custody links as others see them,
-  what they carry), with their position's title, and without ids: nothing
-  private (persona, situation, hidden traits, inner state, goals, notes,
-  relations) is in it. What they're doing is left out: a walker is walking,
-  and the people with them go where they go."
+  what they carry), with their position's title, and without ids. What
+  they're doing is left out: a walker is walking, and the people with them
+  go where they go."
   [world id]
   (let [p (item-views/look-person world id)
         title (position-title world id)]
@@ -75,13 +75,37 @@
       title (assoc :position title)
       (:carrying p) (update :carrying (fn [things] (mapv #(select-keys % [:name :desc :aspects]) things))))))
 
+(def ^:private own-keys
+  "What the engine holds about a person beyond what others see, as the
+  walker's entry gives it. Their notes and journal are left out: they grow
+  without limit, and a question has a size limit."
+  [:sex :manner :persona :situation :circumstances :goals :inner :temperament])
+
+(defn- feelings
+  "`id`'s feelings toward everyone they have any about, by name: the latest
+  entries a judge sees (manor.core.relations/judge-view), or nil."
+  [world id]
+  (let [others (keys (:relations (w/agent world id)))]
+    (not-empty (into (array-map)
+                     (for [[other entries] (relations/judge-view world id others)]
+                       [(:name (w/agent world other) other) entries])))))
+
 (defn- walker-entry
-  "The walker as the decision model reads them: as `shown-person`, and
-  :with_them, the people in their party (manor.core.custody/party), each
-  shown the same way."
+  "The walker as the decision model reads them: everything, to keep it
+  simple (the user, 2026-11-30). What anyone sees (`shown-person`), what
+  the engine holds besides (`own-keys`: who they are, their situation and
+  circumstances, goals, inner state, temperament), their :feelings toward
+  others, and :with_them, the people in their party
+  (manor.core.custody/party), each as others see them. So the model judges
+  with more than the person on the way could know of them; the question
+  asks it to take the walker as that person would."
   [world walker]
-  (let [party (:people (custody/party world walker))]
-    (cond-> (shown-person world walker)
+  (let [a (w/agent world walker)
+        own (into {} (filter (fn [[_ v]] (if (coll? v) (seq v) (some? v))) (select-keys a own-keys)))
+        feelings (feelings world walker)
+        party (:people (custody/party world walker))]
+    (cond-> (merge (shown-person world walker) own)
+      feelings (assoc :feelings feelings)
       (seq party) (assoc :with_them (mapv #(shown-person world %) party)))))
 
 (defn- candidate-entry
@@ -110,9 +134,9 @@
   however they move), :from and :to (place names), and :passing, the
   places passed through that hold a candidate (`places`, what `candidates`
   gives), in path order, each with its name, description and candidates.
-  No recent events, relations, inner state, goals or anything private to a
-  person, and no ids: a question points at its candidate by path
-  (`candidate-path`)."
+  The walker is given in full; the candidates and the walker's party only
+  as others see them. No recent events and no ids: a question points at
+  its candidate by path (`candidate-path`)."
   [world walker to places]
   (let [place-name #(:name (space/location world %) %)]
     {:moving-agent (walker-entry world walker)

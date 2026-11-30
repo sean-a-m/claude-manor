@@ -135,6 +135,9 @@
               (assoc-in [:agents "hale" :situation] "secretly owes the bookmaker")
               (assoc-in [:agents "hale" :inner] {:mood "anxious"})
               (assoc-in [:agents "hale" :temperament] {:boldness 2})
+              (assoc-in [:agents "hale" :notes] [{:round 0 :text "jotted"}])
+              (assoc-in [:agents "hale" :relations] {"lord-claudeworth" [{:round 0 :feeling "wary" :because "a sharp word"}]})
+              (assoc-in [:agents "lady-claudeworth" :situation] "hers alone")
               (assoc-in [:agents "hale" :aspects] {:dress "ink on his cuff"}))
         {:keys [state questions places candidates path]} (traversal/ask w "hale" "study")]
     (testing "the walker, where from and to, and only the places with candidates, in path order"
@@ -160,11 +163,20 @@
             st (:state (traversal/ask w2 "hale" "study"))]
         (is (= ["Lady Claudeworth"] (map :name (get-in st [:moving-agent :with_them]))))
         (is (not-any? #{"Lady Claudeworth"} (mapcat #(map :name (:people %)) (:passing st))))))
-    (testing "nothing private, and no ids"
+    (testing "the walker in full: what the engine holds about them, their feelings by name"
+      (let [me (:moving-agent state)]
+        (is (= "secretly owes the bookmaker" (:situation me)))
+        (is (= {:mood "anxious"} (:inner me)))
+        (is (= {:boldness 2} (:temperament me)))
+        (is (= (:persona (w/agent w "hale")) (:persona me)))
+        (is (= ["Lord Claudeworth"] (keys (:feelings me))))
+        (is (= "wary" (get-in me [:feelings "Lord Claudeworth" 0 :feeling])))))
+    (testing "the candidates only as others see them, no notes, and no ids"
+      (is (every? #(empty? (select-keys % [:persona :situation :inner :goals :temperament :relations :feelings]))
+                  (mapcat :people (:passing state))))
       (let [text (pr-str state)]
-        (doseq [private ["secretly owes the bookmaker" "anxious" ":boldness" ":persona" ":situation"
-                         ":inner" ":goals" ":notes" ":relations" ":temperament" ":id"]]
-          (is (not (str/includes? text private)) private))))
+        (doseq [absent ["jotted" ":notes" ":relations" ":id"]]
+          (is (not (str/includes? text absent)) absent))))
     (testing "one question per candidate, a noul pointing at its candidate, sendable"
       (is (= 3 (count questions)))
       (is (every? #(= :noul (:type %)) (vals questions)))

@@ -132,15 +132,26 @@ conscious, not hibernating and not already interrupted; never a member of the wa
 party. Hibernating people don't count for now, so a guard must be kept out of hibernation,
 and someone standing idle doesn't count, so guarding is a `spend-time`.
 
-**3.7 What does the decision model read?** *Recommended, as named fields:* the walker (under
-`moving-agent`, the user's name for it, 2026-11-30: generic to however someone moves; name,
-position, appearance, aspects, physical state, what they visibly carry, who and what goes
-with them), where from and to, and for each place passed through that holds a candidate its
-name and description, and each candidate's name, position, physical state and activity text.
-Not in the first version: recent events, relations, inner state. So "he was bribed two turns
-ago" reaches the decision only if the guard's activity or an aspect says it. That is the
-cheap end; the first real run shows whether it is enough. The questions' instructions are
-templates under `resources/prompts/decisions/`.
+**3.7 What does the decision model read? Decided (the user, 2026-11-30): everything about the
+walker, to keep it simple.** As named fields: the walker under `moving-agent` (the user's name
+for it: generic to however someone moves), where from and to, and for each place passed
+through that holds a candidate its name, description and aspects, and each candidate's name,
+position, physical state and activity text.
+
+The walker's entry holds what anyone sees of them (name, position, appearance, aspects,
+physical state, what they carry) and what the engine holds besides: sex, manner, persona,
+situation, circumstances, goals, inner state, temperament, and their feelings toward others
+by name. Their notes and journal are left out, since they grow without limit and a question
+has a size limit. The people with them, and the candidates, are given only as others see
+them. So the model judges with more than the person on the way could know of the walker (a
+secret in their circumstances, say); the question asks it to take the walker as that person
+would, and whether that holds is something to watch in real runs. Measured on a
+`palace-court` consort: the entry is about 3,600 characters, the request 1,805 tokens and
+$0.00008, about twice the request without it.
+
+Still not in it: recent events, and anything of what a candidate knows or feels. So "he was
+bribed two turns ago" reaches the decision only if the guard's activity or an aspect says it.
+The questions' instructions are templates under `resources/prompts/decisions/`.
 
 **3.8 What is the stopped walker told? Decided: a fixed line,** "Stopped at {place} by {name}
 who is {activity}", from a template. No reason is given; the reaction of phase 6 is where one
@@ -203,7 +214,8 @@ and `household.edn` first; add a small one if neither has it).
    A small cases file and a REPL helper send written cases to the real model, to see the
    probabilities against the threshold; a dozen calls, reported with their cost.
    **Built:** `traversal/state` (the walker as anyone with them sees them, through
-   `items.views/look-person` with their position's title and without ids or anything private;
+   `items.views/look-person` with their position's title and without ids; since then given in
+   full, 3.7;
    `:with_them`, their party shown the same way; `:from` and `:to` by name; `:passing`, the places
    with candidates in path order, each with name, description, aspects and its candidates' name,
    position, physical statuses and activity). `traversal/questions` gives one noul per candidate,

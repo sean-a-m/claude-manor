@@ -5,9 +5,10 @@
 so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), phase 2 (`:via`
 on a walk's move, and the candidates on a path), the function that reads the
 probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tried on written
-cases against the real model: section 7) and phase 4 (`walk` asks, mock-tested; no real call
-yet). Phase 5, the stopped walker's message and the tool text, is next. The first use
-of decision models (roadmap B30).
+cases against the real model: section 7), phase 4 (`walk` asks, mock-tested; no real call
+yet) and phase 5 apart from its real run (the stopped walker's message, the narration and the
+tool text, mock-tested). Phase 5's real run on `palace-court` is still to do, by the operator.
+The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
 
@@ -259,9 +260,8 @@ and `household.edn` first; add a small one if neither has it).
      (`resolve/wake-after-moves!`), so a judged walk wakes as a free one does.
    - The mock decider's ctx is `{:walker :to :question-of}`, `:question-of` mapping each
      candidate id to its question id, so tests and mock days can make someone stop a walker.
-   - The reply is the arrival view of the place stood in (3.8's fixed line is phase 5's); the
-     narration of `:traversal/stopped` is a plain placeholder, "Hale is stopped at Staircase by
-     Pugh."; `docs/walk.md` and its counterparts are unchanged.
+   - The reply was the arrival view of the place stood in, and the narration a placeholder;
+     phase 5 replaced both.
 5. **The stopped walker is told and carries on.** The reply and narration of 3.8; the walker
    keeps their turn and may walk again, speak, or do anything else. The walk's tool text
    changes for all three audiences in the same commit (`docs/walk.md`, its `plain/`
@@ -270,6 +270,34 @@ and `household.edn` first; add a small one if neither has it).
    stop those who pass. `docs/scenario-authoring.md` gets the contract. Then the experiment:
    a short real run (8 to 12 rounds, `:max-cost` 0.20, with the user's go-ahead) on
    `palace-court` with one person told to keep a gate and one with a reason to pass it.
+   **Built, except the real run, which is still to do by the operator.** Choices the plan
+   didn't make:
+   - The line is two templates: `traversal/you-stopped.md` ("Stopped at {place} by {name} who
+     is {activity}."), the walker's own, and `traversal/stopped.md` ("{walker} is stopped at
+     ...") for the narration everyone who sees the event reads, the walker's later prompts
+     included (the walker's own events are narrated to them in the third person like any
+     other, so the stop stays in their recent events after the tool reply). Code fills both
+     from the event alone (`traversal/stopped-line`, `narrate/describe`): the place's name,
+     the stopper's name and the activity, which `:traversal/stopped` now records (`:activity`,
+     as the decision model was given it), so neither looks up a world that has changed. No
+     `plain/` or `interpreter/` variants: the line is a fact, the same for every audience.
+   - The reply to a stopped walk is one string: the line first, then on the next line the
+     `arrival` view of the place stood in as JSON (a string is passed through as it is by
+     `resolve/reply-text`; a map would be JSON with the line one field among the view's). A
+     walk that arrives still replies with the view alone, as JSON.
+   - The tool text (`docs/walk.md`) says the walker gets there at once unless someone on the
+     way stops them, the reply then saying first where and by whom, and that they can still act
+     this turn. The rules' "Getting about" (both `rules/` and `plain/rules/`) says the same in a
+     sentence; "Work and doing things" (both) says that someone spending time in a place may
+     stop people passing through it if what they are doing calls for it, so keeping or watching
+     a place is spending time doing so there. Nothing about the way a walk goes (section 6). The
+     interpreter reads those rules and the `:tools` `walk.md` (no variant of either); its guide
+     says nothing that became false.
+   - Tidy: in the decision state a carried thing's description is `:description`, as a place's
+     is (it was `:desc`); `dev/traversal_cases.edn` follows. The other replies were left as
+     they were: the changed-while-walking one is "rejected: things changed while you set off,
+     and you haven't gone; walk again" and the failed enquiry "error: The enquiry failed; try
+     again later.", neither prefixed twice.
 6. **The reaction.** Designed after that run (3.12, 3.4).
 
 Phase 5 changes nothing about how agents choose their way: see section 6.

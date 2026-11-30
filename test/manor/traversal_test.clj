@@ -7,6 +7,7 @@
   (test/fixtures/household.edn), where the secretary's room leads to the
   study through the gallery, the staircase and the entrance hall."
   (:require [clojure.string :as str]
+            [jsonista.core :as json]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.core.custody :as custody]
@@ -19,6 +20,8 @@
             [manor.io.store :as store]
             [manor.judging.traversal :as traversal]
             [manor.narrate :as narrate]
+            [manor.prompts :as prompts]
+            [manor.recent :as recent]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -158,6 +161,8 @@
       (is (every? :position (mapcat :people (:passing state)))))
     (testing "the walker's party and what they carry go with them"
       (is (= ["Pocket notebook"] (map :name (get-in state [:moving-agent :carrying]))))
+      (is (every? #(and (:description %) (not (:desc %))) (get-in state [:moving-agent :carrying]))
+          "a thing's description is keyed as a place's is")
       (let [w2 (-> (at w "lady-claudeworth" "secretarys-room")
                    (as-> x (w/apply-event x (custody/started x "lady-claudeworth" "hale"))))
             st (:state (traversal/ask w2 "hale" "study"))]
@@ -292,14 +297,24 @@
           (is (= "staircase" (space/location-of (e/world run) "hale")))
           (is (= {:from "secretarys-room" :to "staircase" :via ["gallery"]} (:data move)))
           (is (= #{"hale" "pugh"} (:visible-to move)) "seen in the place it ends, not at the destination"))
-        (testing ":traversal/stopped records who, by whom, where, where to and how likely"
+        (testing ":traversal/stopped records who, by whom, where, where to, the stopper's activity and how likely"
           (is (= "hale" (:actor stopped)))
-          (is (= {:by "pugh" :at "staircase" :to "study" :probability 0.9} (:data stopped)))
+          (is (= {:by "pugh" :at "staircase" :to "study" :activity "keeping the stairs" :probability 0.9} (:data stopped)))
           (is (= #{"hale" "pugh"} (:visible-to stopped)))
-          (is (not (w/visible-to? stopped "lord-claudeworth")))
-          (is (= "Hale is stopped at Staircase by Pugh." (narrate/describe stopped (narrate/names (e/world run))))))
-        (testing "the reply is the place they stand in"
-          (is (str/includes? reply "Staircase")))
+          (is (not (w/visible-to? stopped "lord-claudeworth"))))
+        (let [world (e/world run)
+              facts [(:name (space/location world "staircase")) (:name (w/agent world "pugh")) "keeping the stairs"]]
+          (testing "the reply: the stopped line first, from the event's facts, then the place they stand in"
+            (let [[line view] (str/split reply #"\n" 2)]
+              (is (every? #(str/includes? line %) facts))
+              (is (not (str/includes? line (:name (space/location world "study")))) "the destination isn't claimed")
+              (is (= (traversal/stopped-line world stopped) line))
+              (is (= (:name (space/location world "staircase")) (get-in (json/read-value view json/keyword-keys-object-mapper) [:here :name])))))
+          (testing "narrated for whoever sees it, the walker in their later prompts too"
+            (let [line (narrate/describe stopped (narrate/names world))]
+              (is (every? #(str/includes? line %) (cons (:name (w/agent world "hale")) facts))))
+            (doseq [viewer ["pugh" "hale"]]
+              (is (some #(str/includes? % "keeping the stairs") (recent/lines world (e/events run) viewer 30)) viewer))))
         (testing "they can walk again in the same turn: from the stopper's place, nobody is on the way"
           (let [[_ reply2] (walk-call run "hale" "study" st)]
             (is (str/includes? reply2 "\"here\""))
@@ -379,3 +394,15 @@
       (is (not (occupation/hibernating? (e/world run) "pugh")) "walked in on, he wakes")
       (is (replays? run))
       (finally (e/stop-run run)))))
+
+(deftest the-stopped-line-renders-for-every-audience
+  (let [world (household-world)
+        event (traversal/stopped "hale" {:by "pugh" :place "staircase" :to "study" :activity "keeping the stairs" :probability 0.9}
+                                 #{"hale" "pugh"})]
+    (doseq [audience prompts/audiences
+            :let [line (traversal/stopped-line (prompts/for-audience world audience) event)]]
+      (is (every? #(str/includes? line %) [(:name (space/location world "staircase")) (:name (w/agent world "pugh")) "keeping the stairs"])
+          (name audience)))
+    (testing "the walk's tool text renders for every audience"
+      (doseq [audience prompts/audiences]
+        (is (string? (prompts/render (prompts/for-audience world audience) "docs/walk.md" {})))))))

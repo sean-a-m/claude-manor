@@ -13,6 +13,7 @@
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.format :as fmt]
             [manor.judging.traversal :as traversal]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
@@ -109,7 +110,8 @@
   (let [place (:place stopper)
         moves (walk-events world actor place path)
         movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)]
-    (conj moves (traversal/stopped actor {:by (:id stopper) :place place :to to :probability probability}
+    (conj moves (traversal/stopped actor {:by (:id stopper) :place place :to to
+                                          :activity (:activity stopper) :probability probability}
                                    (into (space/present world place) (cons actor movers))))))
 
 (defn- ask-on-the-way
@@ -138,6 +140,16 @@
   "Did `actor` move in `events`?"
   [actor events]
   (some #(and (= :agent/moved (:type %)) (= actor (:actor %))) events))
+
+(defn- stopped-reply
+  "The reply to a walk stopped on the way (`event`, its :traversal/stopped):
+  the stopped line first, plainly (traversal/stopped-line: where, by whom,
+  and what they are doing), then on the next line the `arrival` view of
+  the place the walker now stands in, as JSON. One string, so the line
+  can't be missed among the view's fields and the reply never says they
+  arrived."
+  [world actor event]
+  (str (traversal/stopped-line world event) "\n" (fmt/->json (arrival world actor))))
 
 (def ^:private changed-on-the-way
   "things changed while you set off, and you haven't gone; walk again")
@@ -176,9 +188,10 @@
            :reply (fn
                     ([world actor _] (arrival world actor))
                     ([world actor args {:keys [events]}]
-                     (if (moved? actor events)
-                       (arrival world actor)
-                       (str "rejected: " (or (a/check base world actor args) changed-on-the-way))))))))
+                     (let [stopped (first (filter #(and (= :traversal/stopped (:type %)) (= actor (:actor %))) events))]
+                       (cond stopped (stopped-reply world actor stopped)
+                             (moved? actor events) (arrival world actor)
+                             :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way)))))))))
 
 (def actions
   [;; overrides the built-in, which everyone sees: here only people present notice

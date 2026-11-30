@@ -990,14 +990,28 @@ When `:init` returns `:space`, the engine provides:
   candidate along the path over a half (`traversal/first-stopper`) stops the walker: they and
   their party move only to that candidate's place (`:agent/moved` with that `:to` and the
   places before it as `:via`), and `:traversal/stopped` follows (`:actor` the walker, data `:by`,
-  `:at` the place, `:to` where they were heading, `:probability`), seen by the people in that
+  `:at` the place, `:to` where they were heading, `:activity` the stopper's activity when asked,
+  `:probability`), seen by the people in that
   place, the walker and their party (by sight; the stopper always), with no reducer: the move
   changes the world. Nobody stopping them, the walk is as a free one. The world is read again
   after the call: if the walker is no longer where they set off from, the way changed, or the
   stopper left their place, nothing moves and the walker is told to walk again. A failed call
-  is a failed enquiry (`:adjudication/failed`, task `:walk`), and the walker stays. The reply is
-  the arrival view of the place they stand in. The stopped walker's own message and the
-  narration are phase 5's: the line now is "X is stopped at <place> by Y."
+  is a failed enquiry (`:adjudication/failed`, task `:walk`), and the walker stays. The reply to
+  a walk that arrives is the arrival view of the destination, as JSON. The reply to a stopped
+  walk is one string: first the fixed line "Stopped at <place> by <name> who is <activity>."
+  (`traversal/you-stopped.md`, filled by `traversal/stopped-line` from the event's data; no
+  reason is given), then, on the next line, the arrival view of the place they stand in, as
+  JSON. The walker keeps their turn: they may walk again, speak or act. Everyone who sees the
+  event, the walker in later prompts included, reads "<walker> is stopped at <place> by <name>
+  who is <activity>." (`traversal/stopped.md`). Both read only the event, so they stay true
+  however the world changes later.
+  **Keeping a place** is being engaged in an activity there (`spend-time`, or a world file's or
+  routine's occupation): the rules tell agents so in one general sentence, and the decision
+  model reads the activity's text to judge whom it stops. A person meant to keep a place must
+  not be hibernating (decision 3.6): a hibernator is never a candidate, so in a world file or
+  mock day, give them a timed activity or keep them out of `:hibernate`'s routines, and an idle
+  person stops nobody. Agents' text says nothing of which way a walk goes or of the places it
+  passes (docs/traversal-design.md, section 6).
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
 - GM graph tools, operator `place!`, and spawning at a location
 - **last seen:** when two people part (one of them moves, sets off on a journey or is placed

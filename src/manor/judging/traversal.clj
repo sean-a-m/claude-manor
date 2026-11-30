@@ -62,6 +62,14 @@
 
 (defn- position-title [world id] (:title (positions/position world id)))
 
+(defn- carried-entry
+  "A thing carried as the decision model reads it: name, description and
+  aspects, the description under :description as a place's is."
+  [{:keys [name desc aspects]}]
+  (cond-> {:name name}
+    desc (assoc :description desc)
+    (seq aspects) (assoc :aspects aspects)))
+
 (defn- shown-person
   "`id` as anyone with them sees them (manor.core.items.views/look-person:
   appearance, aspects, physical statuses, custody links as others see them,
@@ -73,7 +81,7 @@
         title (position-title world id)]
     (cond-> (dissoc p :doing)
       title (assoc :position title)
-      (:carrying p) (update :carrying (fn [things] (mapv #(select-keys % [:name :desc :aspects]) things))))))
+      (:carrying p) (update :carrying (fn [things] (mapv carried-entry things))))))
 
 (def ^:private own-keys
   "What the engine holds about a person beyond what others see, as the
@@ -246,21 +254,34 @@
 
 (defn stopped
   "Event: `walker`, on the way to `to`, is stopped at `place` by the
-  person `by` (`probability`, the decision model's that they would). A
-  record only: the walker's :agent/moved to `place` changes the world.
-  `seen-by` are the people in that place when it happens, the walker and
-  their party among them."
-  [walker {:keys [by place to probability]} seen-by]
+  person `by`, who is engaged in `activity` (as it was when the decision
+  model was asked: `probability`, its answer that they would). A record
+  only: the walker's :agent/moved to `place` changes the world. The
+  activity is kept in the event so its narration needs nothing of a world
+  that has changed since. `seen-by` are the people in that place when it
+  happens, the walker and their party among them."
+  [walker {:keys [by place to activity probability]} seen-by]
   {:type :traversal/stopped :actor walker :visible-to (set seen-by)
-   :data {:by by :at place :to to :probability probability}})
+   :data {:by by :at place :to to :activity activity :probability probability}})
+
+(defn- stopped-params [{:keys [actor data]} names]
+  {:walker (narrate/who names actor) :place (narrate/place names (:at data))
+   :name (narrate/who names (:by data)) :activity (:activity data)})
+
+(defn stopped-line
+  "The stopped walker's own message (docs/traversal-design.md, 3.8), from
+  the template traversal/you-stopped.md filled with the facts of their
+  :traversal/stopped `event`: where, by whom, and what that person is
+  engaged in. No reason is given: there is none."
+  [world event]
+  (prompts/render world "traversal/you-stopped.md" (stopped-params event (narrate/names world))))
 
 ;; seen as a move is; the one who stopped the walker always knows
 (defmethod w/perceived-by :traversal/stopped [_] :sight)
 (defmethod w/done-to :traversal/stopped [{:keys [data]}] [(:by data)])
 
-(defmethod narrate/describe :traversal/stopped [{:keys [actor data]} names]
-  (str (narrate/who names actor) " is stopped at " (narrate/place names (:at data))
-       " by " (narrate/who names (:by data)) "."))
+(defmethod narrate/describe :traversal/stopped [event names]
+  (narrate/render names "traversal/stopped.md" (stopped-params event names)))
 
 (defn first-stopper
   "The first of `candidates` that stops the walker, or nil if none does.

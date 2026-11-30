@@ -217,6 +217,8 @@ and `household.edn` first; add a small one if neither has it).
    `palace-court` with one person told to keep a gate and one with a reason to pass it.
 6. **The reaction.** Designed after that run (3.12, 3.4).
 
+Phase 5 changes nothing about how agents choose their way: see section 6.
+
 Later, each its own piece: connection aspects as candidates; a route round an obstacle;
 sneaking; movement as the outcome of a judged free-text act; `travel`.
 
@@ -228,3 +230,20 @@ shortest path; if one stops the walker and a path avoiding it exists, ask only a
 candidates on that path not yet asked, and so on, each answer kept for the round under walker
 and candidate. A walker who doesn't know of the obstacle arguably shouldn't avoid it, so
 whether to reroute at all, and for whom, is a question for then.
+
+## 6. Walks through places the walker wouldn't choose: left alone
+
+A walk follows the fewest-places path, so a character may pass through, and be stopped in, a
+place they would not have chosen or didn't know was on the way. Decided (the user,
+2026-11-30): nothing is done about it for now. Agents' instructions say nothing about the way
+a walk takes, about choosing a route, or about avoiding places, and phase 5 adds none of it:
+agents working out their own routes walk by walk is the cost to avoid. The engine doesn't
+pick a route by judgement either.
+
+If it proves a problem in real runs, the idea to look at first is an optional way for a
+walker to name places to avoid. An investigation of the options (one place per action, a
+decision-model precheck with least-inappropriate routing, confirming the route with the
+agent, telling the walker the way taken) found that on the shipped maps over 99% of places
+passed have no way round, and that Jev ranks places for a walker sensibly but scores ordinary
+duty between 0.5 and 0.83 on "out of place here", so it could rank routes but not gate them
+(19 calls, one wording). None of it is built.

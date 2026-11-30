@@ -173,3 +173,45 @@
         (is (= ["ada"] (map :id (seen w1 "ben"))))
         (is (nil? (seen w2 "ben")))))
     (e/stop-run run)))
+
+;; ---------------------------------------------------------------------------
+;; A walk's path
+
+(defn- graph
+  "A world holding only a map: places named by id, and routes
+  [from to travel] or [from to travel :one-way]."
+  [ids routes]
+  (reduce w/apply-event {}
+          (space/init-events {:locations (for [id ids] {:id id :name id}) :routes routes})))
+
+(deftest walk-path
+  (testing "a chain: every place passed through, ending with the destination"
+    (let [world (graph ["a" "b" "c" "d"] [["a" "b" 0] ["b" "c" 0] ["c" "d" 0]])]
+      (is (= ["b" "c" "d"] (space/walk-path world "a" "d")))
+      (is (= ["c" "b" "a"] (space/walk-path world "d" "a")))
+      (is (= ["b"] (space/walk-path world "a" "b")))
+      (is (= [] (space/walk-path world "a" "a")) "as path gives for here")
+      (is (= (space/path world "a" "a") (space/walk-path world "a" "a")))))
+  (testing "two routes equally short: the one by the lower place id, whatever order they were made in"
+    (doseq [routes [[["a" "y" 0] ["y" "d" 0] ["a" "x" 0] ["x" "d" 0]]
+                    [["a" "x" 0] ["x" "d" 0] ["a" "y" 0] ["y" "d" 0]]]]
+      (is (= ["x" "d"] (space/walk-path (graph ["a" "x" "y" "d"] routes) "a" "d")))))
+  (testing "the fewest places, with a longer route beside it"
+    (let [world (graph ["a" "b" "c" "d" "e"]
+                       [["a" "b" 0] ["b" "c" 0] ["c" "d" 0] ["d" "e" 0] ["a" "e" 0]])]
+      (is (= ["e"] (space/walk-path world "a" "e")))
+      (is (= ["e" "d"] (space/walk-path world "a" "d")))))
+  (testing "a closed route is not used"
+    (let [world (-> (graph ["a" "b" "c" "d"] [["a" "b" 0] ["b" "c" 0] ["c" "d" 0] ["a" "d" 0]])
+                    (w/apply-event {:type :space/route-closed :data {:from "a" :to "d"}}))]
+      (is (= ["b" "c" "d"] (space/walk-path world "a" "d")))
+      (is (= ["c" "b" "a"] (space/walk-path world "d" "a")))))
+  (testing "nil outside the area, even where a journey reaches it"
+    (let [world (graph ["a" "b" "far"] [["a" "b" 0] ["b" "far" 2]])]
+      (is (= ["b" "far"] (space/path world "a" "far")))
+      (is (nil? (space/walk-path world "a" "far")))
+      (is (nil? (space/walk-path world "a" "nowhere")))))
+  (testing "a one-way route is walked only its own way"
+    (let [world (graph ["a" "b" "c"] [["a" "b" 0] ["b" "c" 0] ["c" "a" 0 :one-way]])]
+      (is (= ["a"] (space/walk-path world "c" "a")))
+      (is (= ["b" "c"] (space/walk-path world "a" "c"))))))

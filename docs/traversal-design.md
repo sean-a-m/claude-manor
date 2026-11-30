@@ -2,8 +2,8 @@
 
 **Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
 (2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
-so far: phase 0 (a decision model is required) and the function that reads the probabilities
-(`manor.judging.traversal`). The first use
+so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`) and the function
+that reads the probabilities (`manor.judging.traversal`). The first use
 of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -175,7 +175,9 @@ and `household.edn` first; add a small one if neither has it).
    decision, so a run that never decides needs no key.
 1. **A walk's path.** `space/walk-path`: the places from here to the destination over open
    travel-0 connections, fewest places first, ties broken by id so it is deterministic.
-   Tests on the fixture. No behaviour changes.
+   No behaviour changes. **Built:** breadth-first over `exits` (sorted by id); nil outside the
+   area, `[]` from a place to itself as `path` gives; tested on small maps built in
+   `manor.space-test`. Nothing calls it yet.
 2. **The move records its path, and candidates are collected.** `:agent/moved` gains `:via`
    (the places passed through), recorded only: nobody new sees the move (3.9). A new
    `manor.judging.traversal` has `candidates`: for a walker and a path, the places passed

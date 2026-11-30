@@ -1193,6 +1193,22 @@ Left:
   agents don't think to read; the tidy judge clearing very old writing; judges reading `:text`
   when work copies a document; a postal system delivering written things (B14).
 
+### B30. Decision models: the option and the call built (2026-11-30), nothing uses them yet
+
+`:decision-model` (CLI `--decision-model`, e.g. `~typesafe/jev-latest`) gives a run a decision model through OpenRouter's
+Decisions API (`manor.io.decisions`); `manor.engine.models/decide!` asks it typed questions
+(noul, choice, score), checks every answer's type, counts the cost and logs the call
+(docs/scenario-authoring.md, "Decision models"). Question templates go under
+`resources/prompts/decisions/`.
+
+Left:
+- **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
+  a journey carries on), perhaps feeding a judge only when the answer is uncertain.
+- **Later:** a judge given a decision model's findings; agents asking one (never named to them).
+- **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
+  beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed
+  call throws, like any other failed model call.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

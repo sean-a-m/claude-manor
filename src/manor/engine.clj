@@ -39,6 +39,7 @@
             [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
             [manor.io.clients :as clients]
+            [manor.io.decisions :as decisions]
             [manor.io.store :as store]
             [manor.core.worldfile :as worldfile]
             [manor.core.builtins :as b]
@@ -78,6 +79,8 @@
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
    :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
+   :decision-model nil              ; typed answers to closed questions (manor.io.decisions), e.g. "~typesafe/jev-latest";
+                                    ; nil: no decision calls. Always on OpenRouter, even with :llm :pi
    :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
    :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :plain-calls :first              ; on :plain, the calls of one interpreter response carried out: :first, or :chain (experimental)
@@ -100,7 +103,7 @@
    :addressed-as? true              ; positions' forms of address in prompts (manor.core.positions)
    :test? false})                   ; store under test-runs/ (disposable) instead of runs/
 
-(def ^:private non-data-opts [:bridge-stubs :llm-impl])
+(def ^:private non-data-opts [:bridge-stubs :llm-impl :decider-impl])
 
 (defn local-opts-file
   "Where this machine's run options are: config/run.edn, or the system
@@ -212,6 +215,7 @@
      :opts opts
      :actions (all-actions scenario opts)
      :llm (make-llm scenario opts {:run-id id :run-dir dir})
+     :decider (or (:decider-impl opts) (decisions/for-run (:llm opts) (:mock-decide scenario)))
      :mcp (mcp/pool (mcp/server-configs (:mcp-servers scenario) (mcp/local-config) (:mcp-servers opts))
                     {:run-id id :run-dir dir})
      :world (atom (w/new-world))

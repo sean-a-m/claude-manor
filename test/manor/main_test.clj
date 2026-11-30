@@ -19,3 +19,7 @@
       (is (= ["max rounds reached"] (:pause-reasons @(:status run))))
       (finally
         (e/stop-run run)))))
+
+(deftest decision-model-cli-option
+  (is (= {:decision-model "~typesafe/jev-latest" :llm :mock}
+         (:opts (#'main/parse-args ["claudeworth" "--decision-model" "~typesafe/jev-latest" "--mock"])))))

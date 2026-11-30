@@ -42,6 +42,24 @@
 
 (defn- one-line [s] (str/replace (str s) #"\s*\n\s*" " "))
 
+(defn- answer-text
+  "A decision answer in a few characters: a noul's probability of yes, a
+  choice's option or a score's level."
+  [{:keys [type] :as a}]
+  (case type
+    :noul (format "yes %.2f" (double (:noul a)))
+    :choice (str (name (:choice a)) (when-let [c (:confidence a)] (format " (%.2f)" (double c))))
+    :score (format "%.2f" (double (:score a)))
+    (pr-str a)))
+
+(defn- decision-lines
+  "Markdown lines for one decision call (manor.engine.models/decide!)."
+  [{:keys [agent answers usage state]}]
+  [(str "- **" agent "** _decision_ "
+        (str/join "; " (for [[id a] answers] (str (name id) ": " (answer-text a))))
+        (format " _($%.6f)_" (double (or (:cost usage) 0))))
+   (str "  - state: " (one-line (if (string? state) state (pr-str state))))])
+
 (defn- call-lines
   "Markdown lines for one model call."
   [{:keys [agent thoughts response finish-reason usage conversation asked] :as call} next-call forfeited?]
@@ -117,7 +135,9 @@
                          (for [e events :when (and (= round (:round e)) (not (hidden (:type e))))]
                            (str "- " (narrate/describe e names) "  _[" (visibility e) "]_"))
                          (when (seq in-round) ["" "### Model calls" ""])
-                         (mapcat (fn [[call next-call]] (call-lines call next-call (forfeits [(:agent call) round])))
+                         (mapcat (fn [[call next-call]] (if (:decision? call)
+                                                                  (decision-lines call)
+                                                                  (call-lines call next-call (forfeits [(:agent call) round]))))
                                  in-round))))]
     (str (str/join "\n" (concat
                          [(str "# Transcript of " run-dir) ""

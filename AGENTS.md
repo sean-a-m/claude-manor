@@ -162,6 +162,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    all its translation, signed thinking sent back while the tools stay the same,
                    cost from resources/pricing.edn
     clients.clj    which client serves a model: the run's default, or a direct route by id prefix
+    decisions.clj  decision models (OpenRouter's Decisions API, :decision-model): typed answers to closed
+                   questions, a Decider protocol and its mock; asked through engine.models/decide!
     pi_llm.clj     the LLM through pi's model layer (:llm :pi, --pi): a per-run helper, mcp-servers/pi-llm
     bridge.clj     bridge executor: timeout, truncation, stubs, MCP tools; never throws
     mcp.clj        minimal MCP client (stdio JSON-RPC 2.0) + per-run lazy server pool

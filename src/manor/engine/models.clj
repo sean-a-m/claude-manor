@@ -1,9 +1,11 @@
 (ns manor.engine.models
   "Making a model call and recording it: usage events for the run's cost,
-  and the call itself in llm.edn."
+  and the call itself in llm.edn. Decision calls (`decide!`, on the run's
+  :decision-model) are recorded the same way."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.engine.run :as run]
+            [manor.io.decisions :as decisions]
             [manor.io.llm :as llm]
             [manor.io.store :as store])
   (:import (java.time Instant)))
@@ -99,3 +101,34 @@
   (if (or (not (str/blank? content)) (seq tool_calls))
     (conj messages message)
     messages))
+
+(defn decide!
+  "Ask the run's decision model (:decision-model, manor.io.decisions) the
+  `questions` about `state`, as `who` (a name like \"decision/traversal\"):
+  the checked response, {:answers ...}. The call counts towards the run's
+  cost and goes to the llm log as an entry with :decision? true, its :state,
+  :questions and :answers in place of messages. `ctx` is for the mock (the
+  scenario's :mock-decide) and is never sent. Throws when the run has no
+  :decision-model, or on a failed call or a missing or mistyped answer; the
+  caller decides what a failure means."
+  ([run who state questions] (decide! run who state questions nil))
+  ([run who state questions ctx]
+   (let [{:keys [decision-model provider]} (:opts run)
+         _ (when-not decision-model
+             (throw (ex-info "The run has no :decision-model" {:who who})))
+         request (cond-> {:model decision-model :state state :questions questions}
+                   provider (assoc :provider provider))
+         at (str (Instant/now))
+         response (assoc (decisions/decide (:decider run) (assoc request :ctx ctx)) :at at)
+         world @(:world run)
+         entry (cond-> {:agent who :round (:round world) :at at :decision? true
+                        :model decision-model :state state :questions questions
+                        :answers (:answers response) :usage (:usage response)}
+                 provider (assoc :settings {:provider provider})
+                 (:model response) (assoc :answered-by (:model response))
+                 (:provider response) (assoc :provider (:provider response))
+                 (:generation-id response) (assoc :generation-id (:generation-id response)))]
+     (record-usage! run who request response)
+     (locking (:last-calls run)
+       (store/append-llm! (:llm-log run) (:dir run) (clock/day-of (:clock world) (:round world)) entry))
+     response)))

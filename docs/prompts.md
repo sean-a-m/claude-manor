@@ -248,6 +248,12 @@ must call.
 
 | `judges/custody-take.md`, `custody-let-go.md` | A line of the scene judge's activity for `take-hold` and for `put-down` of a person or a fixed thing: what to weigh, what to refuse (something built in), and what to put in `moved` if it succeeds | `items.judge/judge-request` (the job's `:custody`) | `actor`, `people` (the people and fixed things named, by name and id) |
 
+## Decision questions (`decisions/`)
+
+The instructions and criteria of questions put to a decision model (`:decision-model`,
+`manor.engine.models/decide!`; `docs/scenario-authoring.md`, "Decision models"). A decision
+model reads only these and the state it is given, never an agent's prompt. None yet.
+
 ## Custody phrases (`custody/`)
 
 Fixed phrases for custody (docs/custody-design.md section 6), chosen by code from structure

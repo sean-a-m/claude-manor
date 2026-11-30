@@ -118,6 +118,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mock-conversation (fn [ctx] {:tool :reply :args {..}})  ; optional, speaking turns in mock runs (see Conversations)
    :mock-asked (fn [ctx] {:tool :come-along})               ; optional, answers to an :ask action in mock runs (see Kinds)
    :mock-conversation-judge (fn [ctx] {:tool :react :args {..}})  ; optional, the conversation judge in mock runs (see Inner state)
+   :mock-decide (fn [request] {:question-id answer})           ; optional, decision models in mock runs (see Decision models)
    :offline-stubs {:bridge/name (fn [args ctx] result)}})
 ```
 
@@ -359,6 +360,31 @@ against its narrow scene. It may instead return `{:result checked-data}` for a d
 answer: no model call is made, and that result goes straight to `:on-result`. With `:items`
 enabled the engine registers `item-find/adjudicators` automatically; scenario adapters override
 entries with the same key.
+
+### Decision models
+
+A decision model (run option `:decision-model`, CLI `--decision-model`, e.g. `~typesafe/jev-latest`) answers typed, closed
+questions about a state instead of writing text: cheaper and faster than a judge, for questions
+with a limited number of answers, and able to feed a judge what it found. Nothing uses one yet.
+Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
+
+- `state` is a string, a map (named fields preferred) or a vector.
+- `questions` maps an id to `{:type :noul|:choice|:score :instructions "..." :criteria ...}`: a
+  `:noul` is yes or no, its optional `:criteria` exactly `{:true "..." :false "..."}`; a `:choice`
+  maps each option to a description; a `:score`'s criteria are a vector of levels, lowest first.
+- The answer is `{:answers {id answer}}`: `{:type :noul :noul p}` (p the probability of yes),
+  `{:type :choice :choice :option :probabilities {...} :confidence c}` or
+  `{:type :score :score x :legend {...} :probabilities {...} :confidence c}`. Every question has
+  an answer of its own type, or the call throws: a missing answer is never filled with a default.
+  So does a call on a run with no `:decision-model`; the caller decides what a failure means.
+- `who` names the caller in the llm log and the run's usage (say `"decision/traversal"`), and
+  `ctx` is for the mock only. In a mock run the scenario's `:mock-decide`, `(fn [request] answers)`
+  with the request's `:ctx`, answers what it knows; every other question gets no (0.0), the first
+  option or the lowest level (`manor.io.decisions/default-answer`).
+- Questions and their instructions are model-facing text: keep them in templates under
+  `resources/prompts/decisions/` (catalogued in `docs/prompts.md`), not in code.
+
+### Judge models
 
 The engine uses `:judge-model` (falling back to `:model`), with the run's reasoning, token and
 tool-choice options. An adjudicator marked `:writer? true` writes people rather than judging

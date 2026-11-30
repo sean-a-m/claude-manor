@@ -11,6 +11,10 @@
 {;; :model "deepseek/deepseek-v4.1-flash-1017"
  ;; :judge-model "deepseek/deepseek-v4.1-flash-1017"
 
+ ;; A decision model (OpenRouter's Decisions API, manor.io.decisions): typed
+ ;; answers to closed questions, for code that asks them. Nothing does yet.
+ ;; :decision-model "~typesafe/jev-latest"
+
  ;; OpenRouter's provider routing object, sent as is
  ;; (https://openrouter.ai/docs/guides/routing/provider-selection). Pinning one
  ;; provider keeps prompt-cache hits high; allow_fallbacks false fails instead

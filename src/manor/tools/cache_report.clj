@@ -178,7 +178,11 @@
       (let [call (account-one prev i e)]
         (recur more (inc i) (:tier call) (conj acc call))))))
 
-(defn load-calls [run-dir] (account (store/read-llm run-dir)))
+(defn load-calls
+  "A run's chat-model calls (`account`). Decision calls (:decision? entries)
+  are left out: they have no messages and no prompt cache to model."
+  [run-dir]
+  (account (into [] (remove :decision?) (store/read-llm run-dir))))
 
 ;; ---------------------------------------------------------------------------
 ;; Requests as segments

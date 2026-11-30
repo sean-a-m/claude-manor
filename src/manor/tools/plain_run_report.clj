@@ -36,9 +36,9 @@
 
 (defn- character-entry?
   "A plain character's own message: a call with no tools by someone other
-  than the interpreter."
-  [{:keys [agent tools]}]
-  (and (not= plain/interpreter agent) (empty? tools)))
+  than the interpreter (and not a decision model's)."
+  [{:keys [agent tools decision?]}]
+  (and (not= plain/interpreter agent) (not decision?) (empty? tools)))
 
 (defn messages
   "The character messages of llm log `entries`, each with the interpreter

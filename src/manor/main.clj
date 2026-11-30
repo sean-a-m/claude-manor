@@ -31,6 +31,7 @@
       (= a "--load") (recur (rest more) (assoc acc :load (first more)))
       (= a "--port") (recur (rest more) (assoc acc :port (parse-long (first more))))
       (= a "--model") (recur (rest more) (assoc-in acc [:opts :model] (first more)))
+      (= a "--decision-model") (recur (rest more) (assoc-in acc [:opts :decision-model] (first more)))
       (= a "--max-cost") (recur (rest more) (assoc-in acc [:opts :max-cost] (parse-double (first more))))
       (= a "--max-rounds") (recur (rest more) (assoc-in acc [:opts :max-rounds] (parse-long (first more))))
       (= a "--tool-choice") (recur (rest more) (assoc-in acc [:opts :tool-choice] (first more)))

@@ -1,7 +1,8 @@
 # Traversal: a walk can be stopped on the way
 
-**Status:** draft plan, nothing built. Open questions in section 3 need the user's answers
-before phase 3. The first use of decision models (roadmap B30).
+**Status:** draft plan, nothing built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
+(2026-11-30); 3.2 is checked against Jev's documentation and one real call, and waits for a
+decision. The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
 
@@ -63,36 +64,51 @@ a second route round an obstacle almost never exists, so routing round one can w
 
 Each has a recommendation; the phases in section 4 assume it.
 
-**3.1 What switches this on?** With "every busy person on the path is a candidate", a walk
-through the kitchen at ten in the morning asks the decision model every time, in the manor
-too. The answer will be "nobody" and the call is cheap, but it is a call on most walks, where
-the constraint was no cost where nobody authors a restriction. Options: (a) accept it;
-(b) checks run only when the run has a `:decision-model`, so it is the operator's choice per
-run; (c) a scenario switch. *Recommended: (b) to start, since `decide!` throws without one
-anyway, then measure calls per round in the first real run before deciding whether a narrower
-candidate rule is needed.* A narrower rule would have to be structural (code can't read an
-activity's text to tell guarding from peeling potatoes), and none suggests itself yet.
+**3.1 What switches this on? Decided: always on.** A decision model is required from now on,
+so every run checks every walk that has a candidate on its path. Today `:decision-model`
+defaults to nil and `decide!` throws without one, in mock runs too, so phase 0 makes it
+required: the option defaults to `~typesafe/jev-latest`. Consequences to accept: every real
+run needs `MANOR_OPENROUTER_API_KEY`, `:pi` runs included, and a busy house pays for a call on
+most walks (about $0.00003 each at the size measured in 3.2).
 
-**3.2 One choice question, or one yes/no question per candidate?** The plan as given is one
-`choice` over the candidates plus "none", the model picking the first that stops the walker.
-The alternative is one `noul` per candidate in the same request ("does this stop the
-walker?"), with code taking the first along the path. The second has three advantages: order
-along the path is a fact code already knows, so the model isn't asked to work it out; each
-candidate gets its own probability, which is what a roll needs (3.3); and an answer belongs to
-one walker and one candidate, so a later reroute can reuse it without a cache of whole
-decisions. Its risk is that candidates are judged separately when they act together (two
-guards). *Recommended: per-candidate `noul`s, but settle it by trying both on a handful of
-written cases against the real model before phase 4 is wired in (a dozen calls). I haven't
-seen how Jev behaves on either shape, so this is a guess until then.*
+**3.2 One choice question, or one yes/no question per candidate? Both are possible; not yet
+decided.** Checked against TypeSafe's documentation (the Choice page saved in
+`docs/html-reference/`, and the Noul, State, Primitives, Models, Companion Noul and Advanced
+pages at docs.typesafe.ai) and one real call:
 
-**3.3 Is there a roll?** A decision model gives probabilities. Three choices: take the likeliest
-answer; roll against the probability with `rng/roll` keyed by round, walker and candidate
-(deterministic, and the same on a retry within the round); or ask a `score` question for the
-chance and roll against that. The catch is that a model's probability is its uncertainty about
-the right answer, which is not the same as the chance of the event: 0.6 may mean "I can't tell"
-and not "slips past four times in ten". *Recommended: likeliest answer first, with the
-probabilities in the log, and decide on rolling after reading them in a real run.* Either way
-the outcome is recorded in the event, so replay never asks again.
+- A request holds any number of questions of mixed types; the limit is size, 64k tokens for
+  the state plus all questions and 32k for the state plus any one question. Each question is
+  answered independently against the same state, and one answer is never context for another.
+- One `noul` per item, built in code with the item in a structured `instructions` object
+  (`{candidate: {...}, question: "..."}`), is a documented pattern: the Noul page checks a
+  resume against each of several records this way. The Companion Noul page recommends one
+  `noul` per option when more than one may apply or none may.
+- A `choice` takes up to 255 options and always picks one. The documentation says a "none"
+  option competes with the others for probability and often works badly, and recommends
+  pairing the choice with a `noul` asking whether any option fits.
+- A `noul` is the probability of yes; the documentation suggests 0.7 as a first threshold.
+
+One call (a stall keeper walking past a cook chopping vegetables and a gate eunuch "admitting
+only the consort's own women"), asking both shapes at once, 809 tokens, $0.000034:
+
+| Question | Answer |
+|---|---|
+| `noul`: does the cook stop the walker? | 0.08 |
+| `noul`: does the guard stop the walker? | 0.86 |
+| `choice`: who is first to stop the walker? | guard 0.69, none 0.27, cook 0.04 (confidence 0.53) |
+
+One case proves nothing about accuracy, but it shows the documented weakness: "none" took
+probability from the guard, and the choice's 0.69 would not pass the 75% rule of 3.3 where the
+`noul`'s 0.86 does. Per-candidate `noul`s also need no model reasoning about order, and
+independence costs little since every question sees every candidate in the state.
+*Recommended: per-candidate `noul`s.* The choice shape would need a companion `noul` and a
+threshold on two numbers.
+
+**3.3 Is there a roll? Decided: no roll for now.** A function takes the probabilities and the
+path and returns the first candidate along the path whose probability is over 75%, or nil;
+among several in one place, the first in the list. The threshold is one named constant. It may
+get more complicated later. The probabilities go to the llm log, and the outcome is recorded in
+the event, so replay never asks again.
 
 **3.4 Does the destination count?** A guard may stand beside the thing guarded, in the place
 walked to, not in a place before it. But being "stopped" in the destination changes nothing by
@@ -105,14 +121,10 @@ The place being left never counts: holding someone there is custody's business a
 place (they must be together to talk); stopped by a connection, later, in the place before
 it.* The walker's party stops with them: the move simply goes to the stopping place.
 
-**3.6 Who is a candidate?** *Recommended: anyone at a place passed through who is busy, awake,
-conscious, not hibernating and not already interrupted; and never a member of the walker's
-own party.* Two doubts. Someone standing idle at a gate (they passed their turn) is not a
-candidate under this rule, so guarding must be a `spend-time`; that seems right, and the rules
-text should say so in general terms. And a hibernating person is by definition someone nobody
-needs, kept busy by routine with no turns: a gate guard who hibernates would never stop
-anyone. Leaving hibernators out is the simple rule, and scenario authors keep guards out of
-hibernation; say if a guard's routine should count.
+**3.6 Who is a candidate? Decided.** Anyone at a place passed through who is busy, awake,
+conscious, not hibernating and not already interrupted; never a member of the walker's own
+party. Hibernating people don't count for now, so a guard must be kept out of hibernation,
+and someone standing idle doesn't count, so guarding is a `spend-time`.
 
 **3.7 What does the decision model read?** *Recommended, as named fields:* the walker (name,
 position, appearance, aspects, physical state, what they visibly carry, who and what goes
@@ -123,19 +135,13 @@ ago" reaches the decision only if the guard's activity or an aspect says it. Tha
 cheap end; the first real run shows whether it is enough. The questions' instructions are
 templates under `resources/prompts/decisions/`.
 
-**3.8 What is the stopped walker told?** There is no prose from a decision model, so the line
-is built by code from facts: where they are, who stopped them and what that person is doing
-("You got as far as the Gatehouse: Wang, who is guarding the gate, stopped you."). The people
-present see a narrated line of the same event. No reason is given because none exists; the
-reaction of phase 6 is where a reason comes from. Is that enough for phase 5?
+**3.8 What is the stopped walker told? Decided: a fixed line,** "Stopped at {place} by {name}
+who is {activity}", from a template. No reason is given; the reaction of phase 6 is where one
+comes from.
 
-**3.9 Do people in the places passed through see the walker pass?** Today they don't. The
-general rule would be that you see who walks through the room you are in, which also lets
-characters police a threshold themselves; the cost is one more line in those people's
-prompts per passer, in the manor too. *Recommended: yes, as part of phase 2 (the event names
-the places passed, and the people there see it), since otherwise a candidate who lets someone
-by never knew they came. Sneaking later narrows it per observer.* Say no if the extra lines
-are unwelcome and only candidates should see.
+**3.9 Do people in the places passed through see the walker pass? Decided: no; a separate
+matter for later.** Only a walk that is stopped is seen in the place it stops, as any arrival
+is.
 
 **3.10 What does a failed decision call do?** *Recommended: as a failed query does now: the
 walk doesn't happen, the walker is told to try again, and `:adjudication/failed` is recorded.*
@@ -160,21 +166,24 @@ Each is a commit that leaves the tests and lint clean. Mechanics are tested on a
 under `test/fixtures/` that has a chain of three or more connected places (check `burglary.edn`
 and `household.edn` first; add a small one if neither has it).
 
+0. **A decision model is required.** `:decision-model` defaults to `~typesafe/jev-latest`
+   (3.1); README-FOR-AGENTS, `docs/scenario-authoring.md` and `config/run.example.edn` say so.
 1. **A walk's path.** `space/walk-path`: the places from here to the destination over open
    travel-0 connections, fewest places first, ties broken by id so it is deterministic.
    Tests on the fixture. No behaviour changes.
 2. **The move records its path, and candidates are collected.** `:agent/moved` gains `:via`
-   (the places passed through), narrated and seen as question 3.9 decides. A new
+   (the places passed through), recorded only: nobody new sees the move (3.9). A new
    `manor.judging.traversal` has `candidates`: for a walker and a path, the places passed
    through that hold a candidate, each with its people (rule 3.6) and an empty `:connections`
    for the other agent's work. Pure; tests on the fixture. `walk` still always arrives.
 3. **The decision request.** In `manor.judging.traversal`: `state` (3.7), `questions` (3.2)
    from templates in `resources/prompts/decisions/`, and `stopped-by`, which reads checked
-   answers into the first stopper or nil (3.3). `docs/prompts.md` catalogues the templates.
-   A small cases file and a REPL helper send written cases to the real model, to settle 3.2
-   and see the probabilities; a dozen calls, reported with their cost.
+   probabilities and the path into the first stopper over the threshold, or nil (3.3).
+   `docs/prompts.md` catalogues the templates.
+   A small cases file and a REPL helper send written cases to the real model, to see the
+   probabilities against the threshold; a dozen calls, reported with their cost.
 4. **`walk` asks.** `query-services` gains `:decide`. `walk` gets a `:kind-for`: free, as now,
-   when the run has no decision model or the path has no candidate; otherwise a query whose
+   when the path has no candidate; otherwise a query whose
    `:query-fn` asks and whose `:on-result` emits the move, to the destination or to the
    stopping place, with a `:traversal/stopped` event naming who stopped whom. Things to check
    while doing it: the walk still counts against `:per-turn` and not against a tight query

@@ -1,8 +1,9 @@
 # Traversal: a walk can be stopped on the way
 
 **Status:** draft plan, nothing built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
-(2026-11-30); 3.2 is checked against Jev's documentation and one real call, and waits for a
-decision. The first use of decision models (roadmap B30).
+(2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
+so far: the function that reads the probabilities (`manor.judging.traversal`). The first use
+of decision models (roadmap B30).
 
 ## 1. The problem and the rule
 
@@ -71,8 +72,8 @@ required: the option defaults to `~typesafe/jev-latest`. Consequences to accept:
 run needs `MANOR_OPENROUTER_API_KEY`, `:pi` runs included, and a busy house pays for a call on
 most walks (about $0.00003 each at the size measured in 3.2).
 
-**3.2 One choice question, or one yes/no question per candidate? Both are possible; not yet
-decided.** Checked against TypeSafe's documentation (the Choice page saved in
+**3.2 One choice question, or one yes/no question per candidate? Decided: one yes/no (`noul`)
+per candidate, all in one request.** Checked against TypeSafe's documentation (the Choice page saved in
 `docs/html-reference/`, and the Noul, State, Primitives, Models, Companion Noul and Advanced
 pages at docs.typesafe.ai) and one real call:
 
@@ -98,17 +99,17 @@ only the consort's own women"), asking both shapes at once, 809 tokens, $0.00003
 | `choice`: who is first to stop the walker? | guard 0.69, none 0.27, cook 0.04 (confidence 0.53) |
 
 One case proves nothing about accuracy, but it shows the documented weakness: "none" took
-probability from the guard, and the choice's 0.69 would not pass the 75% rule of 3.3 where the
-`noul`'s 0.86 does. Per-candidate `noul`s also need no model reasoning about order, and
-independence costs little since every question sees every candidate in the state.
-*Recommended: per-candidate `noul`s.* The choice shape would need a companion `noul` and a
-threshold on two numbers.
+probability from the guard. Per-candidate `noul`s also need no model reasoning about order,
+and independence costs little since every question sees every candidate in the state.
 
-**3.3 Is there a roll? Decided: no roll for now.** A function takes the probabilities and the
-path and returns the first candidate along the path whose probability is over 75%, or nil;
-among several in one place, the first in the list. The threshold is one named constant. It may
-get more complicated later. The probabilities go to the llm log, and the outcome is recorded in
-the event, so replay never asks again.
+**3.3 Is there a roll? Decided: no roll for now; built.** A candidate stops the walker when
+its probability is over 50%, from the behaviour seen in 3.2 (0.08 against 0.86).
+`traversal/stops?` is that one test, and `traversal/first-stopper` takes the candidates in the
+order of the path and their probabilities and returns the first that stops the walker, or
+nil; among several in one place, the first in the list. Both are there to be changed: a
+different threshold, a roll, or candidates weighed together go into them and nowhere else.
+The probabilities go to the llm log, and the outcome is recorded in the event, so replay
+never asks again.
 
 **3.4 Does the destination count?** A guard may stand beside the thing guarded, in the place
 walked to, not in a place before it. But being "stopped" in the destination changes nothing by
@@ -177,8 +178,8 @@ and `household.edn` first; add a small one if neither has it).
    through that hold a candidate, each with its people (rule 3.6) and an empty `:connections`
    for the other agent's work. Pure; tests on the fixture. `walk` still always arrives.
 3. **The decision request.** In `manor.judging.traversal`: `state` (3.7), `questions` (3.2)
-   from templates in `resources/prompts/decisions/`, and `stopped-by`, which reads checked
-   probabilities and the path into the first stopper over the threshold, or nil (3.3).
+   from templates in `resources/prompts/decisions/`; `first-stopper` (3.3, built) reads the
+   answers.
    `docs/prompts.md` catalogues the templates.
    A small cases file and a REPL helper send written cases to the real model, to see the
    probabilities against the threshold; a dozen calls, reported with their cost.

@@ -252,7 +252,17 @@ must call.
 
 The instructions and criteria of questions put to a decision model (`:decision-model`,
 `manor.engine.models/decide!`; `docs/scenario-authoring.md`, "Decision models"). A decision
-model reads only these and the state it is given, never an agent's prompt. None yet.
+model reads only these and the state it is given, never an agent's prompt.
+
+They have no `plain/` or `interpreter/` variants, and need none: the decision model is their
+only reader, never an agent or the interpreter, and the questions are rendered with the world as
+it is (audience `:tools`). Wording is tried against written cases before it is used:
+`dev/traversal_eval.clj` with `dev/traversal_cases.edn` (docs/traversal-design.md, phase 3).
+
+| Template | Used for | Rendered by | Parameters |
+|---|---|---|---|
+| `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate on a walk's path (docs/traversal-design.md, 3.2): does the person the `candidate` field points to (a path into the state, `passing[i].people[j]`) stop the `walker` going on through their place to `to`, weighing what the state shows of the walker (who they are, position, look, what they carry, who goes with them) against that person's position and `activity`. A high value means stops | `traversal/questions` | |
+| `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: stops when what they are engaged in is keeping or watching the place or the way and the walker is someone it keeps out; passes when it is their own business, doesn't apply to this walker, or lets them through | ″ | |
 
 ## Custody phrases (`custody/`)
 

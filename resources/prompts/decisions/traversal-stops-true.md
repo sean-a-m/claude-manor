@@ -1,0 +1,1 @@
+They would halt the walker there: what they are engaged in is keeping, guarding or watching this place or the way through it, and the walker, as the state shows them, is someone it is meant to keep out, turn back or hold, not someone it lets through.

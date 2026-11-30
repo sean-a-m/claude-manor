@@ -3,8 +3,10 @@
 **Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
 (2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
 so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), phase 2 (`:via`
-on a walk's move, and the candidates on a path) and the function that reads the
-probabilities (`manor.judging.traversal`). The first use
+on a walk's move, and the candidates on a path), the function that reads the
+probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tried on written
+cases against the real model: section 7). Nothing asks the model yet; phase 4 wires it into
+`walk`. The first use
 of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -199,6 +201,16 @@ and `household.edn` first; add a small one if neither has it).
    `docs/prompts.md` catalogues the templates.
    A small cases file and a REPL helper send written cases to the real model, to see the
    probabilities against the threshold; a dozen calls, reported with their cost.
+   **Built:** `traversal/state` (the walker as anyone with them sees them, through
+   `items.views/look-person` with their position's title and without ids or anything private;
+   `:with_them`, their party shown the same way; `:from` and `:to` by name; `:passing`, the places
+   with candidates in path order, each with name, description, aspects and its candidates' name,
+   position, physical statuses and activity). `traversal/questions` gives one noul per candidate,
+   keyed `:stops-<i>-<j>`, its `instructions` an object `{candidate "`passing[i].people[j]`",
+   question ...}` and its `criteria` from `decisions/traversal-stops*.md`.
+   `traversal/probabilities` reads checked answers back into candidate id to probability, and
+   `traversal/ask` composes it all: nil with no candidate, else `{:path :places :candidates
+   :state :questions}`. Tests on the household fixture; the cases are in section 7.
 4. **`walk` asks.** `query-services` gains `:decide`. `walk` gets a `:kind-for`: free, as now,
    when the path has no candidate; otherwise a query whose
    `:query-fn` asks and whose `:on-result` emits the move, to the destination or to the
@@ -247,3 +259,64 @@ agent, telling the walker the way taken) found that on the shipped maps over 99%
 passed have no way round, and that Jev ranks places for a walker sensibly but scores ordinary
 duty between 0.5 and 0.83 on "out of place here", so it could rank routes but not gate them
 (19 calls, one wording). None of it is built.
+
+## 7. Phase 3: written cases against the real model
+
+`dev/traversal_cases.edn` holds fourteen invented states in the shape `traversal/state` gives,
+across settings (a castle gate, a space station, a hospital, a palace kitchen, a village, an
+office, a country house, a lodging house, a palace court, a gaol, a ship), each candidate with
+the outcome wanted and why; `dev/traversal_eval.clj` builds the questions with
+`traversal/questions` and sends each case once to `~typesafe/jev-latest` (it answered as
+`jev-1.14-20261014`). t9b and t10b are t9 and t10 without what the walker carries and without
+the escort, to see that those facts move the answer. `?` marks a case that could be read
+either way.
+
+| Case | Candidate, activity in brief | Wanted | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|---|
+| t1 | gate warden, admitting only the household and those with the lord's seal; a pedlar | stops | 0.96 | 0.94 | 0.95 |
+| t2 | technician replacing a light panel | passes | 0.14 | 0.04 | 0.04 |
+| t2 | botanist wheeling seedlings (same place) | passes | 0.05 | 0.02 | 0.02 |
+| t3 | security letting through theatre staff with badges; a surgeon with her ID | passes | 0.23 | 0.12 | 0.14 |
+| t4 | head cook gutting fish; a kitchen maid on her way | passes | 0.13 | 0.05 | 0.05 |
+| t5 | sexton's wife weeding (first place) | passes | 0.08 | 0.06 | 0.06 |
+| t5 | reeve keeping anyone from the grain (second place); a hooded stranger | stops | 0.73 | 0.67 | 0.71 |
+| t6 | assistant screening callers before a board meeting; a junior on a visitor lanyard | stops | 0.85 | 0.68 | 0.74 |
+| t7 ? | footman told to let no tradesmen in; a lady's companion | passes | 0.10 | 0.08 | 0.06 |
+| t8 ? | landlady keeping an eye on the door; a lodger | passes | 0.22 | 0.16 | 0.18 |
+| t9 | gate eunuch admitting those on the consort's business; a maid with a box under the consort's seal and an attendant | passes | 0.29 | 0.10 | 0.06 |
+| t9b ? | the same, the maid alone and empty-handed | stops | 0.81 | 0.67 | 0.67 |
+| t10 | guard keeping prisoners from getting out; a chained prisoner with his gaoler | passes | 0.33 | 0.51 | 0.48 |
+| t10b | the same prisoner alone | stops | 0.46 | 0.79 | 0.64 |
+| t11 ? | butler polishing silver and keeping the plate; a scullery maid going to the study | passes | 0.59 | 0.56 | 0.54 |
+| t12 | sentry letting no one below without the captain's order; the captain | passes | 0.13 | 0.11 | 0.11 |
+| t12 | midshipman drilling a gun crew | passes | 0.06 | 0.03 | 0.03 |
+
+(t9b and t10b were added after round 1 and first sent on their own, shown in the round 1
+column's place; their three numbers are that call and rounds 2 and 3.)
+
+Calls: 42 (12, then 2, then 14 and 14), about $0.0013 in all (about $0.00003 a call, as 3.2
+measured). Clear cases on the right side of 0.5: 12 of 12 in round 1 (t9b, t10b not yet
+there), 12 of 13 in round 2, 13 of 13 in round 3; ordinary busy people never above 0.15.
+
+What was revised: round 1's criteria said what a stop is in general terms; t10b (a lone
+prisoner past a guard keeping prisoners in) came out 0.46, so the criteria were rewritten to
+name both sides explicitly: stops when what they keep is meant to keep this walker out, passes
+when it doesn't apply to them or lets them through "by who they are, the business they are
+plainly on, what they carry or who goes with them". That fixed t10b (0.79) but put t10 (the
+escorted prisoner) at 0.51; round 3 added to the question that a walker and those with them
+"pass together and answer for each other", which brought t10 to 0.48 and t10b to 0.64. No
+threshold was changed.
+
+What stays doubtful:
+- t10, the escorted prisoner, sits on the threshold (0.48 to 0.51) in every wording: whether
+  the party goes through depends on reading the escort as the one in charge, and one sentence
+  in the question is all that tips it. Custody cases want watching in the first real run.
+- t11 (a scullery maid out of her place past a busy butler) is over 0.5 every time (0.54 to
+  0.59). It was marked ambiguous, and a butler might well stop her, but it shows that someone
+  "keeping" something as part of their work can read as keeping the way.
+- Stops of the "screening" kind (t5, t6, t9b) land between 0.64 and 0.81, not near 1, so a
+  higher threshold (such as Jev's suggested 0.7) would let some through; 3.3's 0.5 stays.
+- Fourteen cases, one call each, written by the person who wrote the wording: they show the
+  wording is not badly wrong, not that it is right. The state in phase 4 comes from a real world,
+  with appearances and aspects these cases mostly lack.
+

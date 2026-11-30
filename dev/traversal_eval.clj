@@ -1,0 +1,80 @@
+(ns traversal-eval
+  "Written cases for the traversal decision (docs/traversal-design.md, phase
+  3) against the real decision model. Costs money: one call a case, about
+  $0.00004 each.
+
+    clojure -M:dev -e \"(require 'traversal-eval) (traversal-eval/evaluate {})\"
+    ;; some cases: {:ids #{\"t1\" \"t7\"}}; another model: {:model \"...\"}
+
+  The cases, dev/traversal_cases.edn, are one map a line, each a state in
+  the shape `manor.judging.traversal/state` gives (:walker, :from, :to,
+  :passing), invented and in varied settings, with each candidate's wanted
+  outcome (:expect :stops or :passes), a one-line :why and :ambiguous? where
+  it could be read either way. The questions are built by
+  `manor.judging.traversal/questions` from the shared templates, so a
+  wording change is tried here before it is used. The expectations are
+  stripped from the state sent. Nothing is written to a run; results are
+  printed and returned."
+  (:require [clojure.edn :as edn]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
+            [manor.io.decisions :as decisions]
+            [manor.judging.traversal :as traversal]))
+
+(def cases-file "dev/traversal_cases.edn")
+
+(def model "~typesafe/jev-latest")
+
+(defn cases []
+  (with-open [r (io/reader cases-file)]
+    (mapv edn/read-string (remove str/blank? (line-seq r)))))
+
+(def ^:private labels [:expect :why :ambiguous?])
+
+(defn sent-state
+  "The state of `case` as the model reads it: without the id and the labels."
+  [case]
+  (-> (dissoc case :id)
+      (update :passing (fn [places] (mapv (fn [p] (update p :people (fn [ps] (mapv #(apply dissoc % labels) ps)))) places)))))
+
+(defn request
+  "The decision request for `case`: its state and one question per
+  candidate, as `manor.judging.traversal/questions` makes them (rendered
+  with the default setting)."
+  [model case]
+  (let [state (sent-state case)]
+    {:model model :state state :questions (traversal/questions {} state)}))
+
+(defn- rows
+  "One row per candidate of `case` with the probability from `answers`."
+  [case answers]
+  (for [[i place] (map-indexed vector (:passing case))
+        [j c] (map-indexed vector (:people place))
+        :let [p (get-in answers [(traversal/question-key i j) :noul])
+              stops? (traversal/stops? p)]]
+    {:case (:id case) :candidate (:name c) :place (:name place) :p p :expect (:expect c)
+     :ambiguous? (boolean (:ambiguous? c)) :agrees? (= (:expect c) (if stops? :stops :passes))
+     :why (:why c)}))
+
+(defn evaluate
+  "Send every case (or those in `ids`) once to `model`; print per candidate
+  the probability, the expectation and whether `stops?` agrees, then calls
+  and cost. Returns {:rows :calls :cost}."
+  [{:keys [ids] model' :model}]
+  (let [decider (decisions/openrouter)
+        chosen (filter #(or (nil? ids) (ids (:id %))) (cases))
+        results (vec (for [c chosen]
+                       (let [resp (decisions/decide decider (request (or model' model) c))]
+                         {:rows (rows c (:answers resp)) :cost (or (get-in resp [:usage :cost]) 0)
+                          :model (:model resp)})))
+        all (mapcat :rows results)
+        cost (reduce + (map :cost results))]
+    (doseq [{:keys [case candidate place p expect ambiguous? agrees? why]} all]
+      (println (format "%-4s %-22s %-24s %.2f %-6s%s %s | %s" case candidate place p (name expect)
+                       (if ambiguous? "?" " ") (if agrees? "ok  " "MISS") why)))
+    (let [clear (remove :ambiguous? all)]
+      (println "agreement: clear" (count (filter :agrees? clear)) "/" (count clear)
+               "| ambiguous" (count (filter :agrees? (filter :ambiguous? all))) "/" (count (filter :ambiguous? all))))
+    (println "model:" (str/join ", " (distinct (keep :model results))) "| calls:" (count results)
+             "| cost:" (format "$%.6f" (double cost)))
+    {:rows (vec all) :calls (count results) :cost cost}))

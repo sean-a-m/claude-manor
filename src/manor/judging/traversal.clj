@@ -4,15 +4,20 @@
   candidate on it the probability that it stops the walker, and the first
   candidate along the path that does ends the walk there.
 
-  So far: which candidates a path holds (`candidates`, `in-order`), and the
-  reading of the probabilities. How they become a yes or no (`stops?`) and
-  which candidate it is (`first-stopper`) are kept apart from everything
-  else so they can change: another threshold, a roll, candidates weighed
-  together."
+  So far: which candidates a path holds (`candidates`, `in-order`), the
+  decision request about them (`state`, `questions`, put together by
+  `ask`), and the reading of the answers (`probabilities`). How a
+  probability becomes a yes or no (`stops?`) and which candidate it is
+  (`first-stopper`) are kept apart from everything else so they can change:
+  another threshold, a roll, candidates weighed together. All pure: asking
+  the model is the caller's (manor.engine.models/decide!)."
   (:require [manor.core.custody :as custody]
+            [manor.core.items.views :as item-views]
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
+            [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.prompts :as prompts]
             [manor.world :as w]))
 
 (defn- person-candidate?
@@ -48,6 +53,130 @@
   `first-stopper` takes."
   [places]
   (vec (mapcat #(concat (:people %) (:connections %)) places)))
+
+;; ---------------------------------------------------------------------------
+;; The decision request (docs/traversal-design.md, 3.2 and 3.7)
+
+(defn- position-title [world id] (:title (positions/position world id)))
+
+(defn- shown-person
+  "`id` as anyone with them sees them (manor.core.items.views/look-person:
+  appearance, aspects, physical statuses, custody links as others see them,
+  what they carry), with their position's title, and without ids: nothing
+  private (persona, situation, hidden traits, inner state, goals, notes,
+  relations) is in it. What they're doing is left out: a walker is walking,
+  and the people with them go where they go."
+  [world id]
+  (let [p (item-views/look-person world id)
+        title (position-title world id)]
+    (cond-> (dissoc p :doing)
+      title (assoc :position title)
+      (:carrying p) (update :carrying (fn [things] (mapv #(select-keys % [:name :desc :aspects]) things))))))
+
+(defn- walker-entry
+  "The walker as the decision model reads them: as `shown-person`, and
+  :with_them, the people in their party (manor.core.custody/party), each
+  shown the same way."
+  [world walker]
+  (let [party (:people (custody/party world walker))]
+    (cond-> (shown-person world walker)
+      (seq party) (assoc :with_them (mapv #(shown-person world %) party)))))
+
+(defn- candidate-entry
+  "A candidate as the decision model reads them: name, position, physical
+  statuses and impediments, and the activity they're engaged in."
+  [world {:keys [id activity]}]
+  (let [a (w/agent world id)
+        title (position-title world id)]
+    (cond-> (physical/with-status {:name (:name a)} a)
+      title (assoc :position title)
+      true (assoc :activity activity))))
+
+(defn- place-entry
+  "A place passed through as the decision model reads it: its name,
+  description and aspects (what anyone there sees), and its candidates."
+  [world {:keys [place people]}]
+  (let [loc (space/location world place)]
+    (cond-> {:name (:name loc place)}
+      (:desc loc) (assoc :description (:desc loc))
+      (seq (:aspects loc)) (assoc :aspects (:aspects loc))
+      true (assoc :people (mapv #(candidate-entry world %) people)))))
+
+(defn state
+  "What the decision model reads about one walk (3.7), as named fields:
+  :walker (`walker-entry`), :from and :to (place names), and :passing, the
+  places passed through that hold a candidate (`places`, what `candidates`
+  gives), in path order, each with its name, description and candidates.
+  No recent events, relations, inner state, goals or anything private to a
+  person, and no ids: a question points at its candidate by path
+  (`candidate-path`)."
+  [world walker to places]
+  (let [place-name #(:name (space/location world %) %)]
+    {:walker (walker-entry world walker)
+     :from (place-name (space/location-of world walker))
+     :to (place-name to)
+     :passing (mapv #(place-entry world %) places)}))
+
+(defn question-key
+  "The question id for the `j`th candidate of the `i`th place in :passing.
+  Not sent to the model."
+  [i j]
+  (keyword (str "stops-" i "-" j)))
+
+(defn candidate-path
+  "Where in the state the `j`th candidate of the `i`th place passed through
+  is, as the question's instructions point at it."
+  [i j]
+  (str "passing[" i "].people[" j "]"))
+
+(defn- question
+  "The noul for the candidate at `path`: a structured instructions object,
+  the candidate in one field and the question in another (as Jev's
+  documentation recommends for one question per item), and criteria. A
+  high value means the candidate stops the walker."
+  [world path]
+  {:type :noul
+   :instructions {:candidate (str "`" path "`")
+                  :question (prompts/render world "decisions/traversal-stops.md" {})}
+   :criteria {:true (prompts/render world "decisions/traversal-stops-true.md" {})
+              :false (prompts/render world "decisions/traversal-stops-false.md" {})}})
+
+(defn questions
+  "One noul per candidate in `state`'s :passing (3.2), keyed by
+  `question-key`: does this candidate stop the walker from passing through
+  their place? All go in one request; each is answered on its own."
+  [world state]
+  (into (sorted-map)
+        (for [[i place] (map-indexed vector (:passing state))
+              j (range (count (:people place)))]
+          [(question-key i j) (question world (candidate-path i j))])))
+
+(defn probabilities
+  "The probability each candidate stops the walker, by candidate id, from
+  the checked `answers` (manor.io.decisions/check-answers) to `questions`
+  asked about `places` (what `candidates` gave): what `first-stopper`
+  takes. A missing answer gives no probability, which `first-stopper`
+  refuses."
+  [places answers]
+  (into {} (for [[i place] (map-indexed vector places)
+                 [j {:keys [id]}] (map-indexed vector (:people place))
+                 :let [p (get-in answers [(question-key i j) :noul])]
+                 :when (number? p)]
+             [id p])))
+
+(defn ask
+  "Everything pure about deciding `walker`'s walk to `to`: nil when the
+  path holds no candidate (the walk needs no call), else {:path
+  :places (`candidates`) :candidates (`in-order`, for `first-stopper`)
+  :state :questions}. Read the answers back with `probabilities` over
+  :places."
+  [world walker to]
+  (let [path (space/walk-path world (space/location-of world walker) to)
+        places (when path (candidates world walker path))]
+    (when (seq places)
+      (let [st (state world walker to places)]
+        {:path path :places places :candidates (in-order places)
+         :state st :questions (questions world st)}))))
 
 (defn stops?
   "Does a candidate stop the walker, given the `probability` (0 to 1) the

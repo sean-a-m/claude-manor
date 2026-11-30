@@ -55,7 +55,12 @@
   [world id]
   (items/by-name (remove :fixed? (items/held-by world id))))
 
-(defn- look-person [world id]
+(defn look-person
+  "What anyone with `id` sees of them (`look`'s people): name, appearance
+  and aspects, physical statuses, what they're doing, their custody links
+  as others see them and what they carry. Nothing private: no persona,
+  situation, traits or inner state."
+  [world id]
   (let [a (w/agent world id)
         carried (carried-by world id)]
     (cond-> (physical/with-status (select-keys a [:name :appearance :aspects]) a)

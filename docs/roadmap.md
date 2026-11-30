@@ -1207,7 +1207,8 @@ explicit nil makes the first decision call throw, and every real run, `:pi` incl
 Left:
 - **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
   a journey carries on), perhaps feeding a judge only when the answer is uncertain. Planned in
-  `docs/traversal-design.md` (a draft, with open questions).
+  `docs/traversal-design.md`; its request (`manor.judging.traversal/ask`) is built and tried on
+  written cases (`dev/traversal_eval.clj`), not yet asked by `walk`.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

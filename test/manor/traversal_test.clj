@@ -139,10 +139,10 @@
         {:keys [state questions places candidates path]} (traversal/ask w "hale" "study")]
     (testing "the walker, where from and to, and only the places with candidates, in path order"
       (is (= path ["gallery" "staircase" "entrance-hall" "study"]))
-      (is (= #{:walker :from :to :passing} (set (keys state))))
-      (is (= "Hale" (get-in state [:walker :name])))
-      (is (= {:dress "ink on his cuff"} (get-in state [:walker :aspects])))
-      (is (string? (get-in state [:walker :position])))
+      (is (= #{:moving-agent :from :to :passing} (set (keys state))))
+      (is (= "Hale" (get-in state [:moving-agent :name])))
+      (is (= {:dress "ink on his cuff"} (get-in state [:moving-agent :aspects])))
+      (is (string? (get-in state [:moving-agent :position])))
       (is (= "Study" (:to state)))
       (is (= (:name (space/location w "secretarys-room")) (:from state)))
       (is (= [(:name (space/location w "staircase")) (:name (space/location w "entrance-hall"))]
@@ -154,11 +154,11 @@
       (is (= "keeping the hall door" (get-in state [:passing 1 :people 1 :activity])))
       (is (every? :position (mapcat :people (:passing state)))))
     (testing "the walker's party and what they carry go with them"
-      (is (= ["Pocket notebook"] (map :name (get-in state [:walker :carrying]))))
+      (is (= ["Pocket notebook"] (map :name (get-in state [:moving-agent :carrying]))))
       (let [w2 (-> (at w "lady-claudeworth" "secretarys-room")
                    (as-> x (w/apply-event x (custody/started x "lady-claudeworth" "hale"))))
             st (:state (traversal/ask w2 "hale" "study"))]
-        (is (= ["Lady Claudeworth"] (map :name (get-in st [:walker :with_them]))))
+        (is (= ["Lady Claudeworth"] (map :name (get-in st [:moving-agent :with_them]))))
         (is (not-any? #{"Lady Claudeworth"} (mapcat #(map :name (:people %)) (:passing st))))))
     (testing "nothing private, and no ids"
       (let [text (pr-str state)]

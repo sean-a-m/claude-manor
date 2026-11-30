@@ -106,7 +106,8 @@
 
 (defn state
   "What the decision model reads about one walk (3.7), as named fields:
-  :walker (`walker-entry`), :from and :to (place names), and :passing, the
+  :moving-agent (`walker-entry`: the walker, named for whoever is moving
+  however they move), :from and :to (place names), and :passing, the
   places passed through that hold a candidate (`places`, what `candidates`
   gives), in path order, each with its name, description and candidates.
   No recent events, relations, inner state, goals or anything private to a
@@ -114,7 +115,7 @@
   (`candidate-path`)."
   [world walker to places]
   (let [place-name #(:name (space/location world %) %)]
-    {:walker (walker-entry world walker)
+    {:moving-agent (walker-entry world walker)
      :from (place-name (space/location-of world walker))
      :to (place-name to)
      :passing (mapv #(place-entry world %) places)}))

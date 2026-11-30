@@ -7,7 +7,7 @@
     ;; some cases: {:ids #{\"t1\" \"t7\"}}; another model: {:model \"...\"}
 
   The cases, dev/traversal_cases.edn, are one map a line, each a state in
-  the shape `manor.judging.traversal/state` gives (:walker, :from, :to,
+  the shape `manor.judging.traversal/state` gives (:moving-agent, :from, :to,
   :passing), invented and in varied settings, with each candidate's wanted
   outcome (:expect :stops or :passes), a one-line :why and :ambiguous? where
   it could be read either way. The questions are built by

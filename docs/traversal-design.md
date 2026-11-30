@@ -132,7 +132,8 @@ conscious, not hibernating and not already interrupted; never a member of the wa
 party. Hibernating people don't count for now, so a guard must be kept out of hibernation,
 and someone standing idle doesn't count, so guarding is a `spend-time`.
 
-**3.7 What does the decision model read?** *Recommended, as named fields:* the walker (name,
+**3.7 What does the decision model read?** *Recommended, as named fields:* the walker (under
+`moving-agent`, the user's name for it, 2026-11-30: generic to however someone moves; name,
 position, appearance, aspects, physical state, what they visibly carry, who and what goes
 with them), where from and to, and for each place passed through that holds a candidate its
 name and description, and each candidate's name, position, physical state and activity text.

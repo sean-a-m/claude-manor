@@ -261,8 +261,8 @@ it is (audience `:tools`). Wording is tried against written cases before it is u
 
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
-| `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate on a walk's path (docs/traversal-design.md, 3.2): does the person the `candidate` field points to (a path into the state, `passing[i].people[j]`) stop the `walker` going on through their place to `to`, weighing what the state shows of the walker (who they are, position, look, what they carry, who goes with them) against that person's position and `activity`. A high value means stops | `traversal/questions` | |
-| `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: stops when what they are engaged in is keeping or watching the place or the way and the walker is someone it keeps out; passes when it is their own business, doesn't apply to this walker, or lets them through | ″ | |
+| `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate on a walk's path (docs/traversal-design.md, 3.2): does the person the `candidate` field points to (a path into the state, `passing[i].people[j]`) stop `moving-agent` (the state's name for the walker) going on through their place to `to`, weighing what the state shows of them (who they are, position, look, what they carry, who goes with them) against that person's position and `activity`. A high value means stops | `traversal/questions` | |
+| `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: stops when what they are engaged in is keeping or watching the place or the way and `moving-agent` is someone it keeps out; passes when it is their own business, doesn't apply to them, or lets them through | ″ | |
 
 ## Custody phrases (`custody/`)
 

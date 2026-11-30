@@ -1195,11 +1195,14 @@ Left:
 
 ### B30. Decision models: the option and the call built (2026-11-30), nothing uses them yet
 
-`:decision-model` (CLI `--decision-model`, e.g. `~typesafe/jev-latest`) gives a run a decision model through OpenRouter's
+`:decision-model` (CLI `--decision-model`, default `~typesafe/jev-latest`) gives every run a
+decision model through OpenRouter's
 Decisions API (`manor.io.decisions`); `manor.engine.models/decide!` asks it typed questions
 (noul, choice, score), checks every answer's type, counts the cost and logs the call
 (docs/scenario-authoring.md, "Decision models"). Question templates go under
-`resources/prompts/decisions/`.
+`resources/prompts/decisions/`. A decision model is required (traversal design, phase 0): an
+explicit nil makes the first decision call throw, and every real run, `:pi` included, needs
+`MANOR_OPENROUTER_API_KEY` once something decides; mock runs use the free mock.
 
 Left:
 - **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or

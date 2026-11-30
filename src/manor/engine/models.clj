@@ -108,14 +108,15 @@
   the checked response, {:answers ...}. The call counts towards the run's
   cost and goes to the llm log as an entry with :decision? true, its :state,
   :questions and :answers in place of messages. `ctx` is for the mock (the
-  scenario's :mock-decide) and is never sent. Throws when the run has no
-  :decision-model, or on a failed call or a missing or mistyped answer; the
+  scenario's :mock-decide) and is never sent. A decision model is required
+  (the option defaults to one): throws when :decision-model was set to nil,
+  or on a failed call or a missing or mistyped answer; the
   caller decides what a failure means."
   ([run who state questions] (decide! run who state questions nil))
   ([run who state questions ctx]
    (let [{:keys [decision-model provider]} (:opts run)
          _ (when-not decision-model
-             (throw (ex-info "The run has no :decision-model" {:who who})))
+             (throw (ex-info "A decision model is required, but the run's :decision-model is nil" {:who who})))
          request (cond-> {:model decision-model :state state :questions questions}
                    provider (assoc :provider provider))
          at (str (Instant/now))

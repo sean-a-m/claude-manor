@@ -1,8 +1,9 @@
 # Traversal: a walk can be stopped on the way
 
-**Status:** draft plan, nothing built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
+**Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
 (2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
-so far: the function that reads the probabilities (`manor.judging.traversal`). The first use
+so far: phase 0 (a decision model is required) and the function that reads the probabilities
+(`manor.judging.traversal`). The first use
 of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -66,9 +67,10 @@ a second route round an obstacle almost never exists, so routing round one can w
 Each has a recommendation; the phases in section 4 assume it.
 
 **3.1 What switches this on? Decided: always on.** A decision model is required from now on,
-so every run checks every walk that has a candidate on its path. Today `:decision-model`
-defaults to nil and `decide!` throws without one, in mock runs too, so phase 0 makes it
-required: the option defaults to `~typesafe/jev-latest`. Consequences to accept: every real
+so every run checks every walk that has a candidate on its path. `:decision-model` used to
+default to nil, and `decide!` threw without one, in mock runs too; phase 0 (built) made it
+required: the option defaults to `~typesafe/jev-latest`, and an explicit nil still makes the
+first decision call throw, saying a decision model is required. Consequences to accept: every real
 run needs `MANOR_OPENROUTER_API_KEY`, `:pi` runs included, and a busy house pays for a call on
 most walks (about $0.00003 each at the size measured in 3.2).
 
@@ -167,8 +169,10 @@ Each is a commit that leaves the tests and lint clean. Mechanics are tested on a
 under `test/fixtures/` that has a chain of three or more connected places (check `burglary.edn`
 and `household.edn` first; add a small one if neither has it).
 
-0. **A decision model is required.** `:decision-model` defaults to `~typesafe/jev-latest`
+0. **A decision model is required. Built.** `:decision-model` defaults to `~typesafe/jev-latest`
    (3.1); README-FOR-AGENTS, `docs/scenario-authoring.md` and `config/run.example.edn` say so.
+   A mock run keeps the free mock decider; a real run makes its OpenRouter client on the first
+   decision, so a run that never decides needs no key.
 1. **A walk's path.** `space/walk-path`: the places from here to the destination over open
    travel-0 connections, fewest places first, ties broken by id so it is deterministic.
    Tests on the fixture. No behaviour changes.

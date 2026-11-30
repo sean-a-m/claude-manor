@@ -363,9 +363,14 @@ entries with the same key.
 
 ### Decision models
 
-A decision model (run option `:decision-model`, CLI `--decision-model`, e.g. `~typesafe/jev-latest`) answers typed, closed
-questions about a state instead of writing text: cheaper and faster than a judge, for questions
-with a limited number of answers, and able to feed a judge what it found. Nothing uses one yet.
+A decision model (run option `:decision-model`, CLI `--decision-model`, default
+`~typesafe/jev-latest`) answers typed, closed questions about a state instead of writing text:
+cheaper and faster than a judge, for questions with a limited number of answers, and able to
+feed a judge what it found. Every run has one: it is required. It is always reached through
+OpenRouter, `:pi` runs included, so a real run needs `MANOR_OPENROUTER_API_KEY` once something
+decides (the client is made on the first call, so a run that never decides needs no key); a
+`:mock` run uses the free mock below. Nothing asks one yet (the first use is planned in
+`docs/traversal-design.md`).
 Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
 
 - `state` is a string, a map (named fields preferred) or a vector.
@@ -376,7 +381,8 @@ Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
   `{:type :choice :choice :option :probabilities {...} :confidence c}` or
   `{:type :score :score x :legend {...} :probabilities {...} :confidence c}`. Every question has
   an answer of its own type, or the call throws: a missing answer is never filled with a default.
-  So does a call on a run with no `:decision-model`; the caller decides what a failure means.
+  So does a call on a run whose `:decision-model` was set to nil; the caller decides what a
+  failure means.
 - `who` names the caller in the llm log and the run's usage (say `"decision/traversal"`), and
   `ctx` is for the mock only. In a mock run the scenario's `:mock-decide`, `(fn [request] answers)`
   with the request's `:ctx`, answers what it knows; every other question gets no (0.0), the first

@@ -5,8 +5,8 @@
 so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), phase 2 (`:via`
 on a walk's move, and the candidates on a path), the function that reads the
 probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tried on written
-cases against the real model: section 7). Nothing asks the model yet; phase 4 wires it into
-`walk`. The first use
+cases against the real model: section 7) and phase 4 (`walk` asks, mock-tested; no real call
+yet). Phase 5, the stopped walker's message and the tool text, is next. The first use
 of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -41,8 +41,8 @@ obstacle (section 5).
 - An effect is pure (world, actor, args to events), so a walk that asks a model can't stay a
   plain `:free` action. `read` and `invite` already change kind by their arguments
   (`:kind-for`): free when nothing needs judging, a `:query` with a `:query-fn` when something
-  does. `query-services` gives a query `:bridge`, `:adjudicate` and `:recent`; it has no
-  decision service yet.
+  does. `query-services` gives a query `:bridge`, `:adjudicate` and `:recent`; it had no
+  decision service (phase 4 added `:decide`).
 - Someone engaged in an activity has `:busy {:activity "..." :until n}`, with `:asleep?`,
   `:hibernating?` and `:interrupted-by` where they apply. `spend-time` sets it for up to four
   hours and the person takes no turns meanwhile. So "guarding the gate, admitting only the
@@ -219,6 +219,36 @@ and `household.edn` first; add a small one if neither has it).
    limit (a speaking turn allows one query); `custody/along` and the hibernation wakings after
    a move still run; replay reproduces the world without a call. Mock tests with
    `:mock-decide`.
+   **Built:** `query-services` has `:decide` (fn [who state questions ctx]), through
+   `models/decide!` after the cost check, giving the checked answers. `walk`
+   (`manor.ruleset.actions/walk`) is free when the call is invalid or `traversal/asks?` finds no
+   candidate (no call, same events and reply), and otherwise a query whose `:query-fn` asks once
+   (`traversal/ask`, `traversal/decided`: the path, and the stopper and its probability if any)
+   and whose `:on-result` moves the walker and their party, through `custody/along`, to the
+   destination or the stopper's place, then emits `:traversal/stopped` (`:by :at :to
+   :probability`; no reducer; seen, by sight, by the people in that place when the walk ends
+   there, the stopper always). Choices the plan didn't make:
+   - `:kind-for` now takes `(world actor args)`: which kind a walk is depends on who walks. The
+     other four (`read`, `invite`, `put-down`, `divisible`) ignore the actor.
+   - A judged walk doesn't count towards `:max-queries` (new action key `:query-limit? false`,
+     two lines in `turn/handle-call`); its own `:per-turn` (`physical/walks-per-turn`) still
+     limits it, and a failed one isn't used up. The rules agents read list what counts as a
+     query, and walk isn't among them. `walk` is not a speaking-turn tool nor an `ask` answer, so
+     a conversation's tight limit never meets it; in a simultaneous group it is offered and
+     resolved at once like any free action or query.
+   - After the call the world is read again: `:on-result` makes no move unless the walk is
+     still valid, the walker is where they set off from, the path is the same and the stopper
+     still in their place; the reply then says "rejected: ..." (the walk's own reason, or that
+     things changed and to walk again). Who the candidates are and their activities are not
+     compared again, so someone who started or stopped an activity during the call is not seen
+     until the next walk.
+   - The hibernation wakings after a move are now run after a query's `:on-result` as well
+     (`resolve/wake-after-moves!`), so a judged walk wakes as a free one does.
+   - The mock decider's ctx is `{:walker :to :question-of}`, `:question-of` mapping each
+     candidate id to its question id, so tests and mock days can make someone stop a walker.
+   - The reply is the arrival view of the place stood in (3.8's fixed line is phase 5's); the
+     narration of `:traversal/stopped` is a plain placeholder, "Hale is stopped at Staircase by
+     Pugh."; `docs/walk.md` and its counterparts are unchanged.
 5. **The stopped walker is told and carries on.** The reply and narration of 3.8; the walker
    keeps their turn and may walk again, speak, or do anything else. The walk's tool text
    changes for all three audiences in the same commit (`docs/walk.md`, its `plain/`

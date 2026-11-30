@@ -126,8 +126,8 @@
         @(e/place! run "slade" "dining-room")
         (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him again"})
         (let [put-down (get (a/by-name (:actions run)) "put-down")]
-          (is (= :final (a/kind put-down (e/world run) {:item "slade"})))
-          (is (= :free (a/kind put-down (e/world run) {:item "jewel-case"}))))
+          (is (= :final (a/kind put-down (e/world run) "slade" {:item "slade"})))
+          (is (= :free (a/kind put-down (e/world run) "slade" {:item "jewel-case"}))))
         (is (str/includes? (:reply (act! run "will" "put-down" {:item "slade"})) "letting go of Slade"))
         (is (not (custody/taken? (e/world run) "slade")))
         (is (= "letting go of Slade" (get-in (last (of-type run :person/acted-on)) [:data :doing])))

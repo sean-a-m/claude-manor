@@ -11,11 +11,11 @@
      :needs   :shop-clerk                   ; optional: a capability the agent's
                                             ; position must give (manor.core.positions)
      :kind    :final | :free | :query | :act | :ask
-     :kind-for (fn [world args]) => kind    ; optional: the kind of a call with these
-                                            ; args, for an action that is free with
-                                            ; some and a query (invite) or final
-                                            ; (put-down) with others; give it both
-                                            ; kinds' keys and a :hint
+     :kind-for (fn [world actor args]) => kind ; optional: the kind of a call with
+                                            ; these args, for an action that is free
+                                            ; with some and a query (invite, a walk
+                                            ; past someone) or final (put-down) with
+                                            ; others; give it both kinds' keys and a :hint
      :available? (fn [world actor]) => bool ; optional: offer the tool only when true
      :valid?  (fn [world actor args]) => nil or a reason string
      :effect  (fn [world actor args]) => [events]
@@ -48,8 +48,12 @@
      :adjudicate  :shop/appraise            ; key in scenario :adjudicators
 
      ;; :query only: compose engine-owned calls instead of either above
-     :query-fn (fn [world actor args services] result)}
-     ;; services: :bridge (fn [bridge-id args]), :adjudicate (fn [task-id args]).
+     :query-fn (fn [world actor args services] result)
+     ;; :query only: false for a query that doesn't count towards the turn's
+     ;; :max-queries (a walk that asks; its own :per-turn limits it)
+     :query-limit? false}
+     ;; services: :bridge (fn [bridge-id args]), :adjudicate (fn [task-id args]),
+     ;; :decide (fn [who state questions ctx]) => checked answers.
      ;; Intermediate records stay operator-only; use :reply to project the result.
 
      ;; :ask only: whom to ask, after the :effect (the asking itself)
@@ -80,15 +84,22 @@
             [manor.prompts :as prompts]))
 
 (defn kind
-  "The action's kind, or with `world` and `args` the kind of that call (its
-  :kind-for)."
+  "The action's kind, or with `world`, `actor` and `args` the kind of that
+  call (its :kind-for)."
   ([action] (or (:kind action) :final))
-  ([action world args] (if-let [f (:kind-for action)] (f world args) (kind action))))
+  ([action world actor args] (if-let [f (:kind-for action)] (f world actor args) (kind action))))
 
 (defn ends-turn?
-  "Does `action` end the turn, or with `world` and `args`, that call of it?"
+  "Does `action` end the turn, or with `world`, `actor` and `args`, that
+  call of it?"
   ([action] (#{:final :act} (kind action)))
-  ([action world args] (#{:final :act} (kind action world args))))
+  ([action world actor args] (#{:final :act} (kind action world actor args))))
+
+(defn query-limited?
+  "Does a query call of `action` count towards the turn's :max-queries? All
+  do but those marked :query-limit? false."
+  [action]
+  (not (false? (:query-limit? action))))
 
 (defn limit-key
   "The key an action's :per-turn uses are counted under. Actions with the

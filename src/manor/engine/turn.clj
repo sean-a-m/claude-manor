@@ -48,7 +48,7 @@
           error (reply st (str "error: " error))
           spent (reply st (str "rejected: " spent))
           :else
-          (case (a/kind action @(:world run) args)
+          (case (a/kind action @(:world run) agent-id args)
             :free
             (let [{:keys [rejected world]} (resolve/resolve! run agent-id action args keep-occupation?)]
               (-> st
@@ -59,7 +59,7 @@
                            (resolve/free-reply action world agent-id args)))))
 
             (:converse :ask)
-            (let [run-it (if (= :ask (a/kind action @(:world run) args)) ask converse)
+            (let [run-it (if (= :ask (a/kind action @(:world run) agent-id args)) ask converse)
                   {:keys [rejected summary]} (run-it action args)]
               (-> st
                   (update :used conj name)
@@ -67,11 +67,11 @@
                   (reply (if rejected (str "rejected: " rejected) summary))))
 
             :query
-            (if (>= (:queries st) max-queries)
+            (if (and (a/query-limited? action) (>= (:queries st) max-queries))
               (reply st (str "error: query limit reached for this turn (" max-queries "); take your action now, and query again next turn"))
               (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?)]
                 (-> st
-                    (update :queries inc)
+                    (cond-> (a/query-limited? action) (update :queries inc))
                     (update :used conj name)
                     (cond-> (or (not error) (:reply response)) (use-up action))
                     (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result)))))))

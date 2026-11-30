@@ -42,7 +42,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
-| `docs/traversal-design.md` | a walk follows a path and can be stopped on the way, judged by a decision model; a draft plan with open questions (its section 3), nothing built; roadmap B30 |
+| `docs/traversal-design.md` | a walk follows a path and can be stopped on the way, judged by a decision model; phases 0 to 4 built (`walk` asks, mock-tested), phase 5 (the stopped walker's message, tool text, a real run) and 6 left; roadmap B30 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
@@ -212,11 +212,12 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
     item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
     read.clj       reading and writing on things (`read`, `write`, an item's :text) and the reader judge
-    traversal.clj  a walk stopped on the way (docs/traversal-design.md): so far the candidates on a path (people
+    traversal.clj  a walk stopped on the way (docs/traversal-design.md): the candidates on a path (people
                    engaged in an activity in the places passed through), the decision request about them
-                   (`state`, one noul per candidate from resources/prompts/decisions/, `ask`; nothing calls it yet)
-                   and reading the answers into the first candidate on the path that stops the walker;
-                   dev/traversal_eval.clj tries the questions on the written cases in dev/traversal_cases.edn
+                   (`state`, one noul per candidate from resources/prompts/decisions/, `ask`), reading the answers
+                   into the first candidate on the path that stops the walker (`decided`) and :traversal/stopped;
+                   the ruleset's `walk` asks it; dev/traversal_eval.clj tries the questions on the written cases in
+                   dev/traversal_cases.edn
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
   -- features: what a household can do; each keeps its own judge beside it --

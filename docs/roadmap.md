@@ -1193,7 +1193,7 @@ Left:
   agents don't think to read; the tidy judge clearing very old writing; judges reading `:text`
   when work copies a document; a postal system delivering written things (B14).
 
-### B30. Decision models: the option and the call built (2026-11-30), nothing uses them yet
+### B30. Decision models: the option and the call built (2026-11-30), first used by `walk`
 
 `:decision-model` (CLI `--decision-model`, default `~typesafe/jev-latest`) gives every run a
 decision model through OpenRouter's
@@ -1208,7 +1208,8 @@ Left:
 - **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
   a journey carries on), perhaps feeding a judge only when the answer is uncertain. Planned in
   `docs/traversal-design.md`; its request (`manor.judging.traversal/ask`) is built and tried on
-  written cases (`dev/traversal_eval.clj`), not yet asked by `walk`.
+  written cases (`dev/traversal_eval.clj`), and `walk` asks it (phase 4, mock-tested); the
+  stopped walker's message, the tool text and a real run are phase 5.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

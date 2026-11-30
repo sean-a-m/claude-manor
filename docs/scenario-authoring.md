@@ -247,10 +247,12 @@ Each action is a map. Each role's actions become that role's LLM tools.
  :roles   #{:explorer}               ; or :all (every non-GM role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
  :kind    :final                     ; :final (default) | :free | :query | :act | :ask (| :converse, built in)
- :kind-for (fn [world args] kind)    ; optional: the kind of a call with these args, for an action free
-                                     ; with some and a query (visits' invite) or final (put-down of a
-                                     ; person) with others; give it both kinds' keys (:effect,
-                                     ; :query-fn, :judge-job ...) and a :hint
+ :kind-for (fn [world actor args] kind) ; optional: the kind of this actor's call with these args, for
+                                     ; an action free with some and a query (visits' invite, a walk
+                                     ; past someone) or final (put-down of a person) with others; give
+                                     ; it both kinds' keys (:effect, :query-fn, :judge-job ...) and a :hint
+ :query-limit? false                 ; optional, queries only: this query doesn't count towards
+                                     ; :max-queries (the ruleset's walk, limited by its own :per-turn)
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
  :valid?  (fn [world actor args] nil-or-reason-string)
  :admission :your/task ; optional final-action adjudicator, before any effects
@@ -287,7 +289,7 @@ cacheable; a change in availability still changes the conditional tail.
 |---|---|---|---|
 | `:final` | yes | immediately (sequential turns) or after the group (simultaneous) | the normal action |
 | `:free` | no | immediately | notes, declining, small side moves |
-| `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited by `:max-queries` per turn; no approval |
+| `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited by `:max-queries` per turn unless `:query-limit? false`; no approval |
 | `:act` | yes | creates a pending request; runs after operator approval at the next round start | needs `:bridge` |
 | `:converse` | no | immediately; the engine runs a conversation within the turn | only the built-in `converse` (see Conversations) |
 | `:ask` | no | immediately; each person asked answers within the asker's turn | needs `:ask`; see "Asking within a turn" below |
@@ -369,8 +371,9 @@ cheaper and faster than a judge, for questions with a limited number of answers,
 feed a judge what it found. Every run has one: it is required. It is always reached through
 OpenRouter, `:pi` runs included, so a real run needs `MANOR_OPENROUTER_API_KEY` once something
 decides (the client is made on the first call, so a run that never decides needs no key); a
-`:mock` run uses the free mock below. Nothing asks one yet (the first use is planned in
-`docs/traversal-design.md`).
+`:mock` run uses the free mock below. The ruleset's `walk` asks one when someone on the way
+might stop the walker (see "Locations"; `docs/traversal-design.md`). A composed query asks
+through its `services`' `decide`.
 Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
 
 - `state` is a string, a map (named fields preferred) or a vector.
@@ -632,8 +635,10 @@ yet spawned is kept for the next delivery.
 
 A query needing several dependent bridge/adjudicator calls may supply
 `:query-fn (fn [world actor args services] result)` instead of `:bridge` or `:adjudicate`.
-`services` contains three engine-owned callbacks: `(bridge bridge-id args)` returns bridge data;
+`services` contains four engine-owned callbacks: `(bridge bridge-id args)` returns bridge data;
 `(adjudicate task-id args)` builds the registered request and returns only a checked verdict;
+`(decide who state questions ctx)` asks the run's decision model (`models/decide!`, see
+"Decision models") and returns its checked `:answers`;
 `(recent)` returns the caller's own last ten narrated lines (`recent/lines`, their own
 view), for a judge that reads what they mean (the invitation judge).
 They throw on failure, check the run budget before each component, and record all calls and
@@ -641,8 +646,11 @@ usage. Intermediate bridge events are **operator-only**, not visible to the call
 Composed adjudicators use `:judge-model` like the rest, and character writers (`:writer? true`)
 the run's `:model`. One composed action uses one query slot; each adjudicator allows four total attempts.
 
-The function must not mutate world state or do I/O directly. Its result goes to the usual
-`:on-result`, and its `:reply` should project only what the caller may know. An exception
+The function must not mutate world state or do I/O directly. Its calls are made outside the
+world's lock, so the world may have changed when they return: `:on-result` gets the world as it
+is then, and should check again whatever it relies on (the ruleset's `walk` checks that the
+walker is still where they set off from, on the same path). Its result goes to the usual
+`:on-result`, whose `:agent/moved` events wake hibernators as a free action's do, and its `:reply` should project only what the caller may know. An exception
 emits an operator-only `:adjudication/failed` and returns a neutral error without running
 `:on-result`. `manor.features.hiring/recommend!` is the example: generate a record, write a public
 appearance from visible fields, polish privately, and obtain a private sampled reputation.
@@ -970,9 +978,26 @@ When `:init` returns `:space`, the engine provides:
   *area*, and a scenario can offer a free action to walk anywhere in it (see `space/area`).
   The ruleset's `walk` records in its `:agent/moved` the places passed through, `:via` (the
   fewest, `space/walk-path` without the destination, in order; absent when the destination is
-  next door), and its party's moves carry the same `:via`. It is a record only, for a walk that
-  can be stopped on the way (docs/traversal-design.md): nobody in those places sees the move,
-  and the narration doesn't mention them.
+  next door), and its party's moves carry the same `:via`. It is a record only: nobody in those
+  places sees the move, and the narration doesn't mention them.
+- **A walk can be stopped on the way** (docs/traversal-design.md). The ruleset's `walk` is free
+  while its path holds nobody who could stop the walker; with someone (`traversal/asks?`: in a
+  place passed through, neither the one left nor the destination, busy, awake, not hibernating
+  or interrupted, conscious, alive and not of the walker's party) its `:kind-for` makes it a
+  query (not counted towards `:max-queries`: `:query-limit? false`; still counted against its
+  own `:per-turn`). It asks the decision model once (`"decision/traversal"`, one noul per
+  candidate; the ctx gives a mock `:question-of`, candidate id to question id), and the first
+  candidate along the path over a half (`traversal/first-stopper`) stops the walker: they and
+  their party move only to that candidate's place (`:agent/moved` with that `:to` and the
+  places before it as `:via`), and `:traversal/stopped` follows (`:actor` the walker, data `:by`,
+  `:at` the place, `:to` where they were heading, `:probability`), seen by the people in that
+  place, the walker and their party (by sight; the stopper always), with no reducer: the move
+  changes the world. Nobody stopping them, the walk is as a free one. The world is read again
+  after the call: if the walker is no longer where they set off from, the way changed, or the
+  stopper left their place, nothing moves and the walker is told to walk again. A failed call
+  is a failed enquiry (`:adjudication/failed`, task `:walk`), and the walker stays. The reply is
+  the arrival view of the place they stand in. The stopped walker's own message and the
+  narration are phase 5's: the line now is "X is stopped at <place> by Y."
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
 - GM graph tools, operator `place!`, and spawning at a location
 - **last seen:** when two people part (one of them moves, sets off on a journey or is placed

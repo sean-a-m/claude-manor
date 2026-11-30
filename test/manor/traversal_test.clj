@@ -8,16 +8,23 @@
   study through the gallery, the staircase and the entrance hall."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
+            [manor.actions :as a]
             [manor.core.custody :as custody]
             [manor.core.occupation :as occupation]
             [manor.core.space :as space]
             [manor.engine :as e]
+            [manor.engine.resolve :as resolve]
+            [manor.engine.turn :as turn]
             [manor.io.decisions :as decisions]
+            [manor.io.store :as store]
             [manor.judging.traversal :as traversal]
+            [manor.narrate :as narrate]
             [manor.test-support :as support]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)
+
+(defn- action [run n] (first (filter #(= n (:name %)) (:actions run))))
 
 (def ^:private candidates
   "Along a path: two people in the yard, then one at the gate."
@@ -194,3 +201,169 @@
     (testing "a missing answer leaves the candidate without a probability, which first-stopper refuses"
       (is (thrown? clojure.lang.ExceptionInfo
                    (traversal/first-stopper candidates (traversal/probabilities places {})))))))
+
+;; ---------------------------------------------------------------------------
+;; walk asks (phase 4)
+
+(defn- stops-policy
+  "A mock decider's policy: yes (0.9) for the candidates in `stoppers`
+  (ids), by the question walk's ctx names for each; no for the rest."
+  [stoppers]
+  (fn [{:keys [ctx]}]
+    (into {} (for [id stoppers :let [k (get-in ctx [:question-of id])] :when k]
+               [k {:type :noul :noul 0.9}]))))
+
+(defn- walk-run
+  "The test household with `decider` (a manor.io.decisions/Decider; the
+  free mock by default), Hale in the secretary's room, each of `places`
+  placed and each of `doing` occupied."
+  [& [{:keys [decider places doing]}]]
+  (let [run (e/start-run :household (cond-> {:llm :mock :offline? true :test? true :gm :off
+                                             :run-id (str (gensym "traversal-walk-"))}
+                                      decider (assoc :decider-impl decider)))]
+    (doseq [[id place] places] @(e/place! run id place))
+    (doseq [[id activity] doing]
+      (e/emit! run [(occupation/occupy (e/world run) id activity (+ 10 (:round (e/world run))))]))
+    run))
+
+(defn- walk-call
+  "Hale's (or `actor`'s) call of walk to `to` through the turn's tool-call
+  handling, with no queries left this turn: [turn-state reply]."
+  ([run to] (walk-call run "hale" to {:finals [] :queries 0 :used []}))
+  ([run actor to st]
+   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0 :max-finals 1}
+                              (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}})]
+     [(dissoc st :replies) (:content (first (:replies st)))])))
+
+(defn- decisions-logged [run] (filter :decision? (store/read-llm (:dir run))))
+(defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
+(defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
+
+(deftest a-walk-with-nobody-on-the-way-asks-nothing
+  (let [run (walk-run {:places {"pugh" "study"} :doing {"pugh" "dusting"}})]
+    (try
+      (is (= :free (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (let [[_ reply] (walk-call run "study")]
+        (is (= "study" (space/location-of (e/world run) "hale")))
+        (is (str/includes? reply "\"here\""))
+        (is (empty? (decisions-logged run)))
+        (is (empty? (of-type run :traversal/stopped))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-walk-past-someone-asks-once-and-arrives-when-let-by
+  (let [run (walk-run {:places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
+    (try
+      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (let [[st reply] (walk-call run "study")
+            [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))]
+        (is (= "study" (space/location-of (e/world run) "hale")))
+        (is (= {:from "secretarys-room" :to "study" :via ["gallery" "staircase" "entrance-hall"]} (:data move)))
+        (is (str/includes? reply "\"here\""))
+        (is (= 0 (:queries st)) "not counted towards :max-queries, though none were left")
+        (is (= 1 (count (decisions-logged run))))
+        (is (= "decision/traversal" (:agent (first (decisions-logged run)))))
+        (is (zero? (get-in (e/world run) [:usage "decision/traversal" :cost] 0)) "the mock costs nothing")
+        (is (empty? (of-type run :traversal/stopped))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-walk-stopped-on-the-way
+  (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                       :places {"pugh" "staircase" "lord-claudeworth" "study"}
+                       :doing {"pugh" "keeping the stairs"}})]
+    (try
+      (let [[st reply] (walk-call run "study")
+            [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))
+            [stopped] (of-type run :traversal/stopped)]
+        (testing "the walker stands in the stopper's place, the move says so"
+          (is (= "staircase" (space/location-of (e/world run) "hale")))
+          (is (= {:from "secretarys-room" :to "staircase" :via ["gallery"]} (:data move)))
+          (is (= #{"hale" "pugh"} (:visible-to move)) "seen in the place it ends, not at the destination"))
+        (testing ":traversal/stopped records who, by whom, where, where to and how likely"
+          (is (= "hale" (:actor stopped)))
+          (is (= {:by "pugh" :at "staircase" :to "study" :probability 0.9} (:data stopped)))
+          (is (= #{"hale" "pugh"} (:visible-to stopped)))
+          (is (not (w/visible-to? stopped "lord-claudeworth")))
+          (is (= "Hale is stopped at Staircase by Pugh." (narrate/describe stopped (narrate/names (e/world run))))))
+        (testing "the reply is the place they stand in"
+          (is (str/includes? reply "Staircase")))
+        (testing "they can walk again in the same turn: from the stopper's place, nobody is on the way"
+          (let [[_ reply2] (walk-call run "hale" "study" st)]
+            (is (str/includes? reply2 "\"here\""))
+            (is (= "study" (space/location-of (e/world run) "hale")))
+            (is (= 1 (count (decisions-logged run)))))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest the-first-stopper-on-the-path-wins
+  (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh" "lady-claudeworth"]))
+                       :places {"lady-claudeworth" "gallery" "pugh" "staircase"}
+                       :doing {"lady-claudeworth" "admiring the watercolours" "pugh" "keeping the stairs"}})]
+    (try
+      (walk-call run "study")
+      (is (= "gallery" (space/location-of (e/world run) "hale")))
+      (is (= "lady-claudeworth" (get-in (first (of-type run :traversal/stopped)) [:data :by])))
+      (is (nil? (get-in (last (of-type run :agent/moved)) [:data :via])) "the gallery is next door")
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest the-party-stops-with-the-walker
+  (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                       :places {"pugh" "staircase" "lady-claudeworth" "secretarys-room"}
+                       :doing {"pugh" "keeping the stairs"}})]
+    (try
+      (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+      (walk-call run "study")
+      (is (= "staircase" (space/location-of (e/world run) "hale")))
+      (is (= "staircase" (space/location-of (e/world run) "lady-claudeworth")))
+      (let [along (last (filter #(= "lady-claudeworth" (:actor %)) (of-type run :agent/moved)))]
+        (is (= {:from "secretarys-room" :to "staircase" :via ["gallery"] :with "hale"} (:data along))))
+      (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-decision-leaves-the-walker-where-they-were
+  (let [failing (reify decisions/Decider
+                  (decide [_ _] (throw (ex-info "the decision model is down" {}))))
+        run (walk-run {:decider failing :places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
+    (try
+      (let [[st reply] (walk-call run "study")]
+        (is (= "secretarys-room" (space/location-of (e/world run) "hale")))
+        (is (= "error: The enquiry failed; try again later." reply))
+        (is (= {:task :walk :caller "hale" :reason "the decision model is down"}
+               (:data (first (of-type run :adjudication/failed)))))
+        (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved))))
+        (is (nil? (get-in st [:uses :walk])) "a failed walk isn't used up"))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest the-world-is-read-again-after-the-call
+  (let [run-ref (promise)
+        moving (reify decisions/Decider
+                 (decide [_ request]
+                   ;; while the model is asked, someone else moves the walker
+                   (e/emit! @run-ref [{:type :agent/placed :data {:id "hale" :to "kitchen"} :visible-to #{"hale"}}])
+                   (decisions/decide (decisions/mock nil) request)))
+        run (walk-run {:decider moving :places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
+    (deliver run-ref run)
+    (try
+      (let [[_ reply] (walk-call run "study")]
+        (is (= "kitchen" (space/location-of (e/world run) "hale")) "no move from a stale position")
+        (is (str/starts-with? reply "rejected: "))
+        (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-judged-walk-wakes-hibernators-as-any-walk-does
+  (let [run (walk-run {:places {"lady-claudeworth" "staircase" "pugh" "study"}
+                       :doing {"lady-claudeworth" "arranging flowers"}})]
+    (try
+      (e/emit! run [(occupation/hibernate (e/world run) "pugh" "at his drawing board")])
+      (is (occupation/hibernating? (e/world run) "pugh"))
+      (walk-call run "study")
+      (is (= 1 (count (decisions-logged run))))
+      (is (= "study" (space/location-of (e/world run) "hale")))
+      (is (not (occupation/hibernating? (e/world run) "pugh")) "walked in on, he wakes")
+      (is (replays? run))
+      (finally (e/stop-run run)))))

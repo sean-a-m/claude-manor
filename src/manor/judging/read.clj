@@ -133,7 +133,7 @@
 (def read-action
   {:name :read
    :kind :free
-   :kind-for (fn [world args] (if (judged? world args) :query :free))
+   :kind-for (fn [world _ args] (if (judged? world args) :query :free))
    :hint (prompts/doc "docs/hints/read.md")
    :per-turn 4
    :doc (prompts/doc "docs/items/read.md")

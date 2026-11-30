@@ -4,9 +4,10 @@
   candidate on it the probability that it stops the walker, and the first
   candidate along the path that does ends the walk there.
 
-  So far: which candidates a path holds (`candidates`, `in-order`), the
+  Which candidates a path holds (`candidates`, `in-order`, `asks?`), the
   decision request about them (`state`, `questions`, put together by
-  `ask`), and the reading of the answers (`probabilities`). How a
+  `ask`), the reading of the answers (`probabilities`, `decided`), and the
+  event of a walker stopped (`stopped`). The ruleset's `walk` asks. How a
   probability becomes a yes or no (`stops?`) and which candidate it is
   (`first-stopper`) are kept apart from everything else so they can change:
   another threshold, a roll, candidates weighed together. All pure: asking
@@ -17,6 +18,7 @@
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -164,25 +166,76 @@
                  :when (number? p)]
              [id p])))
 
+(defn- on-the-way
+  "`walker`'s path to `to` and the places on it that hold a candidate
+  ({:path :places}), or nil when there are none."
+  [world walker to]
+  (let [path (space/walk-path world (space/location-of world walker) to)
+        places (when path (candidates world walker path))]
+    (when (seq places) {:path path :places places})))
+
+(defn asks?
+  "Does `walker`'s walk to `to` need the decision model: does its path
+  hold a candidate? Cheaper than `ask`, which also builds the request."
+  [world walker to]
+  (some? (on-the-way world walker to)))
+
+(defn question-of
+  "Each candidate's question id in the request about `places` (what
+  `candidates` gives), by candidate id: for a mock's policy."
+  [places]
+  (into {} (for [[i place] (map-indexed vector places)
+                 [j {:keys [id]}] (map-indexed vector (:people place))]
+             [id (question-key i j)])))
+
 (defn ask
   "Everything pure about deciding `walker`'s walk to `to`: nil when the
   path holds no candidate (the walk needs no call), else {:path
   :places (`candidates`) :candidates (`in-order`, for `first-stopper`)
-  :state :questions}. Read the answers back with `probabilities` over
-  :places."
+  :state :questions :question-of}. Read the answers back with
+  `probabilities` over :places."
   [world walker to]
-  (let [path (space/walk-path world (space/location-of world walker) to)
-        places (when path (candidates world walker path))]
-    (when (seq places)
-      (let [st (state world walker to places)]
-        {:path path :places places :candidates (in-order places)
-         :state st :questions (questions world st)}))))
+  (when-let [{:keys [places] :as found} (on-the-way world walker to)]
+    (let [st (state world walker to places)]
+      (assoc found :candidates (in-order places) :state st
+             :questions (questions world st) :question-of (question-of places)))))
 
 (defn stops?
   "Does a candidate stop the walker, given the `probability` (0 to 1) the
   decision model gave that it does? Anything over a half, for now."
   [probability]
   (> probability 0.5))
+
+(declare first-stopper)
+
+(defn decided
+  "What the decision model's checked `answers` to `asked` (what `ask`
+  gave) mean for the walk: {:path} when nobody stops the walker, with
+  :stopper (the candidate, {:id :place :activity}) and :probability when
+  one does (`first-stopper`). Throws when a candidate has no answer."
+  [asked answers]
+  (let [ps (probabilities (:places asked) answers)
+        stopper (first-stopper (:candidates asked) ps)]
+    (cond-> {:path (:path asked)}
+      stopper (assoc :stopper stopper :probability (get ps (:id stopper))))))
+
+(defn stopped
+  "Event: `walker`, on the way to `to`, is stopped at `place` by the
+  person `by` (`probability`, the decision model's that they would). A
+  record only: the walker's :agent/moved to `place` changes the world.
+  `seen-by` are the people in that place when it happens, the walker and
+  their party among them."
+  [walker {:keys [by place to probability]} seen-by]
+  {:type :traversal/stopped :actor walker :visible-to (set seen-by)
+   :data {:by by :at place :to to :probability probability}})
+
+;; seen as a move is; the one who stopped the walker always knows
+(defmethod w/perceived-by :traversal/stopped [_] :sight)
+(defmethod w/done-to :traversal/stopped [{:keys [data]}] [(:by data)])
+
+(defmethod narrate/describe :traversal/stopped [{:keys [actor data]} names]
+  (str (narrate/who names actor) " is stopped at " (narrate/place names (:at data))
+       " by " (narrate/who names (:by data)) "."))
 
 (defn first-stopper
   "The first of `candidates` that stops the walker, or nil if none does.

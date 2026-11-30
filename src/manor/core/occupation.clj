@@ -25,6 +25,13 @@
   (let [busy (w/busy world id)]
     (boolean (and (:asleep? busy) (not (:interrupted-by busy))))))
 
+(defn engaged?
+  "Is `id` engaged in an activity and attending to the world: busy, but
+  not asleep, not hibernating and not already interrupted? Pure."
+  [world id]
+  (let [busy (w/busy world id)]
+    (boolean (and busy (not (:asleep? busy)) (not (:hibernating? busy)) (not (:interrupted-by busy))))))
+
 (defn free
   "Event: `id` stops being busy, optionally because `by` interrupted them."
   ([world id] (free world id nil))

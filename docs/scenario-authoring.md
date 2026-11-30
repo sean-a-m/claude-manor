@@ -968,6 +968,11 @@ When `:init` returns `:space`, the engine provides:
   of round current+n. A route with `:travel 0` joins places next door to each other (the rooms of
   a house); `move` along it is immediate too. Places joined by `:travel 0` routes form an
   *area*, and a scenario can offer a free action to walk anywhere in it (see `space/area`).
+  The ruleset's `walk` records in its `:agent/moved` the places passed through, `:via` (the
+  fewest, `space/walk-path` without the destination, in order; absent when the destination is
+  next door), and its party's moves carry the same `:via`. It is a record only, for a walk that
+  can be stopped on the way (docs/traversal-design.md): nobody in those places sees the move,
+  and the narration doesn't mention them.
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
 - GM graph tools, operator `place!`, and spawning at a location
 - **last seen:** when two people part (one of them moves, sets off on a journey or is placed
@@ -992,6 +997,7 @@ Helpers for your actions and views:
 | `(space/exits world loc)` | `[{:to id :travel n} ...]` over open routes |
 | `(space/route world from to)` | `{:travel n :open? bool}` or nil |
 | `(space/path world from to)` | quickest route by travel time, as locations after `from` |
+| `(space/walk-path world from to)` | the fewest places walked through over open `:travel 0` routes, as locations after `from` ending with `to` (ties by id); nil outside the area |
 | `(space/distance world from to)` | total travel (rounds) of that route, or nil |
 | `(space/area world loc)` | every location reachable from `loc` over `:travel 0` routes, itself included |
 | `(space/location world loc)` | `{:id :name :desc}` |

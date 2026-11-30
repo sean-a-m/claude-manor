@@ -94,10 +94,15 @@
                       (not (contains? (space/area world here) to))
                       (str (places/loc-name world to) " is not within walking distance of here; use travel")
                       :else (physical/movement-reason world actor 0))))
+    ;; :via, the places passed through (docs/traversal-design.md), is recorded
+    ;; only: nobody there sees the move (3.9). Omitted when the destination is
+    ;; next door. The party's moves copy this :data, so they carry it too.
     :effect (fn [world actor {:keys [to]}]
-              (custody/along world actor 0
-                             [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
-                               :visible-to (into (space/here world actor) (space/present world to))}]))
+              (let [here (space/location-of world actor)
+                    via (butlast (space/walk-path world here to))]
+                (custody/along world actor 0
+                               [{:type :agent/moved :data (cond-> {:from here :to to} (seq via) (assoc :via (vec via)))
+                                 :visible-to (into (space/here world actor) (space/present world to))}])))
     :reply (fn [world actor _] (arrival world actor))})
 
    {:name :call

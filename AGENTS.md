@@ -212,7 +212,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
     item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
     read.clj       reading and writing on things (`read`, `write`, an item's :text) and the reader judge
-    traversal.clj  a walk stopped on the way (docs/traversal-design.md): so far only reading a decision model's
+    traversal.clj  a walk stopped on the way (docs/traversal-design.md): so far the candidates on a path (people
+                   engaged in an activity in the places passed through) and reading a decision model's
                    probabilities into the first candidate on the path that stops the walker
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are

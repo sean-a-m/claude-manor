@@ -2,8 +2,9 @@
 
 **Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
 (2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
-so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`) and the function
-that reads the probabilities (`manor.judging.traversal`). The first use
+so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), phase 2 (`:via`
+on a walk's move, and the candidates on a path) and the function that reads the
+probabilities (`manor.judging.traversal`). The first use
 of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -183,6 +184,15 @@ and `household.edn` first; add a small one if neither has it).
    `manor.judging.traversal` has `candidates`: for a walker and a path, the places passed
    through that hold a candidate, each with its people (rule 3.6) and an empty `:connections`
    for the other agent's work. Pure; tests on the fixture. `walk` still always arrives.
+   **Built:** `:via` is `(butlast (space/walk-path ...))` as a vector, left out when the
+   destination is next door; the party's moves copy the walker's `:data`, so they carry the
+   same `:via`. Other makers of `:agent/moved` don't record it. `traversal/candidates` gives
+   `[{:place :people [{:id :place :activity}] :connections []}]` for the places passed
+   through that hold a candidate, people sorted by id; `traversal/in-order` flattens it for
+   `first-stopper` (a place's people, then its connections). "Busy, awake, not hibernating,
+   not interrupted" is `occupation/engaged?` (asleep read from `:asleep?`); the ruleset's
+   `call` keeps its own test, which reads asleep from the activity text "asleep". Tests on
+   `test/fixtures/household.edn` (secretary's room to study passes gallery, staircase, hall).
 3. **The decision request.** In `manor.judging.traversal`: `state` (3.7), `questions` (3.2)
    from templates in `resources/prompts/decisions/`; `first-stopper` (3.3, built) reads the
    answers.

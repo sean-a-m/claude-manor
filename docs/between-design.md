@@ -444,6 +444,9 @@ What is wrong, or was not seen:
   checks each stage of its way). Li travelled from the covered street to
   the stall and back, through the gate of the inner court, with no question. The gate was
   the case this work started from, and as authored it can stop nobody going to the stall.
+  Answered in travel's first real run (traversal design, section 17): open, the gate was asked
+  about on three travels and let them by (0.01, 0.02); barred, it stopped Li coming back from
+  the stall (0.94) and Fuca walking out (0.74), who both understood and waited or turned back.
 - **The key's holder passes a locked door and it stays locked.** Gao went in and out in round
   1 and the door still read "locked"; nobody saw it opened. Zhang, stopped a moment later,
   wondered whether Gao had locked himself in.

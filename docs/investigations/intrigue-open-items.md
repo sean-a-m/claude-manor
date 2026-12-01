@@ -24,7 +24,8 @@ were.
   (`docs/traversal-design.md`, roadmap B30), doors and gates exist as records between two places
   (`docs/between-design.md`, roadmap B31), and `palace-court` has four such records and a key.
   Real runs: `old-test-runs/traversal-palace-court-2026-11-30`, `traversal-keepers-2026-11-30`,
-  `traversal-reaction-2026-12-01` and `between-first-run-2026-12-01`.
+  `traversal-reaction-2026-12-01`, `between-first-run-2026-12-01` and
+  `travel-legs-first-run-2026-12-01`.
 - Tests no longer assert shipped worlds' content, so these worlds can be rewritten freely
   (`test-coupling-audit.md`; the rule is in `docs/scenario-authoring.md`, "Stable test conditions").
 
@@ -128,9 +129,13 @@ stopped is judged each time, from who they are, what they carry and who is with 
 their own household by; a locked door stopped the man without its key and let its holder
 through; a judged act unlocked it and the next walkers passed; people who had a message for
 someone stopped that person and nobody else. Stopped walkers understood and changed course.
+On a journey (`travel`): the gate of the inner court was asked about and passed while open; once
+barred it stopped a maid coming back in and her mistress going out, and the maid waited and came
+in when it opened; a man waiting for her on the way stopped her before she set out, and let her
+go once she had answered; a way of two journeys was made in two calls each way.
 **Not seen:** anyone barring or locking a way, or meeting one barred against them; anyone forcing
-a door or getting round one; a judged action (`take-hold`) used on someone stopped; the new
-`travel` (its first real run was being made when this was written).
+a door or getting round one; a judged action (`take-hold`) used on someone stopped. In the
+journey run the gate was barred by the operator, not by a character.
 
 **Of the three cases:**
 

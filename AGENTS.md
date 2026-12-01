@@ -43,6 +43,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
 | `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once: let them pass, or keep them, which sets their activity aside and gives them their ordinary tools; mock-tested), a real run of it and a conversation from the reaction left; roadmap B30 |
+| `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phase 1 (the data) built, then seen from both places, a walk meeting them, judges changing them and a real run; roadmap B31 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
@@ -177,6 +178,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     spawn.clj      adding an agent: spawn-events, its id, the cap on active people
     occupation.clj being busy, asleep or hibernating: occupy, free, interrupt, resume, hibernations
     space.clj      locations graph, positions, travel, move + GM route tools, pathfinding
+    between.clj    what lies between two places (a door, a gate): records by id at [:space :between], description
+                   and aspects only (`of`, `at`, :between/added, :between/aspects-changed; docs/between-design.md)
     positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of
                    address, bedroom and routine events
     physical.clj   physical status: faculties and levels, death, impediments, views, reducers, the perception

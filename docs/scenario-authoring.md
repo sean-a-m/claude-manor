@@ -1180,6 +1180,35 @@ it. A world file may give them (checked like an item's); afterwards only work ch
 Work and the judge), and the place reviewer (see Descriptions that change). The per-turn view shows them under `:location :here :aspects`, and `look`
 under `:place`; a place with none shows none.
 
+**What lies between places** (`manor.core.between`, docs/between-design.md): a door, a gate, a
+ford or a window is a record of its own, between two places and belonging to neither, stored
+once and named by its own id. A world file gives them under a top-level `:between`:
+
+```edn
+:between [{:id "court-gate" :places ["covered-street" "palace-gate"]
+           :name "Gate of the inner court" :desc "A gate in a wall twice a man's height."
+           :aspects {:state "barred for the night"}}]          ; :aspects optional
+```
+
+- `:desc` says what the thing is and doesn't change; `:aspects` hold what can, as an item's do.
+- A record is **description only**: no code reads its aspects or decides anything from it.
+  Records are sparse (a world with none behaves as before) and two-way, with no per-side or
+  one-way data. The two places need not be joined by a route: a window between a bedchamber
+  and the garden is a record too. Routes' `:open?` is unrelated.
+- `worldfile/problems` checks only structure: the record has exactly these keys; `:id` is of an
+  item id's form, unique among records and not the id of a place, an item or a person (the id an
+  agent's name gives, and `gm`); `:places` are two different places of the file; `:name`,
+  `:desc` and `:aspects` keep an item's limits (`items/max-name`, `items/max-desc`,
+  `items/Aspects`, never `stock` or `lacking`).
+- In the world they are at `[:space :between]`, a map from id to record with `:places` sorted.
+  `(between/of world a b)` gives the records between two places and `(between/at world place)`
+  those with `place` as one of their two, each in id order. Events: `:between/added` (from the
+  world file at the start, and for one added mid-run; `{:between record}`) and
+  `:between/aspects-changed` (`{:id :aspects {k phrase} :removed [k]}`, as a place's aspects
+  change). Nothing removes a record. Until a judge can change them, only the operator or the GM
+  emits these. `worldfile/export` writes the live records back under `:between`, the file's in
+  its order and new ones after.
+
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
 id. Objects people can pick up and carry are items (next section).
 
@@ -2679,6 +2708,8 @@ in `:init`:
           {:name "Cal" :role :resident :status :dead :died {:cause "a fall"}}] ; as are :impediments, :status :dead
  :items [{:id "pipe" :name "Pipe" :custodian "Ben" :owner "Ben"   ; optional, see Items
           :aspects {:state "still warm"} :desc "A briar pipe."}]
+ :between [{:id "hall-door" :places ["hall" "porch"]   ; optional: what lies between two places
+            :name "Front door" :desc "A stout front door."}]   ; (see Locations)
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
  :shop {...}}                                       ; your own sections, from :world-file
 ```

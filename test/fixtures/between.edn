@@ -1,0 +1,49 @@
+;; Fixed world for what lies between two places (manor.core.between,
+;; docs/between-design.md), run on the :household scenario with
+;; {:world-file "test/fixtures/between.edn" :leave-out []}.
+;; A chain of places, yard - passage - hall - chamber, with a garden off the
+;; yard. Records on some steps and not others: a gate between the yard and
+;; the passage, nothing between the passage and the hall, a door between the
+;; hall and the chamber; and a window between the chamber and the garden,
+;; which no route joins. Wren keeps the passage; Moss, in the hall, can't see.
+;; Test-owned: don't sync it with any bundled world.
+{:meta {:name "Moss Hall"
+        :meeting-place "yard"
+        :start "1904-10-15T08:00"
+        :minutes-per-round 30
+        :starting-funds 0
+        :positions "settings/england-1904/positions.edn"
+        :setting "Moss Hall is a small walled house in rural England, 1904."}
+
+ :locations
+ [{:id "yard" :name "Yard" :domain :house :floor :outside :kind :approach
+   :connects-to ["passage" "garden"]
+   :desc "A cobbled yard inside the outer wall."}
+  {:id "passage" :name "Passage" :domain :house :floor :ground :kind :passage
+   :connects-to ["hall"]
+   :desc "A flagged passage running into the house."}
+  {:id "hall" :name "Hall" :domain :house :floor :ground :kind :hall
+   :connects-to ["chamber"]
+   :desc "A low hall with a hearth."}
+  {:id "chamber" :name "Chamber" :domain :house :floor :ground :kind :bedroom
+   :desc "A panelled bedchamber."}
+  {:id "garden" :name "Garden" :domain :house :floor :outside :kind :garden
+   :desc "A walled kitchen garden."}]
+
+ :between
+ [{:id "yard-gate" :places ["yard" "passage"] :name "Yard gate"
+   :desc "A heavy oak gate in the wall between the yard and the passage."
+   :aspects {:state "barred"}}
+  {:id "chamber-door" :places ["hall" "chamber"] :name "Chamber door"
+   :desc "A panelled door with an iron lock."}
+  {:id "chamber-window" :places ["garden" "chamber"] :name "Chamber window"
+   :desc "A leaded casement looking onto the garden."
+   :aspects {:state "shuttered"}}]
+
+ :roles
+ {:gm {:about "A small walled house."}}
+
+ :agents
+ [{:name "Wren" :role :footman :location "passage" :bedroom "chamber"}
+  {:name "Moss" :role :housemaid :location "hall" :bedroom "chamber"
+   :physical {:sight {:level :disabled :cause "blindfolded"}}}]}

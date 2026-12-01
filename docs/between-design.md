@@ -1,7 +1,8 @@
 # Between: what lies between two places
 
-**Status:** a plan, written 2026-12-01 for discussion. Nothing is built. Phase numbers and
-the open questions in section 6 are proposals until the user decides them.
+**Status:** phase 1 (the data) built 2026-12-01, mock-tested on `test/fixtures/between.edn`;
+phases 2 to 5 not built. The open questions in section 6 are proposals until the user decides
+them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
 (its section 1, the empty `:connections` of phase 2, and the "plain stop" of section 12).
@@ -79,7 +80,7 @@ tested on a new small fixture world (`test/fixtures/between.edn`: a chain of thr
 places with records on some steps and not others). The household fixture is not given
 records, since every existing walk test there would start asking the decision model.
 
-1. **The data.** The world-file key and its checks (`manor.core.worldfile/problems`), the
+1. **The data.** *Built.* The world-file key and its checks (`manor.core.worldfile/problems`), the
    start events, the reducers and the two lookups. `worldfile/export` writes the live
    records back, as it does places and routes. `docs/scenario-authoring.md` gets the
    contract. No behaviour changes. Tests: checks refuse each bad shape; replay reproduces
@@ -184,3 +185,24 @@ added without changing the data.
 - Sneaking past a person, and routes round an obstacle (traversal sections 4 and 5).
 - Locked containers. They want the same treatment, but on items, and belong with
   concealment (`docs/investigations/concealment-and-knowledge-investigation.md`).
+
+## 8. Choices made in building
+
+Phase 1 (2026-12-01), where the plan was silent:
+
+- **A record has exactly the five keys** (`worldfile/Between`, a closed map): anything else on
+  one is refused, so no structural flag can slip in. `:aspects` is optional; `:desc` is not,
+  as on an item. The id has an item id's form.
+- **"The id of a person"** is the id an agent's name gives (`format/slug`, as spawning does) and
+  `gm`, since the engine spawns the GM. People who come during a run get ids of their own
+  (`spawn/unique-id`) without looking at records, so a later arrival could share a record's id;
+  nothing reads records by id yet, so this is left until something does.
+- **Aspects** also refuse `stock` and `lacking`, as a place's and a person's do: a record isn't a
+  container.
+- **`:between/aspects-changed`** has `{:id :aspects {k phrase} :removed [k]}`, the shape of
+  `items/place-aspects-changed`; a record left with no aspects has no `:aspects`, and an
+  unknown id changes nothing. Both events are narrated plainly for the GM and the transcript.
+- **Three helpers beyond `of` and `at`:** `all` (every record, id order), `record` (by id) and
+  `other-side` (the place of a record that isn't the one given).
+- **Export** writes `:between` only when the world has records, so worlds without them export as
+  before; `map.edn` is rewritten when a `between` event is emitted, as for `space` events.

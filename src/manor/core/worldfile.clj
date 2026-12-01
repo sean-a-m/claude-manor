@@ -44,6 +44,7 @@
             [malli.error :as me]
             [manor.clock :as clock]
             [manor.format :as fmt]
+            [manor.core.between :as between]
             [manor.core.calendar :as calendar]
             [manor.core.goals :as goals]
             [manor.core.inner :as inner]
@@ -136,6 +137,7 @@
    [:routes {:optional true} [:vector [:vector :any]]]
    [:agents {:optional true} [:vector Agent]]
    [:items {:optional true} [:vector :map]]
+   [:between {:optional true} [:vector :map]]
    [:calendar {:optional true} [:vector :map]]
    [:visits {:optional true} [:vector :map]]])
 
@@ -177,6 +179,43 @@
              (when (= from to) [(str where "a route needs two different locations")])
              (when-not (nat-int? travel) [(str where "rounds must be a whole number, 0 or more")])
              (when (and (= 4 (count r)) (not= :one-way one-way)) [(str where "the fourth element can only be :one-way")])))))
+
+(def Between
+  "A record of what lies between two places (manor.core.between), as written
+  in a world file: its own id, the two places' ids, and a name, description
+  and aspects within the limits an item's have."
+  [:map {:closed true}
+   [:id [:re #"^[a-z0-9]+(-[a-z0-9]+)*$"]]
+   [:places [:vector {:min 2 :max 2} :string]]
+   [:name [:string {:min 1 :max items/max-name}]]
+   [:desc [:string {:min 1 :max items/max-desc}]]
+   [:aspects {:optional true} items/Aspects]])
+
+(defn- between-problems
+  "What's wrong with the file's :between records: each one's shape, an id
+  that another record, a place, an item or a person (by the id their name
+  gives) already has, and two places that are different and exist. The
+  places need not be joined by a route (docs/between-design.md, 6.1)."
+  [{:keys [locations items agents] :as wf} known]
+  (let [records (:between wf)
+        ;; the engine spawns the GM as a person too, with the id "gm"
+        taken (merge (zipmap (cons "gm" (map (comp fmt/slug :name) agents)) (repeat "a person"))
+                     (zipmap (keep :id items) (repeat "an item"))
+                     (zipmap (map :id locations) (repeat "a place")))]
+    (concat
+     (for [[id n] (frequencies (keep :id records)) :when (> n 1)]
+       (str "between " (pr-str id) " is defined " n " times"))
+     (mapcat
+      (fn [{:keys [id places aspects] :as rec}]
+        (let [where (str "between " (pr-str (or id (:name rec))) ": ")]
+          (if-let [e (m/explain Between rec)]
+            [(str where (pr-str (me/humanize e)))]
+            (concat
+             (when-let [what (taken id)] [(str where "the id is also " what "'s; give it an id of its own")])
+             (for [place places :when (not (known place))] (str where "unknown location " (pr-str place)))
+             (when (apply = places) [(str where ":places needs two different locations")])
+             (some->> (items/container-aspects-problem "it" aspects) (str where) vector)))))
+      records))))
 
 (defn problems
   "Everything wrong with a world file, as readable strings (empty if fine)."
@@ -238,17 +277,20 @@
             (when-let [c (->clock wf)] (map #(str ":meta clock: " %) (clock/problems c)))
             (when-let [blank (get-in wf [:meta :writing-blank])]
               (some->> (items/writing-blank-problem blank) (str ":meta ") vector))
-            (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))}))))))
+            (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))})
+            (between-problems wf known))))))
 
 (defn ->space
   "The :space for a scenario's :init: locations (without :connects-to) and
-  routes, with each :connects-to pair as a :travel 0 route."
-  [{:keys [locations routes]}]
-  {:locations (mapv #(dissoc % :connects-to) locations)
-   :routes (concat (distinct (for [{:keys [id connects-to]} locations
-                                   to connects-to]
-                               (conj (vec (sort [id to])) 0)))
-                   routes)})
+  routes, with each :connects-to pair as a :travel 0 route, and the
+  :between records if the file has any (manor.core.between)."
+  [{:keys [locations routes between]}]
+  (cond-> {:locations (mapv #(dissoc % :connects-to) locations)
+           :routes (concat (distinct (for [{:keys [id connects-to]} locations
+                                           to connects-to]
+                                       (conj (vec (sort [id to])) 0)))
+                           routes)}
+    (seq between) (assoc :between between)))
 
 (defn ->items
   "The file's items for a scenario's :init: a :custodian, an :owner that
@@ -335,9 +377,17 @@
                 (= :dead (:status live)) (assoc :status :dead :died (select-keys (:died live) [:cause])))))
           (:agents start))))
 
+(defn- export-between
+  "The live :between records, in `start`'s order with new ones after."
+  [world start]
+  (let [orig (map :id (:between start))
+        live (into {} (map (juxt :id identity)) (between/all world))]
+    (mapv live (concat (filter live orig) (sort (remove (set orig) (keys live)))))))
+
 (defn export
   "The world file `start` with its :locations and :routes replaced by the
-  live world's map, its :items by the live items if the world has items,
+  live world's map, its :between by the live records if there are any,
+  its :items by the live items if the world has items,
   and its agents' :aspects, :inner, :goals, :relations and physical state by theirs now, without :visits.
   Locations, routes and items keep their original order; new ones follow.
   Closed routes are left out."
@@ -357,6 +407,7 @@
                                          :let [c (connects id)]]
                                      (cond-> (get locs id) (seq c) (assoc :connects-to c))))
                    :routes (export-routes routes start two-way?))
+      (seq (between/all world)) (assoc :between (export-between world start))
       (items/enabled? world) (assoc :items (export-items world start))
       ;; Entries a mechanic manages (visits) belong to records that aren't exported.
       (:calendar world) (assoc :calendar (vec (remove :managed-by (calendar/export-entries world))))

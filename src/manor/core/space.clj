@@ -24,6 +24,7 @@
   Ada saw Ben in the hall in round 4, going to the porch (:went only for
   the one who stayed). `last-seen` reads it for views."
   (:require [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.prompts :as prompts]
@@ -220,14 +221,17 @@
 
 (defn init-events
   "Events that build the graph from a scenario's
-  {:locations [{:id :name :desc}] :routes [[from to travel] or [from to travel :one-way]]}."
-  [{:keys [locations routes]}]
+  {:locations [{:id :name :desc}] :routes [[from to travel] or [from to travel :one-way]]
+   :between [{:id :places :name :desc :aspects}]}, the last optional
+  (manor.core.between)."
+  [{:keys [locations routes between]}]
   (concat
    (for [l locations]
      {:type :space/location-added :data {:location l} :visible-to :gm})
    (for [[from to travel one-way] routes]
      {:type :space/route-opened :visible-to :gm
-      :data {:from from :to to :travel (or travel 1) :one-way? (= one-way :one-way)}})))
+      :data {:from from :to to :travel (or travel 1) :one-way? (= one-way :one-way)}})
+   (between/init-events between)))
 
 (defn arrivals
   "Arrival events for travellers due by the current round: the living, and

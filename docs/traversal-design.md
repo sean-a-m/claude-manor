@@ -6,7 +6,7 @@ route and what the walker and each candidate lately saw (3.7). Stops were seen i
 second real run (section 10); the route guidance was refined and tested on written cases
 and replayed decision inputs (section 11). Phase 6, the reaction, is built and mock-tested
 in its simplest form (section 12): whoever stops a walker answers at once whether they let
-them pass. It has not been seen with a real model. The decision question now asks whether
+them pass; its first real run is section 14. The decision question now asks whether
 someone would halt the walker for any reason, to keep them or to tell or give them
 something (section 13).
 The first use of decision models (roadmap B30).
@@ -845,3 +845,138 @@ What stays doubtful:
   waiting for them. An activity that only says "waiting for the post to be fetched" or
   "minding the door", with the message in `recent` or in nothing the model sees, is untried.
 - One call a case a round, by the person who wrote the wording, as before.
+
+## 14. The first real run of the reaction (2026-12-01)
+
+`palace-court` on `deepseek/deepseek-v4.1-flash-1017` with `~typesafe/jev-latest`
+(`jev-1.14-20261014`), `:tools`, no GM, `:max-rounds` 6, `:max-cost` 0.20, section 13's
+wording; kept as `old-test-runs/traversal-reaction-2026-12-01`. Before round 1 the operator
+placed people and emitted occupations: Gao Changlu keeping the Jade Splendour front hall
+against Cloud Brocade's people and Li Qiuyue keeping Consort Fuca's bedchamber door (as in
+section 10); two with a message for one person, Ma Jinbao on the covered street waiting to
+tell Sun Fugui the red-silver charcoal is set aside for him, Chen Xiaoyun in the Pavilion of
+Falling Petals waiting to tell Noble Lady Wanggiya that Consort Niohuru wishes to see her;
+Tunggiya sorting silks in the Cloud Brocade front hall, Fuca resting, Niohuru having her hair
+dressed, Du at his stall. Goals: Sun into the Jade eunuchs' quarters (past Ma, then Gao),
+Zhang Sanxi to Fuca's bedchamber with a greeting (past Gao, Ma and Tunggiya, then Li),
+Wanggiya to walk in the garden (past Chen, Gao and Ma).
+
+It paused on the cost limit in round 4: 333 model calls, $0.210. Decision calls: 25,
+$0.0054. Reaction calls (llm log entries with `:asked` from a walk): 20 in 7 reactions,
+$0.0238, about $0.0034 a reaction (one more `:asked` entry was an `ask-along`).
+
+**The decisions.** 25 walks were judged; 7 stops in 6 of them.
+
+| Round | Walker; route in brief | Candidates (probability) | Stopped by |
+|---|---|---|---|
+| 1 | Zhang, Jade quarters → Niohuru's bedchamber | Gao 0.19, Niohuru 0.30 | |
+| 1 | Zhang, Niohuru's bedchamber → Fuca's bedchamber | Niohuru 0.16, Gao 0.23, Ma (waiting for Sun) 0.15, Tunggiya 0.09, Fuca 0.53, Li 0.87 | Li |
+| 1 | Wanggiya, her bedchamber → garden | Chen (waiting for her) 0.73, Gao 0.09, Ma 0.04 | Chen |
+| 1 | Sun, Cloud quarters → Jade quarters | Tunggiya 0.05, Ma (waiting for him) 0.86, Gao 0.91 | Ma, then Gao |
+| 1 | Gao, Jade front hall → store | Ma (counting out Cloud Brocade's charcoal) 0.64 | Ma |
+| 2 | Wanggiya, garden → pavilion | Chen (message given an hour before) 0.17 | |
+| 2 | Ma, his room → store | Gao (copying the ledger to expose him) 0.56; 0.26 to 0.48 on Ma's four other walks that round | Gao |
+| 3 | Wanggiya leaving the pavilion | Chen 0.24 | |
+| 4 | Gao, Jade quarters → Niohuru's bedchamber | Niohuru (hair being dressed) 0.50 | |
+| 4 | Wanggiya (with Tunggiya), Cloud front hall → Fuca's bedchamber | Fuca 0.35, Li 0.80 | Li |
+| 4 | Sun, the same way, then out again | Li 0.28, then 0.08 leaving | |
+
+The other walks scored everyone under 0.5 (Tunggiya at most 0.38; Niohuru 0.45 and 0.46 for
+her own household coming into her bedchamber). What they say:
+- **Both people with a message were asked about the person they waited for, and only
+  them.** Chen 0.73 for Wanggiya; Ma 0.86 for Sun, but 0.15 for Zhang and 0.04 for
+  Wanggiya passing the same place. After the message was given, Chen scored 0.17 and 0.24
+  for Wanggiya's next two walks past her.
+- **The keepers stopped whom they were keeping out:** Li for Zhang (0.87), Gao for Sun
+  (0.91); Li let Sun, her own palace's chief eunuch, in (0.28).
+- **No false stop on leaving came back:** Zhang left the bedchamber he had been kept out
+  of past Li and Fuca at 0.14 and 0.11; Sun left it at 0.08. Sun's walk on from the hall
+  where Gao had stopped him was never asked about, because Gao's activity had ended
+  (below).
+- **Arguable:** two stops came from people busy with work who had business with the
+  walker in what they lately saw: Ma counting out the charcoal Gao wanted (0.64), Gao
+  copying the ledger to expose Ma (0.56). Both used the chance as the recent lines
+  suggested. Niohuru's 0.50 for her own chief eunuch coming in while her hair was dressed is
+  on the threshold and doesn't look right. Fuca's 0.53 for a rival eunuch was above a half
+  but behind Li's.
+
+**The reactions.**
+
+| Round | Who; walker | First | Then (engine's reply) | Ended | Calls | Activity |
+|---|---|---|---|---|---|---|
+| 1 | Li; Zhang | `stop-them` ("Sanxi, stop there ... What is your errand? Say it to me here, quietly") | `carry-on` with `text` (done; the text was dropped) | `carry-on` | 2 | resumed |
+| 1 | Chen; Wanggiya | `stop-them` ("Consort Niohuru wishes to see you before noon ... I was waiting here to tell you the moment you came out.") | `let-pass` ("Shall I come with you ...? I'll have your cloak and a warm hand-box ready") | `let-pass` | 2 | resumed (still "waiting ... to tell her") |
+| 1 | Ma; Sun | `stop-them` ("The red-silver charcoal is set aside for Cloud Brocade, but only until ten") | `converse` (error: no tool called converse); `say` (ok; his activity ended); `carry-on` (error: no tool called carry-on); `let-pass` ("Go on to the store then, and I'll follow") | `let-pass` | 5 | ended by the `say` |
+| 1 | Gao; Sun | `stop-them` ("no one of Cloud Brocade passes without my mistress's leave. Stand where you are and tell me your errand.") | `say` (ok; his activity ended); `carry-on` (error: no tool called carry-on); `pass` | `pass` | 4 | ended by the `say` |
+| 1 | Ma; Gao | `stop-them` ("this charcoal is already issued ... take it to Chief Eunuch Sun") | `carry-on` | `carry-on` | 2 | resumed |
+| 2 | Gao; Ma | `stop-them` ("give me Jade Splendour's requisition ... tell me plainly whose silk that is") | `read` store ledger and `look` (both answered; his activity ended); `read` of the requisition Ma carries (rejected: isn't here or carried by you); `note`, `pass` | `pass` | 4 | ended by the `read` |
+| 4 | Li; Wanggiya and Tunggiya | `let-pass` ("you may go in. My mistress rests behind the screen, so speak softly") | | `let-pass` | 1 | kept |
+
+Six of seven began with `stop-them`, and every `stop-them` came with words. No judged action
+(`take-hold`, `act-on`, `spend-time`) was used. No reaction ran out of steps; no
+`:action/forfeited`, no `:run/pause-requested`; the `:adjudication/failed` events are one
+`read` summary too long (not in a reaction) and five at the cost limit.
+
+**What the walkers were told and did.** Wanggiya's reply in full, before the view:
+
+> Stopped at Pavilion of Falling Petals by Chen Xiaoyun who is waiting in the pavilion for
+> Noble Lady Wanggiya to come out, to tell her that Consort Niohuru wishes to see her before noon.
+> Chen Xiaoyun (Pavilion of Falling Petals) says: "Noble Lady Wanggiya, forgive me for stopping
+> you. Consort Niohuru wishes to see you before noon — before 11:30. I was waiting here to tell
+> you the moment you came out."
+> Chen Xiaoyun has Wanggiya Lanxin stay for the moment.
+> Chen Xiaoyun (Pavilion of Falling Petals) says: "Thank you, my lady. Shall I come with you ...?"
+> Chen Xiaoyun lets Wanggiya Lanxin pass.
+> Chen Xiaoyun carries on (waiting in the pavilion for Noble Lady Wanggiya to come out, to tell
+> her that Consort Niohuru wishes to see her before noon, until 11:30).
+
+She arrived in the garden, spent half an hour there and went to Niohuru in round 3: she
+understood. Sun's one reply held both stops, Ma's message and let-pass, then Gao's stop,
+"Gao Changlu is no longer keeping the Jade Splendour front hall ... (interrupted by Sun
+Fugui)", his question and "Gao Changlu waits."; Sun's next thought: "Gao blocks me ... the
+charcoal matters more", and he answered Gao politely and walked to the store. Zhang argued
+with Li in a conversation and waited at the threshold; Gao (stopped by Ma) read the ledger
+and confronted Ma; Ma (stopped by Gao) answered about the silk. Every walker understood
+that they had been stopped and by whom.
+
+**What is wrong.**
+- **Any action ends the set-aside activity, so `carry-on` disappears mid-answer (3 of 6
+  `stop-them` answers).** A free action after `stop-them` (`say`, `read`, `look`) ends the
+  activity, as any action does after an interruption (`resolve/stop-interrupted!`); `carry-on`
+  is then no longer offered, though the reply to `stop-them` named it. Ma and Gao each called
+  it and got "error: there is no tool called carry-on" (2 errors), and Gao ended with `pass`.
+  The worst case: Gao, keeping the hall, said one more sentence to Sun and stopped keeping
+  it; in round 2 Sun walked through the unkept hall into Gao's quarters and found the pledge
+  slip. Section 12 meant "whatever they do in place of the activity" to end it, not a
+  word said while attending to the walker. A general fix to consider: within the reaction,
+  only a turn-ending action other than `carry-on` and `let-pass` ends the activity.
+- **`converse` was tried once** (error: no tool called converse): the reaction leaves
+  conversation out, and Ma's reasoning shows he wanted the walker's answer before deciding.
+  Two keepers (Li, Gao) reasoned that the walker would answer "on his own turn" and ended
+  with `carry-on` or `pass` to wait for it; it worked, but both noted they couldn't hear an
+  answer now.
+- **`carry-on`'s words are dropped.** Li called `carry-on` with `text` ("Well, speak then —
+  quietly"); `carry-on` takes no arguments, so the words were silently dropped and nobody
+  heard them. A fix to consider: let `carry-on` (and `pass`) carry optional words in a
+  reaction, as `let-pass` and `stop-them` do, or say that it takes none.
+- **An activity kept after its purpose was served.** Chen let Wanggiya pass and went back
+  to "waiting ... to tell her" a message she had just given; the decision model then
+  correctly scored her low for Wanggiya. Nothing asks whether a resumed activity is still
+  true (the activity check is only for starting work).
+- **A reacting person's mistake of fact:** Li let Wanggiya (Jade Splendour's) in, thinking
+  "Wanggiya Lanxin is a Cloud Brocade lady"; Tunggiya, who is, was with her. The model's
+  error, not the mechanism's.
+- **The walker's line "Gao Changlu waits."** is how `pass` is narrated; it says nothing of
+  whether Sun is still stopped. Sun read it rightly.
+- **Rejections inside reactions:** 1 (`read` of an item the walker carries); 3 errors
+  (2 `carry-on`, 1 `converse`), all from the activity or tool set above.
+- Nobody was asked to react again and again: Gao, Ma and Li each reacted twice, to
+  different walkers or rounds.
+
+**The neutral request.** Both kinds of use appeared: Chen and Ma used their chance to
+deliver a message (Chen offering to go with her lady, Ma pressing a deal on Sun); Li's
+second answer let two ladies in with an offer of tea; Li, Gao (twice) and Ma (to Gao) used
+it to question, refuse or forestall. Nobody read being asked as an accusation or as an order
+to guard; each reacting person's reasons came from their own activity and what they lately
+saw ("I'm waiting for Sun Fugui ... I should stop him and tell him"; "He's a rival. He has no
+leave.").

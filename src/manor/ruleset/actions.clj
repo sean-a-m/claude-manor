@@ -102,34 +102,21 @@
                    [{:type :agent/moved :data (cond-> {:from here :to place} (seq via) (assoc :via (vec via)))
                      :visible-to (into (space/here world actor) (space/present world place))}])))
 
-(defn- stands-at
-  "Where `actor`, walking from `here` along `path`, stands when `stopper`
-  stops them (docs/traversal-design.md, 3.5): where they are, when stopped
-  in the place they are leaving; in the stopper's place, when stopped in a
-  place passed through; and in the place before the destination, when kept
-  out of it (`here` when the destination is next door)."
-  [here path {:keys [place meets]}]
-  (case meets
-    :leaving here
-    :passing place
-    :entering (or (last (butlast path)) here)))
-
 (defn- stopped-events
   "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
-  and their party go only as far as `stands-at` says, with no move at all
-  when that is where they are, and a :traversal/stopped records it, seen by
-  everyone where they stand then and in the stopper's place."
+  and their party go as far as the stopper's place and stand there, always
+  (docs/traversal-design.md, 3.5), so the two are together; no move at all
+  when the stopper is in the place they are leaving. A :traversal/stopped
+  records it, seen by everyone there then."
   [world actor to path {:keys [stopper probability]}]
   (let [here (space/location-of world actor)
-        place (stands-at here path stopper)
+        place (:place stopper)
         moves (when (not= place here) (walk-events world actor place path))
-        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)
-        seen-by (-> (into (space/present world place) (cons actor movers))
-                    (into (space/present world (:place stopper))))]
+        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)]
     (conj (vec moves)
-          (traversal/stopped actor {:by (:id stopper) :place place :by-at (:place stopper) :to to
+          (traversal/stopped actor {:by (:id stopper) :place place :to to
                                     :activity (:activity stopper) :probability probability}
-                             seen-by))))
+                             (into (space/present world place) (cons actor movers))))))
 
 (defn- ask-on-the-way
   "walk's :query-fn: ask the decision model about the candidates the walk

@@ -3,8 +3,7 @@
   path, a decision model (manor.io.decisions) gives for each candidate in
   the place left, the places passed through and the destination the
   probability that it stops the walker, and the first in that order that
-  does ends the walk: the walker doesn't leave, stands in the stopper's
-  place, or is kept out of the destination.
+  does ends the walk: the walker stands in the stopper's place.
 
   Which candidates a walk meets (`candidates`, `in-order`, `asks?`), the
   decision request about them (`state`, `questions`, put together by
@@ -40,9 +39,8 @@
 (def walk-meets
   "How a walk meets a place that holds a candidate, as the decision state
   says it (each place's :walk): the place being left, a place passed
-  through, or the destination. Where a stopped walker then stands follows
-  from it (manor.ruleset.actions/walk): they don't leave, they stand in the
-  stopper's place, or they stand in the place before the destination."
+  through, or the destination. A stopped walker stands in the stopper's
+  place whichever it is (manor.ruleset.actions/walk)."
   {:leaving "leaving" :passing "passing through" :entering "entering"})
 
 (defn- met-places
@@ -318,17 +316,14 @@
 (defn stopped
   "Event: `walker`, on the way to `to`, is stopped by the person `by`, who
   is engaged in `activity` (as it was when the decision model was asked:
-  `probability`, its answer that they would). `place` is where the walker
-  now stands, and `by-at` where the stopper is when that differs (a walker
-  kept out of the destination stands in the place before it). A record
-  only: the walker's :agent/moved, if any, changes the world. The activity
-  is kept in the event so its narration needs nothing of a world that has
-  changed since. `seen-by` are the people where the walker stands, the
-  walker and their party among them, and those in the stopper's place."
-  [walker {:keys [by place by-at to activity probability]} seen-by]
+  `probability`, its answer that they would). `place` is the stopper's
+  place, where the walker now stands. A record only: the walker's
+  :agent/moved, if any, changes the world. The activity is kept in the
+  event so its narration needs nothing of a world that has changed since.
+  `seen-by` are the people there, the walker and their party among them."
+  [walker {:keys [by place to activity probability]} seen-by]
   {:type :traversal/stopped :actor walker :visible-to (set seen-by)
-   :data (cond-> {:by by :at place :to to :activity activity :probability probability}
-           (and by-at (not= by-at place)) (assoc :by-at by-at))})
+   :data {:by by :at place :to to :activity activity :probability probability}})
 
 (defn- stopped-params [{:keys [actor data]} names]
   {:walker (narrate/who names actor) :place (narrate/place names (:at data))

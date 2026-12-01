@@ -133,18 +133,16 @@ order over the threshold stops the walker. Each candidate and its place carry `:
 ("leaving", "passing through", "entering"). This replaced "places passed through only" (and
 "the place being left never counts").
 
-**3.5 Where does a stopped walker stand? Built as the parent session chose it (2026-11-30),
-for the user to confirm.** Stopped by someone in the place they are leaving, they don't leave:
-no `:agent/moved` at all, and `:traversal/stopped` is still recorded. Stopped by someone in a
-place passed through, they stand in that person's place (they must be together to talk).
-Stopped by someone in the destination, they are kept out: they get as far as the place before
-it (the last place passed through, or, the destination next door, the place they set off from,
-with no move) and stand there, since the point of stopping someone at a destination is that
-they don't get in and can't act there. Stopped by a connection, later, in the place before it.
-The walker's party stops with them in every case. `:traversal/stopped`'s `:at` is where the
-walker stands, and `:by-at` the stopper's place when it differs (only for the destination); it
-is seen by the people in both. The line "Stopped at {place} by ..." names `:at`, where the
-walker was stopped and stands, which is true in all three cases; the templates are unchanged.
+**3.5 Where does a stopped walker stand? Decided (the user, 2026-11-30): always in the
+stopper's place.** Stopped by someone in the place they are leaving, they don't leave (no
+`:agent/moved`; `:traversal/stopped` is still recorded). Stopped by someone in a place passed
+through or in the destination, they go as far as that place and stand there, so the two are
+together and can talk. Their party stops with them. An earlier build kept a walker stopped at
+the destination in the place before it; the second real run (section 10) showed the two rules
+contradicting each other, and it was dropped. What follows from standing with the stopper (a
+keeper then at the walker's origin; someone stopped at a destination being inside it) is for
+the decision question's wording, which the user will refine. Stopped by a connection, later:
+not decided.
 
 **3.6 Who is a candidate? Decided.** Anyone at the place left, a place passed through or the
 destination (3.4) who is busy, awake,
@@ -468,14 +466,15 @@ What was built:
   `:meets` (`:leaving`, `:passing`, `:entering`; `traversal/walk-meets` gives the words the
   state uses). The state's list is `places` (it was `passing`), each place with `walk`; the
   questions point at `places[i].people[j]`.
-- `walk` (`manor.ruleset.actions`): `stands-at` gives where a stopped walker stands (3.5);
-  with no move, `stopped-events` emits only `:traversal/stopped`. The reply looks for the
+- `walk` (`manor.ruleset.actions`): as first built, `stands-at` gave where a stopped walker
+  stands; since 3.5 was decided it is always the stopper's place and `stands-at` is gone.
+  With no move, `stopped-events` emits only `:traversal/stopped`. The reply looks for the
   walker's `:traversal/stopped` before asking whether they moved, so a stop with no move gets the
   stopped line and the view of where they stand, not "rejected:", and uses up a walk as any
   walk does. `still-so?` is unchanged (where they set off from, the same path, the stopper
   still in their place), so a stale world is still refused.
-- `:traversal/stopped` gains `:by-at` when the stopper's place differs from `:at`, and is seen
-  by the people in both places.
+- `:traversal/stopped` first carried `:by-at` when the stopper's place differed from `:at`;
+  with 3.5 decided the two never differ and `:by-at` is gone.
 - Recent lines (3.7): `manor.recent/lines-since`; `traversal/ask` and `state` take the run's
   events; `query-services` gains `(events)`.
 - The question and criteria templates were rewritten as one general question (leaving it,
@@ -601,6 +600,6 @@ What is wrong:
 Since then (the user, 2026-11-30): the state gives the walk's `route`, the names of its places
 in the order walked, so the model can tell coming from going from passing, with no rule for
 any one case; and within a place the likeliest stopper is named. The question's wording only
-mentions the route: refining it is the user's, later. Where a stopped walker stands (3.5) is
-not yet decided again.
+mentions the route: refining it is the user's, later. A stopped walker always stands in the
+stopper's place (3.5).
 

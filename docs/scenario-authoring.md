@@ -994,15 +994,13 @@ When `:init` returns `:space`, the engine provides:
   of its places in the order walked. In the first place in the order met (the place left, the
   places passed through, the destination) where anyone is over a half, the likeliest of them
   (`traversal/first-stopper`) stops the
-  walker, and where they and their party stand depends on where the stopper is: in the place
-  left, they don't leave (no `:agent/moved`); in a place passed through, they move to it
-  (`:agent/moved` with that `:to` and the places before it as `:via`); in the destination, they
-  are kept out and move to the place before it (the last passed through; none when it is next
-  door). `:traversal/stopped` follows (`:actor` the walker, data `:by`, `:at` where the walker
-  now stands, `:by-at` the stopper's place when that differs, `:to` where they were heading,
-  `:activity` the stopper's activity when asked, `:probability`), seen by the people where the
-  walker stands and in the stopper's place, the walker and their party (by sight; the stopper
-  always), with no reducer: the move, if any, changes the world. Nobody stopping them, the walk
+  walker, and they and their party always stand in the stopper's place: in the place left,
+  they don't leave (no `:agent/moved`); in a place passed through or the destination, they
+  move to it (`:agent/moved` with that `:to` and the places before it as `:via`).
+  `:traversal/stopped` follows (`:actor` the walker, data `:by`, `:at` the stopper's place,
+  where the walker now stands, `:to` where they were heading, `:activity` the stopper's
+  activity when asked, `:probability`), seen by the people there, the walker and their party
+  (by sight; the stopper always), with no reducer: the move, if any, changes the world. Nobody stopping them, the walk
   is as a free one. The world is read again after the call: if the walker is no longer where
   they set off from, the way changed, or the stopper left their place, nothing moves and the
   walker is told to walk again. A failed call is a failed enquiry (`:adjudication/failed`, task

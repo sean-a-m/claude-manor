@@ -396,7 +396,7 @@
         (testing "the walker doesn't leave: no move at all"
           (is (= "secretarys-room" (space/location-of world "hale")))
           (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))
-        (testing "the event: where they stand is the stopper's place, so no :by-at; seen there"
+        (testing "the event: where they stand is the stopper's place; seen there"
           (is (= {:by "lord-claudeworth" :at "secretarys-room" :to "study" :activity "keeping his secretary at his letters"
                   :probability 0.9} (:data stopped)))
           (is (= #{"hale" "lord-claudeworth"} (:visible-to stopped)))
@@ -415,8 +415,8 @@
       (is (replays? run))
       (finally (e/stop-run run)))))
 
-(deftest a-walk-kept-out-of-its-destination
-  (testing "with places between: they stand in the last place before it"
+(deftest a-walk-stopped-at-its-destination
+  (testing "with places between: they stand in the destination, with the one who stopped them"
     (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
                          :places {"pugh" "study" "lady-claudeworth" "entrance-hall"}
                          :doing {"pugh" "keeping the study closed"}})]
@@ -425,31 +425,31 @@
               [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))
               [stopped] (of-type run :traversal/stopped)
               world (e/world run)]
-          (is (= "entrance-hall" (space/location-of world "hale")))
-          (is (= {:from "secretarys-room" :to "entrance-hall" :via ["gallery" "staircase"]} (:data move)))
-          (is (= {:by "pugh" :at "entrance-hall" :by-at "study" :to "study" :activity "keeping the study closed"
+          (is (= "study" (space/location-of world "hale")))
+          (is (= {:from "secretarys-room" :to "study" :via ["gallery" "staircase" "entrance-hall"]} (:data move)))
+          (is (= {:by "pugh" :at "study" :to "study" :activity "keeping the study closed"
                   :probability 0.9} (:data stopped)))
-          (is (= #{"hale" "pugh" "lady-claudeworth"} (:visible-to stopped))
-              "the stopper, and the people where the walker stands")
+          (is (= #{"hale" "pugh"} (:visible-to stopped)) "the people where the walker stands, not those passed")
           (let [[line here] (reply-line reply)]
             (is (= (traversal/stopped-line world stopped) line))
-            (is (str/includes? line (:name (space/location world "entrance-hall"))) "names where they stand")
-            (is (= (:name (space/location world "entrance-hall")) here))))
+            (is (str/includes? line (:name (space/location world "study"))) "names where they stand")
+            (is (= (:name (space/location world "study")) here))))
         (is (replays? run))
         (finally (e/stop-run run)))))
-  (testing "next door: no move, they stay where they were"
+  (testing "next door: the same, one step"
     (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
                          :places {"pugh" "gallery"}
                          :doing {"pugh" "keeping the gallery closed"}})]
       (try
         (let [[st reply] (walk-call run "gallery")
               [stopped] (of-type run :traversal/stopped)]
-          (is (= "secretarys-room" (space/location-of (e/world run) "hale")))
-          (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved))))
-          (is (= {:by "pugh" :at "secretarys-room" :by-at "gallery" :to "gallery" :activity "keeping the gallery closed"
+          (is (= "gallery" (space/location-of (e/world run) "hale")))
+          (is (= [{:from "secretarys-room" :to "gallery"}]
+                 (map :data (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))
+          (is (= {:by "pugh" :at "gallery" :to "gallery" :activity "keeping the gallery closed"
                   :probability 0.9} (:data stopped)))
           (is (= #{"hale" "pugh"} (:visible-to stopped)))
-          (is (= (:name (space/location (e/world run) "secretarys-room")) (second (reply-line reply))))
+          (is (= (:name (space/location (e/world run) "gallery")) (second (reply-line reply))))
           (is (= ["walk"] (:used st))))
         (is (replays? run))
         (finally (e/stop-run run))))))
@@ -466,14 +466,14 @@
         (is (empty? (of-type run :agent/moved)))
         (is (replays? run))
         (finally (e/stop-run run)))))
-  (testing "kept out: both stand before the destination"
+  (testing "stopped at the destination: both stand there"
     (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
                          :places {"pugh" "study" "lady-claudeworth" "secretarys-room"}
                          :doing {"pugh" "keeping the study closed"}})]
       (try
         (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
         (walk-call run "study")
-        (is (= ["entrance-hall" "entrance-hall"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
+        (is (= ["study" "study"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
         (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))
         (is (replays? run))
         (finally (e/stop-run run))))))

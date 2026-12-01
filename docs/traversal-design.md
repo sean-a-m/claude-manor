@@ -562,3 +562,40 @@ What stays doubtful:
   may not know; as with the walker's full entry (3.7), the question asks the model to take the
   walker as that person would.
 
+## 10. The second real run: keepers put in place (2026-11-30)
+
+`palace-court` on `deepseek/deepseek-v4.1-flash-1017` with `~typesafe/jev-latest`, `:tools`, no
+GM, 4 rounds, $0.092 (the 27 decision calls $0.005 of it), kept as
+`old-test-runs/traversal-keepers-2026-11-30`. The operator emitted occupations before round 1:
+Gao Changlu keeping the Jade Splendour front hall against Cloud Brocade's people, Li Qiuyue
+keeping Consort Fuca's bedchamber door, Fuca resting "not to be disturbed by anyone outside her
+own household", and six others busy with their own work. Sun Fugui was given a goal to get
+into the Jade eunuchs' quarters, Zhang Sanxi one to carry a greeting to Fuca's bedchamber.
+
+What worked:
+- **Stops happen and are understood.** 8 stops in 34 walks. Sun was stopped in the Jade front
+  hall on his way to the eunuchs' quarters (0.79, and 0.76 on a second try); Zhang was kept out
+  of Fuca's bedchamber (0.82). Both read the stopped line, understood it and changed course
+  (Sun: "The direct entry is blocked ... try again later when he's away").
+- **Ordinary busy people stopped nobody:** every other answer was under 0.5.
+- **What lately passed between them decides it.** Sun, held in the hall, asked Gao for leave to
+  cross to the covered street; Gao gave it in the conversation; Sun's next walk scored 0.18
+  where the one before had scored 0.89, and he went.
+
+What is wrong:
+- **A keeper who keeps people out also keeps them in.** A walker stopped on the way stands in
+  the stopper's place (3.5), so on their next walk the stopper is in the place being left and
+  is asked again. Sun was stopped leaving the hall for the covered street three times (0.65,
+  0.85, 0.89) by the man keeping him out of the palace, and was held about a round until he
+  asked for leave. The model does not tell going back from going further in, and the stop
+  just recorded in both people's recent lines pushes it towards stopping again.
+- **The two stopping rules contradict each other.** Zhang, kept out of the bedchamber as his
+  destination, then walked to the maid's room beyond it, was stopped passing through the
+  bedchamber, and so stood in the room he had just been kept out of; then he was stopped
+  leaving it (0.84, 0.61).
+- **The line can name the wrong person.** The door's keeper and the consort resting behind it
+  both scored over a half; the consort comes first by id, so Zhang was "stopped by" someone
+  asleep behind a screen, which puzzled him.
+
+Not yet decided: how to stop the first two (section 3.5 is the rule that makes them).
+

@@ -95,6 +95,7 @@
             [malli.core :as m]
             [malli.error :as me]
             [manor.format :as fmt]
+            [manor.core.between :as between]
             [manor.core.space :as space]
             [manor.narrate :as n]
             [manor.world :as w]))
@@ -472,11 +473,12 @@
     {:type :item/added :data {:item it :start? true} :visible-to :gm}))
 
 (defn fresh-id
-  "An item id from `item-name` that no item has or had: \"umbrella\", then
-  \"umbrella-2\"."
+  "An item id from `item-name` that no item has or had, nor a between
+  record (a judge looks both up among the things it judges): \"umbrella\",
+  then \"umbrella-2\"."
   [world item-name]
   (let [base (fmt/slug item-name)
-        taken? #(or (item world %) (contains? (:items-gone world) %))]
+        taken? #(or (item world %) (contains? (:items-gone world) %) (between/id? world %))]
     (first (remove taken? (cons base (map #(str base "-" %) (iterate inc 2)))))))
 
 (defn new-item
@@ -705,11 +707,14 @@
 
 (defn- changed
   "Apply one change of an aspect: of an item (which is then touched), of a
-  place or of a person."
-  [world {:keys [item place person aspect to]}]
+  place, of a person or of what lies between two places (`:between`, a
+  record's id, manor.core.between). A record that doesn't exist is left
+  alone."
+  [world {:keys [item place person between aspect to]}]
   (cond
     item (touch (set-aspect world [:items item] aspect to) item)
     person (set-aspect world [:agents person] aspect to)
+    between (cond-> world (between/record world between) (set-aspect [:space :between between] aspect to))
     :else (set-aspect world [:space :locations place] aspect to)))
 
 (defn place-aspects-changed
@@ -967,7 +972,8 @@
   "\"Drawing room: swept; Piano: dusted; Ada: hair dressed high\": the
   changes, thing by thing, in the order they come."
   [names changes]
-  (let [thing (fn [{:keys [item place person]}] (cond item [:item item] person person :else [:loc place]))
+  (let [thing (fn [{:keys [item place person between]}]
+                (cond item [:item item] person person between [:between between] :else [:loc place]))
         thing-name (fn [k] (if (vector? k) (get names k (second k)) (n/who names k)))
         by-thing (group-by thing changes)]
     (str/join "; " (for [k (distinct (map thing changes))]

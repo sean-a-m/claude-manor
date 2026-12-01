@@ -1207,8 +1207,8 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   those with `place` as one of their two, each in id order. Events: `:between/added` (from the
   world file at the start, and for one added mid-run; `{:between record}`) and
   `:between/aspects-changed` (`{:id :aspects {k phrase} :removed [k]}`, as a place's aspects
-  change). Nothing removes a record. Until a judge can change them, only the operator or the GM
-  emits these. `worldfile/export` writes the live records back under `:between`, the file's in
+  change). Nothing removes a record. Only the operator or the GM emits these; a judge changes a
+  record through its own act's or job's event (below). `worldfile/export` writes the live records back under `:between`, the file's in
   its order and new ones after.
 - **Seen from both places.** The per-turn view shows a place's records under
   `:location :here :between`, each `{:id :name :desc :aspects :to}` in id order, `:to` the id of
@@ -1246,6 +1246,26 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   stop by a record is applied only if the walker is where they set off, the way is the same
   and the record is still between those two places on it. `travel` meets none (design 6.3):
   put a gate on a walkable step if it is to matter.
+
+**Records changed by what people do** (docs/between-design.md, section 10). A record is judged as
+the place is. On every judged act or job (`spend-time`/`work-on` jobs, works' jobs, `act-on`,
+`take-hold`, a judged `put-down`) the scene judge's `place` has `between`, the place's records as
+the view shows them, and they are among the judged things (`item-work/judged-things`, marked
+`:between?`), so the judge changes their aspects through `changes` with the record's id. The
+checks are the place's: only a record at the judged place (another is refused and the judge asked
+again), well-formed keys, at most `items/max-aspects`, never `stock` or `lacking`. The change is an
+entry `{:between id :aspect :from :to}` of the act's `:person/acted-on` or the job's
+`:item/work-done`, applied by the same reducer as a place's and narrated by the record's name; it
+is seen by whoever sees the act. People on the other side get no line, and see the record as it
+now is in their view. A job's scope (`item-work/job-scope`) includes the records at its place, so
+jobs on either side of one are judged in turn. A record's id can't be named in `spend-time`'s `on`
+or an act's `with`: the reason says to describe it in `doing`. The activity check
+(`activity-check/room`) sees the place's `between` too. Only in a world with records do the judge's
+instructions gain `judges/scene-between.md` and the rules' Things section
+`rules/sections/things-between.md` (and its `plain/` variant), so a world without records sends the
+same prompts as before. Ids made during a run step around records' ids: people
+(`spawn/unique-id`), things (`items/fresh-id`), built rooms, and the GM's `add-location` refuses
+one. The place reviewer, the tidy judge, the steward and finding don't change records.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
 id. Objects people can pick up and carry are items (next section).

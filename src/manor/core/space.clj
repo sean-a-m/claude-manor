@@ -196,14 +196,6 @@
   [world agent-id]
   (seen-where world agent-id #(= :away (:status (w/agent world %)))))
 
-(defn- between-here
-  "What lies between `loc` and other places (manor.core.between), as the
-  view shows it: each record's id, name, description and aspects (if it has
-  any), and `:to`, the id of the place on the other side."
-  [world loc]
-  (vec (for [rec (between/at world loc)]
-         (assoc (select-keys rec [:id :name :desc :aspects]) :to (between/other-side rec loc)))))
-
 (defn view
   "The location section of an agent's observation: the place you're in
   (with its :aspects, if it has any, and under :between what lies between
@@ -217,7 +209,7 @@
       (if-let [{:keys [from to arrives]} (:travel a)]
         {:travelling {:from from :to to :to-name (loc-name to) :arrives (clock/world-label world arrives)}}
         (let [loc (:location a)
-              between (between-here world loc)]
+              between (between/seen-from world loc)]
           {:here (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
                    (seq between) (assoc :between between))
            :exits (mapv (fn [{:keys [to travel]}]
@@ -334,7 +326,7 @@
     :doc (prompts/doc "docs/gm/add-location.md")
     :args [:map [:id [:re #"^[a-z0-9-]+$"]] [:name :string] [:desc {:optional true} :string]]
     :available? (fn [world _] (enabled? world))
-    :valid? (fn [world _ {:keys [id]}] (when (location world id) (str id " already exists")))
+    :valid? (fn [world _ {:keys [id]}] (when (or (location world id) (between/id? world id)) (str id " already exists")))
     :effect (fn [_ _ {:keys [id name desc]}]
               [{:type :space/location-added :data {:location {:id id :name name :desc (or desc "")}}
                 :visible-to :gm}])}

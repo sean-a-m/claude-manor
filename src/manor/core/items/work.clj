@@ -4,6 +4,7 @@
   builds the request) about the items still in reach, checks the answer, and
   emits the result."
   (:require [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.core.inner :as inner]
             [manor.core.items :as items]
             [manor.core.physical :as physical]
@@ -96,7 +97,9 @@
   items/containers-for), and people: those present and
   the dead lying here, with the judged people (see `judged-people`) as
   person things, and the others by id and name; all with their physical
-  statuses. For an act (:act?), the judged people's :carrying instead."
+  statuses. For an act (:act?), the judged people's :carrying instead.
+  :between holds what lies between the place and others (manor.core.between)
+  as judged things, marked :between?: their aspects change as the place's do."
   [world {:keys [place act?] :as job}]
   (let [focus (focus-things world job)
         carried (if act? [] (carried-things world job))
@@ -106,6 +109,7 @@
         boxed (set (map :id in-scope))
         containers (vec (remove #(named (:id %)) in-scope))]
     {:place (assoc (select-keys (space/location world place) [:id :name :desc :aspects]) :room? true)
+     :between (mapv #(assoc (select-keys % [:id :name :desc :aspects]) :between? true) (between/at world place))
      :focus focus
      :carried carried
      :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %))) (items/visible-at world place))))
@@ -119,24 +123,27 @@
                    (sort (-> (space/present world place) (into (physical/dead-at world place)) (into judged))))}))
 
 (defn judged-things
-  "Everything the scene judge may change, once each: place, focus, the
-  worker's other carried things, other loose things (at most twelve), the
-  containers in scope and all they hold, and the judged people. A person
-  whose id is also a thing's isn't judged."
+  "Everything the scene judge may change, once each: place, what lies
+  between it and other places, focus, the worker's other carried things,
+  other loose things (at most twelve), the containers in scope and all they
+  hold, and the judged people. A person whose id is also a thing's isn't
+  judged."
   [world job]
-  (let [{:keys [place focus carried also-here containers people]} (scene world job)]
-    (->> (concat [place] focus carried also-here containers (filter :person? people))
+  (let [{:keys [place between focus carried also-here containers people]} (scene world job)]
+    (->> (concat [place] between focus carried also-here containers (filter :person? people))
          (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
          vec)))
 
 (defn job-scope
   "Places, containers and people a job can affect, including the places of
   named focus items, the containers in scope (one with :serves may be in
-  scope of several places), the worker and the people named. Tagged keys
-  avoid id collisions."
+  scope of several places), what lies between the place and others (so jobs
+  on either side of a door are judged in turn), the worker and the people
+  named. Tagged keys avoid id collisions."
   [world {:keys [place actor people] :as job}]
   (into #{[:place place]}
         (concat (map #(vector :container (:id %)) (filter :container (items/containers-for world place)))
+                (map #(vector :between (:id %)) (between/at world place))
                 (map #(vector :person %) (cons actor people))
                 (for [it (items/in-reach world job)]
                   [:place (or (items/place-of world it)

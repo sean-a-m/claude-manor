@@ -389,7 +389,9 @@
               (let [p (plan world plan-id) price (:price p)
                     delay (or (get-in world [:state :build-rounds]) (* (clock/rounds-per-day (:clock world)) (:build-days p)))
                     payee (when (positions/capable? world (:drawn-by p) :architect) (:drawn-by p))
+                    ;; never a between record's id: a judge looks the place up among them
                     room (fresh-id plan-id (concat (keys (get-in world [:space :locations]))
+                                                    (keys (get-in world [:space :between]))
                                                     (map :room (get-in world [:state :works]))))]
                 [{:type :building/commissioned :visible-to :all
                   :data {:plan-id plan-id :room room :name (:name p) :domain (space/home-domain world) :by actor :price price

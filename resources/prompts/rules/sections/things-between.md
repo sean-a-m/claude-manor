@@ -1,0 +1,1 @@
+ What lies between your place and another (a door, a gate, a window) is under `here`'s `between`, and changes as the room does: by what you do to it from either side, as `spend-time` or `act-on` describes it in `doing`, with no need to name it.

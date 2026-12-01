@@ -5,6 +5,7 @@
   reply."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.core.custody :as custody]
             [manor.core.items :as items]
             [manor.judging.find :as item-find]
@@ -180,15 +181,26 @@
                      (str ", " (:name (w/agent world id)) " (" id ")")))
          "; you can't see who else is here")))
 
+(defn- between-named-reason
+  "Why `id` can't be named, when it is a between record's
+  (manor.core.between): what lies between places is judged with the place,
+  so it needs no naming, only describing in `doing`."
+  [world id]
+  (when-let [rec (between/record world id)]
+    (str "the " (items/lower-first (:name rec)) " (" id ") is not a thing to name: what lies between this place "
+         "and another is part of the place, and changes with whatever you do here; say what you do to it in doing")))
+
 (defn- work-reason
   "Why `actor` can't name `id` as focus: items here or carried, the place
   they're in, a container in scope (see items/containers-for), or a person
-  here (themselves included) are allowed."
+  here (themselves included) are allowed. A between record is never
+  named (`between-named-reason`)."
   [world actor id]
   (let [it (items/item world id)
         custodian (:custodian it)
         here (space/location-of world actor)]
     (cond
+      (between-named-reason world id) (between-named-reason world id)
       (= actor custodian) nil
       (and custodian (space/together? world actor custodian)) (str (:name (w/agent world custodian)) " is holding the " (:name it))
       (and it (items/reachable? world actor it)) nil
@@ -268,8 +280,9 @@
   "Why `actor` can't use the item `id` in an act, or nil: it must be here or carried."
   [world actor id]
   (let [it (items/item world id)]
-    (when-not (and it (items/reachable? world actor it))
-      (str id " is neither here nor carried by you; " (here-list world actor) "; " (carried-list world actor)))))
+    (or (between-named-reason world id)
+        (when-not (and it (items/reachable? world actor it))
+          (str id " is neither here nor carried by you; " (here-list world actor) "; " (carried-list world actor))))))
 
 (defn- act-on-reason [world actor {:keys [on with]}]
   (or (when-not (w/active? world actor) "only living participants can act on people")

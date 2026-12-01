@@ -8,6 +8,7 @@
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.adjudication :as adjudication]
+            [manor.core.between :as between]
             [manor.core.custody :as custody]
             [manor.core.inner :as inner]
             [manor.core.items :as items]
@@ -166,10 +167,13 @@
 
 (defn judge-instructions
   "The scene judge's instructions, before the suggested aspect keys, inner
-  state and the setting."
+  state and the setting. In a world with between records (manor.core.between)
+  they say what the place's `between` is (judges/scene-between.md); in one
+  without, nothing of them, so its prompts are as they were."
   [world]
   (prompts/render world "judges/scene.md"
-                  {:advised-aspect items/advised-aspect :max-aspects items/max-aspects
+                  {:between (if (seq (between/all world)) (str "\n" (prompts/render world "judges/scene-between.md" {})) "")
+                   :advised-aspect items/advised-aspect :max-aspects items/max-aspects
                    :max-made items/max-made :max-impediments items/max-impediments
                    :max-summary items/max-summary :max-desc items/max-desc :max-detail items/max-detail}))
 
@@ -257,7 +261,8 @@
         loc (space/location world (:place job))
         place (cond-> place
                 (:detail loc) (assoc :detail (:detail loc))
-                (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc)))
+                (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc))
+                (seq (between/at world (:place job))) (assoc :between (between/seen-from world (:place job))))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus (map :id containers))}
                      (seq carried) (assoc :carried (judged-json carried)))
@@ -593,6 +598,7 @@
                 :changes (vec (for [{:keys [thing aspect to]} changes
                                     :let [from (get-in by-id [thing :aspects aspect])
                                           kind (cond (:room? (by-id thing)) :place
+                                                     (:between? (by-id thing)) :between
                                                      (:person? (by-id thing)) :person
                                                      :else :item)]
                                     :when (and (not= from to) (not (removed thing)))]

@@ -1,8 +1,9 @@
 # Between: what lies between two places
 
-**Status:** phases 1 (the data), 2 (seen from both places) and 3 (a walk meets them) built
-2026-12-01, mock-tested on `test/fixtures/between.edn`, phase 3's question tried on written
-cases (section 9); phases 4 and 5 not built. Of the open questions in section 6, 6.2 is decided; the rest are
+**Status:** phases 1 (the data), 2 (seen from both places), 3 (a walk meets them) and 4
+(changed by judged acts and jobs, section 10) built 2026-12-01, mock-tested on
+`test/fixtures/between.edn`, phase 3's question tried on written cases (section 9); phase 5,
+a real run, not done. Of the open questions in section 6, 6.2 is decided; the rest are
 proposals until the user decides them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
@@ -121,12 +122,12 @@ records, since every existing walk test there would start asking the decision mo
      carrying its key; the same walker without it; a moat and a drawbridge; a window, which
      must not stop anyone walking by another way; an escorted prisoner at a locked door.
 
-4. **They can be changed.** How a door comes to be barred, unlocked or forced. A judged act
+4. **They can be changed.** *Built* (section 10). How a door comes to be barred, unlocked or forced. A judged act
    or job done at either of a record's places lets the judge change that record's aspects,
    as it can already change the place's (`items/place-aspects-changed` is the nearest
    model). This is the largest phase and the one least worked out: it goes through
-   `manor.judging.scene`, and its shape depends on question 6.5. It gets a short design
-   section here before it is built. Until it is built a record changes only by an
+   `manor.judging.scene`, and its shape depends on question 6.5. Designed in section 10
+   (option (a) of 6.5). Until it is built a record changes only by an
    operator's or GM's event, which is enough for a first real run.
 
 5. **A real run.** Short, on `palace-court` with two or three records authored (the inner
@@ -320,3 +321,87 @@ What stays doubtful:
 - Thirteen cases written by the person who wrote the wording, one call each a round: the
   wording is not badly wrong, not shown right. No real run has met a record yet.
 
+## 10. Phase 4: changing a record
+
+Option (a) of 6.5, built on the route a place's own aspects already take through the scene
+judge. A record is treated as the place is: the judge is shown it, may change its aspects in
+the same `changes` list, and the change is checked and applied by the same code.
+
+**What the judge is shown.** On every judged act or job (`manor.judging.scene/judge-request`,
+which `spend-time`/`work-on`'s jobs, `act-on`, `take-hold` and a judged `put-down` all use),
+the scene's `place` gains `between`: the records with the job's place as one of their two,
+each `{id name desc aspects to}`, exactly as the agent's view shows them under
+`here.between` (`space/between-here`, now shared). It is left out when the place has none.
+The judge's instructions gain one short paragraph, its own template
+(`judges/scene-between.md`), saying what these are and that their aspects change as the
+place's do when what was done changes them, through `changes` with the record's id; their
+`desc` doesn't change. The paragraph is added only in a world that has records, so a world
+without them sends byte-identical judge prompts, and in one that has them the system message
+stays the same from job to job (it is cached).
+
+**What it may answer.** Nothing new in the tool: `changes: [{thing, aspect, value}]` with the
+record's id as `thing`. Since records are judged things, a `gone` thing may also be left
+`on` one (a notice nailed to the gate) and a `made` thing `taken` from one of its aspects,
+as for the place. A record can't be `gone`, `absorbed`, `redescribed` or `moved`: those
+already name only items, the place or focus things, or people.
+
+**The checks** are the place's, unchanged, because a record is one of the judged things
+(`item-work/judged-things`, marked `:between?`): `thing` must be the id of something judged,
+so a record not at the judged place is refused with the ids that may be named, and the judge
+is asked again (the usual checked-answer retry); keys are well formed; at most
+`items/max-aspects` aspects after the change; never `stock` or `lacking`
+(`items/container-aspects-problem`, the check phase 1 shares with the world file); values
+within `items/max-aspect` by the answer's schema. These are the limits `items/Aspects` holds
+a record to in the world file.
+
+**The event and who sees it.** No new event. The change is an entry of the act's or job's own
+`:person/acted-on` or `:item/work-done`, `{:between id :aspect :from :to}`, as a place's is
+`{:place id ...}`; the reducer (`items/changed`) sets it at `[:space :between id]`.
+`:between/aspects-changed` stays the operator's and the GM's. The line is seen by whoever
+sees the act (the people at the place, and the worker), and narration names the record
+("Yard gate: barred"). People in the place on the other side get **no line**: they didn't see
+the act. Their view is built from state, so the next time they look the record is as it now
+is. Whether a sound carries through (someone forcing a door) is item 3 of the open items
+(hearing through things), not this phase.
+
+**Jobs judged together.** Jobs whose scopes are disjoint are judged at once on one snapshot
+(`item-work/job-scope`). A job's scope now includes the records at its place, so two jobs on
+either side of the same door are judged one after the other, the second seeing the first's
+change.
+
+**The id gap of section 8.** The judge now looks records up by id among people and things, so
+an id shared with a person or an item would make one of them unjudgeable. Ids made during a
+run now step around records' ids: people spawned (`spawn/unique-id`), things made
+(`items/fresh-id`), rooms built (`building/fresh-id`'s taken set), and the GM's
+`add-location` refuses one.
+
+**What agents are told.** One sentence in the rules' "Things" section (`rules/sections/things.md`
+and its `plain/` counterpart), present only in a world with records: what lies between their
+place and another changes the same way as the place, by what they do to it here, described in
+`doing`. No new tool or argument. `spend-time`'s `on` doesn't take a record's id: naming one
+there is refused with a reason that says so and that the judge sees it anyway.
+
+**Paths covered:** the scene judge's, which is every judged act and job: `spend-time` and
+`work-on` jobs (works' jobs included, through `changes`; a work's `place-aspects` stays the
+place's own), `act-on`, `take-hold` and a judged `put-down`. Also the activity check that
+admits a `spend-time` (`activity-check/room`): its `place` has the same `between`, so work on
+a door isn't refused as work on something not here. Its instructions are unchanged: they
+already count what is part of the place itself as here.
+
+**Built as designed (2026-12-01),** with these choices where the section above was silent:
+
+- The judge's paragraph is a bullet of "Read the supplied scene", filled into `scene.md` as
+  `{{between}}`; the rules' sentence likewise into `things.md`. Both are empty without records,
+  so the household fixture's judge requests and rules were compared byte for byte with the
+  commit before and are identical.
+- The scene shows a record as the view does (`between/seen-from`, which `space` now uses too);
+  the judged thing behind it carries `:between?` and no `:to`.
+- Naming a record's id in `spend-time`'s `on` or an act's `with` is refused with a reason
+  (describe it in `doing`): accepting it would make no difference to the judge, and the reason
+  teaches the one way.
+- Narration names the record (`n/names` gains `[:between id]`).
+
+**Left:** the place reviewer, the tidy judge and the steward, which rewrite a place's or its
+containers' aspects on their own and never on behalf of what someone did there; finding;
+a work's `place-aspects` (an alter of the place itself, not of a record); a judge making a
+record (6.6); per-side data, structural flags and locked containers (section 7).

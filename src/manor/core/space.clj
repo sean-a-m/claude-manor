@@ -131,6 +131,29 @@
         (recur (into seen nxt) (into (vec more) nxt)))
       seen)))
 
+(defn walk-path
+  "The places walked through from `from` to `to` over open :travel 0 routes
+  (those `area` follows), as the list of locations after `from` ending with
+  `to`, like `path`; [] when `from` = `to`, as `path` gives. nil when `to` is
+  not within walking distance (not in `from`'s area).
+
+  `path` is not enough here: inside an area every route has travel 0, so all
+  routes tie by total travel and the one it returns need not pass through the
+  fewest places. This is breadth-first, so it does; among routes equally
+  short it takes the one whose place ids, compared from the first, come first
+  in order (exits are taken sorted by id, and the queue keeps that), so the choice
+  never depends on map ordering. Pure."
+  [world from to]
+  (loop [paths {from []} todo (conj clojure.lang.PersistentQueue/EMPTY from)]
+    (when-let [loc (peek todo)]
+      (if (= loc to)
+        (paths loc)
+        (let [nxt (for [{nxt :to travel :travel} (exits world loc)
+                        :when (and (zero? travel) (not (contains? paths nxt)))]
+                    nxt)]
+          (recur (reduce #(assoc %1 %2 (conj (paths loc) %2)) paths nxt)
+                 (into (pop todo) nxt)))))))
+
 (defn- person
   "Someone in a view of the people here: who they are, how to address them
   if their position says (manor.core.positions), their appearance, how they

@@ -1,1 +1,1 @@
-Walk to any place listed under `walkable` in your view (use its id). You arrive at once, so you can act there this turn; the reply shows the place, who is there and what is there.
+Walk to any place listed under `walkable` in your view (use its id). You get there at once, so you can act there this turn, unless someone where you are, on the way or where you are going stops you: then the reply says first where you were stopped and by whom, and you can still act this turn. The reply shows the place you are in, who is there and what is there.

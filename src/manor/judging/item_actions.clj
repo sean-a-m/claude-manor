@@ -448,7 +448,7 @@
   fixed, or not)."
   {:name :put-down
    :kind :free
-   :kind-for (fn [world args] (if (letting-go? world args) :final :free))
+   :kind-for (fn [world _ args] (if (letting-go? world args) :final :free))
    :hint (prompts/doc "docs/hints/put-down.md")
    :doc (prompts/doc "docs/items/put-down.md" {:advised-doing items/advised-doing})
    :args [:map [:item :string]

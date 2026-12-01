@@ -5,6 +5,7 @@
   composed query) and its :on-result."
   (:require [manor.actions :as a]
             [manor.engine.judges :as judges]
+            [manor.engine.models :as models]
             [manor.engine.run :as run]
             [manor.format :as fmt]
             [manor.io.bridge :as bridge]
@@ -43,6 +44,15 @@
              (assoc-in [:data :started-alone?] true))
           events)
     events))
+
+(defn- wake-after-moves!
+  "After `events` that moved someone (:agent/moved), wake the hibernators
+  whose routine no longer applies (the scenario's :hibernate): someone
+  walked in on them."
+  [run events]
+  (when (some #(= :agent/moved (:type %)) events)
+    (when-let [hibernate (:hibernate (:scenario run))]
+      (run/emit! run (occupation/wakings hibernate @(:world run))))))
 
 (defn- reply-text [data]
   (if (string? data) data (fmt/->json data)))
@@ -103,7 +113,7 @@
   thing put down) isn't judged."
   ([run actor action args] (apply-action! run actor action args false))
   ([run actor action args keep-occupation?]
-   (if (and (:judge-job action) (a/ends-turn? action @(:world run) args))
+   (if (and (:judge-job action) (a/ends-turn? action @(:world run) actor args))
      (resolve-judged! run actor action args keep-occupation?)
      (locking (:world run)
        (let [world @(:world run)]
@@ -112,9 +122,7 @@
            (do (when-not keep-occupation? (stop-interrupted! run actor action))
                (let [events (mark-started-alone run @(:world run) (action-events action @(:world run) actor args))]
                  (run/emit! run events)
-                 (when (some #(= :agent/moved (:type %)) events)
-                   (when-let [hibernate (:hibernate (:scenario run))]
-                     (run/emit! run (occupation/wakings hibernate @(:world run))))))
+                 (wake-after-moves! run events))
                {:ok true :world @(:world run)})))))))
 
 (defn resolve!
@@ -138,7 +146,11 @@
 (defn query-services
   "Engine-owned I/O for a composed query. Raw intermediate records are operator-only;
   only the query's checked projection is returned to its caller. `(recent)`
-  gives the caller's own last few narrated lines, for a judge's context."
+  gives the caller's own last few narrated lines, for a judge's context;
+  `(events)` the run's events so far, for a query that reads what others
+  have seen (each through manor.recent, so by their own visibility).
+  `(decide who state questions ctx)` asks the run's decision model
+  (models/decide!) and gives its checked answers."
   [run actor]
   (let [budget! #(when-let [cap (get-in run [:opts :max-cost])]
                    (when (>= (w/total-cost @(:world run)) cap)
@@ -158,7 +170,11 @@
                                             {:before-call budget!})]
                      (when failure (throw (ex-info failure {})))
                      verdict))
-     :recent (fn [] (recent/lines @(:world run) (run/events run) actor))}))
+     :decide (fn [who state questions ctx]
+               (budget!)
+               (:answers (models/decide! run who state questions ctx)))
+     :recent (fn [] (recent/lines @(:world run) (run/events run) actor))
+     :events (fn [] (run/events run))}))
 
 (defn run-query!
   "Run a bridge or internal adjudication query during a turn. Only checked
@@ -195,8 +211,10 @@
                  (run/record-bridge-cost! run actor (:bridge action) cost)))
            (let [before (count @(:events run))]
              (when (and result (:on-result action))
-               (run/emit! run (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                    ((:on-result action) @(:world run) actor args result))))
+               (let [events (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
+                                  ((:on-result action) @(:world run) actor args result))]
+                 (run/emit! run events)
+                 (wake-after-moves! run events)))
              (cond
                (and error (:failure-reply spec)) (assoc res :reply error)
                (and result (:reply action))

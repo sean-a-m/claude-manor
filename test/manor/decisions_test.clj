@@ -102,11 +102,23 @@
         "the policy answers what it knows and sees the ctx")))
 
 (deftest a-run's-decisions-are-counted-and-logged
-  (testing "a run without :decision-model can't decide"
-    (let [run (e/start-run :prize {:llm :mock :test? true :gm :off :run-id (str "no-decisions-" (random-uuid))})]
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no :decision-model"
+  (testing "a run has a decision model by default, and a mock run answers from the free mock"
+    (let [run (e/start-run :prize {:llm :mock :test? true :gm :off :run-id (str "default-decisions-" (random-uuid))})]
+      (is (= (:decision-model e/default-opts) (get-in run [:opts :decision-model])))
+      (is (some? (get-in run [:opts :decision-model])))
+      (is (instance? manor.io.decisions.Mock (:decider run)))
+      (is (= 0.0 (get-in (models/decide! run "decision/test" "A state." (select-keys questions [:safe]))
+                         [:answers :safe :noul])))
+      (e/stop-run run)))
+  (testing "a run with :decision-model nil can't decide: one is required"
+    (let [run (e/start-run :prize {:llm :mock :test? true :gm :off :decision-model nil
+                                   :run-id (str "no-decisions-" (random-uuid))})]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"decision model is required"
                             (models/decide! run "decision/test" "A state." questions)))
       (e/stop-run run)))
+  (testing "a real run's decider needs no key until it is first asked"
+    (is (some? (decisions/for-run :openrouter nil)))
+    (is (some? (decisions/for-run :pi nil))))
   (let [seen (atom nil)
         decider (reify decisions/Decider
                   (decide [_ req]

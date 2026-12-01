@@ -81,3 +81,15 @@
   ([world events actor] (lines world events actor 10))
   ([world events actor n]
    (vec (take-last n (narrated-lines world (take-last n (visible-events events actor n true)))))))
+
+(defn lines-since
+  "At most `n` narrated lines `viewer` saw in `events` from round `round`
+  on, the latest, as their prompt shows them (their own view, stamped with
+  the time, usage and round markers left out): what someone has lately
+  seen, for a decision about them (manor.judging.traversal)."
+  [world events viewer round n]
+  (->> (visible-events events viewer (count events) true)
+       (filter #(>= (:round % 0) round))
+       (narrated-lines world)
+       (take-last n)
+       vec))

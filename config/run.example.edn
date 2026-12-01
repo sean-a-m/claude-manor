@@ -12,7 +12,10 @@
  ;; :judge-model "deepseek/deepseek-v4.1-flash-1017"
 
  ;; A decision model (OpenRouter's Decisions API, manor.io.decisions): typed
- ;; answers to closed questions, for code that asks them. Nothing does yet.
+ ;; answers to closed questions. Required: it defaults to the one below, and
+ ;; nil makes the first decision call fail. Always through OpenRouter, :pi runs
+ ;; included, so a real run needs MANOR_OPENROUTER_API_KEY once something
+ ;; decides; a --mock run uses the free mock.
  ;; :decision-model "~typesafe/jev-latest"
 
  ;; OpenRouter's provider routing object, sent as is

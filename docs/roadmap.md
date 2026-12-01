@@ -1193,17 +1193,27 @@ Left:
   agents don't think to read; the tidy judge clearing very old writing; judges reading `:text`
   when work copies a document; a postal system delivering written things (B14).
 
-### B30. Decision models: the option and the call built (2026-11-30), nothing uses them yet
+### B30. Decision models: the option and the call built (2026-11-30), first used by `walk`
 
-`:decision-model` (CLI `--decision-model`, e.g. `~typesafe/jev-latest`) gives a run a decision model through OpenRouter's
+`:decision-model` (CLI `--decision-model`, default `~typesafe/jev-latest`) gives every run a
+decision model through OpenRouter's
 Decisions API (`manor.io.decisions`); `manor.engine.models/decide!` asks it typed questions
 (noul, choice, score), checks every answer's type, counts the cost and logs the call
 (docs/scenario-authoring.md, "Decision models"). Question templates go under
-`resources/prompts/decisions/`.
+`resources/prompts/decisions/`. A decision model is required (traversal design, phase 0): an
+explicit nil makes the first decision call throw, and every real run, `:pi` included, needs
+`MANOR_OPENROUTER_API_KEY` once something decides; mock runs use the free mock.
 
 Left:
 - **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
-  a journey carries on), perhaps feeding a judge only when the answer is uncertain.
+  a journey carries on), perhaps feeding a judge only when the answer is uncertain. Planned in
+  `docs/traversal-design.md`; its request (`manor.judging.traversal/ask`) is built and tried on
+  written cases (`dev/traversal_eval.clj`), `walk` asks it (phase 4) and the stopped walker is
+  told, with the tool and rules text (phase 5), all mock-tested; a first real run on
+  `palace-court` stopped nobody. Since then (the user, 2026-11-30) the place left and the
+  destination count too, and the decision state carries what the walker and each candidate
+  lately saw (design 3.4, 3.5, 3.7, section 9); mock-tested and tried on written cases. A real
+  run where a stop happens is still to do, then the reaction (phase 6).
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

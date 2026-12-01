@@ -380,11 +380,11 @@
         give (action run :give)]
     (try
       (testing "free without an amount, a query with one; put-down letting go stays final"
-        (is (= :free (a/kind give world {:item (:id geese) :to "ben"})))
-        (is (= :query (a/kind give world {:item (:id geese) :to "ben" :amount "one"})))
-        (is (= :final (a/kind (action run :put-down) world {:item "ben"})))
-        (is (= :final (a/kind (action run :put-down) world {:item "ben" :amount "half"})))
-        (is (= :free (a/kind (action run :put-down) world {:item (:id geese)}))))
+        (is (= :free (a/kind give world "ada" {:item (:id geese) :to "ben"})))
+        (is (= :query (a/kind give world "ada" {:item (:id geese) :to "ben" :amount "one"})))
+        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben"})))
+        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben" :amount "half"})))
+        (is (= :free (a/kind (action run :put-down) world "ada" {:item (:id geese)}))))
       (testing "a move with an amount counts against the turn's queries; a refusal then replies error:"
         (let [by-name (a/by-name (:actions run))
               st {:finals [] :queries 0 :used [] :replies []}
@@ -439,7 +439,7 @@
   (let [run (start (cons geese basket))]
     (try
       (testing "put-down with an amount sets down only the part, free and still Ada's turn"
-        (is (= :query (a/kind (action run :put-down) (e/world run) {:item (:id geese) :amount "one"})))
+        (is (= :query (a/kind (action run :put-down) (e/world run) "ada" {:item (:id geese) :amount "one"})))
         (query! run "ada" :put-down {:item (:id geese) :amount "one"})
         (is (= {:place "hall" :aspects {:amount "one" :state "fresh"}}
                (select-keys (item run "fat-goose-plucked-and-trussed-2") [:place :aspects])))

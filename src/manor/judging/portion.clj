@@ -386,7 +386,7 @@
   has (put-down's letting go) still serves its calls without an amount."
   ([action] (divisible action nil))
   ([action source-reason]
-   (let [plain-kind (fn [world args] (if-let [f (:kind-for action)] (f world args) (a/kind action)))
+   (let [plain-kind (fn [world actor args] (if-let [f (:kind-for action)] (f world actor args) (a/kind action)))
          own-reply (:reply action)
          own-result (:on-result action)]
      (assoc action
@@ -394,8 +394,8 @@
             :doc (fn [world] (str (a/description action world) " " (amount-doc world (some? source-reason))))
             ;; a call that ends the turn without an amount (put-down letting go)
             ;; stays final, so an amount there is rejected, not queried
-            :kind-for (fn [world args]
-                        (let [k (plain-kind world args)]
+            :kind-for (fn [world actor args]
+                        (let [k (plain-kind world actor args)]
                           (if (and (:amount args) (not= :final k)) :query k)))
             ;; an action's own hint (put-down's) already says what an amount costs
             :hint (or (:hint action) (prompts/doc "docs/hints/amount.md"))

@@ -6,12 +6,15 @@
   or look names up in the world: nothing here should become false if the
   map changes."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.custody :as custody]
             [manor.core.items.views :as item-views]
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.format :as fmt]
+            [manor.judging.traversal :as traversal]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]
@@ -72,33 +75,139 @@
   (cond (space/location world to) to
         (contains? (places/area-names world) to) (first (places/way-in world (space/location-of world actor) to))))
 
+(defn- walk-reason
+  "Why `actor` can't walk to `to`, or nil."
+  [world actor {:keys [to]}]
+  (let [here (space/location-of world actor)]
+    (cond (nil? (space/location world to))
+          (str to " is not a place. Use a place id: " (places/examples (places/walkable world here))
+               (when (and (contains? (places/area-names world) to) (not= to (places/area-of world here)))
+                 (str "; to go to the " to ", use travel")))
+          (= to here) (str "you are already in " (places/loc-name world to))
+          (not (contains? (space/area world here) to))
+          (str (places/loc-name world to) " is not within walking distance of here; use travel")
+          :else (physical/movement-reason world actor 0))))
+
+(defn- walk-events
+  "`actor` walking from where they are to `place` along `path` (what
+  space/walk-path gives, from here): the :agent/moved, seen by the people
+  in both places, with the party going along (custody/along). :via, the
+  places passed through before `place` (docs/traversal-design.md), is
+  recorded only: nobody there sees the move (3.9). Omitted when `place` is
+  next door. The party's moves copy this :data, so they carry it too."
+  [world actor place path]
+  (let [here (space/location-of world actor)
+        via (take-while #(not= place %) path)]
+    (custody/along world actor 0
+                   [{:type :agent/moved :data (cond-> {:from here :to place} (seq via) (assoc :via (vec via)))
+                     :visible-to (into (space/here world actor) (space/present world place))}])))
+
+(defn- stopped-events
+  "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
+  and their party go as far as the stopper's place and stand there, always
+  (docs/traversal-design.md, 3.5), so the two are together; no move at all
+  when the stopper is in the place they are leaving. A :traversal/stopped
+  records it, seen by everyone there then."
+  [world actor to path {:keys [stopper probability]}]
+  (let [here (space/location-of world actor)
+        place (:place stopper)
+        moves (when (not= place here) (walk-events world actor place path))
+        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)]
+    (conj (vec moves)
+          (traversal/stopped actor {:by (:id stopper) :place place :to to
+                                    :activity (:activity stopper) :probability probability}
+                             (into (space/present world place) (cons actor movers))))))
+
+(defn- ask-on-the-way
+  "walk's :query-fn: ask the decision model about the candidates the walk
+  meets (manor.judging.traversal: in the place left, the places passed
+  through and the destination), from the world as it is now. The result
+  says where the walker set off from and what was decided; with no
+  candidate left, nothing is asked. The run's events go in for what the
+  walker and each candidate lately saw."
+  [world actor {:keys [to]} {:keys [decide events]}]
+  (let [here (space/location-of world actor)]
+    (if-let [{:keys [state questions question-of] :as asked} (traversal/ask world (events) actor to)]
+      (assoc (traversal/decided asked (decide "decision/traversal" state questions
+                                              {:walker actor :to to :question-of question-of}))
+             :from here)
+      {:from here :path (space/walk-path world here to)})))
+
+(defn- still-so?
+  "Is what was decided about `actor`'s walk to `to` still so in `world`,
+  after the call: they are where they set off from, the way is the same,
+  and whoever stopped them is still in their place?"
+  [world actor to {:keys [from path stopper]}]
+  (and (= from (space/location-of world actor))
+       (= path (space/walk-path world from to))
+       (or (nil? stopper) (contains? (space/present world (:place stopper)) (:id stopper)))))
+
+(defn- moved?
+  "Did `actor` move in `events`?"
+  [actor events]
+  (some #(and (= :agent/moved (:type %)) (= actor (:actor %))) events))
+
+(defn- stopped-reply
+  "The reply to a stopped walk (`event`, its :traversal/stopped), whether
+  the walker moved or not: the stopped line first, plainly
+  (traversal/stopped-line: where, by whom, and what they are doing), then
+  on the next line the `arrival` view of the place the walker now stands
+  in, as JSON. One string, so the line can't be missed among the view's
+  fields and the reply never says they arrived."
+  [world actor event]
+  (str (traversal/stopped-line world event) "\n" (fmt/->json (arrival world actor))))
+
+(def ^:private changed-on-the-way
+  "things changed while you set off, and you haven't gone; walk again")
+
+(def walk
+  "`walk` anywhere in the current area, free. A walk that meets someone
+  who might stop the walker (traversal/asks?: in the place left, a place
+  passed through or the destination) is a query instead (:kind-for): the
+  decision model is asked once, and the walk ends where the first
+  candidate that stops the walker leaves them (`stopped-events`), or at
+  the destination. Such a query doesn't count towards :max-queries
+  (:query-limit? false): walk has its own :per-turn. The call is made
+  outside the world's lock, so its :on-result checks the walk again on the
+  world as it is then (`still-so?`), and makes no move if it no longer
+  holds."
+  (let [base (custody/refusing-taken
+              {:name :walk
+               :kind :free
+               :query-limit? false
+               :doc (prompts/doc "docs/walk.md")
+               :args [:map [:to :string]]
+               :per-turn physical/walks-per-turn
+               :valid? walk-reason
+               :effect (fn [world actor {:keys [to]}]
+                         (walk-events world actor to (space/walk-path world (space/location-of world actor) to)))
+               :query-fn ask-on-the-way})
+        ok? (fn [world actor args] (nil? (a/check base world actor args)))]
+    (assoc base
+           ;; an invalid walk stays free, so it's refused as one, with no call
+           :kind-for (fn [world actor {:keys [to] :as args}]
+                       (if (and (ok? world actor args) (traversal/asks? world actor to)) :query :free))
+           :on-result (fn [world actor {:keys [to] :as args} result]
+                        (when (and (ok? world actor args) (still-so? world actor to result))
+                          (if (:stopper result)
+                            (stopped-events world actor to (:path result) result)
+                            (walk-events world actor to (:path result)))))
+           :reply (fn
+                    ([world actor _] (arrival world actor))
+                    ([world actor args {:keys [events]}]
+                     ;; a stop comes first: a walker stopped where they are makes no move
+                     (let [stopped (first (filter #(and (= :traversal/stopped (:type %)) (= actor (:actor %))) events))]
+                       (cond stopped (stopped-reply world actor stopped)
+                             (moved? actor events) (arrival world actor)
+                             :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way)))))))))
+
 (def actions
   [;; overrides the built-in, which everyone sees: here only people present notice
    {:name :pass
     :doc (prompts/doc "docs/pass.md")
     :effect (fn [world actor _] [{:type :agent/passed :visible-to (space/here world actor)}])}
 
-   (custody/refusing-taken
-   {:name :walk
-    :kind :free
-    :doc (prompts/doc "docs/walk.md")
-    :args [:map [:to :string]]
-    :per-turn physical/walks-per-turn
-    :valid? (fn [world actor {:keys [to]}]
-              (let [here (space/location-of world actor)]
-                (cond (nil? (space/location world to))
-                      (str to " is not a place. Use a place id: " (places/examples (places/walkable world here))
-                           (when (and (contains? (places/area-names world) to) (not= to (places/area-of world here)))
-                             (str "; to go to the " to ", use travel")))
-                      (= to here) (str "you are already in " (places/loc-name world to))
-                      (not (contains? (space/area world here) to))
-                      (str (places/loc-name world to) " is not within walking distance of here; use travel")
-                      :else (physical/movement-reason world actor 0))))
-    :effect (fn [world actor {:keys [to]}]
-              (custody/along world actor 0
-                             [{:type :agent/moved :data {:from (space/location-of world actor) :to to}
-                               :visible-to (into (space/here world actor) (space/present world to))}]))
-    :reply (fn [world actor _] (arrival world actor))})
+   walk
 
    {:name :call
     :kind :free :per-turn max-calls

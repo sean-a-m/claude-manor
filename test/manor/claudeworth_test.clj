@@ -403,6 +403,30 @@
           (is (= 1 (count ps)))
           (is (str/includes? (first ps) "agent \"Pugh\": :routine entry")))))))
 
+(deftest a-walk-records-the-places-passed-through
+  (let [run (start)
+        moves #(filter (fn [ev] (= :agent/moved (:type ev))) (e/events run))
+        walk! (fn [actor to] (resolve/resolve! run actor (action run :walk) {:to to}))]
+    (try
+      @(e/place! run "pugh" "staircase")
+      @(e/place! run "lady-claudeworth" "secretarys-room")
+      (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+      (testing "through the gallery, the staircase and the hall, in order; the party's moves carry it too"
+        (is (:ok (walk! "hale" "study")))
+        (let [[own along] (take-last 2 (moves))]
+          (is (= {:from "secretarys-room" :to "study" :via ["gallery" "staircase" "entrance-hall"]}
+                 (:data own)))
+          (is (= ["gallery" "staircase" "entrance-hall"] (get-in along [:data :via])))
+          (testing "recorded only: nobody in the places passed sees it"
+            (is (not (contains? (:visible-to own) "pugh")))
+            (is (= #{"hale" "lady-claudeworth"} (:visible-to own))))
+          (is (= "Hale goes from Secretary's room to Study." (narrate/describe own (narrate/names (e/world run)))))))
+      (testing "next door, no :via"
+        (is (:ok (walk! "hale" "entrance-hall")))
+        (is (= {:from "study" :to "entrance-hall"} (:data (last (filter #(= "hale" (:actor %)) (moves)))))))
+      (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+      (finally (e/stop-run run)))))
+
 (deftest walking-and-travelling
   (let [run (start)
         world (e/world run)]

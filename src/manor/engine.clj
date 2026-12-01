@@ -79,8 +79,10 @@
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
    :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
-   :decision-model nil              ; typed answers to closed questions (manor.io.decisions), e.g. "~typesafe/jev-latest";
-                                    ; nil: no decision calls. Always on OpenRouter, even with :llm :pi
+   :decision-model "~typesafe/jev-latest" ; typed answers to closed questions (manor.io.decisions); required:
+                                    ; nil makes the first decision call throw. Always on OpenRouter, even with
+                                    ; :llm :pi, so a real run needs MANOR_OPENROUTER_API_KEY once something decides
+                                    ; (the client is made on the first call); a :mock run uses the free mock
    :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
    :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :plain-calls :first              ; on :plain, the calls of one interpreter response carried out: :first, or :chain (experimental)

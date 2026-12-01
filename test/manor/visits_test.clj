@@ -789,8 +789,8 @@
   (let [run (start {} {})
         invite (action run :invite)]
     (try
-      (is (= :free (a/kind invite {} {:who "mrs-bell"})))
-      (is (= :query (a/kind invite {} {:person "Mrs Bell"})))
+      (is (= :free (a/kind invite {} "ada" {:who "mrs-bell"})))
+      (is (= :query (a/kind invite {} "ada" {:person "Mrs Bell"})))
       (let [world (e/world run)]
         (is (str/includes? (get-in (a/->tool invite world) [:function :description]) "my father, Sir Henry Vane"))
         (is (str/includes? (visits/rules world) "my father, Sir Henry Vane"))

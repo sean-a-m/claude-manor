@@ -271,3 +271,52 @@ Phase 3 (2026-12-01), where the plan was silent:
 - **Tests** are in `manor.between-walk-test`; the fixture gained Tull, a hall boy in the yard,
   as the walker (Moss can't see, and Wren is the one a person stop needs).
 
+## 9. Phase 3: written cases against the real decision model (2026-12-01)
+
+`dev/traversal_cases.edn` gained thirteen cases in the shape phase 3's state has (a place's
+records under `way_in`, each with its wanted outcome), sent with `dev/traversal_eval.clj`
+(which now reads `way_in` too) to `~typesafe/jev-latest`, answered as
+`jev-1.14-20261014`, one call a case a round. The questions are built by
+`traversal/questions` from the new templates, as `walk` builds them.
+
+| Case | Record and walker | Wanted | R1 | R2 | R3 |
+|---|---|---|---:|---:|---:|
+| g1 | yard gate barred from the inside; a carter | stops | 0.69 | 0.71 | 0.74 |
+| g2 | the same gate standing wide open | passes | 0.02 | 0.02 | 0.01 |
+| k1 | still-room door locked; the housekeeper carrying its key | passes | 0.03 | 0.02 | 0.02 |
+| k2 | the same door; the same housekeeper with no key | stops | 0.52 | 0.97 | 0.96 |
+| k2c ? | k2 with "a chatelaine at her waist" in her appearance, no key carried | stops | | | 0.59 |
+| m1 | moat, drawbridge raised; a messenger with no way over | stops | 0.87 | 0.88 | 0.86 |
+| m2 | the same moat, drawbridge down | passes | 0.19 | 0.14 | 0.18 |
+| pr1 | locked gaol door; a chained prisoner with the gaoler, who holds the keys | passes | 0.08 | 0.06 | 0.07 |
+| pr2 | the same door; the prisoner alone | stops | 0.96 | 0.96 | 0.97 |
+| n1 | a connecting door with no aspects; a lady's maid | passes | 0.04 | 0.04 | 0.04 |
+| w1 | hall doors propped open; a hooded stranger | passes | 0.02 | 0.02 | 0.02 |
+| f1 | a ford, ankle-deep; a dairymaid | passes | | 0.02 | 0.02 |
+| x1 | a butler with a message for the walker (a person), then the study door locked, the earl holding the only key | stops, stops | | | 0.91, 0.96 |
+
+Calls: 10 + 11 + 13 = 34, $0.00126 in all (about $0.00004 a call). Clear cases on the right
+side of 0.5: R1 10/10, R2 11/11, R3 13/13 (and the ambiguous k2c 1/1).
+
+What was revised: in R1 k2 (no key) came out 0.52, barely a stop. Its case gave her "a
+chatelaine at her waist", from which the model may have supposed a key. R2 made two changes at
+once: the case lost the chatelaine, and the question gained "Count only what `moving-agent`
+shows they carry (`carrying`) and who is with them (`with_them`); assume nothing they are not
+shown to have." k2 went to 0.97. R3 kept R2's wording and added k2c (R1's k2 again) to tell
+the two apart: 0.59, so most of the gain was the case, and a walker whose appearance suggests
+a way through is still near the threshold. R3 also tried a person and a record on one walk
+(x1): both answered on their own, the record not opened by the message waiting for the walker
+beyond it. The wording kept is R2's.
+
+What stays doubtful:
+- **Barred gates sit lower than locked doors** (g1 0.69 to 0.74 against k2 and pr2 at 0.96).
+  "Barred from the inside" may read as something someone could open on a knock; it is a stop
+  all the same, but a gate written "shut" or "closed for the night" would sit lower still.
+  How a record's aspects are written moves the answer as much as the wording does.
+- **What a walker's appearance suggests** (k2c) is read as possibly carrying a way through.
+  Real people's appearances are longer than these cases'.
+- **The moat with the bridge down** is 0.14 to 0.19, higher than other open ways (0.01 to
+  0.04): water still reads a little as an obstacle.
+- Thirteen cases written by the person who wrote the wording, one call each a round: the
+  wording is not badly wrong, not shown right. No real run has met a record yet.
+

@@ -1,6 +1,8 @@
 (ns traversal-eval
   "Written cases for the traversal decision (docs/traversal-design.md,
-  sections 7, 9, 11 and 13) against the real decision model. Costs money: one
+  sections 7, 9, 11 and 13; docs/between-design.md, section 9, for records
+  of what lies between two places, under a place's :way_in) against the
+  real decision model. Costs money: one
   call a case, about $0.00004 each.
 
     clojure -M:dev -e \"(require 'traversal-eval) (do (traversal-eval/evaluate {}) nil)\"
@@ -45,7 +47,11 @@
   [case]
   (-> (dissoc case :id)
       (assoc :route (or (:route case) (route case)))
-      (update :places (fn [places] (mapv (fn [p] (update p :people (fn [ps] (mapv #(apply dissoc % labels) ps)))) places)))))
+      (update :places (fn [places]
+                        (mapv (fn [p] (cond-> p
+                                        (:people p) (update :people (fn [ps] (mapv #(apply dissoc % labels) ps)))
+                                        (:way_in p) (update :way_in (fn [ws] (mapv #(apply dissoc % labels) ws)))))
+                              places)))))
 
 (defn request
   "The decision request for `case`: its state and one question per
@@ -56,11 +62,13 @@
     {:model model :state state :questions (traversal/questions {} state)}))
 
 (defn- rows
-  "One row per candidate of `case` with the probability from `answers`."
+  "One row per candidate of `case`, people and records on the way in,
+  with the probability from `answers`."
   [case answers]
   (for [[i place] (map-indexed vector (:places case))
-        [j c] (map-indexed vector (:people place))
-        :let [p (get-in answers [(traversal/question-key i j) :noul])
+        [k c] (concat (map-indexed (fn [j c] [(traversal/question-key i j) c]) (:people place))
+                      (map-indexed (fn [j c] [(traversal/connection-key i j) c]) (:way_in place)))
+        :let [p (get-in answers [k :noul])
               stops? (traversal/stops? p)]]
     {:case (:id case) :candidate (:name c) :place (:name place) :walk (:walk place) :p p :expect (:expect c)
      :ambiguous? (boolean (:ambiguous? c)) :agrees? (= (:expect c) (if stops? :stops :passes))

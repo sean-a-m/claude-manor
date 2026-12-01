@@ -157,10 +157,10 @@ place before it.** They are stopped before they arrive in the place beyond. This
 purpose from a stop by a person, where the walker stands in that person's place
 (traversal 3.5).
 
-**6.3 Journeys between areas.** `travel` isn't checked for people either (traversal 3.11).
-*Recommended: leave it out with the rest of `travel`.* A record on a journey's route can be
-written and is seen from both ends, but stops nobody yet. Authors should put a gate on a
-walkable step if it is to matter now.
+**6.3 Journeys between areas. Decided (the user, 2026-12-01) and built: traversal section
+16.** `travel` checks its way as a walk does, one timed leg a call: a record on a walkable
+step of the stage, or on the timed leg itself, is a candidate as on a walk, and stopped by it
+the traveller stands in the place before it.
 
 **6.4 What is the stopped walker told?** *Recommended: the record's name and aspects,* as
 in phase 3. The alternative is the name alone, leaving them to `look`.
@@ -440,7 +440,8 @@ What worked:
 - **A shut door that isn't barred stopped nobody.**
 
 What is wrong, or was not seen:
-- **`travel` goes through a record unasked** (6.3). Li travelled from the covered street to
+- **`travel` goes through a record unasked** (6.3; since fixed, traversal section 16: travel
+  checks each stage of its way). Li travelled from the covered street to
   the stall and back, through the gate of the inner court, with no question. The gate was
   the case this work started from, and as authored it can stop nobody going to the stall.
 - **The key's holder passes a locked door and it stays locked.** Gao went in and out in round

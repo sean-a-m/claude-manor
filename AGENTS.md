@@ -42,7 +42,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
-| `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once: let them pass, or keep them, which sets their activity aside and gives them their ordinary tools; mock-tested), a real run of it and a conversation from the reaction left; roadmap B30 |
+| `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once: let them pass, or keep them, which sets their activity aside and gives them their ordinary tools; mock-tested), a real run of it and a conversation from the reaction left; `travel` checks its way the same way, one timed leg a call (section 16, mock-tested); roadmap B30 |
 | `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phases 1 to 4 built and mock-tested (the data, seen from both places, a walk meets them: the decision model judges whether one stops a walker, who then stays in the place before it; a judged act or job changes a record's aspects); a real run (phase 5) and the open questions in its section 6 remain; roadmap B31 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
@@ -177,7 +177,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     builtins.clj   pass/carry-on/note/say/whisper/pray + GM spawn/retire/announce/ask-human/done
     spawn.clj      adding an agent: spawn-events, its id, the cap on active people
     occupation.clj being busy, asleep or hibernating: occupy, free, interrupt, resume, hibernations
-    space.clj      locations graph, positions, travel, move + GM route tools, pathfinding
+    space.clj      locations graph, positions, travel, move + GM route tools, pathfinding (walk-path, travel-path,
+                   journey-stage: one call of travel), a journey's private waypoint line
     between.clj    what lies between two places (a door, a gate): records by id at [:space :between], description
                    and aspects only (`of`, `at`, :between/added, :between/aspects-changed; docs/between-design.md);
                    a walk meets them as candidates in judging/traversal
@@ -255,7 +256,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  pass, jobs ending, the steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
                  :defaults :mock-day ...}) installs every mechanic
-  ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel, sleep, rouse),
+  ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel: one timed leg a call,
+                 checked as a walk is; sleep, rouse),
                  views, hibernation, rules (rules prompt, judge brief, briefs), init (world-file
                  checks, starting state, holidays), mock (the scripted mock policy), scene (the scene
                  page's hooks: household funds, plans, works)

@@ -1214,7 +1214,7 @@ Left:
   state carries the full route and what each person lately saw (design 3.4, 3.5, 3.7). Stops
   happened in the second real run (section 10); route-aware wording addressed its mistaken
   stops on departure when re-asking the saved decisions (section 11). Movement within the
-  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them`, the second setting their activity aside and giving them their ordinary tools within the answer, judged turn-ending ones included (design section 12). The decision question asks whether someone would halt the walker for any reason, keeping them or telling or giving them something (design section 13). Next: a real run of it, then a conversation from the reaction. After its first real run (design section 14) free actions in a reaction leave the activity set aside and `pass` there reads as the stop (section 15); a conversation from the reaction and a pass over the prompts are put off.
+  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them`, the second setting their activity aside and giving them their ordinary tools within the answer, judged turn-ending ones included (design section 12). The decision question asks whether someone would halt the walker for any reason, keeping them or telling or giving them something (design section 13). Next: a real run of it, then a conversation from the reaction. After its first real run (design section 14) free actions in a reaction leave the activity set aside and `pass` there reads as the stop (section 15); a conversation from the reaction and a pass over the prompts are put off. `travel` now checks its way as `walk` does, one timed leg a call, whoever stops a traveller reacting (design section 16, mock-tested); a real run of it is left.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed
@@ -1233,8 +1233,8 @@ a record's places lets the scene judge change its aspects as it changes the plac
 new tool or argument (the design's section 10). All mock-tested; no real agent model has met
 a record. A first real run on `palace-court` (the design's section 11,
 `old-test-runs/between-first-run-2026-12-01`): a locked door stopped the man without its key and
-let its holder by, and a judged act unlocked it. Left from it: `travel` passes a record
-unasked, a key's holder leaves a locked door locked, naming a record in `act-on`'s `on` gets
+let its holder by, and a judged act unlocked it. `travel` now meets records as `walk` does
+(traversal design, section 16). Left from it: a key's holder leaves a locked door locked, naming a record in `act-on`'s `on` gets
 the wrong reason, and nobody has yet barred anything or met a way barred against them. Also
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).

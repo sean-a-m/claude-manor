@@ -253,6 +253,8 @@ Each action is a map. Each role's actions become that role's LLM tools.
                                      ; it both kinds' keys (:effect, :query-fn, :judge-job ...) and a :hint
  :query-limit? false                 ; optional, queries only: this query doesn't count towards
                                      ; :max-queries (the ruleset's walk, limited by its own :per-turn)
+ :ends-turn? (fn [world actor args result events] bool) ; optional, queries only: does this call
+                                     ; end the turn, as a final would? (the ruleset's travel)
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
  :valid?  (fn [world actor args] nil-or-reason-string)
  :admission :your/task ; optional final-action adjudicator, before any effects
@@ -261,7 +263,8 @@ Each action is a map. Each role's actions become that role's LLM tools.
                                      ; (fn [world actor]) => n or nil (no limit)
  :limit-key :speech                  ; optional: actions with the same key share :per-turn
  :hint    "..."                      ; optional: replaces the kind's hint ("Ends your turn.") in the tool description
- :reply   (fn [world actor args] data)}   ; :free only, optional: the tool result instead of "ok"
+ :reply   (fn [world actor args] data)}   ; optional: the tool result instead of "ok" ("done" for a final),
+                                     ; from the world after the effect; a :final's only on a sequential turn
 ```
 
 **Roles and capabilities:** an agent gets an action as a tool when its `:roles` admits their role
@@ -325,6 +328,15 @@ occupation set aside, and the turn-ending action that ends the answer ends it un
 `carry-on` or `:leaves-occupation?`. An asking's `:mock` may be a function of the mock's ctx. An action marked
 `:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
 the one so far (a walker stopped on the way; see "Locations").
+
+**A query that ends the turn (`:ends-turn?`):** asked once the query's `:on-result` is applied
+and everyone its `:react` named has answered, with `events` the run's events since; when true
+the turn is over as after a final. The call goes into the turn's `:finals` marked `:applied?`:
+it was applied when called, in a simultaneous group too, so the group doesn't apply it again,
+the turn isn't forfeited and no reminder is sent; an occupation set aside ends as with any
+turn-ending action. Give such an action `:kind :final` (its tool's hint and the reminders'
+list of turn-ending tools) and a `:kind-for` that makes it a query when it asks. The ruleset's
+`travel` is the one so far.
 
 **Per-turn limits:** `:per-turn n` caps how often an action can be used in one turn; it suits
 free and query actions (a turn has only one final action anyway). Only accepted uses count: a call
@@ -1244,8 +1256,31 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   (`traversal/stopped-between.md`) are filled from the event alone, so a record changed later
   doesn't change what they say; the aspects are the only reason given. After the call, a
   stop by a record is applied only if the walker is where they set off, the way is the same
-  and the record is still between those two places on it. `travel` meets none (design 6.3):
-  put a gate on a walkable step if it is to matter.
+  and the record is still between those two places on it. `travel` meets them as a walk does
+  (below).
+- **`travel` goes one timed leg a call and is checked as a walk is** (docs/traversal-design.md,
+  section 16). The way is `space/travel-path` (quickest by total travel, then fewest places,
+  then ids from the first; its total is `space/distance`'s), and one call covers
+  `space/journey-stage` of it: the walkable stretch to the first timed connection, that leg,
+  and when the leg takes at most a round the walkable stretch after it, as far as the
+  destination or the next timed leg; a longer leg leaves the traveller in transit to its far
+  end. Its candidates are a walk's on that stage's path (people in the place left, places
+  passed and the place entered, records on every step including the leg), but nobody at the
+  far end of a long leg. With none, `travel` is an ordinary `:final`, deferred in a
+  simultaneous group, with no call; with some, its `:kind-for` makes it a query (not counted
+  towards `:max-queries`) that asks the decision model once, stops the traveller as a walk
+  stops a walker (in a person's place, before a record), has the person who stops them react
+  as for a walk (let pass, they go on along the stage, over the leg too), and ends the turn
+  (`:ends-turn?`) once they are past the stage's walkable start; stopped before the leg, they
+  keep their turn. Their party goes with them through `custody/along`, with the rounds of each
+  move. Short of the destination by the one-leg rule, the traveller alone gets
+  `:travel/waypoint` (data `{:at :to}`, `:walk?` when the rest is within walking distance):
+  "You have come as far as <place> on the way to <destination>; travel again to go on."
+  (`travel/waypoint.md`, or `travel/waypoint-walk.md`); a traveller in transit is marked
+  `[:travel :bound]` by a `:system` `:travel/bound`, and `space/arrivals` gives the waypoint
+  with their arrival. The reply to a call ending at a waypoint begins with the same line. An
+  area named is aimed at from where each call starts (its nearest place from there), and is
+  reached once the traveller is in it.
 
 **Records changed by what people do** (docs/between-design.md, section 10). A record is judged as
 the place is. On every judged act or job (`spend-time`/`work-on` jobs, works' jobs, `act-on`,

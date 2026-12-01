@@ -9,7 +9,8 @@ and replayed decision inputs (section 11). Phase 6, the reaction, is built and m
 in its simplest form (section 12): whoever stops a walker answers at once whether they let
 them pass; its first real run is section 14. The decision question now asks whether
 someone would halt the walker for any reason, to keep them or to tell or give them
-something (section 13).
+something (section 13). `travel` checks its way the same way, one timed leg a call (section
+16; mock-tested).
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -202,8 +203,9 @@ The server-outage rule in AGENTS.md applies: no fallback.
 
 **3.11 Other ways of moving.** `travel`, following, the hibernation move and GM moves don't go
 through `walk`. *Recommended: `walk` only for now.* A follower goes with a leader's walk, so
-that case is covered by the party. `travel` between areas needs its own thinking (a journey
-of several rounds has no place to stop in) and is left out.
+that case is covered by the party. **`travel` decided and built (2026-12-01): section 16.** It
+checks its way as a walk does, one timed leg a call, so a long journey is made a stage at a
+time and each stage can be stopped.
 
 **3.12 The reaction (phase 6), in outline only.** The plan as given is a second decision call
 choosing between a plain stop and a reaction turn. A request holds several questions, so this
@@ -1021,3 +1023,144 @@ Tests (`manor.traversal-test`): after `stop-them`, `say` and `look` leave the ac
 aside and `carry-on` is still offered and returns to it; `spend-time` ends the answer with
 the new activity in place of the old; `pass` is narrated as the stop and ends the activity.
 Mock-tested only; not seen again with a real model.
+
+## 16. Travel checks its way as a walk does, one timed leg a call (2026-12-01)
+
+The problem (`docs/between-design.md`, 6.3 and section 11): `travel` went anywhere reachable
+and checked nothing. It took in the walkable steps before and after a timed connection, so a
+gate or a keeper on them was never met, and on a journey of several timed legs the traveller
+stood in none of the places between: a maid travelled from the covered street to a stall and
+back through the inner court's gate with no question asked.
+
+Decided by the user:
+
+1. `travel` checks its path as `walk` does, and the two should become more alike (they may be
+   joined into one command later; not now).
+2. **One timed leg a call.** A call covers the walkable stretch (travel-0 connections) from
+   where the traveller stands to the start of the first timed connection on the way, then that
+   leg. When the leg arrives within the turn (a journey of one round) it carries on over the
+   walkable stretch after it, as far as the destination or the start of the next timed leg,
+   all checked in the same decision call. When the leg takes longer, the traveller is in
+   transit and arrives at its far end; nobody there is asked, and going further is another,
+   checked, call. To go on, the agent travels again with the same destination; agents never
+   plan routes: the engine picks the way.
+3. Everything on the stretch is a candidate exactly as for a walk: people in the place left,
+   places passed and the place entered, and records on each step, a record on the timed leg
+   itself included (stopped by it, the traveller stays at the leg's near end). Stopped by a
+   person the traveller stands in their place and that person reacts, as for a walk; by a
+   record, in the place before it. A traveller let pass goes on as a walker let pass does,
+   over the leg too.
+4. Stopped before any time has passed (before the leg) the traveller keeps their turn, as a
+   stopped walker does; a travel that got as far as the leg ends the turn, as before.
+5. With nothing on the stretch to ask about, travel makes no model call and behaves as before
+   for a single-leg journey.
+6. A call that ends short of the destination because of the one-leg rule (not a stop) gives
+   the traveller a private line, from a template, that reaches their later prompts: an event
+   visible only to them, emitted with the arrival for a long leg. Others see only the ordinary
+   move or arrival.
+7. In a simultaneous group a travel that asks is applied at once, as a judged walk is; one
+   with nothing to ask stays an ordinary turn-ending action, deferred as before.
+
+What was built:
+
+- **The path and the stage** (`manor.core.space`): `travel-path` is the quickest way by total
+  travel, then the fewest places, then the lowest ids from the first (a Dijkstra over
+  `[cost places path]`), so it never depends on map order as `path`'s ties among travel-0
+  steps did; its total is always `distance`'s, so `places/way-in` and the `journeys` view are
+  unchanged (they still use `path`/`distance`). `journey-stage` splits a path into the stage
+  of one call: `{:path :before :leg :end}`, `:before` the places where no time has passed (the
+  place left and the walkable stretch), `:leg` the timed connection or nil. `rounds-to` gives
+  the rounds to a place on the way.
+- **The engine: a query may end the turn.** A new action key, `:ends-turn? (fn [world actor
+  args result events])`, read in `turn/handle-call` after `run-query!` returns (after the
+  `:on-result` and every reaction; `events` are the run's events since the result was
+  applied, which `run-query!` now returns as `:events`). When true, the call is added to the
+  turn's `:finals` as `{:action :args :applied? true}` and the turn is done at `max-finals`.
+  Every place that reads a turn's finals:
+  - `round/run-group!` applies a simultaneous group's finals afterwards: it skips those marked
+    `:applied?`, so an asked travel is applied once (tested on a bell scenario in
+    `manor.engine-test` and on the fixture in `manor.travel-test`).
+  - `seat/activate` forfeits a turn with empty `:finals`, and the seat's reminder fires while
+    they are empty: a turn ended by such a query has one, so it is neither forfeited nor
+    reminded.
+  - `engine/plain.clj` ends a turn on `:done?` and, in `:chain` mode, stops after a call that
+    added a final: both hold, since the query sets both (tested through a plain bell turn).
+  - `turn/human-calls` finishes on `:done?` (tested); `tools/plain_cases.clj` builds its call
+    options as a sequential seat does, so its `act!` set-up applies a travel as the seat would.
+  - `talk.clj` reads a line's first final for its outcome; travel is not a speaking-turn tool,
+    and an answer (`ask.clj`) counts finals only for "was it answered", unchanged.
+  - `max-finals` is honoured; `use-up` and `:used` run as for any query; `stop-interrupted!`
+    runs when the query begins (as for any query) and again when it ends the turn, so it also
+    ends an occupation that a reaction's turn kept set aside; `wake-after-moves!` runs after
+    the `:on-result` as for walk; arrivals and the hibernation wakings come from the round.
+- **A turn-ending action's `:reply`**: `resolve/apply-action!` now returns a turn-ending
+  action's `:reply` (from the world after it), which `handle-call` already used for judged
+  finals; so a final travel that ends at a waypoint replies with the line and the view. A
+  free action's reply is unchanged.
+- **`travel`** (`manor.ruleset.actions/travel`), wrapped by `custody/refusing-taken`: its
+  `:kind-for` is `:final` when nothing on the stage could stop the traveller
+  (`traversal/asks-along?`), otherwise `:query`, not counted towards `:max-queries`. The
+  query asks once over the stage's path (`traversal/ask-along`, the walk's request on any
+  path; the state's `to` is the stage's end), applies the move or the stop through walk's own
+  `stopped-moving`, has the stopper react through walk's `reacting` with a travel's own going
+  on (`travel-onward`, over the rest of the stage, leg included), and ends the turn unless the
+  traveller is still in one of the stage's `:before` places (`:ends-turn?`). The party goes
+  through `custody/along` with the rounds the move takes (`rounds-to`), on each stretch and on
+  the leg. `journey-still-so?` checks again after the call, as walk's `still-so?` does.
+  Walk's helpers became shared: `walk-events` takes the rounds; `stopped-events` is
+  `stopped-moving` with a walk's move; `reaction` is `reacting` with walk's `onward`.
+- **The private line** (`:travel/waypoint`, `space/waypoint`, data `{:at :to}` and `:walk?`,
+  visible to the traveller only): "You have come as far as {place} on the way to
+  {destination}; travel again to go on." (`travel/waypoint.md`), or, when the rest is within
+  walking distance (after a long leg, whose far end's area holds the destination),
+  `travel/waypoint-walk.md`: "..., which is within walking distance from here; walk on to go
+  there." A traveller going into transit short of the destination gets `:travel/bound`
+  (`:system`, reducer sets `[:travel :bound]`), and `space/arrivals` emits the waypoint with
+  their arrival. The reply to a call that ends at a waypoint begins with the same line. One
+  line, the same for every audience, like the stopped line.
+- **Agents' text**: `docs/travel.md` (no variants), "Getting about" in `rules/` and
+  `plain/rules/`: a journey may be stopped as a walk may, a long way is made a stage at a
+  time, travel again from where you arrive. The interpreter reads `:tools`' rules and
+  `docs/travel.md`; its guide and `plain/agent/turn-closing*.md` say nothing that became
+  false ("travelling a long distance ... ends your turn" still holds once set out).
+
+Choices the decisions didn't make:
+
+- **The destination when an area was named.** Each call aims at the area's nearest place from
+  where that call starts (`destination-from`), and once the traveller is in the area named,
+  they have arrived (no waypoint). So `travel {to "farm"}` from far off goes to the area's
+  nearest place as seen from each waypoint; this can differ from the place first aimed at,
+  which is fine since the area was what was asked for.
+- **Nobody at the far end of a long leg is a candidate** (`candidates` with
+  `{:people-at-end? false}`); a record on the leg is, since it is on the step being taken.
+- **A traveller stopped on the stretch after a one-round leg** has crossed the leg: the turn
+  ends and no waypoint line is given (it was a stop, not the one-leg rule).
+- **The rest of a journey within walking distance** after a long leg is a walk, as `travel`
+  refuses a place close by; the waypoint line then says to walk on.
+- **The reply in transit** is "done", as a final's was.
+- **`:ends-turn?` is general**, not travel's: an action gives `:kind :final` for its tool's
+  hint and the reminders' list, and `:kind-for` for when it asks.
+- **Mock**: the mock policy and mock days were not changed; every shipped world's journeys
+  are single legs.
+
+Tests: `manor.space-test` (`travel-path`, `journey-stage` on small maps); `manor.engine-test`
+(a query that ends the turn: simultaneous, human, plain, and one that doesn't);
+`manor.travel-test` on `test/fixtures/journey.edn` (yard - lane ~1~ green - market ~3~ farm
+- barn): a single leg with nothing on the way asks nothing and is a plain final; a keeper
+before the leg stops the traveller, who keeps their turn, and reacts; let pass, they go on
+over the leg and the turn ends; a record before the leg, on it, and after a one-round leg; two
+legs in two calls with the line after the first; a long leg in transit, arriving with the line
+and Ivy at the far end reading nothing of the destination; an area named; a party on each
+stage and stopped with the traveller; a simultaneous group applies an asked travel once and
+doesn't forfeit; a human seat; the texts for every audience; replay. `manor.custody-test`'s
+`followers-travel-too`, which travelled two timed legs in one call, now takes two calls and
+then a single three-round leg for the transit case.
+
+Left:
+
+- **A real run.** Not seen with a real model: whether agents travel again from a waypoint,
+  and whether the gate on the inner court's way to the stall now stops anyone.
+- **What journeys in the view says** is each area's total time, not that it takes more than
+  one call; left, as no shipped world has a journey of two timed legs.
+- **Walk and travel as one command** (decision 1), not done.
+- Others in places passed by a travel don't see it pass, as for a walk (3.9).

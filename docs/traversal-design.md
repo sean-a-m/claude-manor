@@ -116,7 +116,8 @@ and independence costs little since every question sees every candidate in the s
 its probability is over 50%, from the behaviour seen in 3.2 (0.08 against 0.86).
 `traversal/stops?` is that one test, and `traversal/first-stopper` takes the candidates in the
 order of the path and their probabilities and returns the first that stops the walker, or
-nil; among several in one place, the first in the list. Both are there to be changed: a
+nil; among several in one place who stop them, the likeliest (the user, 2026-11-30; the first
+listed when equal). Both are there to be changed: a
 different threshold, a roll, or candidates weighed together go into them and nowhere else.
 The probabilities go to the llm log, and the outcome is recorded in the event, so replay
 never asks again.
@@ -597,5 +598,9 @@ What is wrong:
   both scored over a half; the consort comes first by id, so Zhang was "stopped by" someone
   asleep behind a screen, which puzzled him.
 
-Not yet decided: how to stop the first two (section 3.5 is the rule that makes them).
+Since then (the user, 2026-11-30): the state gives the walk's `route`, the names of its places
+in the order walked, so the model can tell coming from going from passing, with no rule for
+any one case; and within a place the likeliest stopper is named. The question's wording only
+mentions the route: refining it is the user's, later. Where a stopped walker stands (3.5) is
+not yet decided again.
 

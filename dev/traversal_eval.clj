@@ -32,10 +32,18 @@
 
 (def ^:private labels [:expect :why :ambiguous?])
 
+(defn- route
+  "A case's :route when it gives none: the place left, the places it says
+  the walk passes through, and the destination, in that order."
+  [{:keys [from to places]}]
+  (vec (concat [from] (map :name (filter #(= "passing through" (:walk %)) places)) [to])))
+
 (defn sent-state
-  "The state of `case` as the model reads it: without the id and the labels."
+  "The state of `case` as the model reads it: without the id and the
+  labels, and with its :route (its own, or `route`)."
   [case]
   (-> (dissoc case :id)
+      (assoc :route (or (:route case) (route case)))
       (update :places (fn [places] (mapv (fn [p] (update p :people (fn [ps] (mapv #(apply dissoc % labels) ps)))) places)))))
 
 (defn request

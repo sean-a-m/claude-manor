@@ -191,8 +191,10 @@
 (defn state
   "What the decision model reads about one walk (3.7), as named fields:
   :moving-agent (`walker-entry`: the walker, named for whoever is moving
-  however they move), :from and :to (place names), and :places, the
-  places the walk meets that hold a candidate (`places`, what `candidates`
+  however they move), :from and :to (place names), :route (the names of
+  every place of the walk in the order walked, from the place left to the
+  destination: `path` is what manor.core.space/walk-path gave), and
+  :places, the places the walk meets that hold a candidate (`places`, what `candidates`
   gives: the place left, places passed through, the destination), in that
   order, each with its name, description, how the walk meets it (:walk)
   and its candidates.
@@ -200,11 +202,13 @@
   as others see them. The walker and each candidate carry what they
   lately saw in `events` (the run's, so far), each by their own view. No
   ids: a question points at its candidate by path (`candidate-path`)."
-  [world events walker to places]
-  (let [place-name #(:name (space/location world %) %)]
+  [world events walker to path places]
+  (let [place-name #(:name (space/location world %) %)
+        from (space/location-of world walker)]
     {:moving-agent (walker-entry world events walker)
-     :from (place-name (space/location-of world walker))
+     :from (place-name from)
      :to (place-name to)
+     :route (mapv place-name (cons from path))
      :places (mapv #(place-entry world events %) places)}))
 
 (defn question-key
@@ -286,8 +290,8 @@
   `first-stopper`) :state :questions :question-of}. Read the answers back
   with `probabilities` over :places."
   [world events walker to]
-  (when-let [{:keys [places] :as found} (on-the-way world walker to)]
-    (let [st (state world events walker to places)]
+  (when-let [{:keys [path places] :as found} (on-the-way world walker to)]
+    (let [st (state world events walker to path places)]
       (assoc found :candidates (in-order places) :state st
              :questions (questions world st) :question-of (question-of places)))))
 
@@ -346,15 +350,20 @@
   (narrate/render names "traversal/stopped.md" (stopped-params event names)))
 
 (defn first-stopper
-  "The first of `candidates` that stops the walker, or nil if none does.
-  `candidates` are in the order met: along the walk, and within one place in
-  the order listed. Each is a map with an :id, and `probabilities` maps each
-  :id to the probability that it stops the walker. A candidate with no
-  probability is an error, never taken as letting the walker by."
+  "The candidate that stops the walker, or nil if none does: in the first
+  place along the walk where anyone stops them, the one most likely to
+  (the first listed, when equal). `candidates` are in the order met, each a
+  map with an :id and its :place, and `probabilities` maps each :id to the
+  probability that it stops the walker. A candidate with no probability is
+  an error, never taken as letting the walker by. Several people stopping
+  someone together are not weighed together yet."
   [candidates probabilities]
-  (first (filter (fn [{:keys [id] :as candidate}]
-                   (let [p (get probabilities id)]
-                     (when-not (number? p)
-                       (throw (ex-info (str "No probability for the candidate " id) {:candidate candidate})))
-                     (stops? p)))
-                 candidates)))
+  (let [p (fn [{:keys [id] :as candidate}]
+            (let [p (get probabilities id)]
+              (when-not (number? p)
+                (throw (ex-info (str "No probability for the candidate " id) {:candidate candidate})))
+              p))
+        stoppers (some #(seq (filter (comp stops? p) %)) (partition-by :place candidates))]
+    (when stoppers
+      ;; the first of the highest: reduce keeps the earlier one on a tie
+      (reduce #(if (> (p %2) (p %1)) %2 %1) stoppers))))

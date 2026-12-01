@@ -990,8 +990,10 @@ When `:init` returns `:space`, the engine provides:
   (`"leaving"`, `"passing through"`, `"entering"`) and gives the walker and every candidate
   `recent`: what that person lately saw (this round and the one before, at most 15 lines, the
   narrated lines their own prompt shows; `traversal/recent-rounds`, `recent-cap`), read through
-  the query's `services` `(events)`. The first candidate in the order met (the place left, the
-  places passed through, the destination) over a half (`traversal/first-stopper`) stops the
+  the query's `services` `(events)`. The state also gives the walk's `route`, the names
+  of its places in the order walked. In the first place in the order met (the place left, the
+  places passed through, the destination) where anyone is over a half, the likeliest of them
+  (`traversal/first-stopper`) stops the
   walker, and where they and their party stand depends on where the stopper is: in the place
   left, they don't leave (no `:agent/moved`); in a place passed through, they move to it
   (`:agent/moved` with that `:to` and the places before it as `:via`); in the destination, they

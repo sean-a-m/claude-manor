@@ -47,8 +47,10 @@
     (is (= "guard" (:id (traversal/first-stopper candidates {"cook" 0.08 "groom" 0.1 "guard" 0.86})))))
   (testing "the earlier place wins, whatever the later probability"
     (is (= "groom" (:id (traversal/first-stopper candidates {"cook" 0.08 "groom" 0.6 "guard" 0.99})))))
-  (testing "in one place, the first listed"
-    (is (= "cook" (:id (traversal/first-stopper candidates {"cook" 0.7 "groom" 0.9 "guard" 0.2})))))
+  (testing "in one place, the likeliest of those who stop them; the first listed when equal"
+    (is (= "groom" (:id (traversal/first-stopper candidates {"cook" 0.7 "groom" 0.9 "guard" 0.2}))))
+    (is (= "cook" (:id (traversal/first-stopper candidates {"cook" 0.9 "groom" 0.7 "guard" 0.95}))))
+    (is (= "cook" (:id (traversal/first-stopper candidates {"cook" 0.8 "groom" 0.8 "guard" 0.2})))))
   (testing "a candidate with no probability is an error"
     (is (thrown? clojure.lang.ExceptionInfo (traversal/first-stopper candidates {"cook" 0.08})))))
 
@@ -154,7 +156,9 @@
         {:keys [state questions places candidates path]} (traversal/ask w [] "hale" "study")]
     (testing "the walker, where from and to, and only the places with candidates, in the order met"
       (is (= path ["gallery" "staircase" "entrance-hall" "study"]))
-      (is (= #{:moving-agent :from :to :places} (set (keys state))))
+      (is (= #{:moving-agent :from :to :route :places} (set (keys state))))
+      (testing "the route: every place of the walk by name, from the place left to the destination"
+        (is (= (map #(:name (space/location w %)) (cons "secretarys-room" path)) (:route state))))
       (is (= "Hale" (get-in state [:moving-agent :name])))
       (is (= {:dress "ink on his cuff"} (get-in state [:moving-agent :aspects])))
       (is (string? (get-in state [:moving-agent :position])))

@@ -20,6 +20,7 @@
             [manor.io.decisions :as decisions]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
+            [manor.judging.scene :as item-judge]
             [manor.judging.traversal :as traversal]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
@@ -605,13 +606,18 @@
   or else the asking's own mock answer (they stay stopped); every other
   call passes."
   [answers]
-  (fn [{:keys [agent-id asked step] :as ctx}]
+  (fn [{:keys [agent-id asked step role] :as ctx}]
+    (cond
+      ;; the checks of a judged action, which a policy handed in answers itself
+      (= :adjudicator role) {:tool :check-activity :args {:allowed true}}
+      (= :judge role) (item-judge/mock-judge ctx)
+      :else
     (if asked
       (let [calls (get answers agent-id)]
         (cond (nil? calls) ((:mock asked) ctx)
               (map? calls) calls
               :else (nth calls step {:tool :carry-on})))
-      {:tool :pass})))
+      {:tool :pass}))))
 
 (defn- reaction-run
   "`walk-run` with the people asked answering as `answers` says (`reacting`)."
@@ -683,7 +689,36 @@
         (finally (e/stop-run run))))))
 
 (deftest keeping-someone-opens-a-turn-of-ones-own
-  (testing "after stop-them: ordinary tools, free and turn-ending, and what they do ends the activity"
+  (testing "free actions after stop-them leave the activity set aside, and carry-on goes back to it"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them}
+                                     {:tool :say :args {:text "A letter came for you, sir."}}
+                                     {:tool :look}
+                                     {:tool :carry-on}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (let [reply (walk-with-reactions run "study")
+              tools (map (comp set :tools) (asked-logged run))]
+          (is (str/includes? reply "A letter came for you, sir."))
+          (is (every? #(contains? % "carry-on") (rest tools)) "carry-on stays offered after speaking and looking")
+          (is (empty? (of-type run :agent/freed)))
+          (is (occupation/engaged? (e/world run) "pugh"))
+          (is (= "staircase" (space/location-of (e/world run) "hale"))))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "spend-time ends the answer and takes up something else in place of the activity"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them}
+                                     {:tool :spend-time :args {:doing "seeing Mr Hale back to his room" :hours 0.5}}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (is (= 2 (count (asked-logged run))))
+        (is (not= "keeping the stairs" (:activity (w/busy (e/world run) "pugh"))))
+        (is (some? (w/busy (e/world run) "pugh")) "busy with the new activity")
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "pass after stop-them is narrated as stopping the walker, and ends the activity"
     (let [run (reaction-run {"pugh" [{:tool :stop-them}
                                      {:tool :say :args {:text "A letter came for you, sir."}}
                                      {:tool :pass}]}
@@ -694,7 +729,9 @@
               world (e/world run)]
           (is (= "staircase" (space/location-of world "hale")))
           (is (str/includes? reply "A letter came for you, sir."))
-          (is (nil? (w/busy world "pugh")) "acting in place of the activity ends it, as on their own turn")
+          (is (str/includes? reply (narrate/describe (first (of-type run :traversal/held)) (narrate/names world))))
+          (is (empty? (of-type run :agent/passed)))
+          (is (nil? (w/busy world "pugh")) "a turn-ending action other than carry-on ends it")
           (is (= 3 (count (asked-logged run)))))
         (is (replays? run))
         (finally (e/stop-run run)))))

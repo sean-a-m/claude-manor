@@ -320,8 +320,9 @@ they did (its `:events` include the answers'). It is asked again about the event
 answers made, until it names nobody. An asking may carry `:turn {:begun? (fn [events])
 :actions [...]}`: once `begun?` is true of the events since it was put, the person's tools
 are `:actions` and their own ordinary ones (no conversation, no `:ask` action), under the
-run's `:max-steps` and `:max-queries`, and what they do ends an interrupted occupation as on
-their own turn. An asking's `:mock` may be a function of the mock's ctx. An action marked
+run's `:max-steps` and `:max-queries`; free actions and queries leave an interrupted
+occupation set aside, and the turn-ending action that ends the answer ends it unless it is
+`carry-on` or `:leaves-occupation?`. An asking's `:mock` may be a function of the mock's ctx. An action marked
 `:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
 the one so far (a walker stopped on the way; see "Locations").
 
@@ -1046,9 +1047,12 @@ When `:init` returns `:space`, the engine provides:
   `:traversal/kept` (same data) and sets the stopper's activity aside as an interruption
   does (`:agent/interrupted`, `:by` the walker); the answer then goes on as a turn of the
   stopper's own (the asking's `:turn`), with their ordinary tools (no conversation, no
-  `:ask` action) and `let-pass`, under the run's `:max-steps` and `:max-queries`, until a
-  turn-ending action: `carry-on` returns to the activity, anything else ends it, and with
-  nothing done they return to it. No answer at all leaves the walker stopped. The
+  `:ask` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps` and
+  `:max-queries`. Free actions and queries leave the activity set aside; the turn-ending
+  action that ends the answer decides it: `carry-on` and `let-pass` return to the activity,
+  anything else ends it (`spend-time` to take up something else; `pass`, which here records
+  `:traversal/held` and reads "<name> stops <walker>."), and with nothing done they return
+  to it. No answer at all leaves the walker stopped. The
   walker's reply then holds every stopped line and, in order with them, what they saw
   others do since (words said, that they were kept or let pass), before the view. The mock
   answers `stop-them`, then `carry-on`; a scenario's `:mock-asked` (ctx `:asked {:by :action :mock}`, action `:walk`)

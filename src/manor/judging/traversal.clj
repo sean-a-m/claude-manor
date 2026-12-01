@@ -408,6 +408,22 @@
   (narrate/render names "traversal/kept.md"
                   {:name (narrate/who names actor) :walker (narrate/who names (:walker data))}))
 
+(defn held
+  "Event: `stopper`, having kept `walker` at `place`, does no more about
+  them: the walker is stopped there. What `pass` is within the reaction,
+  so onlookers read that the walker was stopped and not that someone
+  waits. A record only, seen by everyone there."
+  [world stopper walker place]
+  {:type :traversal/held :actor stopper :visible-to (space/here world stopper)
+   :data {:walker walker :at place}})
+
+(defmethod w/perceived-by :traversal/held [_] :sight)
+(defmethod w/done-to :traversal/held [{:keys [data]}] [(:walker data)])
+
+(defmethod narrate/describe :traversal/held [{:keys [actor data]} names]
+  (narrate/render names "traversal/held.md"
+                  {:name (narrate/who names actor) :walker (narrate/who names (:walker data))}))
+
 (defn reaction-closing
   "The end of the request of `stopper`, whom `walker` has just come to on
   a walk (their :traversal/stopped `event`; `meets`, how the walk met the

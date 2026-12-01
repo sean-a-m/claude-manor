@@ -280,7 +280,9 @@ the activity they were engaged in (recorded in the event). No reason is given. N
 | `traversal/let-pass.md` | The narration of `:traversal/let-pass`: whoever stopped a walker lets them pass | `narrate` (`:traversal/let-pass`) | `name`, `walker` |
 | `docs/traversal/let-pass.md`, `docs/traversal/stop-them.md` | The two answers of someone who has stopped a walker, offered only to them | `ruleset.actions/reaction-actions` | `walker` |
 | `traversal/kept.md` | The narration of `:traversal/kept`: whoever a walker came to has them stay for the moment | `narrate` (`:traversal/kept`) | `name`, `walker` |
-| `traversal/you-kept.md`, `traversal/you-kept-aside.md` | `stop-them`'s reply to the one who kept the walker: that they stay, what was set aside (the second, when busy), and how the answer ends (`let-pass`, `carry-on`, or anything else in place of the activity) | `traversal/kept-reply` | `walker`, `aside`; `activity` |
+| `traversal/held.md` | The narration of `:traversal/held`: `pass` within a reaction, read as the stop ("{name} stops {walker}.") | `narrate` (`:traversal/held`) | `name`, `walker` |
+| `docs/traversal/pass.md` | `pass` as offered within a reaction: the walker stays stopped and the activity is left off | `ruleset.actions/reaction-actions` | `walker` |
+| `traversal/you-kept.md`, `traversal/you-kept-aside.md` | `stop-them`'s reply to the one who kept the walker: that they stay, what was set aside (the second, when busy), that free actions don't end it, and how the answer ends (`let-pass` or `carry-on`, back to the activity; `spend-time` or another turn-ending action in its place) | `traversal/kept-reply` | `walker`, `aside`; `activity` |
 | `traversal/stopped.md` | The narration of `:traversal/stopped`, for everyone who sees it and the walker's later prompts | `narrate` (`:traversal/stopped`, through `narrate/render`) | ″ |
 
 ## Custody phrases (`custody/`)

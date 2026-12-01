@@ -67,9 +67,10 @@
                                        ;; optional: an answer may open a turn of their own.
                                        ;; Once (begun? events-since-asked), their tools are
                                        ;; these and their ordinary ones (no conversation or
-                                       ;; :ask), with the run's step and query limits, and
-                                       ;; what they do ends an interrupted occupation as on
-                                       ;; their own turn; it ends with a turn-ending action
+                                       ;; :ask), with the run's step and query limits. Free
+                                       ;; actions and queries leave an interrupted occupation
+                                       ;; set aside; the turn-ending action that ends the answer
+                                       ;; ends it, unless it is carry-on or :leaves-occupation?
                                        :turn {:begun? (fn [events]) :actions [...]}}]
 
      ;; a query only, optional: who reacts once its :on-result is applied, in

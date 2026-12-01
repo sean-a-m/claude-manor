@@ -192,13 +192,14 @@
 
 (defn- reaction-actions
   "The tools `stopper` answers with, `walker` having come to them on the
-  way to `to`, as {:let-pass :stop-them}, each with a few words in `text`
-  if the stopper can speak. `let-pass` ends the answer: the walker goes on
+  way to `to`, as {:let-pass :stop-them :pass}, the first two with a few
+  words in `text` if the stopper can speak. `let-pass` ends the answer: the walker goes on
   (`onward`) and the stopper carries on with what they were doing, also
   after `stop-them` if nothing they did since ended it. `stop-them` is
   free: the walker stays, and the stopper's activity is set aside as an
-  interruption sets it aside, so what they do next ends it and `carry-on`
-  goes back to it."
+  interruption sets it aside: free actions leave it so, `carry-on` goes
+  back to it, and any other turn-ending action ends it (`spend-time` to
+  take up something else; `pass`, here narrated as stopping the walker)."
   [world stopper walker to later]
   (let [args (if (physical/can? world stopper :speech)
                [:map [:text {:optional true} [:string {:max 1500}]]]
@@ -228,7 +229,12 @@
                     (conj (traversal/kept world actor walker (space/location-of world actor)))
                     (into (when (occupation/engaged? world actor) [(occupation/interrupt world actor walker)]))))
       :reply (fn [world actor _]
-               (traversal/kept-reply world walker (:activity (w/busy world actor))))}}))
+               (traversal/kept-reply world walker (:activity (w/busy world actor))))}
+     ;; in place of the ordinary pass, whose narration ("waits") says nothing of the walker
+     :pass
+     {:name :pass :kind :final
+      :doc (prompts/doc "docs/traversal/pass.md" params)
+      :effect (fn [world actor _] [(traversal/held world actor walker (space/location-of world actor))])}}))
 
 (defn- mock-reaction
   "The mock's answer of someone a walker came to: keep them, then go back
@@ -247,11 +253,11 @@
   (when-let [{{:keys [by]} :data :as event} (stop-of actor events)]
     (let [[stopper & later] (drop-while #(not= by (:id %)) stoppers)]
       (when (and stopper (space/together? world by actor))
-        (let [{:keys [let-pass stop-them]} (reaction-actions world by actor to later)]
+        (let [{:keys [let-pass stop-them pass]} (reaction-actions world by actor to later)]
           [{:of by
             :actions [let-pass stop-them]
             :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
-                   :actions [let-pass]}
+                   :actions [let-pass pass]}
             :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
             :unanswered []
             :mock mock-reaction}])))))

@@ -698,7 +698,8 @@ What was built:
   sets the stopper's activity aside exactly as an interruption does (`:agent/interrupted`,
   by the walker). From then on, within the same answer, the stopper has their ordinary
   tools, free ones and turn-ending ones, judged ones included (`act-on`, `take-hold`,
-  `spend-time`), with the run's ordinary step and query limits, plus `let-pass` still. As on
+  `spend-time`), with the run's ordinary step and query limits, plus `let-pass` still. (Since
+  changed, section 15: free actions leave it set aside.) As on
   a turn of their own after an interruption, whatever they do in place of the activity ends
   it, and `carry-on` goes back to it with the walker still stopped; an answer that ends with
   nothing done goes back to it too. Not offered: starting a conversation and `ask-along`
@@ -980,3 +981,37 @@ it to question, refuse or forestall. Nobody read being asked as an accusation or
 to guard; each reacting person's reasons came from their own activity and what they lately
 saw ("I'm waiting for Sun Fugui ... I should stop him and tell him"; "He's a rival. He has no
 leave.").
+
+## 15. After the first run of the reaction (2026-12-01)
+
+Decided by the user from section 14, and built:
+
+- **Free actions in a reaction leave the activity set aside.** After `stop-them`, speaking,
+  looking, reading and other free actions and queries no longer end what the stopper set
+  aside, so `carry-on` stays offered throughout. Only the turn-ending action that ends the
+  answer decides it: `carry-on` and `let-pass` go back to the activity, anything else ends
+  it. In the engine: an answer's calls always keep the occupation
+  (`:keep-occupation? true` in `manor.engine.ask/answers`), and in an asking's `:turn` the
+  turn-ending action alone is resolved without it. This replaces section 12's "whatever
+  they do in place of the activity ends it".
+- **`spend-time` is the way to take up something else.** It was already among the stopper's
+  tools; the request and `stop-them`'s reply now name it as an ending beside `let-pass` and
+  `carry-on`, so a stopper who wants to drop or change what they were doing says what they
+  do instead.
+- **`pass` in a reaction reads "{name} stops {walker}."** The ordinary `pass` narrates
+  "{name} waits.", which told onlookers and the walker nothing of the stop. Within the
+  reaction `pass` is the reaction's own action (`docs/traversal/pass.md`), recording
+  `:traversal/held` (`traversal/held.md`); it ends the activity, as before.
+
+Put off by the user:
+
+- **A conversation from the reaction** (three stoppers in the run reasoned towards one, and
+  one called `converse`): a future change.
+- **`carry-on` takes no words**, so words passed with it are dropped without notice (Li's
+  line in the run), and the other wording questions of sections 13 and 14 (cases near the
+  threshold, a resumed activity that is no longer true): for a later pass over the prompts.
+
+Tests (`manor.traversal-test`): after `stop-them`, `say` and `look` leave the activity set
+aside and `carry-on` is still offered and returns to it; `spend-time` ends the answer with
+the new activity in place of the old; `pass` is narrated as the stop and ends the activity.
+Mock-tested only; not seen again with a real model.

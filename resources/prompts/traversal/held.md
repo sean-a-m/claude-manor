@@ -1,0 +1,1 @@
+{{name}} stops {{walker}}.

@@ -573,7 +573,7 @@ own household", and six others busy with their own work. Sun Fugui was given a g
 into the Jade eunuchs' quarters, Zhang Sanxi one to carry a greeting to Fuca's bedchamber.
 
 What worked:
-- **Stops happen and are understood.** 8 stops in 34 walks. Sun was stopped in the Jade front
+- **Stops happen and are understood.** 8 stops in 30 walks (26 moves, and 4 stops with no move). Sun was stopped in the Jade front
   hall on his way to the eunuchs' quarters (0.79, and 0.76 on a second try); Zhang was kept out
   of Fuca's bedchamber (0.82). Both read the stopped line, understood it and changed course
   (Sun: "The direct entry is blocked ... try again later when he's away").

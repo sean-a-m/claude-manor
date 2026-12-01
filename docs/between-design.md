@@ -1,8 +1,8 @@
 # Between: what lies between two places
 
 **Status:** phases 1 (the data) and 2 (seen from both places) built 2026-12-01, mock-tested
-on `test/fixtures/between.edn`; phases 3 to 5 not built. The open questions in section 6 are proposals until the user decides
-them. Roadmap B31.
+on `test/fixtures/between.edn`; phases 3 to 5 not built. Of the open questions in section 6, 6.2 is decided; the rest are
+proposals until the user decides them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
 (its section 1, the empty `:connections` of phase 2, and the "plain stop" of section 12).
@@ -105,8 +105,8 @@ records, since every existing walk test there would start asking the decision mo
      `resources/prompts/decisions/` (does this stop this walker from going through, given
      who they are, what they carry and who is with them). The walker's entry already holds
      what they carry, so a key is handled with no dependence on a particular item.
-   - Stopped by a record, the walker stands in the place before it, with their party. This
-     is the open "stopped by a connection" of traversal 3.5.
+   - Stopped by a record, the walker stands in the place before it, with their party
+     (decided, 6.2). This settles the open "stopped by a connection" of traversal 3.5.
    - Nobody reacts: this is the plain stop that traversal section 12 left room for.
      `walk`'s `:react` names nobody when the stopper is a record.
    - `:traversal/stopped` names the record instead of a person. The walker's line and the
@@ -150,8 +150,10 @@ between a bedchamber and the garden describes two places with no way between the
 record is never on a walk's path and is seen from both places like any other. Requiring a
 connection would make "between" mean "on a way", which is the less neutral reading.
 
-**6.2 Where does a walker stopped by a record stand?** *Recommended: in the place before
-it.* The other choice, the place beyond it, would mean having passed.
+**6.2 Where does a walker stopped by a record stand? Decided (the user, 2026-12-01): in the
+place before it.** They are stopped before they arrive in the place beyond. This differs on
+purpose from a stop by a person, where the walker stands in that person's place
+(traversal 3.5).
 
 **6.3 Journeys between areas.** `travel` isn't checked for people either (traversal 3.11).
 *Recommended: leave it out with the rest of `travel`.* A record on a journey's route can be

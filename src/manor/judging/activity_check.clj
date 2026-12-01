@@ -10,6 +10,7 @@
             [manor.actions :as actions]
             [manor.format :as fmt]
             [manor.adjudication :as adjudication]
+            [manor.core.between :as between]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
             [manor.core.items.work :as item-work]
@@ -45,11 +46,16 @@
   nothing of other rooms: the place's name, description, detail and aspects;
   the things lying loose here; every container here with its aspects (its
   `stock` and `lacking`) and all it holds, closed ones too, as the judges see
-  them (decision C6); what the actor carries; and the other people here."
+  them (decision C6); what the actor carries; and the other people here.
+  The place's `between`, what lies between it and other places
+  (manor.core.between), is part of it, so a door can be worked on; a place
+  with none has no key."
   [world actor]
   (let [place (space/location-of world actor)
-        loose (remove :container (items/by-name (items/items-at world place)))]
-    {:place (select-keys (space/location world place) [:id :name :desc :detail :aspects])
+        loose (remove :container (items/by-name (items/items-at world place)))
+        records (between/seen-from world place)]
+    {:place (cond-> (select-keys (space/location world place) [:id :name :desc :detail :aspects])
+              (seq records) (assoc :between records))
      :loose (item-judge/judged-json loose)
      :containers (item-judge/containers-json place (items/containers-at world place))
      :carrying (item-judge/judged-json (item-work/carried-things world {:actor actor :place place}))

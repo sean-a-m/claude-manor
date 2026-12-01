@@ -6,6 +6,7 @@
   else gets `agent-brief`, which reads their position from the world."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.core.builtins :as b]
             [manor.features.building :as building]
             [manor.features.contacts :as contacts]
@@ -78,7 +79,7 @@
                                            :passes conversation/passes})
                 (section world "sleep" {:lodging (lodging world)})
                 (section world "work" {:max-work-hours items/max-work-hours})
-                (section world "things")
+                (section world "things" {:between (if (seq (between/all world)) (section world "things-between") "")})
                 (section world "works")
                 (section world "people" {:physical (physical/rules world)})
                 (section world "shopping" {:paid (section world (if architect? "shopping-paid-commissions" "shopping-paid"))

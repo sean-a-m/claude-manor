@@ -46,6 +46,21 @@
   [rec place]
   (first (remove #{place} (:places rec))))
 
+(defn seen-from
+  "The records at `place` as they are seen from it, in id order: each
+  record's id, name, description and aspects (if it has any), and `:to`,
+  the id of the place on the other side. The agents' view and the scene
+  judge show them so."
+  [world place]
+  (vec (for [rec (at world place)]
+         (assoc (select-keys rec [:id :name :desc :aspects]) :to (other-side rec place)))))
+
+(defn id?
+  "Is `id` a record's? Ids made during a run (people, things, places) step
+  around records' ids, since a judge looks records up by id among them."
+  [world id]
+  (contains? (get-in world [:space :between]) id))
+
 ;; ---------------------------------------------------------------------------
 ;; Events
 

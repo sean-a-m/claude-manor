@@ -2,12 +2,16 @@
   "Adding an agent to the world: the events, the id they get and the cap on
   how many may be active."
   (:require [manor.format :as fmt]
+            [manor.core.between :as between]
             [manor.core.goals :as goals]
             [manor.core.physical :as physical]
             [manor.world :as w]))
 
-(defn unique-id [world base]
-  (let [taken (set (keys (:agents world)))]
+(defn unique-id
+  "An agent id from `base` that no agent has, nor a between record (whose
+  ids a judge looks up among people's): \"ada\", then \"ada-2\"."
+  [world base]
+  (let [taken #(or (contains? (:agents world) %) (between/id? world %))]
     (first (remove taken (cons base (map #(str base "-" %) (iterate inc 2)))))))
 
 (def trait-keys

@@ -1,7 +1,8 @@
 # Between: what lies between two places
 
-**Status:** phases 1 (the data) and 2 (seen from both places) built 2026-12-01, mock-tested
-on `test/fixtures/between.edn`; phases 3 to 5 not built. Of the open questions in section 6, 6.2 is decided; the rest are
+**Status:** phases 1 (the data), 2 (seen from both places) and 4 (changed by judged acts and
+jobs, section 9) built 2026-12-01, mock-tested on `test/fixtures/between.edn`; phases 3 and 5
+not built. Of the open questions in section 6, 6.2 is decided; the rest are
 proposals until the user decides them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
@@ -120,7 +121,7 @@ records, since every existing walk test there would start asking the decision mo
      carrying its key; the same walker without it; a moat and a drawbridge; a window, which
      must not stop anyone walking by another way; an escorted prisoner at a locked door.
 
-4. **They can be changed.** How a door comes to be barred, unlocked or forced. A judged act
+4. **They can be changed.** *Built* (section 9). How a door comes to be barred, unlocked or forced. A judged act
    or job done at either of a record's places lets the judge change that record's aspects,
    as it can already change the place's (`items/place-aspects-changed` is the nearest
    model). This is the largest phase and the one least worked out: it goes through
@@ -287,7 +288,23 @@ there is refused with a reason that says so and that the judge sees it anyway.
 
 **Paths covered:** the scene judge's, which is every judged act and job: `spend-time` and
 `work-on` jobs (works' jobs included, through `changes`; a work's `place-aspects` stays the
-place's own), `act-on`, `take-hold` and a judged `put-down`.
+place's own), `act-on`, `take-hold` and a judged `put-down`. Also the activity check that
+admits a `spend-time` (`activity-check/room`): its `place` has the same `between`, so work on
+a door isn't refused as work on something not here. Its instructions are unchanged: they
+already count what is part of the place itself as here.
+
+**Built as designed (2026-12-01),** with these choices where the section above was silent:
+
+- The judge's paragraph is a bullet of "Read the supplied scene", filled into `scene.md` as
+  `{{between}}`; the rules' sentence likewise into `things.md`. Both are empty without records,
+  so the household fixture's judge requests and rules were compared byte for byte with the
+  commit before and are identical.
+- The scene shows a record as the view does (`between/seen-from`, which `space` now uses too);
+  the judged thing behind it carries `:between?` and no `:to`.
+- Naming a record's id in `spend-time`'s `on` or an act's `with` is refused with a reason
+  (describe it in `doing`): accepting it would make no difference to the judge, and the reason
+  teaches the one way.
+- Narration names the record (`n/names` gains `[:between id]`).
 
 **Left:** the place reviewer, the tidy judge and the steward, which rewrite a place's or its
 containers' aspects on their own and never on behalf of what someone did there; finding;

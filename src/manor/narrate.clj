@@ -187,13 +187,14 @@
                 (map (juxt :id :name) (sort-by :id (vals (:items world)))))))
 
 (defn names
-  "Display names: agent id -> name, [:loc id] -> location name, and
-  [:item id] -> item name, [:money] -> the currency spec, and [:clock] and
+  "Display names: agent id -> name, [:loc id] -> location name,
+  [:item id] -> item name, [:between id] -> a between record's name, [:money] -> the currency spec, and [:clock] and
   [:today] (the current round), for `at`."
   [world]
   (merge (into {} (map (juxt key (comp :name val))) (:agents world))
          (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
          (item-names world)
+         (into {} (map (fn [[id rec]] [[:between id] (:name rec)])) (get-in world [:space :between]))
          {[:money] (:money (settings/pack world))
           [:prompts] (:prompts (settings/pack world))
           [:clock] (:clock world)

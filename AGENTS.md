@@ -42,7 +42,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
 | `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
-| `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) left; roadmap B30 |
+| `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once, let them pass or keep them stopped; mock-tested), a real run of it and wider reactions left; roadmap B30 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
@@ -218,6 +218,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    resources/prompts/decisions/, `ask`), reading the answers into the first candidate met that
                    stops the walker (`decided`) and :traversal/stopped
                    (its line for the walker and its narration from resources/prompts/traversal/);
+                   the reaction's event and request (`let-pass`, `reaction-closing`; `stoppers`, everyone who would stop them);
                    the ruleset's `walk` asks it; dev/traversal_eval.clj tries the questions on the written cases in
                    dev/traversal_cases.edn
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
@@ -245,7 +246,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  location), run (the run's state, emit!), models (making and recording
                  model calls), judges (checked narrow calls: work and conversation judges, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), ask (an :ask action's answers, within the asker's turn), talk (conversations and their judge), seat (one seat's turn), plain (the plain
+                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations and their judge), seat (one seat's turn), plain (the plain
                  interface: a character's text, made into tool calls by the interpreter), work (the tidy
                  pass, jobs ending, the steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc

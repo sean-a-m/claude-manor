@@ -63,6 +63,12 @@
                                        :unanswered [events] ; if they give no answer
                                        :mock {:tool ..}}]   ; the mock's answer
 
+     ;; a query only, optional: who reacts once its :on-result is applied, in
+     ;; the shape :ask gives. `events` are the run's events since the result
+     ;; was applied, then since the last answers; asked again after each
+     ;; round of answers until it gives none (manor.engine.ask/run-reactions!)
+     :react (fn [world actor args result events]) => [askings] or nil
+
   Kinds:
     :final  the agent's action for the round; ends the turn
     :free   does not end the turn (notes, declining an offer)

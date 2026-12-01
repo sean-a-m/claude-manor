@@ -8,7 +8,9 @@
   Which candidates a walk meets (`candidates`, `in-order`, `asks?`), the
   decision request about them (`state`, `questions`, put together by
   `ask`), the reading of the answers (`probabilities`, `decided`), and the
-  event of a walker stopped (`stopped`). The ruleset's `walk` asks. How a
+  event of a walker stopped (`stopped`). The ruleset's `walk` asks, and
+  then has whoever stopped the walker react (`let-pass`,
+  `reaction-closing`). How a
   probability becomes a yes or no (`stops?`) and which candidate it is
   (`first-stopper`) are kept apart from everything else so they can change:
   another threshold, a roll, candidates weighed together. All pure: asking
@@ -299,19 +301,21 @@
   [probability]
   (> probability 0.5))
 
-(declare first-stopper)
+(declare stoppers)
 
 (defn decided
   "What the decision model's checked `answers` to `asked` (what `ask`
   gave) mean for the walk: {:path} when nobody stops the walker, with
   :stopper (the candidate, {:id :place :activity}) and :probability when
-  one does (`first-stopper`; its :meets says where the walk ends). Throws
-  when a candidate has no answer."
+  one does (`first-stopper`; its :meets says where the walk ends), and
+  :stoppers, everyone who would stop them in the order met (`stoppers`,
+  the first of them the :stopper), for a walker the first lets pass.
+  Throws when a candidate has no answer."
   [asked answers]
   (let [ps (probabilities (:places asked) answers)
-        stopper (first-stopper (:candidates asked) ps)]
+        [stopper :as all] (vec (stoppers (:candidates asked) ps))]
     (cond-> {:path (:path asked)}
-      stopper (assoc :stopper stopper :probability (get ps (:id stopper))))))
+      stopper (assoc :stopper stopper :probability (get ps (:id stopper)) :stoppers all))))
 
 (defn stopped
   "Event: `walker`, on the way to `to`, is stopped by the person `by`, who
@@ -344,21 +348,61 @@
 (defmethod narrate/describe :traversal/stopped [event names]
   (narrate/render names "traversal/stopped.md" (stopped-params event names)))
 
-(defn first-stopper
-  "The candidate that stops the walker, or nil if none does: in the first
-  place along the walk where anyone stops them, the one most likely to
-  (the first listed, when equal). `candidates` are in the order met, each a
-  map with an :id and its :place, and `probabilities` maps each :id to the
-  probability that it stops the walker. A candidate with no probability is
-  an error, never taken as letting the walker by. Several people stopping
-  someone together are not weighed together yet."
+(defn stoppers
+  "The candidates that stop the walker, in the order met, one for each
+  place where anyone does: the one most likely to there (the first listed,
+  when equal), with its :probability. `candidates` are in the order met,
+  each a map with an :id and its :place, and `probabilities` maps each :id
+  to the probability that it stops the walker. A candidate with no
+  probability is an error, never taken as letting the walker by. Several
+  people stopping someone together are not weighed together yet."
   [candidates probabilities]
   (let [p (fn [{:keys [id] :as candidate}]
             (let [p (get probabilities id)]
               (when-not (number? p)
                 (throw (ex-info (str "No probability for the candidate " id) {:candidate candidate})))
-              p))
-        stoppers (some #(seq (filter (comp stops? p) %)) (partition-by :place candidates))]
-    (when stoppers
-      ;; the first of the highest: reduce keeps the earlier one on a tie
-      (reduce #(if (> (p %2) (p %1)) %2 %1) stoppers))))
+              p))]
+    (keep (fn [in-place]
+            (when-let [stopping (seq (filter (comp stops? p) in-place))]
+              ;; the first of the highest: reduce keeps the earlier one on a tie
+              (let [likeliest (reduce #(if (> (p %2) (p %1)) %2 %1) stopping)]
+                (assoc likeliest :probability (p likeliest)))))
+          (partition-by :place candidates))))
+
+(defn first-stopper
+  "The candidate that stops the walker, or nil if none does: the first of
+  `stoppers`, without its :probability."
+  [candidates probabilities]
+  (some-> (first (stoppers candidates probabilities)) (dissoc :probability)))
+
+;; ---------------------------------------------------------------------------
+;; The reaction (docs/traversal-design.md, section 12): whoever stopped the
+;; walker says at once whether they let them pass
+
+(defn let-pass
+  "Event: `stopper`, having stopped `walker` at `place`, lets them go on.
+  A record only, seen by everyone there: the walker's :agent/moved, if
+  they have further to go, changes the world."
+  [world stopper walker place]
+  {:type :traversal/let-pass :actor stopper :visible-to (space/here world stopper)
+   :data {:walker walker :at place}})
+
+(defmethod w/perceived-by :traversal/let-pass [_] :sight)
+(defmethod w/done-to :traversal/let-pass [{:keys [data]}] [(:walker data)])
+
+(defmethod narrate/describe :traversal/let-pass [{:keys [actor data]} names]
+  (narrate/render names "traversal/let-pass.md"
+                  {:name (narrate/who names actor) :walker (narrate/who names (:walker data))}))
+
+(defn reaction-closing
+  "The end of the request of `stopper`, who has just stopped `walker`
+  (their :traversal/stopped `event`; `meets`, how the walk met the
+  stopper's place): what happened and the two answers
+  (agent/stopped-someone.md), with the sentence about words when
+  `speaks?`."
+  [world event meets speaks?]
+  (let [names (narrate/names world)]
+    (prompts/render world "agent/stopped-someone.md"
+                    (assoc (stopped-params event names)
+                           :walk (walk-meets meets)
+                           :words (if speaks? (prompts/render world "agent/stopped-someone-words.md" {:walker (narrate/who names (:actor event))}) "")))))

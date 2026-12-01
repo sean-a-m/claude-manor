@@ -8,7 +8,11 @@
   The engine knows nothing of what is asked: the action's :effect is the
   asking, and its :ask gives, for each person asked, their tools, the
   closing of their request, the events if they give no answer, and the
-  mock's answer (custody's `ask-along` is the one so far)."
+  mock's answer (custody's `ask-along` is the one so far).
+
+  A query's :react (manor.actions) names people the same way, after its
+  result is applied: `run-reactions!` has them answer before the query's
+  reply is made (a walk stopped by someone, docs/traversal-design.md)."
   (:require [clojure.string :as str]
             [manor.actions :as a]
             [manor.engine.models :as models]
@@ -93,3 +97,17 @@
            (doseq [asking askings] (answer! run actor action asking))
            {:summary (or (not-empty (str/join "\n" (seen-since run actor before)))
                          "You can't tell what answer you were given.")}))))))
+
+(defn run-reactions!
+  "Have the people `actor`'s query `action` names react to its `result`,
+  whose events start after the run's first `before`: the action's :react
+  gives the askings for the events so far, each is answered as an :ask
+  action's are, and it is asked again about the events the answers made,
+  until it names nobody. So an answer that carries the action further (a
+  walker let pass, stopped again further on) is reacted to in turn."
+  [run actor action args result before]
+  (loop [from before]
+    (let [events @(:events run)]
+      (when-let [askings (seq ((:react action) @(:world run) actor args result (subvec events from)))]
+        (doseq [asking askings] (answer! run actor action asking))
+        (recur (count events))))))

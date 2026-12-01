@@ -58,7 +58,8 @@
         journal (journal-opts opts snapshot agent-id actions)
         call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
                    :converse (fn [action args] (talk/run-conversation! run agent-id action args))
-                   :ask (fn [action args] (ask/run-ask! run agent-id action args))}
+                   :ask (fn [action args] (ask/run-ask! run agent-id action args))
+                   :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
         ;; the GM's turn has no forfeit, so only participants are reminded
         remind (fn [st calls-made next-actions]
                  (when (and (not gm?) (empty? (:finals st)))
@@ -100,7 +101,8 @@
                     #(turn-actions run @(:world run) agent-id turn)
                     {:commit commit :max-finals max-finals :max-queries (:max-queries (:opts run))
                      :converse (fn [action args] (talk/run-conversation! run agent-id action args))
-                   :ask (fn [action args] (ask/run-ask! run agent-id action args))}
+                   :ask (fn [action args] (ask/run-ask! run agent-id action args))
+                   :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
                     nil))
 
 (defn activate

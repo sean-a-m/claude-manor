@@ -312,6 +312,14 @@ has `:asked {:by :action :mock}` and goes to the scenario's `:mock-asked`, else 
 in a simultaneous group, and may be offered on a line (`:speaking-actions`), where the line gets
 one more call. `ask-along` (Custody and following) is the one so far.
 
+**Reacting to a query (`:react`):** a query may name people who answer its result the same
+way. `:react (fn [world actor args result events])` gives askings in the shape `:ask` gives
+(or nil); `events` are the run's events since the query's `:on-result` was applied. Each
+person named answers at once, before the query's `:reply` is made, so the reply can say what
+they did (its `:events` include the answers'). It is asked again about the events those
+answers made, until it names nobody. `walk` is the one so far (a walker stopped on the way;
+see "Locations").
+
 **Per-turn limits:** `:per-turn n` caps how often an action can be used in one turn; it suits
 free and query actions (a turn has only one final action anyway). Only accepted uses count: a call
 rejected by `:valid?` or with bad arguments leaves the limit untouched. Actions with the same
@@ -1017,6 +1025,19 @@ When `:init` returns `:space`, the engine provides:
   walk again, speak or act. Everyone who sees the event, the walker in later prompts included,
   reads "<walker> is stopped at <place> by <name> who is <activity>." (`traversal/stopped.md`).
   Both read only the event, so they stay true however the world changes later.
+  **Whoever stops a walker reacts at once** (`walk`'s `:react`; docs/traversal-design.md,
+  section 12): within the walker's turn, in a short call of their own that keeps their
+  occupation, they answer `let-pass {text?}` or `stop-them {text?}` (the closing of their
+  request is `agent/stopped-someone.md`; rendered for `:tools`, as `ask-along`'s answer is).
+  `stop-them`, or no answer, leaves the walker stopped. `let-pass` records
+  `:traversal/let-pass` (`:actor` the stopper, data `:walker`, `:at`; seen there) and the
+  walker goes on at once, with no further decision call: to the next person on the way who
+  would also stop them (`:stoppers` in the decision's result, `traversal/stoppers`: the
+  likeliest in each place over a half), who reacts in turn, or else to the destination. The
+  walker's reply then holds every stopped line and, in order with them, what they saw
+  others do since (words said, that they were let pass), before the view. The mock answers
+  `stop-them`; a scenario's `:mock-asked` (ctx `:asked {:by :action :mock}`, action `:walk`)
+  or a policy handed in answers otherwise.
   **Keeping a place** is being engaged in an activity there (`spend-time`, or a world file's or
   routine's occupation): the rules tell agents so in one general sentence, and the decision
   model reads the activity's text to judge whom it stops. A person meant to keep a place must

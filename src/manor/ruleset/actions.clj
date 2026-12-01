@@ -147,15 +147,88 @@
   [actor events]
   (some #(and (= :agent/moved (:type %)) (= actor (:actor %))) events))
 
+(defn- stop-of
+  "`actor`'s latest :traversal/stopped among `events`, or nil."
+  [actor events]
+  (last (filter #(and (= :traversal/stopped (:type %)) (= actor (:actor %))) events)))
+
 (defn- stopped-reply
-  "The reply to a stopped walk (`event`, its :traversal/stopped), whether
-  the walker moved or not: the stopped line first, plainly
-  (traversal/stopped-line: where, by whom, and what they are doing), then
-  on the next line the `arrival` view of the place the walker now stands
-  in, as JSON. One string, so the line can't be missed among the view's
-  fields and the reply never says they arrived."
-  [world actor event]
-  (str (traversal/stopped-line world event) "\n" (fmt/->json (arrival world actor))))
+  "The reply to a walk stopped at least once (`events`, everything since it
+  set off, the reactions included), whether the walker moved or not: each
+  stop as the stopped line (traversal/stopped-line: where, by whom, and
+  what they are doing) and, in order with them, what the walker saw others
+  do since (what the one who stopped them said, that they were let pass);
+  then on the next line the `arrival` view of the place the walker now
+  stands in, as JSON. One string, so the lines can't be missed among the
+  view's fields. Moves are left out: the view says where everyone is."
+  [world actor events]
+  (let [names (narrate/names world)
+        line (fn [event]
+               (cond (and (= :traversal/stopped (:type event)) (= actor (:actor event)))
+                     (traversal/stopped-line world event)
+                     (and (w/visible-to? event actor) (not= actor (:actor event))
+                          (not (#{:llm/usage :agent/moved} (:type event))) (not= :system (:visible-to event)))
+                     (narrate/describe event names)))]
+    (str (str/join "\n" (keep line events)) "\n" (fmt/->json (arrival world actor)))))
+
+(defn- onward
+  "Events: `walker`, let pass where they were stopped, goes on to `to`: as
+  far as the first of `later` (the stoppers further on, traversal/stoppers)
+  who is still in their place on the way, or else all the way. Nothing
+  when they are there already or can no longer walk there."
+  [world walker to later]
+  (let [here (space/location-of world walker)]
+    (when (and (not= here to) (nil? (walk-reason world walker {:to to})))
+      (let [path (space/walk-path world here to)
+            next-stopper (first (filter #(and (some #{(:place %)} path)
+                                              (contains? (space/present world (:place %)) (:id %)))
+                                        later))]
+        (mapv #(cond-> % (not (contains? % :actor)) (assoc :actor walker))
+              (if next-stopper
+                (stopped-events world walker to path {:stopper next-stopper :probability (:probability next-stopper)})
+                (walk-events world walker to path)))))))
+
+(defn- reaction-actions
+  "The tools `stopper` answers with, having stopped `walker` on the way to
+  `to`: `let-pass` (the walker goes on, as `onward` says) and `stop-them`
+  (the walker stays stopped), each with a few words in `text` if the
+  stopper can speak."
+  [world stopper walker to later]
+  (let [args (if (physical/can? world stopper :speech)
+               [:map [:text {:optional true} [:string {:max 1500}]]]
+               [:map])
+        hint (prompts/doc "docs/hints/answer.md")
+        params {:walker (:name (w/agent world walker))}]
+    [{:name :let-pass :kind :final :hint hint
+      :doc (prompts/doc "docs/traversal/let-pass.md" params)
+      :args args
+      :valid? (fn [world actor _]
+                (when-not (space/together? world actor walker) (str (:walker params) " is no longer here")))
+      :effect (fn [world actor {:keys [text]}]
+                (-> (vec (custody/said world actor text))
+                    (conj (traversal/let-pass world actor walker (space/location-of world actor)))
+                    (into (onward world walker to later))))}
+     {:name :stop-them :kind :final :hint hint
+      :doc (prompts/doc "docs/traversal/stop-them.md" params)
+      :args args
+      :effect (fn [world actor {:keys [text]}] (vec (custody/said world actor text)))}]))
+
+(defn- reaction
+  "walk's :react: whoever last stopped `actor` among `events` answers at
+  once, within the walker's turn, whether they let them pass
+  (docs/traversal-design.md, section 12). An :ask action's asking
+  (manor.actions); with no answer the walker stays stopped, as the mock
+  answers. Asked again after each answer, so a walker let pass and stopped
+  further on is answered for there too."
+  [world actor {:keys [to]} {:keys [stoppers]} events]
+  (when-let [{{:keys [by]} :data :as event} (stop-of actor events)]
+    (let [[stopper & later] (drop-while #(not= by (:id %)) stoppers)]
+      (when (and stopper (space/together? world by actor))
+        [{:of by
+          :actions (reaction-actions world by actor to later)
+          :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
+          :unanswered []
+          :mock {:tool :stop-them}}]))))
 
 (def ^:private changed-on-the-way
   "things changed while you set off, and you haven't gone; walk again")
@@ -170,7 +243,8 @@
   (:query-limit? false): walk has its own :per-turn. The call is made
   outside the world's lock, so its :on-result checks the walk again on the
   world as it is then (`still-so?`), and makes no move if it no longer
-  holds."
+  holds. Whoever stops the walker then answers at once whether they let
+  them pass (:react, `reaction`)."
   (let [base (custody/refusing-taken
               {:name :walk
                :kind :free
@@ -187,6 +261,7 @@
            ;; an invalid walk stays free, so it's refused as one, with no call
            :kind-for (fn [world actor {:keys [to] :as args}]
                        (if (and (ok? world actor args) (traversal/asks? world actor to)) :query :free))
+           :react reaction
            :on-result (fn [world actor {:keys [to] :as args} result]
                         (when (and (ok? world actor args) (still-so? world actor to result))
                           (if (:stopper result)
@@ -196,10 +271,9 @@
                     ([world actor _] (arrival world actor))
                     ([world actor args {:keys [events]}]
                      ;; a stop comes first: a walker stopped where they are makes no move
-                     (let [stopped (first (filter #(and (= :traversal/stopped (:type %)) (= actor (:actor %))) events))]
-                       (cond stopped (stopped-reply world actor stopped)
+                     (cond (stop-of actor events) (stopped-reply world actor events)
                              (moved? actor events) (arrival world actor)
-                             :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way)))))))))
+                           :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way))))))))
 
 (def actions
   [;; overrides the built-in, which everyone sees: here only people present notice

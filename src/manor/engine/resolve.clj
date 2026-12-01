@@ -179,9 +179,14 @@
 (defn run-query!
   "Run a bridge or internal adjudication query during a turn. Only checked
   adjudication results reach :on-result; technical failures have no effects.
-  Speaking-turn queries keep the caller's occupation, even if interrupted."
+  Speaking-turn queries keep the caller's occupation, even if interrupted.
+  `after` (fn [result before], optional) is called once the :on-result's
+  events are recorded and before the :reply is made, outside the world's
+  lock, with the count of the run's events `before` them: where the people
+  an action's :react names answer (manor.engine.ask/run-reactions!)."
   ([run actor action args] (run-query! run actor action args false))
-  ([run actor action args keep-occupation?]
+  ([run actor action args keep-occupation?] (run-query! run actor action args keep-occupation? nil))
+  ([run actor action args keep-occupation? after]
    (let [world @(:world run)]
      (if-let [reason (a/check action world actor args)]
        {:error reason}
@@ -200,24 +205,28 @@
                  (if failure
                    {:error (or (:failure-reply spec) "The enquiry failed; try again later.") :failure failure}
                    {:result verdict}))
-               :else (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) (:bridge action) bargs))]
+               :else (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) (:bridge action) bargs))
+             before
+             (locking (:world run)
+               (if (or task composed)
+                 (when error
+                   (run/emit! run [{:type :adjudication/failed :visible-to :system
+                                    :data {:task (or task (:name action)) :caller actor :reason (:failure res)}}]))
+                 (do (run/emit! run [{:type :bridge/called :actor actor :visible-to #{actor}
+                                      :data {:bridge (:bridge action) :args bargs :result result :error error}}])
+                     (run/record-bridge-cost! run actor (:bridge action) cost)))
+               (let [before (count @(:events run))]
+                 (when (and result (:on-result action))
+                   (let [events (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
+                                      ((:on-result action) @(:world run) actor args result))]
+                     (run/emit! run events)
+                     (wake-after-moves! run events)))
+                 before))]
+         (when (and result after) (after result before))
          (locking (:world run)
-           (if (or task composed)
-             (when error
-               (run/emit! run [{:type :adjudication/failed :visible-to :system
-                                :data {:task (or task (:name action)) :caller actor :reason (:failure res)}}]))
-             (do (run/emit! run [{:type :bridge/called :actor actor :visible-to #{actor}
-                                  :data {:bridge (:bridge action) :args bargs :result result :error error}}])
-                 (run/record-bridge-cost! run actor (:bridge action) cost)))
-           (let [before (count @(:events run))]
-             (when (and result (:on-result action))
-               (let [events (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                  ((:on-result action) @(:world run) actor args result))]
-                 (run/emit! run events)
-                 (wake-after-moves! run events)))
-             (cond
-               (and error (:failure-reply spec)) (assoc res :reply error)
-               (and result (:reply action))
-               (assoc res :reply (reply-text ((:reply action) @(:world run) actor args
-                                                              (assoc result :events (subvec @(:events run) before)))))
-               :else res))))))))
+           (cond
+             (and error (:failure-reply spec)) (assoc res :reply error)
+             (and result (:reply action))
+             (assoc res :reply (reply-text ((:reply action) @(:world run) actor args
+                                                            (assoc result :events (subvec @(:events run) before)))))
+             :else res)))))))

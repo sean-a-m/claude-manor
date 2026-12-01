@@ -1,0 +1,1 @@
+{{name}} lets {{walker}} pass.

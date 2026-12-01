@@ -4,7 +4,9 @@
 alongside places passed through (3.4, 3.5), and the decision model sees the full ordered
 route and what the walker and each candidate lately saw (3.7). Stops were seen in the
 second real run (section 10); the route guidance was refined and tested on written cases
-and replayed decision inputs (section 11). Phase 6 (the reaction) remains.
+and replayed decision inputs (section 11). Phase 6, the reaction, is built and mock-tested
+in its simplest form (section 12): whoever stops a walker answers at once whether they let
+them pass. It has not been seen with a real model.
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -204,7 +206,9 @@ can be a second question in the first call. The reaction itself is nearest to
 `manor.engine.ask`: a short call for the person who stopped the walker, keeping their
 occupation, with a few tools (speak, start a conversation, `act-on`, `take-hold`, or let them
 pass). `ask` today allows only final answer tools and no queries, so it needs widening, and
-that design is a document section of its own once phases 1 to 5 have run.
+that design is a document section of its own once phases 1 to 5 have run. **Decided (the user,
+2026-12-01) and built: section 12.** For a person there is no "plain stop": they always
+react.
 
 ## 4. Phases
 
@@ -325,7 +329,7 @@ and `household.edn` first; add a small one if neither has it).
      they were: the changed-while-walking one is "rejected: things changed while you set off,
      and you haven't gone; walk again" and the failed enquiry "error: The enquiry failed; try
      again later.", neither prefixed twice.
-6. **The reaction.** Designed after that run (3.12, 3.4).
+6. **The reaction.** **Built in its simplest form and mock-tested: section 12.**
 
 Phase 5 changes nothing about how agents choose their way: see section 6.
 
@@ -551,7 +555,7 @@ What stays doubtful:
 - More walks ask: about three times as many decision calls on the mock days, and with recent
   lines each call is two to four times the size measured in 3.2, so roughly ten times the
   decision spend of section 8's run; still a fraction of a cent per walk.
-- 3.5's three cases are the parent session's choice, not yet confirmed by the user.
+- 3.5 was since decided by the user: a stopped walker always stands in the stopper's place.
 - The walker's own `recent` gives the model what the walker saw, which the person on the way
   may not know; as with the walker's full entry (3.7), the question asks the model to take the
   walker as that person would.
@@ -652,3 +656,83 @@ changed outcomes or solve the separate issue of where they stand after a stop (3
 Baseline, six wording variants and one eight-case repeat cost about $0.026 in decision
 calls; no new live simulation run was made.
 
+
+## 12. The reaction (phase 6; 2026-12-01)
+
+Decided by the user:
+
+- **The decision model decides only whether someone gets a chance to react.** Whoever it
+  says stops the walker then answers for themselves, and may let the walker go on, as they
+  might ignore any other interruption. That one model's answer is set aside by another is
+  not a problem: they are asked different things.
+- **A person always reacts.** There is no "plain stop or reaction" question for people. A
+  plain stop is for obstacles that can't react (a locked door, a moat), when connections
+  become candidates; the place for it exists (below) and nothing uses it yet.
+- **Kept simple:** only the person named as the stopper reacts, to the walker. The
+  reaction's request is rendered for `:tools` whatever interface the stopper has, as
+  `ask-along`'s answer is; simultaneous groups and human seats get what `ask-along` gets
+  (a human stopper is asked on the panel, and the walker's turn waits). No cap on
+  reactions: cost is the only limit, and it isn't a concern now.
+
+What was built:
+
+- **A query can have people react to its result.** A new action key, `:react (fn [world
+  actor args result events])`, gives askings in the shape an `:ask` action's `:ask` gives
+  (who, their answer tools, the closing of their request, the mock's answer). After the
+  query's `:on-result` is applied and before its `:reply` is made, each person named answers
+  at once in a short call of their own, within the caller's turn, keeping their occupation
+  (`manor.engine.ask/run-reactions!`, on `answer!`, which `ask-along` uses; `resolve/run-query!`
+  takes it as `after`, `turn/handle-call` as the call option `:react`, which a seat's turn
+  gives). `:react` is asked again about the events the answers made, until it names nobody.
+  The engine names no feature: `walk` is the first action with a `:react`. An action whose
+  `:react` gives nothing is a plain stop.
+- **`walk`'s reaction** (`manor.ruleset.actions/reaction`): whoever last stopped the walker
+  answers with `let-pass` or `stop-them`, each with optional words said aloud (`text`). The
+  closing of their request is `agent/stopped-someone.md`: whom they stopped, how the walk
+  met their place, what they are doing, that it isn't their turn and doesn't interrupt them.
+  `stop-them` leaves things as phase 5 had them. `let-pass` records `:traversal/let-pass`
+  (`:actor` the stopper, data `:walker`, `:at`; seen there; narrated "{name} lets {walker}
+  pass.") and the walker goes on in the same event batch.
+- **Going on asks the decision model nothing more.** `traversal/decided` now also gives
+  `:stoppers`: for each place on the way where anyone was over the threshold, the likeliest
+  there, in the order met (`traversal/stoppers`; `first-stopper` is its first). A walker let
+  pass goes as far as the next of them still in their place on the way, who then reacts in
+  turn, or else to the destination. So one walk is one decision call however many people
+  let the walker by, and each of them one short call.
+- **The walker's reply** to a walk stopped at least once is one string: each stopped line
+  and, in order with them, what the walker saw others do since (what the stopper said, that
+  they were let pass); then the arrival view of where they now stand. Moves are left out,
+  since the view says where everyone is. So the reason for a stop (3.8) is what the stopper
+  says, if anything.
+- **The mock** keeps a stopped walker stopped (`{:tool :stop-them}`), so mock days go as
+  they did; a scenario's `:mock-asked` or a test's policy answers otherwise (ctx `:asked`).
+- **Agents' text:** the walk's tool text and "Getting about" (`:tools` and `plain/`) say the
+  reply tells what whoever stopped them said or did, and that they may be let pass; "Work
+  and doing things" (both) says that someone whose activity stops a person is asked at once
+  whether they let them pass, without leaving off. The interpreter reads those; it has no
+  variant of its own.
+
+Tests (`manor.traversal-test`, on the household fixture): stopped and kept with a word;
+let pass and arriving in the same call; let pass by one and stopped by the next, each
+reacting in turn on one decision call; a stop where the walk starts let pass; the same
+through a real round's turn; every text renders for every audience; replay reproduces the
+world each time.
+
+Left, in rough order:
+
+- **A real run.** Nothing here has been seen with a real model: whether stoppers give a
+  reason, how often they let people pass whom the decision model had stopping, and what a
+  reaction costs (about one ordinary agent call each). The same run would be the first live
+  one with section 11's route wording. Needs the user's go-ahead.
+- **More than two answers.** 3.12 imagined the stopper starting a conversation, taking hold
+  of the walker (`take-hold`), acting on them (`act-on`), turning them back or going with
+  them. Those need answers that aren't a single turn-ending tool, and judged actions and
+  conversations run from inside someone else's turn; `answer!` allows one final answer and
+  no queries. Today the walker starts the conversation, as they did in the second run.
+- **Others who would also stop the walker in the same place** (the door's keeper and the
+  consort behind the screen, section 10) and the walker's party take no part.
+- **A stopper on the plain interface** gets the `:tools` request; revisit with the
+  interpreter's other work (`docs/plain-interface-design.md`).
+- **A walker let pass skips `still-so?`'s check of the rest of the way** beyond "can they
+  still walk there, and is the next stopper still in place": someone who took up an
+  activity on the way during the reaction is not asked about until the next walk.

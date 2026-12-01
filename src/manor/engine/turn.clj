@@ -33,9 +33,11 @@
   (simultaneous groups). `converse` (fn [action args]) runs a conversation
   (manor.engine.talk/run-conversation!); it's needed only where a
   conversation is offered. `ask` (fn [action args]) puts an :ask action to
-  the people it asks (manor.engine.ask/run-ask!). Returns the updated turn
-  state."
-  [run agent-id by-name {:keys [commit converse ask max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
+  the people it asks (manor.engine.ask/run-ask!). `react` (fn [action args
+  result before]) has the people a query's :react names answer its result
+  (manor.engine.ask/run-reactions!); without it nobody reacts. Returns the
+  updated turn state."
+  [run agent-id by-name {:keys [commit converse ask react max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)]
     (cond
@@ -69,7 +71,9 @@
             :query
             (if (and (a/query-limited? action) (>= (:queries st) max-queries))
               (reply st (str "error: query limit reached for this turn (" max-queries "); take your action now, and query again next turn"))
-              (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?)]
+              (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?
+                                                                             (when (and react (:react action))
+                                                                               (fn [result before] (react action args result before))))]
                 (-> st
                     (cond-> (a/query-limited? action) (update :queries inc))
                     (update :used conj name)

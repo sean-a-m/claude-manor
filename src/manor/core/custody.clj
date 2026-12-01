@@ -432,7 +432,7 @@
 (defn- and-list [xs]
   (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
 
-(defn- said
+(defn said
   "Events: `actor` says `text` aloud, if there's any: an ordinary
   `:agent/said`, muffled if their speech is impeded."
   [world actor text]

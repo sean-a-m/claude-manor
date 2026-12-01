@@ -1214,7 +1214,7 @@ Left:
   state carries the full route and what each person lately saw (design 3.4, 3.5, 3.7). Stops
   happened in the second real run (section 10); route-aware wording addressed its mistaken
   stops on departure when re-asking the saved decisions (section 11). Movement within the
-  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is next.
+  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them` (design section 12). Next: a real run of it, then wider reactions (a conversation, `take-hold`).
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

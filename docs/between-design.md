@@ -1,7 +1,8 @@
 # Between: what lies between two places
 
-**Status:** phases 1 (the data) and 2 (seen from both places) built 2026-12-01, mock-tested
-on `test/fixtures/between.edn`; phases 3 to 5 not built. Of the open questions in section 6, 6.2 is decided; the rest are
+**Status:** phases 1 (the data), 2 (seen from both places) and 3 (a walk meets them) built
+2026-12-01, mock-tested on `test/fixtures/between.edn`, phase 3's question tried on written
+cases (section 9); phases 4 and 5 not built. Of the open questions in section 6, 6.2 is decided; the rest are
 proposals until the user decides them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
@@ -92,7 +93,7 @@ records, since every existing walk test there would start asking the decision mo
    inspector shows them on a place. Someone who can't see is shown none, as with the rest of
    the place (`physical/view-by-sight`). No rules text yet: nothing agents can do differs.
 
-3. **A walk meets them.** Depends on the traversal work being merged (section 5).
+3. **A walk meets them.** *Built* (section 8 has the choices, section 9 the written cases).
    - `traversal/candidates` fills `:connections`: for each step of the walk, the records
      between its two places. A record is met after the people in the place being left and
      before the people in the place being entered, so `in-order` puts a place's connections
@@ -224,3 +225,49 @@ Phase 2 (2026-12-01):
   nothing is shown for a place with none.
 - **No text for agents**, for any of the three audiences: the key's name and `:to` explain
   themselves, and nothing they can do differs.
+
+Phase 3 (2026-12-01), where the plan was silent:
+
+- **A record as a candidate** is `{:between id :place <the place before> :beyond <the place
+  entered> :name :aspects}`: `:place` is where a walker it stops stands, so the code that moves
+  a stopped walker (`ruleset.actions/stopped-events`) is the same for a person and a record.
+  Its name and aspects are taken when the walk is asked about, and the event keeps those.
+- **The place left has no records.** A step goes into a place, so the place left is never
+  entered; records sit on the place each step enters (`:connections`). A place is listed when
+  it has people or records.
+- **Keys.** Among a walk's probabilities a record is `[:between id]`, a person their id
+  (`traversal/candidate-key`), so a record's id can never be taken for a person's (phase 1's
+  note on ids). A record's question id is `:through-<i>-<k>` beside the people's
+  `:stops-<i>-<j>`; the mock ctx's `:question-of` maps both, so a test stops a walker at a record
+  with `[:between id]`.
+- **In the state**, a place's records are under `way_in` (`name`, `description`, `aspects`),
+  and its `people` key is left out when nobody there is a candidate, as `way_in` is when there
+  are no records. The record question's instructions point with a `connection` field (the
+  people's say `candidate`).
+- **Order and separateness:** `traversal/stoppers` partitions by place and record together, so
+  each record is a stop of its own and the people of a place stay one group, and `in-order`
+  puts a place's records first. A record stops on its own probability, with the same
+  threshold as a person (`stops?`, over a half).
+- **The question asks about the thing, not about whom it lets in.** It names it a separate
+  question whether people let the walker by, so a locked door with a welcome guest beyond is
+  not opened by the welcome, and a stranger at an open gate is not stopped by the gate.
+- **The event** has `{:between :name :aspects :at :beyond :to :probability}` and no `:by`; it
+  is done to nobody (`w/done-to` gives nothing), so only people who can see, where the walker
+  stands, read it. `walk`'s `:react` names nobody when the last stop has no `:by`.
+- **The lines:** "Stopped at {place} by {name} on the way into {beyond}{as-it-is}." for the
+  walker and "{walker} is stopped at ... ." for everyone else, `as-it-is` being ": " and the
+  aspects' phrases in key order, or nothing for a record with no aspects. The place beyond is
+  named because a walker stopped before the destination needs to know which way is shut.
+  These are `traversal/you-stopped-between.md` and `traversal/stopped-between.md`, no
+  `plain/` or `interpreter/` variants, as with the person's line.
+- **Read again after the call:** a stop by a record is applied only if the walker is where they
+  set off, the way is the same and the record is still between those two places on it
+  (`still-on-the-way?`); `onward` uses the same test for the next stopper after a let-pass.
+- **Agents' text:** `docs/walk.md` and "Getting about" (`rules/` and `plain/rules/`) say that
+  something on the way (a locked door, a barred gate) may stop a walk as a person may, the
+  walker then staying in the place before it and told what stopped them and how it is; and
+  "Getting about" says that `between` under `here` lists what lies between this place and
+  others. The interpreter reads those and has no variant that became false.
+- **Tests** are in `manor.between-walk-test`; the fixture gained Tull, a hall boy in the yard,
+  as the walker (Moss can't see, and Wren is the one a person stop needs).
+

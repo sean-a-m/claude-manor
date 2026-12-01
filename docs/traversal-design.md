@@ -1,6 +1,7 @@
 # Traversal: a walk can be stopped
 
-**Status:** phases 0–5 built and mock-tested. The place left and destination count
+**Status:** phases 0–5 built and mock-tested; records of what lies between two places (a door,
+a gate) are candidates too since `docs/between-design.md` phase 3. The place left and destination count
 alongside places passed through (3.4, 3.5), and the decision model sees the full ordered
 route and what the walker and each candidate lately saw (3.7). Stops were seen in the
 second real run (section 10); the route guidance was refined and tested on written cases
@@ -26,8 +27,8 @@ and a moat the walker has a drawbridge for. Code finds the candidates, a decisio
 
 Where the path holds no candidate, a walk is exactly as it is now, with no model call.
 
-Not in this plan: connection aspects (another agent's work; phase 2 leaves the place for
-them), sneaking (later, one more fact in the state the decision model reads), free-text
+Not in this plan: connection aspects (built since as records of what lies between two places,
+`docs/between-design.md` phase 3: met on each step, judged by a question of their own), sneaking (later, one more fact in the state the decision model reads), free-text
 movement such as climbing in by a window, `travel` between areas, and routes round an
 obstacle (section 5).
 
@@ -138,7 +139,9 @@ together and can talk. Their party stops with them. An earlier build kept a walk
 the destination in the place before it; the second real run (section 10) showed the two rules
 contradicting each other, and it was dropped. A keeper may therefore be at the walker's
 origin next time; the decision prompt judges the proposed route without treating a previous
-stop as a hold (section 11). Stopped by a connection, later: not decided.
+stop as a hold (section 11). Stopped by a connection (a record of what lies between two
+places): in the place before it, with their party (decided by the user, 2026-12-01; built,
+`docs/between-design.md` 6.2 and phase 3).
 
 **3.6 Who is a candidate? Decided.** Anyone at the place left, a place passed through or the
 destination (3.4) who is busy, awake,
@@ -231,13 +234,14 @@ and `household.edn` first; add a small one if neither has it).
    (the places passed through), recorded only: nobody new sees the move (3.9). A new
    `manor.judging.traversal` has `candidates`: for a walker and a path, the places passed
    through that hold a candidate, each with its people (rule 3.6) and an empty `:connections`
-   for the other agent's work. Pure; tests on the fixture. `walk` still always arrives.
+   for the other agent's work (filled since: `docs/between-design.md`, phase 3). Pure; tests on the fixture. `walk` still always arrives.
    **Built:** `:via` is `(butlast (space/walk-path ...))` as a vector, left out when the
    destination is next door; the party's moves copy the walker's `:data`, so they carry the
    same `:via`. Other makers of `:agent/moved` don't record it. `traversal/candidates` gives
    `[{:place :people [{:id :place :activity}] :connections []}]` for the places passed
    through that hold a candidate, people sorted by id; `traversal/in-order` flattens it for
-   `first-stopper` (a place's people, then its connections). "Busy, awake, not hibernating,
+   `first-stopper` (a place's people, then its connections; since between phase 3 a place's
+   connections, met on the way in, come first). "Busy, awake, not hibernating,
    not interrupted" is `occupation/engaged?` (asleep read from `:asleep?`); the ruleset's
    `call` keeps its own test, which reads asleep from the activity text "asleep". Tests on
    `test/fixtures/household.edn` (secretary's room to study passes gallery, staircase, hall).
@@ -335,7 +339,8 @@ and `household.edn` first; add a small one if neither has it).
 
 Phase 5 changes nothing about how agents choose their way: see section 6.
 
-Later, each its own piece: connection aspects as candidates; a route round an obstacle;
+Later, each its own piece: connection aspects as candidates (built: `docs/between-design.md`,
+phase 3); a route round an obstacle;
 sneaking; movement as the outcome of a judged free-text act; `travel`.
 
 ## 5. Routes round an obstacle
@@ -669,7 +674,8 @@ Decided by the user:
   not a problem: they are asked different things.
 - **A person always reacts.** There is no "plain stop or reaction" question for people. A
   plain stop is for obstacles that can't react (a locked door, a moat), when connections
-  become candidates; the place for it exists (below) and nothing uses it yet.
+  become candidates; the place for it exists (below), and records of what lies between two
+  places use it (`docs/between-design.md`, phase 3).
 - **Kept simple:** only the person named as the stopper reacts, to the walker. The
   reaction's request is rendered for `:tools` whatever interface the stopper has, as
   `ask-along`'s answer is; simultaneous groups and human seats get what `ask-along` gets

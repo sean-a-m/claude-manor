@@ -995,7 +995,8 @@ When `:init` returns `:space`, the engine provides:
   next door), and its party's moves carry the same `:via`. It is a record only: nobody in those
   places sees the move, and the narration doesn't mention them.
 - **A walk can be stopped** (docs/traversal-design.md). The ruleset's `walk` is free while it
-  meets nobody who could stop the walker; with someone (`traversal/asks?`: in the place left, a
+  meets nobody who could stop the walker, and no record of what lies between two places on its
+  way (see "What lies between places" below); with someone (`traversal/asks?`: in the place left, a
   place passed through or the destination, busy, awake, not hibernating or interrupted,
   conscious, alive and not of the walker's party) its `:kind-for` makes it a query (not counted
   towards `:max-queries`: `:query-limit? false`; still counted against its own `:per-turn`). It
@@ -1191,7 +1192,8 @@ once and named by its own id. A world file gives them under a top-level `:betwee
 ```
 
 - `:desc` says what the thing is and doesn't change; `:aspects` hold what can, as an item's do.
-- A record is **description only**: no code reads its aspects or decides anything from it.
+- A record is **description only**: no code reads its aspects or decides anything from it;
+  whether it stops a walker is judged (below).
   Records are sparse (a world with none behaves as before) and two-way, with no per-side or
   one-way data. The two places need not be joined by a route: a window between a bedchamber
   and the garden is a record too. Routes' `:open?` is unrelated.
@@ -1214,8 +1216,36 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   `:between` key, so a world without records gives the same prompts as before. The reply to the
   ruleset's `walk` (`ruleset.actions/arrival`) shows the same under `:here`. Someone who can't see
   is shown none, as with the rest of the place (`physical/view-by-sight` keeps only `:here`'s id
-  and name). The operator's place inspector lists them, with the other side linked. Agents are
-  told nothing else about them: no rules text, since nothing they can do differs yet.
+  and name). The operator's place inspector lists them, with the other side linked. The rules'
+  "Getting about" (both audiences) says in a sentence what `between` under `here` lists.
+- **A walk meets them** (docs/between-design.md, phase 3). Each step of the ruleset's `walk`
+  (the place left to the next, and so on to the destination) meets the records between its
+  two places (`between/of`); a record whose two places aren't a step of the way is never met.
+  `traversal/candidates` gives them under the place entered, `:connections`, each `{:between
+  id :place <the place before> :beyond <the place entered> :name :aspects}`, and they are met
+  after the people of the place left and before the people of the place entered
+  (`traversal/in-order`). **Every walk with a record on its way asks the decision model**,
+  whatever the record's aspects say: no code reads them. The state gives each record under its
+  place's `way_in` (`name`, `description`, `aspects`), and one noul per record
+  (`decisions/between-stops*.md`, keyed `:through-<i>-<k>`, pointing at
+  `places[i].way_in[k]`) asks whether it stops this walker going through, given who they are,
+  what they carry and who is with them; whether people let them by is asked separately. A
+  mock policy finds a record's question under `[:between id]` in the ctx's `:question-of`
+  (people stay under their id; `traversal/candidate-key`). Each record that stops the walker
+  is a stop of its own, never merged with a place's people (`traversal/stoppers`). **Stopped
+  by a record, the walker and their party stand in the place before it** (no move when that
+  is where they are), unlike a stop by a person, and **nobody reacts**: `walk`'s `:react`
+  names nobody. A walker let pass by a person earlier goes on to the next stopper still on
+  the way, a record included, and stops before it. `:traversal/stopped` then has data
+  `{:between id :name :aspects :at <place before> :beyond <place entered> :to :probability}`
+  (no `:by`; `:aspects` as the record was when asked, left out when it had none), seen by
+  sight by the people where the walker stands. The walker's line (`traversal/you-stopped-between.md`,
+  "Stopped at <place> by <name> on the way into <beyond>: <aspects>.") and the narration
+  (`traversal/stopped-between.md`) are filled from the event alone, so a record changed later
+  doesn't change what they say; the aspects are the only reason given. After the call, a
+  stop by a record is applied only if the walker is where they set off, the way is the same
+  and the record is still between those two places on it. `travel` meets none (design 6.3):
+  put a gate on a walkable step if it is to matter.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
 id. Objects people can pick up and carry are items (next section).

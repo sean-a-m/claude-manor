@@ -8,6 +8,7 @@
   (:require [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.core.custody :as custody]
             [manor.core.items.views :as item-views]
             [manor.core.occupation :as occupation]
@@ -105,19 +106,37 @@
 
 (defn- stopped-events
   "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
-  and their party go as far as the stopper's place and stand there, always
-  (docs/traversal-design.md, 3.5), so the two are together; no move at all
-  when the stopper is in the place they are leaving. A :traversal/stopped
-  records it, seen by everyone there then."
+  and their party go as far as the stopper's :place and stand there, no
+  move at all when it is the place they are leaving. For a person that is
+  where they are, always (docs/traversal-design.md, 3.5), so the two are
+  together; for a record of what lies between, the place before it
+  (docs/between-design.md, 6.2). A :traversal/stopped records it, seen by
+  everyone there then."
   [world actor to path {:keys [stopper probability]}]
   (let [here (space/location-of world actor)
         place (:place stopper)
         moves (when (not= place here) (walk-events world actor place path))
-        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)]
+        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)
+        seen-by (into (space/present world place) (cons actor movers))]
     (conj (vec moves)
-          (traversal/stopped actor {:by (:id stopper) :place place :to to
-                                    :activity (:activity stopper) :probability probability}
-                             (into (space/present world place) (cons actor movers))))))
+          (if (:between stopper)
+            (traversal/stopped-by-between actor (assoc stopper :to to :probability probability) seen-by)
+            (traversal/stopped actor {:by (:id stopper) :place place :to to
+                                      :activity (:activity stopper) :probability probability}
+                               seen-by)))))
+
+(defn- still-on-the-way?
+  "Is `stopper` (a candidate, traversal/candidates) still on a walk from
+  `here` along `path` and able to stop it: a person still in their place
+  on it, or a record still between two places that follow each other on
+  it?"
+  [world here path stopper]
+  (if-let [id (:between stopper)]
+    (some (fn [[a b]] (and (= [a b] [(:place stopper) (:beyond stopper)])
+                           (some #(= id (:id %)) (between/of world a b))))
+          (partition 2 1 (cons here path)))
+    (and (some #{(:place stopper)} path)
+         (contains? (space/present world (:place stopper)) (:id stopper)))))
 
 (defn- ask-on-the-way
   "walk's :query-fn: ask the decision model about the candidates the walk
@@ -137,11 +156,15 @@
 (defn- still-so?
   "Is what was decided about `actor`'s walk to `to` still so in `world`,
   after the call: they are where they set off from, the way is the same,
-  and whoever stopped them is still in their place?"
+  and whoever stopped them is still in their place (a record is still
+  there)?"
   [world actor to {:keys [from path stopper]}]
   (and (= from (space/location-of world actor))
        (= path (space/walk-path world from to))
-       (or (nil? stopper) (contains? (space/present world (:place stopper)) (:id stopper)))))
+       (or (nil? stopper)
+           (if (:between stopper)
+             (still-on-the-way? world from path stopper)
+             (contains? (space/present world (:place stopper)) (:id stopper))))))
 
 (defn- moved?
   "Did `actor` move in `events`?"
@@ -157,7 +180,7 @@
   "The reply to a walk stopped at least once (`events`, everything since it
   set off, the reactions included), whether the walker moved or not: each
   stop as the stopped line (traversal/stopped-line: where, by whom, and
-  what they are doing) and, in order with them, what the walker saw others
+  what they are doing, or by what lies between and how it is) and, in order with them, what the walker saw others
   do since (what the one who stopped them said, that they were let pass);
   then on the next line the `arrival` view of the place the walker now
   stands in, as JSON. One string, so the lines can't be missed among the
@@ -177,15 +200,14 @@
 (defn- onward
   "Events: `walker`, let pass where they were stopped, goes on to `to`: as
   far as the first of `later` (the stoppers further on, traversal/stoppers)
-  who is still in their place on the way, or else all the way. Nothing
-  when they are there already or can no longer walk there."
+  still on the way (`still-on-the-way?`: a person in their place, a record
+  between two of its places), or else all the way. Nothing when they are
+  there already or can no longer walk there."
   [world walker to later]
   (let [here (space/location-of world walker)]
     (when (and (not= here to) (nil? (walk-reason world walker {:to to})))
       (let [path (space/walk-path world here to)
-            next-stopper (first (filter #(and (some #{(:place %)} path)
-                                              (contains? (space/present world (:place %)) (:id %)))
-                                        later))]
+            next-stopper (first (filter #(still-on-the-way? world here path %) later))]
         (mapv #(cond-> % (not (contains? % :actor)) (assoc :actor walker))
               (if next-stopper
                 (stopped-events world walker to path {:stopper next-stopper :probability (:probability next-stopper)})
@@ -249,11 +271,13 @@
   `let-pass`, or `stop-them` and then a turn of their own (an asking's
   :turn, manor.actions) with their ordinary tools and `let-pass` still.
   With no answer the walker stays stopped. Asked again after each answer,
-  so a walker let pass and stopped further on is answered for there too."
+  so a walker let pass and stopped further on is answered for there too.
+  Nobody answers for a stop by a record of what lies between (a plain
+  stop, docs/between-design.md, phase 3)."
   [world actor {:keys [to]} {:keys [stoppers]} events]
   (when-let [{{:keys [by]} :data :as event} (stop-of actor events)]
     (let [[stopper & later] (drop-while #(not= by (:id %)) stoppers)]
-      (when (and stopper (space/together? world by actor))
+      (when (and by stopper (space/together? world by actor))
         (let [{:keys [let-pass stop-them pass]} (reaction-actions world by actor to later)]
           [{:of by
             :actions [let-pass stop-them]
@@ -269,10 +293,10 @@
 (def walk
   "`walk` anywhere in the current area, free. A walk that meets someone
   who might stop the walker (traversal/asks?: in the place left, a place
-  passed through or the destination) is a query instead (:kind-for): the
-  decision model is asked once, and the walk ends where the first
-  candidate that stops the walker leaves them (`stopped-events`), or at
-  the destination. Such a query doesn't count towards :max-queries
+  passed through or the destination), or a record of what lies between
+  two places on its way, is a query instead (:kind-for): the decision
+  model is asked once, and the walk ends where the first candidate that
+  stops the walker leaves them (`stopped-events`), or at the destination. Such a query doesn't count towards :max-queries
   (:query-limit? false): walk has its own :per-turn. The call is made
   outside the world's lock, so its :on-result checks the walk again on the
   world as it is then (`still-so?`), and makes no move if it no longer

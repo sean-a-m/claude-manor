@@ -1,0 +1,1 @@
+It lets the walker through. As it now is it is open, merely shut or latched, passable or no obstacle at all, or the walker has what gets them through: its key, a way over, someone with them who can open it. Who the walker is, and whether they are welcome beyond it, do not make it a barrier.

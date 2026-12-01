@@ -6,7 +6,8 @@
 ;; some steps and not others: a gate between the yard and
 ;; the passage, nothing between the passage and the hall, a door between the
 ;; hall and the chamber; and a window between the chamber and the garden,
-;; which no route joins. Wren keeps the passage; Moss, in the hall, can't see.
+;; which no route joins. Wren keeps the passage; Moss, in the hall, can't see;
+;; Tull starts in the yard.
 ;; Test-owned: don't sync it with any bundled world.
 {:meta {:name "Moss Hall"
         :meeting-place "yard"
@@ -49,4 +50,5 @@
  :agents
  [{:name "Wren" :role :footman :location "passage" :bedroom "chamber"}
   {:name "Moss" :role :housemaid :location "hall" :bedroom "chamber"
-   :physical {:sight {:level :disabled :cause "blindfolded"}}}]}
+   :physical {:sight {:level :disabled :cause "blindfolded"}}}
+  {:name "Tull" :role :hall-boy :location "yard" :bedroom "chamber"}]}

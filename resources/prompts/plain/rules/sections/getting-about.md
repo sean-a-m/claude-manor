@@ -1,5 +1,5 @@
 ### Getting about
-You can walk to go to nearby places in your view that say `walkable`, and then do other things within your current turn. Someone where you are, on the way or where you are going may stop you before you get there: then you're told where you are, who stopped you and what they said or did about it (they may let you pass), and you can still do other things within your turn.
+You can walk to go to nearby places in your view that say `walkable`, and then do other things within your current turn. Someone where you are, on the way or where you are going may stop you before you get there: then you're told where you are, who stopped you and what they said or did about it (they may let you pass), and you can still do other things within your turn. Something on the way may stop you as a person may (a locked door, a barred gate): you stay in the place before it, and you're told what stopped you and how it is. The `between` section under `here` in your view lists what lies between this place and others.
 
 You can go longer distances by saying that you want to travel somewhere outside of the `walkable` areas, even on foot. This takes more time, as listed in the `journeys` section of your view, and ends your turn.
 

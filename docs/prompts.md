@@ -118,7 +118,7 @@ the rules of individual mechanics that it joins in.
 |---|---|---|---|
 | `rules/how-things-work.md` | The section around the parts below | `ruleset.rules/rules` | `sections` (joined by a blank line) |
 | `rules/sections/turns.md` | Turns, time, queries (moving part of a thing with `amount` and reading something with no words written on it among them) | ″ | `turn`, `max-queries`, `counted` (`turns-counted-architect.md` or `turns-counted.md`) |
-| `rules/sections/getting-about.md` | `walk` (and that someone on the way may stop it, the reply saying where and by whom), `travel`, `call`, following, asking someone along (`ask-along`), and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
+| `rules/sections/getting-about.md` | `walk` (and that someone on the way may stop it, the reply saying where and by whom; that something on the way, a locked door or barred gate, may stop it too, leaving them in the place before it; and what `between` under `here` lists), `travel`, `call`, following, asking someone along (`ask-along`), and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
 | `rules/sections/sleep.md` | Sleep and being busy | ″ | setting, `lodging` (`sleep-lodging.md` where the world has lodging, else empty) |
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
@@ -159,7 +159,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
 | `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
-| `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin); `walk.md` says someone on the way may stop the walk, the reply then saying first where and by whom | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
+| `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin); `walk.md` says someone or something on the way may stop the walk, the reply then saying first where and by whom or what (stopped by a thing, they stay in the place before it) | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `custody/actions` | |
 | `docs/following/ask-along.md` | `ask-along`: asking people here to come along, answered at once | `custody/actions` | `max-asked` |
 | `docs/following/come-along.md`, `stay-behind.md` | The two answers to `ask-along`, offered only to someone asked | `custody/answer-actions` | `asker` |
@@ -265,13 +265,16 @@ it is (audience `:tools`). Wording is tried against written cases before it is u
 |---|---|---|---|
 | `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate in the place a walk leaves, a place it passes through or its destination (docs/traversal-design.md, 3.2, 3.4 and 13): would the person the `candidate` field points to (a path into the state, `places[i].people[j]`) halt `moving-agent` (the state's name for the walker) as the walk meets them, rather than let them go by? Two kinds of reason, either enough: a movement they have reason to prevent (read `from`, `to` and the ordered `route`; the local `walk` is not the direction relative to the area they control; restrictions only in their own direction), or something they still have to tell, ask, give or do this particular walker. Judge from the candidate's perspective; `recent` permissions, refusals and instructions apply only to the movement they concern, and what was already told or given is no reason again. A prior stop is not itself a hold. A high value means halts | `traversal/questions` | |
 | `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: halts when the route would grant access this candidate denies, break a hold or required supervision, or make another movement they would prevent with no permission or escort covering it, or when they still have something for this particular walker; lets them by when no restriction applies or an exception or permission covers it and they have nothing for the walker (busy, waiting for someone else, already told or given, a previous stop, a route leading away) | ″ | |
+| `decisions/between-stops.md` | The `question` of a noul about a record of what lies between two places on a walk's way (docs/between-design.md, phase 3), one per record, its `connection` field pointing at `places[i].way_in[k]`: would it stop `moving-agent` going through it? Judge the thing as it now is (`description`, `aspects`) for this walker, by who they are, what they carry and who is with them; an open way stops nobody; whether people let them by is asked separately. A high value means it stops them | `traversal/questions` | |
+| `decisions/between-stops-true.md`, `between-stops-false.md` | Its `criteria`: stops when as it is it bars the way and nothing the walker is, carries or has with them gets them through; lets them through when open, merely shut, passable or no obstacle, or they have its key, a way over, or someone with them who can open it; being unwelcome beyond doesn't make it a barrier | ″ | |
 
 ## A walk stopped on the way (`traversal/`)
 
 Fixed lines for a stopped walk (docs/traversal-design.md, 3.8), filled by code from the
 `:traversal/stopped` event's facts: the name of the place where the walker was stopped and now
 stands (`:at`; the stopper may be in the next place, the destination), the stopper's name and
-the activity they were engaged in (recorded in the event). No reason is given. No `plain/` or
+the activity they were engaged in (recorded in the event). No reason is given; stopped by a
+record of what lies between two places, its aspects as recorded in the event are. No `plain/` or
 `interpreter/` variants: the line is a fact, the same for every audience.
 
 | Template | Used for | Rendered by | Parameters |
@@ -284,6 +287,8 @@ the activity they were engaged in (recorded in the event). No reason is given. N
 | `docs/traversal/pass.md` | `pass` as offered within a reaction: the walker stays stopped and the activity is left off | `ruleset.actions/reaction-actions` | `walker` |
 | `traversal/you-kept.md`, `traversal/you-kept-aside.md` | `stop-them`'s reply to the one who kept the walker: that they stay, what was set aside (the second, when busy), that free actions don't end it, and how the answer ends (`let-pass` or `carry-on`, back to the activity; `spend-time` or another turn-ending action in its place) | `traversal/kept-reply` | `walker`, `aside`; `activity` |
 | `traversal/stopped.md` | The narration of `:traversal/stopped`, for everyone who sees it and the walker's later prompts | `narrate` (`:traversal/stopped`, through `narrate/render`) | ″ |
+| `traversal/you-stopped-between.md` | The stopped walker's own line when a record of what lies between stopped them (docs/between-design.md, phase 3): where they stand (the place before it), the record's name, the place beyond and its aspects as they were when asked, which are the only reason | `traversal/stopped-line` | `place`, `name` (the record's), `beyond`, `as-it-is` (": " and the aspects' phrases, or empty), `walker` |
+| `traversal/stopped-between.md` | The narration of `:traversal/stopped` by a record | `narrate` (`:traversal/stopped`) | ″ |
 
 ## Custody phrases (`custody/`)
 

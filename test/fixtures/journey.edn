@@ -1,0 +1,41 @@
+;; Fixed world for travel checked as a walk is, one timed leg a call
+;; (docs/traversal-design.md, section 16), run on the :household scenario with
+;; {:world-file "test/fixtures/journey.edn" :leave-out []}.
+;; Three areas joined by two timed legs, with walkable stretches before,
+;; between and after them:
+;;   yard - lane  ~1 round~  green - market  ~3 rounds~  farm - barn
+;; plus a loft off the yard to sleep in. No records of what lies between:
+;; a test adds the ones it needs. Tull starts in the yard, Wren in the lane,
+;; Moss in the market and Ivy at the farm; nobody is busy.
+;; Test-owned: don't sync it with any bundled world.
+{:meta {:name "Lane End"
+        :meeting-place "yard"
+        :start "1904-10-15T08:00"
+        :minutes-per-round 30
+        :starting-funds 0
+        :positions "settings/england-1904/positions.edn"
+        :setting "Lane End is a small house and its lane in rural England, 1904."}
+
+ :locations
+ [{:id "yard" :name "Yard" :domain :house :floor :outside :kind :approach
+   :connects-to ["lane" "loft"] :desc "A cobbled yard."}
+  {:id "loft" :name "Loft" :domain :house :floor :first :kind :bedroom :desc "A loft over the stable."}
+  {:id "lane" :name "Lane" :domain :house :floor :outside :kind :approach :desc "A sunken lane."}
+  {:id "green" :name "Green" :domain :village :floor :outside :kind :green
+   :connects-to ["market"] :desc "A village green."}
+  {:id "market" :name "Market" :domain :village :floor :outside :kind :market :desc "A market square."}
+  {:id "farm" :name "Farm" :domain :farm :floor :outside :kind :farmyard
+   :connects-to ["barn"] :desc "A farmyard."}
+  {:id "barn" :name "Barn" :domain :farm :floor :ground :kind :barn :desc "A tithe barn."}]
+
+ :routes [["lane" "green" 1]
+          ["market" "farm" 3]]
+
+ :roles
+ {:gm {:about "A lane and its journeys."}}
+
+ :agents
+ [{:name "Tull" :role :hall-boy :location "yard" :bedroom "loft"}
+  {:name "Wren" :role :footman :location "lane" :bedroom "loft"}
+  {:name "Moss" :role :housemaid :location "market" :bedroom "loft"}
+  {:name "Ivy" :role :housemaid :location "farm" :bedroom "loft"}]}

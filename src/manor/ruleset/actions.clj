@@ -70,12 +70,22 @@
   (str (narrate/who names actor) " calls" (when-let [to (:to data)] (str " for " (narrate/who names to)))
        " from the " (str/lower-case (narrate/place names (:at data))) ": \"" (:text data) "\"" (narrate/muffled data)))
 
-(defn- destination
-  "Where `travel` to `to` goes: the place itself, or for an area name the
-  nearest place of that area. nil if neither."
-  [world actor to]
+(defn- destination-from
+  "Where `travel` to `to` goes from `place`: the place itself, or for an
+  area name the nearest place of that area from there. nil if neither. A
+  journey of several calls aims again from where each call starts, so
+  travelling on to an area named goes to its nearest place from the
+  waypoint; inside the area named, it is `place` itself: it is reached."
+  [world place to]
   (cond (space/location world to) to
-        (contains? (places/area-names world) to) (first (places/way-in world (space/location-of world actor) to))))
+        (= to (places/area-of world place)) place
+        (contains? (places/area-names world) to) (first (places/way-in world place to))))
+
+(defn- destination
+  "Where `actor`'s `travel` to `to` goes from where they stand
+  (`destination-from`)."
+  [world actor to]
+  (destination-from world (space/location-of world actor) to))
 
 (defn- walk-reason
   "Why `actor` can't walk to `to`, or nil."
@@ -97,12 +107,15 @@
   places passed through before `place` (docs/traversal-design.md), is
   recorded only: nobody there sees the move (3.9). Omitted when `place` is
   next door. The party's moves copy this :data, so they carry it too."
-  [world actor place path]
-  (let [here (space/location-of world actor)
-        via (take-while #(not= place %) path)]
-    (custody/along world actor 0
-                   [{:type :agent/moved :data (cond-> {:from here :to place} (seq via) (assoc :via (vec via)))
-                     :visible-to (into (space/here world actor) (space/present world place))}])))
+  ([world actor place path] (walk-events world actor place path 0))
+  ([world actor place path travel]
+   (let [here (space/location-of world actor)
+         via (take-while #(not= place %) path)]
+     (custody/along world actor travel
+                    [{:type :agent/moved :data (cond-> {:from here :to place} (seq via) (assoc :via (vec via)))
+                      :visible-to (into (space/here world actor) (space/present world place))}]))))
+
+(declare stopped-moving)
 
 (defn- stopped-events
   "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
@@ -112,10 +125,17 @@
   together; for a record of what lies between, the place before it
   (docs/between-design.md, 6.2). A :traversal/stopped records it, seen by
   everyone there then."
-  [world actor to path {:keys [stopper probability]}]
+  [world actor to path stop]
+  (stopped-moving world actor to stop #(walk-events %1 %2 %3 path)))
+
+(defn- stopped-moving
+  "As `stopped-events`, `move` (fn [world actor place]) giving the events
+  of going as far as `place`: a walk's, or a travel's, which may cross a
+  leg."
+  [world actor to {:keys [stopper probability]} move]
   (let [here (space/location-of world actor)
         place (:place stopper)
-        moves (when (not= place here) (walk-events world actor place path))
+        moves (when (not= place here) (move world actor place))
         movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)
         seen-by (into (space/present world place) (cons actor movers))]
     (conj (vec moves)
@@ -192,17 +212,20 @@
         line (fn [event]
                (cond (and (= :traversal/stopped (:type event)) (= actor (:actor event)))
                      (traversal/stopped-line world event)
+                     (and (= :travel/waypoint (:type event)) (= actor (:actor event)))
+                     (narrate/describe event names)
                      (and (w/visible-to? event actor) (not= actor (:actor event))
                           (not (#{:llm/usage :agent/moved :agent/interrupted} (:type event))) (not= :system (:visible-to event)))
                      (narrate/describe event names)))]
     (str (str/join "\n" (keep line events)) "\n" (fmt/->json (arrival world actor)))))
 
 (defn- onward
-  "Events: `walker`, let pass where they were stopped, goes on to `to`: as
+  "Events: `walker`, let pass where they were stopped, walks on to `to`: as
   far as the first of `later` (the stoppers further on, traversal/stoppers)
   still on the way (`still-on-the-way?`: a person in their place, a record
   between two of its places), or else all the way. Nothing when they are
-  there already or can no longer walk there."
+  there already or can no longer walk there. A reaction's going on for a
+  walk (`reaction`'s `go-on`)."
   [world walker to later]
   (let [here (space/location-of world walker)]
     (when (and (not= here to) (nil? (walk-reason world walker {:to to})))
@@ -222,8 +245,10 @@
   free: the walker stays, and the stopper's activity is set aside as an
   interruption sets it aside: free actions leave it so, `carry-on` goes
   back to it, and any other turn-ending action ends it (`spend-time` to
-  take up something else; `pass`, here narrated as stopping the walker)."
-  [world stopper walker to later]
+  take up something else; `pass`, here narrated as stopping the walker).
+  `go-on` (fn [world walker later]) gives the events of the walker going
+  on (`onward` for a walk)."
+  [world stopper walker go-on later]
   (let [args (if (physical/can? world stopper :speech)
                [:map [:text {:optional true} [:string {:max 1500}]]]
                [:map])
@@ -240,7 +265,7 @@
                 (-> (vec (custody/said world actor text))
                     (conj (traversal/let-pass world actor walker (space/location-of world actor)))
                     (into (when (:interrupted-by (w/busy world actor)) [(occupation/resume world actor)]))
-                    (into (onward world walker to later))))}
+                    (into (go-on world walker later))))}
      :stop-them
      {:name :stop-them :kind :free :per-turn 1
       :leaves-occupation? true
@@ -265,6 +290,8 @@
   [{:keys [used]}]
   (if (some #{"stop-them"} used) {:tool :carry-on} {:tool :stop-them}))
 
+(declare reacting)
+
 (defn- reaction
   "walk's :react: whoever last stopped `actor` among `events` answers at
   once, within the walker's turn (docs/traversal-design.md, section 12):
@@ -273,12 +300,20 @@
   With no answer the walker stays stopped. Asked again after each answer,
   so a walker let pass and stopped further on is answered for there too.
   Nobody answers for a stop by a record of what lies between (a plain
-  stop, docs/between-design.md, phase 3)."
-  [world actor {:keys [to]} {:keys [stoppers]} events]
+  stop, docs/between-design.md, phase 3). `reacting` does it, for a travel
+  too."
+  [world actor {:keys [to]} result events]
+  (reacting world actor result events (fn [world walker later] (onward world walker to later))))
+
+(defn- reacting
+  "Whoever last stopped `actor` among `events`, as `reaction` asks them,
+  `go-on` (fn [world walker later]) giving the events of the walker going
+  on once let pass."
+  [world actor {:keys [stoppers]} events go-on]
   (when-let [{{:keys [by]} :data :as event} (stop-of actor events)]
     (let [[stopper & later] (drop-while #(not= by (:id %)) stoppers)]
       (when (and by stopper (space/together? world by actor))
-        (let [{:keys [let-pass stop-them pass]} (reaction-actions world by actor to later)]
+        (let [{:keys [let-pass stop-them pass]} (reaction-actions world by actor go-on later)]
           [{:of by
             :actions [let-pass stop-them]
             :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
@@ -332,6 +367,203 @@
                              (moved? actor events) (arrival world actor)
                            :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way))))))))
 
+;; ---------------------------------------------------------------------------
+;; travel: one timed leg a call, its way checked as a walk's is
+;; (docs/traversal-design.md, section 16)
+
+(defn- travel-reason
+  "Why `actor` can't travel to `to`, or nil."
+  [world actor {:keys [to]}]
+  (let [here (space/location-of world actor)
+        dest (destination world actor to)]
+    (cond (and (nil? (space/location world to)) (= to (places/area-of world here)))
+          (str "you are already in the " to "; use walk to go to a particular place, e.g. "
+               (places/examples (places/walkable world here)))
+          (nil? dest)
+          (str to " is not a place. Use a place id: "
+               (places/examples (remove (space/area world here) (keys (get-in world [:space :locations]))))
+               ", or an area name: " (str/join ", " (places/area-names world)))
+          (= dest here) (str "you are already in " (places/loc-name world dest))
+          (contains? (space/area world here) dest)
+          (str (places/loc-name world dest) " is close by; use walk, which doesn't use up your turn")
+          (nil? (space/distance world here dest)) (str "there is no way to " (places/loc-name world dest) " from here")
+          :else (physical/movement-reason world actor 1))))
+
+(defn- stage-of
+  "How far `actor`'s travel to `to` goes from where they stand
+  (space/journey-stage over space/travel-path), with :dest, the place it is
+  bound for (`destination`: an area name's nearest place from here), and
+  :to, as the traveller named it."
+  [world actor to]
+  (let [here (space/location-of world actor)
+        dest (destination world actor to)]
+    (assoc (space/journey-stage world here (space/travel-path world here dest)) :dest dest :to to)))
+
+(defn- long-leg?
+  "Does the stage's leg take more than a round, putting the traveller in
+  transit (so nobody at its far end is asked)?"
+  [{:keys [leg]}]
+  (boolean (and leg (> (:travel leg) 1))))
+
+(defn- candidate-opts [stage] {:people-at-end? (not (long-leg? stage))})
+
+(defn- ahead-of
+  "The places of `path` still ahead of `here`: those after it, when it is
+  on the path (a traveller let pass where they were stopped), else all."
+  [here path]
+  (if (some #{here} path) (vec (rest (drop-while #(not= here %) path))) (vec path)))
+
+(defn- travel-move
+  "Events: `actor` goes along the stage's `path` as far as `place`, with
+  their party (custody/along, with the rounds it takes): an :agent/moved
+  when it takes at most a round, seen by the people at both ends, else an
+  :agent/departed, seen where they set off, arriving in as many rounds. The
+  places passed are recorded as :via, as a walk's are."
+  [world actor path place]
+  (let [here (space/location-of world actor)
+        ahead (ahead-of here path)
+        via (vec (take-while #(not= place %) ahead))
+        d (space/rounds-to world here ahead place)
+        data (cond-> {:from here :to place} (seq via) (assoc :via via))]
+    (custody/along world actor d
+                   [(if (<= d 1)
+                      {:type :agent/moved :data data
+                       :visible-to (into (space/here world actor) (space/present world place))}
+                      {:type :agent/departed :data (assoc data :arrives (+ (:round world) d))
+                       :visible-to (space/here world actor)})])))
+
+(defn- stage-events
+  "Events: `actor` travels the rest of `stage` from where they stand to
+  its end, and when that is short of where they are bound (`destination-from`
+  its end), is told so: their private
+  `space/waypoint` at once, or in transit `space/bound`, so it comes with
+  their arrival."
+  [world actor {:keys [path end to]}]
+  (let [dest (destination-from world end to)
+        moves (when (not= end (space/location-of world actor)) (travel-move world actor path end))
+        in-transit? (some #(and (= :agent/departed (:type %)) (contains? #{nil actor} (:actor %))) moves)]
+    (cond-> (vec moves)
+      (and dest (not= end dest)) (conj (if in-transit? (space/bound actor dest) (space/waypoint world actor end dest))))))
+
+(defn- travel-stopped-events
+  "Events: `actor`, travelling `stage`, stopped by the candidate of
+  `decided` (traversal/decided): they stand where a walker would (in a
+  person's place, before a record), having gone along the stage that far."
+  [world actor {:keys [path dest]} decided]
+  (stopped-moving world actor dest decided (fn [world actor place] (travel-move world actor path place))))
+
+(defn- travel-onward
+  "Events: `walker`, let pass on a travel's `stage`, goes on along it: as
+  far as the first of `later` still on the way, or else to its end
+  (`stage-events`). Nothing when they can no longer go."
+  [stage world walker later]
+  (let [here (space/location-of world walker)
+        ahead (ahead-of here (:path stage))]
+    (when (and here (seq ahead) (nil? (custody/going-reason world walker))
+               (nil? (physical/movement-reason world walker 1)))
+      (let [next-stopper (first (filter #(still-on-the-way? world here ahead %) later))]
+        (mapv #(cond-> % (not (contains? % :actor)) (assoc :actor walker))
+              (if next-stopper
+                (travel-stopped-events world walker stage {:stopper next-stopper :probability (:probability next-stopper)})
+                (stage-events world walker stage)))))))
+
+(defn- ask-on-the-journey
+  "travel's :query-fn: ask the decision model about the candidates the
+  stage meets, as a walk's are, from the world as it is now: the result
+  has where they set off from (:from), the :stage and what was decided."
+  [world actor {:keys [to]} {:keys [decide events]}]
+  (let [here (space/location-of world actor)
+        stage (stage-of world actor to)
+        result {:from here :stage stage :path (:path stage)}]
+    (if-let [{:keys [state questions question-of] :as asked}
+             (traversal/ask-along world (events) actor (:path stage) (candidate-opts stage))]
+      (merge result (traversal/decided asked (decide "decision/traversal" state questions
+                                                     {:walker actor :to (:dest stage) :question-of question-of})))
+      result)))
+
+(defn- journey-still-so?
+  "Is what was decided about `actor`'s travel to `to` still so: they are
+  where they set off from, the stage is the same, and whoever stopped them
+  is still in their place (a record is still on the way)?"
+  [world actor to {:keys [from stage stopper]}]
+  (and (= from (space/location-of world actor))
+       (= stage (stage-of world actor to))
+       (or (nil? stopper)
+           (if (:between stopper)
+             (still-on-the-way? world from (:path stage) stopper)
+             (contains? (space/present world (:place stopper)) (:id stopper))))))
+
+(defn- travel-view
+  "What travel to `to` replies once it has taken `actor` somewhere: the
+  arrival view of where they are (as walk's), after the line of their
+  `space/waypoint` when they are short of where they are bound (the same
+  line their later prompts show); or, in transit, \"done\". Where they are
+  bound is `destination` from where they now stand, so an area named is
+  its nearest place from there."
+  [world actor to]
+  (let [here (space/location-of world actor)
+        dest (destination-from world here to)]
+    (cond (nil? here) "done"
+          (and dest (not= dest here))
+          (str (narrate/describe (space/waypoint world actor here dest) (narrate/names world)) "\n"
+               (fmt/->json (arrival world actor)))
+          :else (arrival world actor))))
+
+(def travel
+  "`travel` to a place beyond walking distance, or an area's nearest place,
+  over the quickest way (space/travel-path), one timed leg a call
+  (space/journey-stage): the walkable stretch to the first timed
+  connection and that leg, and after a leg of at most a round the walkable
+  stretch beyond, as far as the destination or the next timed leg. A
+  longer leg leaves them in transit, arriving at its far end. Short of the
+  destination they are told so privately (`space/waypoint`), and travel
+  again to go on.
+
+  The stage is checked as a walk is: with nothing on it that could stop
+  them (traversal/asks-along?), it is an ordinary turn-ending action, as
+  travel always was; otherwise a query (:kind-for) asking the decision
+  model once, its candidates a walk's (nobody at the far end of a long
+  leg), whoever stops them reacting (:react) as a walker's stopper does. A
+  query travel ends the turn once it has got as far as the leg
+  (:ends-turn?): stopped before it, no time has passed and the turn goes
+  on, as a stopped walker's does."
+  (let [base (custody/refusing-taken
+              {:name :travel
+               :kind :final
+               :query-limit? false
+               :doc (prompts/doc "docs/travel.md")
+               :args [:map [:to :string]]
+               :valid? travel-reason
+               :effect (fn [world actor {:keys [to]}] (stage-events world actor (stage-of world actor to)))
+               :query-fn ask-on-the-journey})
+        ok? (fn [world actor args] (nil? (a/check base world actor args)))]
+    (assoc base
+           ;; an invalid travel stays final, so it's refused as one, with no call
+           :kind-for (fn [world actor {:keys [to] :as args}]
+                       (if (and (ok? world actor args)
+                                (let [stage (stage-of world actor to)]
+                                  (traversal/asks-along? world actor (:path stage) (candidate-opts stage))))
+                         :query
+                         :final))
+           :react (fn [world actor _ {:keys [stage] :as result} events]
+                    (reacting world actor result events (partial travel-onward stage)))
+           :on-result (fn [world actor {:keys [to] :as args} {:keys [stage stopper] :as result}]
+                        (when (and (ok? world actor args) (journey-still-so? world actor to result))
+                          (if stopper
+                            (travel-stopped-events world actor stage result)
+                            (stage-events world actor stage))))
+           ;; past the leg's start (or in transit): time has passed
+           :ends-turn? (fn [world actor _ {:keys [stage]} _]
+                         (let [here (space/location-of world actor)]
+                           (boolean (and stage (or (nil? here) (not (some #{here} (:before stage))))))))
+           :reply (fn
+                    ([world actor {:keys [to]}] (travel-view world actor to))
+                    ([world actor args {:keys [events]}]
+                     (cond (stop-of actor events) (stopped-reply world actor events)
+                           (or (moved? actor events) (space/in-transit? world actor)) (travel-view world actor (:to args))
+                           :else (str "rejected: " (or (a/check base world actor args)
+                                                       "things changed while you set off, and you haven't gone; travel again"))))))))
+
 (def actions
   [;; overrides the built-in, which everyone sees: here only people present notice
    {:name :pass
@@ -352,36 +584,7 @@
                         (and to (not (some #(= to (:id %)) (w/active-agents world)))) (str "no one has the id " to))))
     :effect call-events}
 
-   (custody/refusing-taken
-   {:name :travel
-    :kind :final
-    :doc (prompts/doc "docs/travel.md")
-    :args [:map [:to :string]]
-    :valid? (fn [world actor {:keys [to]}]
-              (let [here (space/location-of world actor)
-                    dest (destination world actor to)]
-                (cond (and (nil? (space/location world to)) (= to (places/area-of world here)))
-                      (str "you are already in the " to "; use walk to go to a particular place, e.g. "
-                           (places/examples (places/walkable world here)))
-                      (nil? dest)
-                      (str to " is not a place. Use a place id: "
-                           (places/examples (remove (space/area world here) (keys (get-in world [:space :locations]))))
-                           ", or an area name: " (str/join ", " (places/area-names world)))
-                      (= dest here) (str "you are already in " (places/loc-name world dest))
-                      (contains? (space/area world here) dest)
-                      (str (places/loc-name world dest) " is close by; use walk, which doesn't use up your turn")
-                      (nil? (space/distance world here dest)) (str "there is no way to " (places/loc-name world dest) " from here")
-                      :else (physical/movement-reason world actor 1))))
-    :effect (fn [world actor {:keys [to]}]
-              (let [here (space/location-of world actor)
-                    dest (destination world actor to)
-                    d (space/distance world here dest)]
-                (custody/along world actor d
-                               (if (<= d 1)
-                                 [{:type :agent/moved :data {:from here :to dest}
-                                   :visible-to (into (space/here world actor) (space/present world dest))}]
-                                 [{:type :agent/departed :data {:from here :to dest :arrives (+ (:round world) d)}
-                                   :visible-to (space/here world actor)}]))))})
+   travel
 
    {:name :sleep
     :doc (prompts/doc "docs/sleep.md" {:max-sleep-hours max-sleep-hours})

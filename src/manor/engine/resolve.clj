@@ -112,7 +112,8 @@
   occupation goes on: the agent still decides on their own turn. An action
   with :judge-job is judged first (see `resolve-judged!`), and its result
   has the :reply; a call of it that doesn't end the turn (an ordinary
-  thing put down) isn't judged."
+  thing put down) isn't judged. A turn-ending action with a :reply has it
+  as :reply too, made from the world after it (the ruleset's travel)."
   ([run actor action args] (apply-action! run actor action args false))
   ([run actor action args keep-occupation?]
    (if (and (:judge-job action) (a/ends-turn? action @(:world run) actor args))
@@ -125,7 +126,10 @@
                (let [events (mark-started-alone run @(:world run) (action-events action @(:world run) actor args))]
                  (run/emit! run events)
                  (wake-after-moves! run events))
-               {:ok true :world @(:world run)})))))))
+               (cond-> {:ok true :world @(:world run)}
+                 ;; a turn-ending action's own reply (a free one's is made by the turn)
+                 (and (:reply action) (a/ends-turn? action world actor args))
+                 (assoc :reply (reply-text ((:reply action) @(:world run) actor args)))))))))))
 
 (defn resolve!
   "Admit an action before starting it. Rejections leave any existing

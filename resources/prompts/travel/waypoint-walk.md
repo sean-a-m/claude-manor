@@ -1,0 +1,1 @@
+You have come as far as {{place}} on the way to {{destination}}, which is within walking distance from here; walk on to go there.

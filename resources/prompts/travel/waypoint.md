@@ -1,0 +1,1 @@
+You have come as far as {{place}} on the way to {{destination}}; travel again to go on.

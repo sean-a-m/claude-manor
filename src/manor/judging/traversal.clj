@@ -82,17 +82,25 @@
   stops the walker says where the walk ends. :connections are the records
   of what lies between the place before on the way and this one
   (`connections`), which the walk meets on its way in. A place is given
-  when it has either. Pure."
-  [world walker from path]
+  when it has either. Pure.
+
+  With `{:people-at-end? false}` the people of the last place are left
+  out, its records kept: a journey whose last step is a long leg arrives
+  there in a later round, and nobody there is asked
+  (docs/traversal-design.md, section 16)."
+  ([world walker from path] (candidates world walker from path {}))
+  ([world walker from path {:keys [people-at-end?] :or {people-at-end? true}}]
   (let [party (set (:people (custody/party world walker)))
-        before (zipmap path (cons from path))]
+        before (zipmap path (cons from path))
+        end (last path)]
     (vec (for [[place how] (met-places from path)
                :let [people (vec (for [id (sort (space/present world place))
-                                       :when (person-candidate? world walker party id)]
+                                       :when (and (or people-at-end? (not= place end) (= how :leaving))
+                                                  (person-candidate? world walker party id))]
                                    {:id id :place place :meets how :activity (:activity (w/busy world id))}))
                      ways (if (= how :leaving) [] (connections world (before place) place))]
                :when (or (seq people) (seq ways))]
-           {:place place :meets how :people people :connections ways}))))
+           {:place place :meets how :people people :connections ways})))))
 
 (defn in-order
   "The candidates of `candidates`'s places as one list, in the order met:
@@ -339,13 +347,16 @@
              [(candidate-key c) p])))
 
 (defn- on-the-way
-  "`walker`'s path to `to` and the places their walk meets that hold a
-  candidate ({:path :places}), or nil when there are none."
-  [world walker to]
+  "`walker`'s `path` from where they stand and the places it meets that
+  hold a candidate ({:path :places}), or nil when there are none. `opts`
+  go to `candidates`."
+  [world walker path opts]
   (let [from (space/location-of world walker)
-        path (space/walk-path world from to)
-        places (when (seq path) (candidates world walker from path))]
+        places (when (seq path) (candidates world walker from path opts))]
     (when (seq places) {:path path :places places})))
+
+(defn- walk-path-of [world walker to]
+  (space/walk-path world (space/location-of world walker) to))
 
 (defn asks?
   "Does `walker`'s walk to `to` need the decision model: does the place
@@ -354,7 +365,14 @@
   code reads a record's aspects)? Cheaper than `ask`, which also builds the
   request."
   [world walker to]
-  (some? (on-the-way world walker to)))
+  (some? (on-the-way world walker (walk-path-of world walker to) {})))
+
+(defn asks-along?
+  "Does a move of `walker`'s along `path` (from where they stand, the last
+  place where it ends) meet a candidate? As `asks?`, for any path: a stage
+  of a journey (the ruleset's travel). `opts` go to `candidates`."
+  [world walker path opts]
+  (some? (on-the-way world walker path opts)))
 
 (defn question-of
   "Each candidate's question id in the request about `places` (what
@@ -362,6 +380,16 @@
   a record): for a mock's policy."
   [places]
   (into {} (for [[c k] (keyed places)] [(candidate-key c) k])))
+
+(defn ask-along
+  "As `ask` below, for a move of `walker`'s along `path` (from where they stand,
+  ending where it ends, which the state gives as :to): a stage of a
+  journey. `opts` go to `candidates`."
+  [world events walker path opts]
+  (when-let [{:keys [places] :as found} (on-the-way world walker path opts)]
+    (let [st (state world events walker (last path) path places)]
+      (assoc found :candidates (in-order places) :state st
+             :questions (questions world st) :question-of (question-of places)))))
 
 (defn ask
   "Everything pure about deciding `walker`'s walk to `to`, with `events`
@@ -371,10 +399,7 @@
   `first-stopper`) :state :questions :question-of}. Read the answers back
   with `probabilities` over :places."
   [world events walker to]
-  (when-let [{:keys [path places] :as found} (on-the-way world walker to)]
-    (let [st (state world events walker to path places)]
-      (assoc found :candidates (in-order places) :state st
-             :questions (questions world st) :question-of (question-of places)))))
+  (ask-along world events walker (walk-path-of world walker to) {}))
 
 (defn stops?
   "Does a candidate stop the walker, given the `probability` (0 to 1) the

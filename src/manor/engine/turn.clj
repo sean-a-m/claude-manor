@@ -47,7 +47,8 @@
   whose :ends-turn? says so of its result ends the turn as a final does: it
   is in the turn state's :finals marked :applied? (it was applied at once,
   in a simultaneous group too, so manor.engine.round applies it no more),
-  and an occupation set aside is ended as by any turn-ending action.
+  and an occupation set aside is ended as by any turn-ending action, also
+  where the call kept it (`keep-occupation?`, an answer's turn).
   Returns the updated turn state."
   [run agent-id by-name {:keys [commit converse ask react max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
@@ -87,6 +88,7 @@
                                                                              (when (and react (:react action))
                                                                                (fn [result before] (react action args result before))))
                     ends? (and result (query-ends-turn? run agent-id action args response))]
+                ;; as any turn-ending action does (already done, unless the occupation was kept)
                 (when ends? (resolve/stop-interrupted! run agent-id action))
                 (-> st
                     (cond-> (a/query-limited? action) (update :queries inc))

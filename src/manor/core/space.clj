@@ -27,6 +27,7 @@
             [manor.core.between :as between]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
+            [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -282,15 +283,45 @@
       :data {:from from :to to :travel (or travel 1) :one-way? (= one-way :one-way)}})
    (between/init-events between)))
 
+(defn waypoint
+  "Event: `id` has come as far as `place` on a journey to `destination`,
+  which takes more than one call of the ruleset's travel (one timed leg a
+  call). Seen by them alone, so its line reaches their later prompts and
+  nobody learns where they are headed: travel/waypoint.md, or with :walk?
+  (the rest is within walking distance, as after a long leg's arrival)
+  travel/waypoint-walk.md."
+  [world id place destination]
+  {:type :travel/waypoint :actor id :visible-to #{id}
+   :data (cond-> {:at place :to destination}
+           (contains? (area world place) destination) (assoc :walk? true))})
+
+(defmethod narrate/describe :travel/waypoint [{:keys [data]} names]
+  (narrate/render names (if (:walk? data) "travel/waypoint-walk.md" "travel/waypoint.md")
+                  {:place (narrate/place names (:at data)) :destination (narrate/place names (:to data))}))
+
+(defn bound
+  "Event: `id`, in transit, is bound for `destination` beyond where their
+  journey's leg arrives, so `arrivals` gives them a `waypoint` there.
+  For the engine only (:system): nobody reads it."
+  [id destination]
+  {:type :travel/bound :actor id :visible-to :system :data {:to destination}})
+
+(defmethod w/apply-event :travel/bound [world {:keys [actor data]}]
+  (cond-> world
+    (get-in world [:agents actor :travel]) (assoc-in [:agents actor :travel :bound] (:to data))))
+
 (defn arrivals
   "Arrival events for travellers due by the current round: the living, and
-  the dead carried on a journey (:taken?, manor.core.custody)."
+  the dead carried on a journey (:taken?, manor.core.custody); after the
+  arrival of someone bound further (`bound`), their `waypoint`."
   [world]
-  (for [a (filter #(or (= :active (:status %)) (and (= :dead (:status %)) (:taken? %))) (w/agents-in-order world))
-        :let [{:keys [from to arrives]} (:travel a)]
-        :when (and arrives (<= arrives (:round world)))]
-    {:type :agent/arrived :actor (:id a) :data {:from from :to to}
-     :visible-to (conj (present world to) (:id a))}))
+  (mapcat (fn [a]
+            (let [{:keys [from to arrives bound]} (:travel a)]
+              (when (and arrives (<= arrives (:round world)))
+                (cond-> [{:type :agent/arrived :actor (:id a) :data {:from from :to to}
+                          :visible-to (conj (present world to) (:id a))}]
+                  (and bound (not= bound to)) (conj (waypoint world (:id a) to bound))))))
+          (filter #(or (= :active (:status %)) (and (= :dead (:status %)) (:taken? %))) (w/agents-in-order world))))
 
 (defmethod w/apply-event :space/location-added [world {:keys [data]}]
   (let [l (:location data)]

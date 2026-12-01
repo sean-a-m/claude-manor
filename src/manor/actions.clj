@@ -32,7 +32,7 @@
      :hint    \"Ends your line.\"            ; optional: replaces the kind's hint
                                             ; in the tool description
 
-     ;; :free actions only, optional
+     ;; :free actions, optional; a :final one's is its reply on a sequential turn
      :reply   (fn [world actor args]) => data ; the tool result instead of \"ok\":
                                             ; a string as is, else JSON; `world`
                                             ; is the world after the effect

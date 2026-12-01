@@ -146,7 +146,9 @@
 (defn query-services
   "Engine-owned I/O for a composed query. Raw intermediate records are operator-only;
   only the query's checked projection is returned to its caller. `(recent)`
-  gives the caller's own last few narrated lines, for a judge's context.
+  gives the caller's own last few narrated lines, for a judge's context;
+  `(events)` the run's events so far, for a query that reads what others
+  have seen (each through manor.recent, so by their own visibility).
   `(decide who state questions ctx)` asks the run's decision model
   (models/decide!) and gives its checked answers."
   [run actor]
@@ -171,7 +173,8 @@
      :decide (fn [who state questions ctx]
                (budget!)
                (:answers (models/decide! run who state questions ctx)))
-     :recent (fn [] (recent/lines @(:world run) (run/events run) actor))}))
+     :recent (fn [] (recent/lines @(:world run) (run/events run) actor))
+     :events (fn [] (run/events run))}))
 
 (defn run-query!
   "Run a bridge or internal adjudication query during a turn. Only checked

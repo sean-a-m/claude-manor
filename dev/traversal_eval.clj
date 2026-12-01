@@ -1,6 +1,6 @@
 (ns traversal-eval
-  "Written cases for the traversal decision (docs/traversal-design.md, phase
-  3) against the real decision model. Costs money: one call a case, about
+  "Written cases for the traversal decision (docs/traversal-design.md,
+  sections 7 and 9) against the real decision model. Costs money: one call a case, about
   $0.00004 each.
 
     clojure -M:dev -e \"(require 'traversal-eval) (traversal-eval/evaluate {})\"
@@ -8,7 +8,8 @@
 
   The cases, dev/traversal_cases.edn, are one map a line, each a state in
   the shape `manor.judging.traversal/state` gives (:moving-agent, :from, :to,
-  :passing), invented and in varied settings, with each candidate's wanted
+  :places, each place with :walk saying whether it is left, passed through
+  or entered), invented and in varied settings, with each candidate's wanted
   outcome (:expect :stops or :passes), a one-line :why and :ambiguous? where
   it could be read either way. The questions are built by
   `manor.judging.traversal/questions` from the shared templates, so a
@@ -35,7 +36,7 @@
   "The state of `case` as the model reads it: without the id and the labels."
   [case]
   (-> (dissoc case :id)
-      (update :passing (fn [places] (mapv (fn [p] (update p :people (fn [ps] (mapv #(apply dissoc % labels) ps)))) places)))))
+      (update :places (fn [places] (mapv (fn [p] (update p :people (fn [ps] (mapv #(apply dissoc % labels) ps)))) places)))))
 
 (defn request
   "The decision request for `case`: its state and one question per
@@ -48,11 +49,11 @@
 (defn- rows
   "One row per candidate of `case` with the probability from `answers`."
   [case answers]
-  (for [[i place] (map-indexed vector (:passing case))
+  (for [[i place] (map-indexed vector (:places case))
         [j c] (map-indexed vector (:people place))
         :let [p (get-in answers [(traversal/question-key i j) :noul])
               stops? (traversal/stops? p)]]
-    {:case (:id case) :candidate (:name c) :place (:name place) :p p :expect (:expect c)
+    {:case (:id case) :candidate (:name c) :place (:name place) :walk (:walk place) :p p :expect (:expect c)
      :ambiguous? (boolean (:ambiguous? c)) :agrees? (= (:expect c) (if stops? :stops :passes))
      :why (:why c)}))
 
@@ -69,8 +70,8 @@
                           :model (:model resp)})))
         all (mapcat :rows results)
         cost (reduce + (map :cost results))]
-    (doseq [{:keys [case candidate place p expect ambiguous? agrees? why]} all]
-      (println (format "%-4s %-22s %-24s %.2f %-6s%s %s | %s" case candidate place p (name expect)
+    (doseq [{:keys [case candidate place walk p expect ambiguous? agrees? why]} all]
+      (println (format "%-4s %-22s %-24s %-15s %.2f %-6s%s %s | %s" case candidate place walk p (name expect)
                        (if ambiguous? "?" " ") (if agrees? "ok  " "MISS") why)))
     (let [clear (remove :ambiguous? all)]
       (println "agreement: clear" (count (filter :agrees? clear)) "/" (count clear)

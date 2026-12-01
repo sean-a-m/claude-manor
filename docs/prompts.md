@@ -120,7 +120,7 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/sleep.md` | Sleep and being busy | ″ | setting, `lodging` (`sleep-lodging.md` where the world has lodging, else empty) |
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
-| `rules/sections/work.md` | `spend-time`, and that someone spending time in a place may stop people passing through it, so keeping or watching a place is spending time doing so there (docs/traversal-design.md) | ″ | `max-work-hours` |
+| `rules/sections/work.md` | `spend-time`, and that someone spending time in a place may stop people leaving, passing through or coming into it, so keeping or watching a place is spending time doing so there (docs/traversal-design.md) | ″ | `max-work-hours` |
 | `rules/sections/things.md` | Items and `find` (find, take, then give to hand something over; with `amount`, part of a thing or of what a container holds); writing never shown: `read` and `write`, and what's read isn't kept | ″ | (its `find-for-sale` fragments, a refusal at places of trade, went in docs/archived/find-redesign-design.md) |
 | `rules/sections/works.md` | Things marked `fixed`: moving one yourself with `take-hold`, `walk` and `put-down` (`heavy` under `carrying`), and someone else the same way: moving a thing is not a work; built-in things put in or taken away only by works (`plan-work`, `order-work`, `do-work`); open works of the home shown to all and given by anyone, one open work per thing; the kinds in a sentence (install, fabricate, alter, remove); an alter done away taken with `take-hold` at `take-leave`; `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
@@ -257,17 +257,18 @@ model reads only these and the state it is given, never an agent's prompt.
 They have no `plain/` or `interpreter/` variants, and need none: the decision model is their
 only reader, never an agent or the interpreter, and the questions are rendered with the world as
 it is (audience `:tools`). Wording is tried against written cases before it is used:
-`dev/traversal_eval.clj` with `dev/traversal_cases.edn` (docs/traversal-design.md, phase 3).
+`dev/traversal_eval.clj` with `dev/traversal_cases.edn` (docs/traversal-design.md, sections 7 and 9).
 
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
-| `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate on a walk's path (docs/traversal-design.md, 3.2): does the person the `candidate` field points to (a path into the state, `passing[i].people[j]`) stop `moving-agent` (the state's name for the walker) going on through their place to `to`, weighing what the state shows of them (who they are, position, look, what they carry, who goes with them) against that person's position and `activity`. A high value means stops | `traversal/questions` | |
-| `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: stops when what they are engaged in is keeping or watching the place or the way and `moving-agent` is someone it keeps out; passes when it is their own business, doesn't apply to them, or lets them through | ″ | |
+| `decisions/traversal-stops.md` | The `question` of a traversal noul, one per candidate in the place a walk leaves, a place it passes through or its destination (docs/traversal-design.md, 3.2 and 3.4): does the person the `candidate` field points to (a path into the state, `places[i].people[j]`) stop `moving-agent` (the state's name for the walker) in their place, keeping them from leaving it, going through it or coming into it as that place's `walk` says, weighing what the state shows of them (who they are, position, look, what they carry, who goes with them) against that person's position, place and `activity`, and what that person has lately seen (`recent`: what has already passed between them decides more than the bare activity). A high value means stops | `traversal/questions` | |
+| `decisions/traversal-stops-true.md`, `traversal-stops-false.md` | The noul's `criteria`: stops when what they are engaged in is keeping or watching the place, the way into, out of or through it, or someone who is to stay in it, or the place is a private room of their own, and `moving-agent` is someone they are meant to keep in or out; passes when it is their own business, doesn't apply to them, or lets them through (who they are, their business, what they carry, someone with them who answers for them, leave already given), being busy where someone comes or goes not being a stop | ″ | |
 
 ## A walk stopped on the way (`traversal/`)
 
-Fixed lines for a walk stopped by someone on the way (docs/traversal-design.md, 3.8), filled
-by code from the `:traversal/stopped` event's facts: the place's name, the stopper's name and
+Fixed lines for a stopped walk (docs/traversal-design.md, 3.8), filled by code from the
+`:traversal/stopped` event's facts: the name of the place where the walker was stopped and now
+stands (`:at`; the stopper may be in the next place, the destination), the stopper's name and
 the activity they were engaged in (recorded in the event). No reason is given. No `plain/` or
 `interpreter/` variants: the line is a fact, the same for every audience.
 

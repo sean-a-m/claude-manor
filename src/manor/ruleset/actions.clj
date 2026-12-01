@@ -102,26 +102,45 @@
                    [{:type :agent/moved :data (cond-> {:from here :to place} (seq via) (assoc :via (vec via)))
                      :visible-to (into (space/here world actor) (space/present world place))}])))
 
+(defn- stands-at
+  "Where `actor`, walking from `here` along `path`, stands when `stopper`
+  stops them (docs/traversal-design.md, 3.5): where they are, when stopped
+  in the place they are leaving; in the stopper's place, when stopped in a
+  place passed through; and in the place before the destination, when kept
+  out of it (`here` when the destination is next door)."
+  [here path {:keys [place meets]}]
+  (case meets
+    :leaving here
+    :passing place
+    :entering (or (last (butlast path)) here)))
+
 (defn- stopped-events
   "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
-  and their party go only as far as the stopper's place (3.5), and a
-  :traversal/stopped records it, seen by everyone there then."
+  and their party go only as far as `stands-at` says, with no move at all
+  when that is where they are, and a :traversal/stopped records it, seen by
+  everyone where they stand then and in the stopper's place."
   [world actor to path {:keys [stopper probability]}]
-  (let [place (:place stopper)
-        moves (walk-events world actor place path)
-        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)]
-    (conj moves (traversal/stopped actor {:by (:id stopper) :place place :to to
-                                          :activity (:activity stopper) :probability probability}
-                                   (into (space/present world place) (cons actor movers))))))
+  (let [here (space/location-of world actor)
+        place (stands-at here path stopper)
+        moves (when (not= place here) (walk-events world actor place path))
+        movers (keep #(when (= :agent/moved (:type %)) (:actor %)) moves)
+        seen-by (-> (into (space/present world place) (cons actor movers))
+                    (into (space/present world (:place stopper))))]
+    (conj (vec moves)
+          (traversal/stopped actor {:by (:id stopper) :place place :by-at (:place stopper) :to to
+                                    :activity (:activity stopper) :probability probability}
+                             seen-by))))
 
 (defn- ask-on-the-way
-  "walk's :query-fn: ask the decision model about the candidates on the
-  path (manor.judging.traversal), from the world as it is now. The result
+  "walk's :query-fn: ask the decision model about the candidates the walk
+  meets (manor.judging.traversal: in the place left, the places passed
+  through and the destination), from the world as it is now. The result
   says where the walker set off from and what was decided; with no
-  candidate left on the path, nothing is asked."
-  [world actor {:keys [to]} {:keys [decide]}]
+  candidate left, nothing is asked. The run's events go in for what the
+  walker and each candidate lately saw."
+  [world actor {:keys [to]} {:keys [decide events]}]
   (let [here (space/location-of world actor)]
-    (if-let [{:keys [state questions question-of] :as asked} (traversal/ask world actor to)]
+    (if-let [{:keys [state questions question-of] :as asked} (traversal/ask world (events) actor to)]
       (assoc (traversal/decided asked (decide "decision/traversal" state questions
                                               {:walker actor :to to :question-of question-of}))
              :from here)
@@ -142,12 +161,12 @@
   (some #(and (= :agent/moved (:type %)) (= actor (:actor %))) events))
 
 (defn- stopped-reply
-  "The reply to a walk stopped on the way (`event`, its :traversal/stopped):
-  the stopped line first, plainly (traversal/stopped-line: where, by whom,
-  and what they are doing), then on the next line the `arrival` view of
-  the place the walker now stands in, as JSON. One string, so the line
-  can't be missed among the view's fields and the reply never says they
-  arrived."
+  "The reply to a stopped walk (`event`, its :traversal/stopped), whether
+  the walker moved or not: the stopped line first, plainly
+  (traversal/stopped-line: where, by whom, and what they are doing), then
+  on the next line the `arrival` view of the place the walker now stands
+  in, as JSON. One string, so the line can't be missed among the view's
+  fields and the reply never says they arrived."
   [world actor event]
   (str (traversal/stopped-line world event) "\n" (fmt/->json (arrival world actor))))
 
@@ -155,11 +174,12 @@
   "things changed while you set off, and you haven't gone; walk again")
 
 (def walk
-  "`walk` anywhere in the current area, free. A walk whose path passes
-  someone who might stop the walker (traversal/asks?) is a query instead
-  (:kind-for): the decision model is asked once, and the walk ends at the
-  first candidate that stops the walker (`stopped-events`), or at the
-  destination. Such a query doesn't count towards :max-queries
+  "`walk` anywhere in the current area, free. A walk that meets someone
+  who might stop the walker (traversal/asks?: in the place left, a place
+  passed through or the destination) is a query instead (:kind-for): the
+  decision model is asked once, and the walk ends where the first
+  candidate that stops the walker leaves them (`stopped-events`), or at
+  the destination. Such a query doesn't count towards :max-queries
   (:query-limit? false): walk has its own :per-turn. The call is made
   outside the world's lock, so its :on-result checks the walk again on the
   world as it is then (`still-so?`), and makes no move if it no longer
@@ -188,6 +208,7 @@
            :reply (fn
                     ([world actor _] (arrival world actor))
                     ([world actor args {:keys [events]}]
+                     ;; a stop comes first: a walker stopped where they are makes no move
                      (let [stopped (first (filter #(and (= :traversal/stopped (:type %)) (= actor (:actor %))) events))]
                        (cond stopped (stopped-reply world actor stopped)
                              (moved? actor events) (arrival world actor)

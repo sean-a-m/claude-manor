@@ -77,7 +77,7 @@
 
 (def ^:private path ["gallery" "staircase" "entrance-hall" "study"])
 
-(defn- found [world] (traversal/candidates world "hale" path))
+(defn- found [world] (traversal/candidates world "hale" "secretarys-room" path))
 
 (defn- ids [world] (map :id (traversal/in-order (found world))))
 
@@ -86,13 +86,13 @@
 
 (deftest candidates-on-a-path
   (let [world (household-world)]
-    (testing "someone busy in a place passed through is a candidate, with their place and activity"
+    (testing "someone busy in a place passed through is a candidate, with their place, how the walk meets it and activity"
       (let [w (setting world {"pugh" "staircase"} {"pugh" "sweeping the stairs"})]
-        (is (= [{:place "staircase"
-                 :people [{:id "pugh" :place "staircase" :activity "sweeping the stairs"}]
+        (is (= [{:place "staircase" :meets :passing
+                 :people [{:id "pugh" :place "staircase" :meets :passing :activity "sweeping the stairs"}]
                  :connections []}]
                (found w)))
-        (is (= [{:id "pugh" :place "staircase" :activity "sweeping the stairs"}]
+        (is (= [{:id "pugh" :place "staircase" :meets :passing :activity "sweeping the stairs"}]
                (traversal/in-order (found w))))))
     (testing "someone idle there is not, and a path with nobody gives nothing"
       (is (= [] (found (setting world {"pugh" "staircase"} {}))))
@@ -105,16 +105,25 @@
         (is (empty? (found (w/apply-event w (occupation/interrupt w "pugh" "lord-claudeworth")))))
         (is (empty? (found (assoc-in w [:agents "pugh" :physical :consciousness] {:level :disabled :cause "a blow"}))))
         (is (empty? (found (assoc-in w [:agents "pugh" :status] :dead))))))
-    (testing "not at the destination, nor at the place left"
-      (is (empty? (found (setting world {"pugh" "study" "lord-claudeworth" "secretarys-room"}
-                                  {"pugh" "dusting" "lord-claudeworth" "reading"})))))
+    (testing "the place left and the destination count too, in the order met: left, passed, entered"
+      (let [w (setting world {"pugh" "study" "lord-claudeworth" "secretarys-room" "lady-claudeworth" "gallery"}
+                       {"pugh" "dusting" "lord-claudeworth" "reading" "lady-claudeworth" "looking at pictures"})]
+        (is (= [["secretarys-room" :leaving] ["gallery" :passing] ["study" :entering]]
+               (map (juxt :place :meets) (found w))))
+        (is (= ["lord-claudeworth" "lady-claudeworth" "pugh"] (ids w)))
+        (is (= [:leaving :passing :entering] (map :meets (traversal/in-order (found w)))))))
+    (testing "next door: the place left and the destination, nothing passed"
+      (let [w (setting world {"pugh" "gallery" "lord-claudeworth" "secretarys-room"}
+                       {"pugh" "dusting" "lord-claudeworth" "reading"})]
+        (is (= [["secretarys-room" :leaving] ["gallery" :entering]]
+               (map (juxt :place :meets) (traversal/candidates w "hale" "secretarys-room" ["gallery"]))))))
     (testing "not the walker, nor anyone in their party"
       (let [w (setting world {"lady-claudeworth" "secretarys-room"} {})
             w (w/apply-event w (custody/started w "lady-claudeworth" "hale"))
             w (busy (at w "lady-claudeworth" "gallery") "lady-claudeworth" "admiring the watercolours")]
         (is (= ["lady-claudeworth"] (:people (custody/party w "hale"))))
         (is (empty? (found w)))
-        (is (empty? (traversal/candidates (busy (at world "hale" "gallery") "hale" "musing") "hale" path)))))
+        (is (empty? (traversal/candidates (busy (at world "hale" "gallery") "hale" "musing") "hale" "secretarys-room" path)))))
     (testing "places in path order, and within one place by id"
       (let [w (setting world {"pugh" "entrance-hall" "lord-claudeworth" "entrance-hall" "lady-claudeworth" "gallery"}
                        {"pugh" "dusting" "lord-claudeworth" "waiting" "lady-claudeworth" "looking at pictures"})]
@@ -142,32 +151,40 @@
               (assoc-in [:agents "hale" :relations] {"lord-claudeworth" [{:round 0 :feeling "wary" :because "a sharp word"}]})
               (assoc-in [:agents "lady-claudeworth" :situation] "hers alone")
               (assoc-in [:agents "hale" :aspects] {:dress "ink on his cuff"}))
-        {:keys [state questions places candidates path]} (traversal/ask w "hale" "study")]
-    (testing "the walker, where from and to, and only the places with candidates, in path order"
+        {:keys [state questions places candidates path]} (traversal/ask w [] "hale" "study")]
+    (testing "the walker, where from and to, and only the places with candidates, in the order met"
       (is (= path ["gallery" "staircase" "entrance-hall" "study"]))
-      (is (= #{:moving-agent :from :to :passing} (set (keys state))))
+      (is (= #{:moving-agent :from :to :places} (set (keys state))))
       (is (= "Hale" (get-in state [:moving-agent :name])))
       (is (= {:dress "ink on his cuff"} (get-in state [:moving-agent :aspects])))
       (is (string? (get-in state [:moving-agent :position])))
       (is (= "Study" (:to state)))
       (is (= (:name (space/location w "secretarys-room")) (:from state)))
       (is (= [(:name (space/location w "staircase")) (:name (space/location w "entrance-hall"))]
-             (map :name (:passing state))))
-      (is (= (:desc (space/location w "staircase")) (get-in state [:passing 0 :description]))))
+             (map :name (:places state))))
+      (is (= (:desc (space/location w "staircase")) (get-in state [:places 0 :description])))
+      (is (= ["passing through" "passing through"] (map :walk (:places state))) "how the walk meets each place, as data"))
+    (testing "the place left and the destination say so"
+      (let [st (:state (traversal/ask (setting w {"pugh" "study" "lord-claudeworth" "secretarys-room"}
+                                               {"pugh" "dusting" "lord-claudeworth" "reading"})
+                                      [] "hale" "study"))]
+        (is (= ["leaving" "passing through" "entering"] (map :walk (:places st))))
+        (is (= [(:name (space/location w "secretarys-room")) (:name (space/location w "staircase")) "Study"]
+               (map :name (:places st))))))
     (testing "each candidate by name, position and activity, in the order first-stopper reads them"
-      (is (= ["Lady Claudeworth" "Lord Claudeworth" "Pugh"] (mapcat #(map :name (:people %)) (:passing state))))
+      (is (= ["Lady Claudeworth" "Lord Claudeworth" "Pugh"] (mapcat #(map :name (:people %)) (:places state))))
       (is (= ["lady-claudeworth" "lord-claudeworth" "pugh"] (map :id candidates)))
-      (is (= "keeping the hall door" (get-in state [:passing 1 :people 1 :activity])))
-      (is (every? :position (mapcat :people (:passing state)))))
+      (is (= "keeping the hall door" (get-in state [:places 1 :people 1 :activity])))
+      (is (every? :position (mapcat :people (:places state)))))
     (testing "the walker's party and what they carry go with them"
       (is (= ["Pocket notebook"] (map :name (get-in state [:moving-agent :carrying]))))
       (is (every? #(and (:description %) (not (:desc %))) (get-in state [:moving-agent :carrying]))
           "a thing's description is keyed as a place's is")
       (let [w2 (-> (at w "lady-claudeworth" "secretarys-room")
                    (as-> x (w/apply-event x (custody/started x "lady-claudeworth" "hale"))))
-            st (:state (traversal/ask w2 "hale" "study"))]
+            st (:state (traversal/ask w2 [] "hale" "study"))]
         (is (= ["Lady Claudeworth"] (map :name (get-in st [:moving-agent :with_them]))))
-        (is (not-any? #{"Lady Claudeworth"} (mapcat #(map :name (:people %)) (:passing st))))))
+        (is (not-any? #{"Lady Claudeworth"} (mapcat #(map :name (:people %)) (:places st))))))
     (testing "the walker in full: what the engine holds about them, their feelings by name"
       (let [me (:moving-agent state)]
         (is (= "secretly owes the bookmaker" (:situation me)))
@@ -178,7 +195,7 @@
         (is (= "wary" (get-in me [:feelings "Lord Claudeworth" 0 :feeling])))))
     (testing "the candidates only as others see them, no notes, and no ids"
       (is (every? #(empty? (select-keys % [:persona :situation :inner :goals :temperament :relations :feelings]))
-                  (mapcat :people (:passing state))))
+                  (mapcat :people (:places state))))
       (let [text (pr-str state)]
         (doseq [absent ["jotted" ":notes" ":relations" ":id"]]
           (is (not (str/includes? text absent)) absent))))
@@ -186,7 +203,7 @@
       (is (= 3 (count questions)))
       (is (every? #(= :noul (:type %)) (vals questions)))
       (is (= #{:true :false} (set (keys (:criteria (first (vals questions)))))))
-      (is (= ["`passing[0].people[0]`" "`passing[1].people[0]`" "`passing[1].people[1]`"]
+      (is (= ["`places[0].people[0]`" "`places[1].people[0]`" "`places[1].people[1]`"]
              (map #(get-in % [:instructions :candidate]) (vals questions))))
       (is (nil? (decisions/check-request {:model "~typesafe/jev-latest" :state state :questions questions}))))
     (testing "the places are the candidates'"
@@ -194,12 +211,13 @@
 
 (deftest no-candidate-no-request
   (let [world (household-world)]
-    (is (nil? (traversal/ask (setting world {} {}) "hale" "study")))
-    (is (nil? (traversal/ask (setting world {"pugh" "study"} {"pugh" "dusting"}) "hale" "study")))))
+    (is (nil? (traversal/ask (setting world {} {}) [] "hale" "study")))
+    (is (nil? (traversal/ask (setting world {"pugh" "study"} {}) [] "hale" "study")) "someone idle at the destination")
+    (is (not (traversal/asks? world "hale" "secretarys-room")) "no walk to where one is")))
 
 (deftest answers-read-back-into-the-first-stopper
   (let [world (walk-to-study (household-world))
-        {:keys [state questions places candidates]} (traversal/ask world "hale" "study")
+        {:keys [state questions places candidates]} (traversal/ask world [] "hale" "study")
         request {:model "~typesafe/jev-latest" :state state :questions questions}
         decide (fn [policy]
                  (let [{:keys [answers]} (decisions/decide (decisions/mock policy) request)]
@@ -209,11 +227,11 @@
         (is (= {"lady-claudeworth" 0.0 "lord-claudeworth" 0.0 "pugh" 0.0} ps))
         (is (nil? (traversal/first-stopper candidates ps)))))
     (testing "a yes for the one keeping the door stops the walker there"
-      (let [door (some (fn [[k q]] (when (= "`passing[1].people[1]`" (get-in q [:instructions :candidate])) k))
+      (let [door (some (fn [[k q]] (when (= "`places[1].people[1]`" (get-in q [:instructions :candidate])) k))
                        questions)
             ps (decide (constantly {door {:type :noul :noul 0.9}}))]
         (is (= 0.9 (ps "pugh")))
-        (is (= {:id "pugh" :place "entrance-hall" :activity "keeping the hall door"}
+        (is (= {:id "pugh" :place "entrance-hall" :meets :passing :activity "keeping the hall door"}
                (traversal/first-stopper candidates ps)))))
     (testing "a missing answer leaves the candidate without a probability, which first-stopper refuses"
       (is (thrown? clojure.lang.ExceptionInfo
@@ -257,7 +275,7 @@
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 
 (deftest a-walk-with-nobody-on-the-way-asks-nothing
-  (let [run (walk-run {:places {"pugh" "study"} :doing {"pugh" "dusting"}})]
+  (let [run (walk-run {:places {"pugh" "study"}})]
     (try
       (is (= :free (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
       (let [[_ reply] (walk-call run "study")]
@@ -285,8 +303,14 @@
       (is (replays? run))
       (finally (e/stop-run run)))))
 
+(defn- once
+  "A mock policy that answers as `policy` the first time and no after."
+  [policy]
+  (let [asked (atom 0)]
+    (fn [request] (when (= 1 (swap! asked inc)) (policy request)))))
+
 (deftest a-walk-stopped-on-the-way
-  (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+  (let [run (walk-run {:decider (decisions/mock (once (stops-policy ["pugh"])))
                        :places {"pugh" "staircase" "lord-claudeworth" "study"}
                        :doing {"pugh" "keeping the stairs"}})]
     (try
@@ -315,11 +339,11 @@
               (is (every? #(str/includes? line %) (cons (:name (w/agent world "hale")) facts))))
             (doseq [viewer ["pugh" "hale"]]
               (is (some #(str/includes? % "keeping the stairs") (recent/lines world (e/events run) viewer 30)) viewer))))
-        (testing "they can walk again in the same turn: from the stopper's place, nobody is on the way"
+        (testing "they can walk again in the same turn: the stopper, now where they set off from, is asked again"
           (let [[_ reply2] (walk-call run "hale" "study" st)]
             (is (str/includes? reply2 "\"here\""))
             (is (= "study" (space/location-of (e/world run) "hale")))
-            (is (= 1 (count (decisions-logged run)))))))
+            (is (= 2 (count (decisions-logged run)))))))
       (is (replays? run))
       (finally (e/stop-run run)))))
 
@@ -347,6 +371,176 @@
       (let [along (last (filter #(= "lady-claudeworth" (:actor %)) (of-type run :agent/moved)))]
         (is (= {:from "secretarys-room" :to "staircase" :via ["gallery"] :with "hale"} (:data along))))
       (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(defn- reply-line
+  "The stopped line and the place named in the view of a stopped walk's `reply`."
+  [reply]
+  (let [[line view] (str/split reply #"\n" 2)]
+    [line (get-in (json/read-value view json/keyword-keys-object-mapper) [:here :name])]))
+
+(deftest a-walk-stopped-where-it-starts
+  (let [run (walk-run {:decider (decisions/mock (stops-policy ["lord-claudeworth"]))
+                       :places {"lord-claudeworth" "secretarys-room" "pugh" "entrance-hall"}
+                       :doing {"lord-claudeworth" "keeping his secretary at his letters"}})]
+    (try
+      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (let [[st reply] (walk-call run "study")
+            [stopped] (of-type run :traversal/stopped)
+            world (e/world run)]
+        (testing "the walker doesn't leave: no move at all"
+          (is (= "secretarys-room" (space/location-of world "hale")))
+          (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved)))))
+        (testing "the event: where they stand is the stopper's place, so no :by-at; seen there"
+          (is (= {:by "lord-claudeworth" :at "secretarys-room" :to "study" :activity "keeping his secretary at his letters"
+                  :probability 0.9} (:data stopped)))
+          (is (= #{"hale" "lord-claudeworth"} (:visible-to stopped)))
+          (is (not (w/visible-to? stopped "pugh"))))
+        (testing "the reply is the stopped line and the view of where they stand, not a rejection"
+          (let [[line here] (reply-line reply)]
+            (is (= (traversal/stopped-line world stopped) line))
+            (is (= (:name (space/location world "secretarys-room")) here))))
+        (testing "the walk is used up as any walk is, and they can still act and walk again"
+          (is (= ["walk"] (:used st)))
+          (let [run-st (assoc st :used [])
+                [_ reply2] (walk-call run "hale" "gallery" run-st)]
+            (is (not (str/starts-with? reply2 "rejected")))
+            (is (= 2 (count (decisions-logged run))) "asked again: he is still in the room left")
+            (is (= "secretarys-room" (space/location-of (e/world run) "hale")) "stopped again by the mock"))))
+      (is (replays? run))
+      (finally (e/stop-run run)))))
+
+(deftest a-walk-kept-out-of-its-destination
+  (testing "with places between: they stand in the last place before it"
+    (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                         :places {"pugh" "study" "lady-claudeworth" "entrance-hall"}
+                         :doing {"pugh" "keeping the study closed"}})]
+      (try
+        (let [[_ reply] (walk-call run "study")
+              [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))
+              [stopped] (of-type run :traversal/stopped)
+              world (e/world run)]
+          (is (= "entrance-hall" (space/location-of world "hale")))
+          (is (= {:from "secretarys-room" :to "entrance-hall" :via ["gallery" "staircase"]} (:data move)))
+          (is (= {:by "pugh" :at "entrance-hall" :by-at "study" :to "study" :activity "keeping the study closed"
+                  :probability 0.9} (:data stopped)))
+          (is (= #{"hale" "pugh" "lady-claudeworth"} (:visible-to stopped))
+              "the stopper, and the people where the walker stands")
+          (let [[line here] (reply-line reply)]
+            (is (= (traversal/stopped-line world stopped) line))
+            (is (str/includes? line (:name (space/location world "entrance-hall"))) "names where they stand")
+            (is (= (:name (space/location world "entrance-hall")) here))))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "next door: no move, they stay where they were"
+    (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                         :places {"pugh" "gallery"}
+                         :doing {"pugh" "keeping the gallery closed"}})]
+      (try
+        (let [[st reply] (walk-call run "gallery")
+              [stopped] (of-type run :traversal/stopped)]
+          (is (= "secretarys-room" (space/location-of (e/world run) "hale")))
+          (is (empty? (filter #(= "hale" (:actor %)) (of-type run :agent/moved))))
+          (is (= {:by "pugh" :at "secretarys-room" :by-at "gallery" :to "gallery" :activity "keeping the gallery closed"
+                  :probability 0.9} (:data stopped)))
+          (is (= #{"hale" "pugh"} (:visible-to stopped)))
+          (is (= (:name (space/location (e/world run) "secretarys-room")) (second (reply-line reply))))
+          (is (= ["walk"] (:used st))))
+        (is (replays? run))
+        (finally (e/stop-run run))))))
+
+(deftest the-party-stops-with-the-walker-at-either-end
+  (testing "stopped leaving: neither moves"
+    (let [run (walk-run {:decider (decisions/mock (stops-policy ["lord-claudeworth"]))
+                         :places {"lord-claudeworth" "secretarys-room" "lady-claudeworth" "secretarys-room"}
+                         :doing {"lord-claudeworth" "keeping the door"}})]
+      (try
+        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (walk-call run "study")
+        (is (= ["secretarys-room" "secretarys-room"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
+        (is (empty? (of-type run :agent/moved)))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "kept out: both stand before the destination"
+    (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                         :places {"pugh" "study" "lady-claudeworth" "secretarys-room"}
+                         :doing {"pugh" "keeping the study closed"}})]
+      (try
+        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (walk-call run "study")
+        (is (= ["entrance-hall" "entrance-hall"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
+        (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))
+        (is (replays? run))
+        (finally (e/stop-run run))))))
+
+;; ---------------------------------------------------------------------------
+;; What the walker and the candidates lately saw (3.7)
+
+(defn- said [world who text audience]
+  {:type :agent/said :actor who :data {:text text :at (space/location-of world who)} :visible-to (set audience)})
+
+(defn- round-started [round] {:type :round/started :data {:round round} :visible-to :all})
+
+(defn- stamped
+  "`world` with `events` applied, and the events stamped as the run's are."
+  [world events]
+  (reduce (fn [[w evs] e] (let [s (w/stamp w e)] [(w/apply-stamped w s) (conj evs s)]))
+          [world []] events))
+
+(deftest what-the-walker-and-candidates-lately-saw
+  (let [world (setting (household-world) {"pugh" "staircase"} {"pugh" "keeping the stairs"})
+        r (:round world)
+        [w evs] (stamped world [(round-started (+ r 1))
+                                (said world "pugh" "Very old news." #{"pugh"})
+                                (round-started (+ r 2))
+                                (said world "hale" "Good morning." #{"hale"})
+                                (said world "pugh" "Only for my ears." #{"pugh"})
+                                (said world "lady-claudeworth" "Hers alone." #{"lady-claudeworth"})
+                                (round-started (+ r 3))
+                                (said world "pugh" "Mind the step." #{"pugh" "hale"})])
+        st (:state (traversal/ask w evs "hale" "study"))
+        pugh (get-in st [:places 0 :people 0])
+        hale (:moving-agent st)]
+    (testing "each by their own view, stamped as prompts show it, round markers left out"
+      (is (some #(str/includes? % "Only for my ears.") (:recent pugh)))
+      (is (some #(str/includes? % "Mind the step.") (:recent pugh)))
+      (is (not-any? #(str/includes? % "Good morning.") (:recent pugh)) "Hale's own aside isn't Pugh's")
+      (is (not-any? #(str/includes? % "Hers alone.") (concat (:recent pugh) (:recent hale))))
+      (is (every? #(str/starts-with? % "[") (:recent pugh)))
+      (is (= 2 (count (:recent pugh)))))
+    (testing "the window: this round and the one before"
+      (is (not-any? #(str/includes? % "Very old news.") (:recent pugh))))
+    (testing "the walker's own"
+      (is (= 2 (count (:recent hale))))
+      (is (some #(str/includes? % "Good morning.") (:recent hale))))
+    (testing "the cap: the latest lines only"
+      (let [many (for [i (range (+ 5 traversal/recent-cap))] (said world "pugh" (str "Line " i ".") #{"pugh"}))
+            [w2 evs2] (stamped w (vec many))
+            lines (get-in (:state (traversal/ask w2 (into evs evs2) "hale" "study")) [:places 0 :people 0 :recent])]
+        (is (= traversal/recent-cap (count lines)))
+        (is (str/includes? (last lines) (str "Line " (+ 4 traversal/recent-cap) ".")))))
+    (testing "left out when there is nothing"
+      (let [st0 (:state (traversal/ask world [] "hale" "study"))]
+        (is (not (contains? (get-in st0 [:places 0 :people 0]) :recent)))
+        (is (not (contains? (:moving-agent st0) :recent)))))))
+
+(deftest a-second-walk-reads-the-first-stop-and-what-was-said
+  (let [run (walk-run {:decider (decisions/mock (stops-policy ["pugh"]))
+                       :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+    (try
+      (walk-call run "study")
+      (is (= "staircase" (space/location-of (e/world run) "hale")))
+      (e/emit! run [(said (e/world run) "pugh" "Go on through, Mr Hale." (space/here (e/world run) "pugh"))])
+      (walk-call run "study")
+      (let [[_ second-call] (decisions-logged run)
+            pugh (get-in second-call [:state :places 0 :people 0])
+            hale (get-in second-call [:state :moving-agent])
+            stop (narrate/describe (first (of-type run :traversal/stopped)) (narrate/names (e/world run)))]
+        (is (= "leaving" (get-in second-call [:state :places 0 :walk])) "Pugh is now in the place he leaves")
+        (doseq [[who entry] {"pugh" pugh "hale" hale}]
+          (is (some #(str/includes? % stop) (:recent entry)) (str who " saw the stop"))
+          (is (some #(str/includes? % "Go on through, Mr Hale.") (:recent entry)) (str who " heard what was said"))))
       (is (replays? run))
       (finally (e/stop-run run)))))
 

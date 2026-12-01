@@ -371,8 +371,8 @@ cheaper and faster than a judge, for questions with a limited number of answers,
 feed a judge what it found. Every run has one: it is required. It is always reached through
 OpenRouter, `:pi` runs included, so a real run needs `MANOR_OPENROUTER_API_KEY` once something
 decides (the client is made on the first call, so a run that never decides needs no key); a
-`:mock` run uses the free mock below. The ruleset's `walk` asks one when someone on the way
-might stop the walker (see "Locations"; `docs/traversal-design.md`). A composed query asks
+`:mock` run uses the free mock below. The ruleset's `walk` asks one when someone where the walker
+is, on the way or where they are going might stop them (see "Locations"; `docs/traversal-design.md`). A composed query asks
 through its `services`' `decide`.
 Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
 
@@ -980,38 +980,47 @@ When `:init` returns `:space`, the engine provides:
   fewest, `space/walk-path` without the destination, in order; absent when the destination is
   next door), and its party's moves carry the same `:via`. It is a record only: nobody in those
   places sees the move, and the narration doesn't mention them.
-- **A walk can be stopped on the way** (docs/traversal-design.md). The ruleset's `walk` is free
-  while its path holds nobody who could stop the walker; with someone (`traversal/asks?`: in a
-  place passed through, neither the one left nor the destination, busy, awake, not hibernating
-  or interrupted, conscious, alive and not of the walker's party) its `:kind-for` makes it a
-  query (not counted towards `:max-queries`: `:query-limit? false`; still counted against its
-  own `:per-turn`). It asks the decision model once (`"decision/traversal"`, one noul per
-  candidate; the ctx gives a mock `:question-of`, candidate id to question id), and the first
-  candidate along the path over a half (`traversal/first-stopper`) stops the walker: they and
-  their party move only to that candidate's place (`:agent/moved` with that `:to` and the
-  places before it as `:via`), and `:traversal/stopped` follows (`:actor` the walker, data `:by`,
-  `:at` the place, `:to` where they were heading, `:activity` the stopper's activity when asked,
-  `:probability`), seen by the people in that
-  place, the walker and their party (by sight; the stopper always), with no reducer: the move
-  changes the world. Nobody stopping them, the walk is as a free one. The world is read again
-  after the call: if the walker is no longer where they set off from, the way changed, or the
-  stopper left their place, nothing moves and the walker is told to walk again. A failed call
-  is a failed enquiry (`:adjudication/failed`, task `:walk`), and the walker stays. The reply to
-  a walk that arrives is the arrival view of the destination, as JSON. The reply to a stopped
-  walk is one string: first the fixed line "Stopped at <place> by <name> who is <activity>."
-  (`traversal/you-stopped.md`, filled by `traversal/stopped-line` from the event's data; no
-  reason is given), then, on the next line, the arrival view of the place they stand in, as
-  JSON. The walker keeps their turn: they may walk again, speak or act. Everyone who sees the
-  event, the walker in later prompts included, reads "<walker> is stopped at <place> by <name>
-  who is <activity>." (`traversal/stopped.md`). Both read only the event, so they stay true
-  however the world changes later.
+- **A walk can be stopped** (docs/traversal-design.md). The ruleset's `walk` is free while it
+  meets nobody who could stop the walker; with someone (`traversal/asks?`: in the place left, a
+  place passed through or the destination, busy, awake, not hibernating or interrupted,
+  conscious, alive and not of the walker's party) its `:kind-for` makes it a query (not counted
+  towards `:max-queries`: `:query-limit? false`; still counted against its own `:per-turn`). It
+  asks the decision model once (`"decision/traversal"`, one noul per candidate; the ctx gives a
+  mock `:question-of`, candidate id to question id). The state names each place's `walk`
+  (`"leaving"`, `"passing through"`, `"entering"`) and gives the walker and every candidate
+  `recent`: what that person lately saw (this round and the one before, at most 15 lines, the
+  narrated lines their own prompt shows; `traversal/recent-rounds`, `recent-cap`), read through
+  the query's `services` `(events)`. The first candidate in the order met (the place left, the
+  places passed through, the destination) over a half (`traversal/first-stopper`) stops the
+  walker, and where they and their party stand depends on where the stopper is: in the place
+  left, they don't leave (no `:agent/moved`); in a place passed through, they move to it
+  (`:agent/moved` with that `:to` and the places before it as `:via`); in the destination, they
+  are kept out and move to the place before it (the last passed through; none when it is next
+  door). `:traversal/stopped` follows (`:actor` the walker, data `:by`, `:at` where the walker
+  now stands, `:by-at` the stopper's place when that differs, `:to` where they were heading,
+  `:activity` the stopper's activity when asked, `:probability`), seen by the people where the
+  walker stands and in the stopper's place, the walker and their party (by sight; the stopper
+  always), with no reducer: the move, if any, changes the world. Nobody stopping them, the walk
+  is as a free one. The world is read again after the call: if the walker is no longer where
+  they set off from, the way changed, or the stopper left their place, nothing moves and the
+  walker is told to walk again. A failed call is a failed enquiry (`:adjudication/failed`, task
+  `:walk`), and the walker stays. The reply to a walk that arrives is the arrival view of the
+  destination, as JSON. The reply to a stopped walk, moved or not, is one string: first the
+  fixed line "Stopped at <place> by <name> who is <activity>." (`<place>` is `:at`, where they
+  were stopped and stand; `traversal/you-stopped.md`, filled by `traversal/stopped-line` from the
+  event's data; no reason is given), then, on the next line, the arrival view of the place they
+  stand in, as JSON; it uses up a walk as any walk does. The walker keeps their turn: they may
+  walk again, speak or act. Everyone who sees the event, the walker in later prompts included,
+  reads "<walker> is stopped at <place> by <name> who is <activity>." (`traversal/stopped.md`).
+  Both read only the event, so they stay true however the world changes later.
   **Keeping a place** is being engaged in an activity there (`spend-time`, or a world file's or
   routine's occupation): the rules tell agents so in one general sentence, and the decision
   model reads the activity's text to judge whom it stops. A person meant to keep a place must
   not be hibernating (decision 3.6): a hibernator is never a candidate, so in a world file or
   mock day, give them a timed activity or keep them out of `:hibernate`'s routines, and an idle
-  person stops nobody. Agents' text says nothing of which way a walk goes or of the places it
-  passes (docs/traversal-design.md, section 6).
+  person stops nobody. Agents' text says only that someone where they are, on the way or where
+  they are going may stop them, and nothing of which way a walk goes or of the places it passes
+  (docs/traversal-design.md, section 6).
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
 - GM graph tools, operator `place!`, and spawning at a location
 - **last seen:** when two people part (one of them moves, sets off on a journey or is placed

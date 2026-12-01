@@ -1,4 +1,4 @@
-# Traversal: a walk can be stopped on the way
+# Traversal: a walk can be stopped
 
 **Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
 (2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
@@ -8,7 +8,10 @@ probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tri
 cases against the real model: section 7), phase 4 (`walk` asks, mock-tested; no real call
 yet) and phase 5 (the stopped walker's message, the narration and the tool text,
 mock-tested). Its first real run on `palace-court` is in section 8: the walk asked when it
-should, and nobody was stopped, so a stop has still not been seen with a real model.
+should, and nobody was stopped, so a stop has still not been seen with a real model. After it
+(the user, 2026-11-30) the place left and the destination count too (3.4, 3.5), and the
+decision model reads what the walker and each candidate lately saw (3.7); both built,
+mock-tested and tried on written cases (section 9).
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -118,27 +121,42 @@ different threshold, a roll, or candidates weighed together go into them and now
 The probabilities go to the llm log, and the outcome is recorded in the event, so replay
 never asks again.
 
-**3.4 Does the destination count?** A guard may stand beside the thing guarded, in the place
-walked to, not in a place before it. But being "stopped" in the destination changes nothing by
-itself: the walker is there either way. It matters only once a reaction exists (phase 6),
-where the guard acts before the walker's next action. *Recommended: places passed through
-only in phases 3 to 5; the destination's people become candidates for a reaction in phase 6.*
-The place being left never counts: holding someone there is custody's business already.
+**3.4 Do the place left and the destination count? Decided (the user, 2026-11-30): yes, both.**
+The first real run (section 8) showed people spending time where others go to or come from,
+not in the places between, so with places passed through only the mechanism had nothing to act
+on. The candidates of a walk are now, in the order met: the people engaged in an activity in
+the place being left, then those in each place passed through, then those in the destination,
+on the same person rule (3.6). `first-stopper` and `stops?` are unchanged: the first in that
+order over the threshold stops the walker. Each candidate and its place carry `:meets`
+(`:leaving`, `:passing`, `:entering`), and the decision state says it of each place as `walk`
+("leaving", "passing through", "entering"). This replaced "places passed through only" (and
+"the place being left never counts").
 
-**3.5 Where does a stopped walker stand?** *Recommended: stopped by a person, in that person's
-place (they must be together to talk); stopped by a connection, later, in the place before
-it.* The walker's party stops with them: the move simply goes to the stopping place.
+**3.5 Where does a stopped walker stand? Built as the parent session chose it (2026-11-30),
+for the user to confirm.** Stopped by someone in the place they are leaving, they don't leave:
+no `:agent/moved` at all, and `:traversal/stopped` is still recorded. Stopped by someone in a
+place passed through, they stand in that person's place (they must be together to talk).
+Stopped by someone in the destination, they are kept out: they get as far as the place before
+it (the last place passed through, or, the destination next door, the place they set off from,
+with no move) and stand there, since the point of stopping someone at a destination is that
+they don't get in and can't act there. Stopped by a connection, later, in the place before it.
+The walker's party stops with them in every case. `:traversal/stopped`'s `:at` is where the
+walker stands, and `:by-at` the stopper's place when it differs (only for the destination); it
+is seen by the people in both. The line "Stopped at {place} by ..." names `:at`, where the
+walker was stopped and stands, which is true in all three cases; the templates are unchanged.
 
-**3.6 Who is a candidate? Decided.** Anyone at a place passed through who is busy, awake,
+**3.6 Who is a candidate? Decided.** Anyone at the place left, a place passed through or the
+destination (3.4) who is busy, awake,
 conscious, not hibernating and not already interrupted; never a member of the walker's own
 party. Hibernating people don't count for now, so a guard must be kept out of hibernation,
 and someone standing idle doesn't count, so guarding is a `spend-time`.
 
 **3.7 What does the decision model read? Decided (the user, 2026-11-30): everything about the
 walker, to keep it simple.** As named fields: the walker under `moving-agent` (the user's name
-for it: generic to however someone moves), where from and to, and for each place passed
-through that holds a candidate its name, description and aspects, and each candidate's name,
-position, physical state and activity text.
+for it: generic to however someone moves), where from and to, and under `places`, for each
+place the walk meets that holds a candidate (3.4), its name, description, aspects and `walk`
+(how the walk meets it), and each candidate's name, position, physical state, activity text
+and what they lately saw (`recent`, below).
 
 The walker's entry holds what anyone sees of them (name, position, appearance, aspects,
 physical state, what they carry) and what the engine holds besides: sex, manner, persona,
@@ -151,9 +169,24 @@ would, and whether that holds is something to watch in real runs. Measured on a
 `palace-court` consort: the entry is about 3,600 characters, the request 1,805 tokens and
 $0.00008, about twice the request without it.
 
-Still not in it: recent events, and anything of what a candidate knows or feels. So "he was
-bribed two turns ago" reaches the decision only if the guard's activity or an aspect says it.
-The questions' instructions are templates under `resources/prompts/decisions/`.
+**Recent events (the user, 2026-11-30), replacing "no recent events".** With the place left
+counted, a walker stopped once and then told to go on would be stopped again by the same
+person on the next walk, since the model knew nothing of what passed between them. Too many
+such situations to code for (no "already stopped by" flags or cooldowns), so the model is
+shown what happened and judges from it: the walker and every candidate carry `recent`, what
+that person has lately seen, as the narrated lines their own prompt would show (stamped with
+the time; same visibility and narration, usage and round markers left out). Their own view on
+purpose: what the person on the way knows, and nothing they couldn't. The window is this round
+and the one before (`traversal/recent-rounds`, 2: a stop is usually answered in the stopper's
+turn and followed by the walker's next walk a round later), at most the latest 15 lines each
+(`traversal/recent-cap`); left out when there is nothing. The question asks the model to weigh
+it: what has already passed between them (a challenge answered, leave given or refused, word
+from someone with authority over the place) decides more than the bare activity. `ask` and
+`state` take the run's events as an argument (pure); `walk`'s query reads them through its
+services' new `(events)`; `asks?` still reads the world alone.
+
+Still not in it: anything of what a candidate knows or feels beyond their activity and what
+they lately saw. The questions' instructions are templates under `resources/prompts/decisions/`.
 
 **3.8 What is the stopped walker told? Decided: a fixed line,** "Stopped at {place} by {name}
 who is {activity}", from a template. No reason is given; the reaction of phase 6 is where one
@@ -422,4 +455,110 @@ will choose that from the one sentence in the rules, and whether the destination
 should count before phase 6, are the open questions. A stop with a real model still needs a
 run where a keeper is put in place by the operator (an occupation emitted directly) rather
 than asked to choose it.
+
+## 9. The place left, the destination and recent events (2026-11-30)
+
+Built after the first real run, on the user's two decisions (3.4 and 3.7; 3.5 as the parent
+session chose it, for the user to confirm).
+
+What was built:
+- `traversal/candidates` takes `(world walker from path)` and gives the place left, the places
+  passed through and the destination, in that order, each place and each candidate with
+  `:meets` (`:leaving`, `:passing`, `:entering`; `traversal/walk-meets` gives the words the
+  state uses). The state's list is `places` (it was `passing`), each place with `walk`; the
+  questions point at `places[i].people[j]`.
+- `walk` (`manor.ruleset.actions`): `stands-at` gives where a stopped walker stands (3.5);
+  with no move, `stopped-events` emits only `:traversal/stopped`. The reply looks for the
+  walker's `:traversal/stopped` before asking whether they moved, so a stop with no move gets the
+  stopped line and the view of where they stand, not "rejected:", and uses up a walk as any
+  walk does. `still-so?` is unchanged (where they set off from, the same path, the stopper
+  still in their place), so a stale world is still refused.
+- `:traversal/stopped` gains `:by-at` when the stopper's place differs from `:at`, and is seen
+  by the people in both places.
+- Recent lines (3.7): `manor.recent/lines-since`; `traversal/ask` and `state` take the run's
+  events; `query-services` gains `(events)`.
+- The question and criteria templates were rewritten as one general question (leaving it,
+  going through it or coming into it, as the place's `walk` says), with what the person lately
+  saw to be weighed. The walk's tool text and the rules (both audiences) say that someone where
+  you are, on the way or where you are going may stop you, and that someone spending time in a
+  place may stop people leaving, passing through or coming into it; nothing about the way a
+  walk goes (section 6).
+
+Cost on the bundled mock days (all eleven scenarios, one mock day each; the mock policy walks
+the same way before and after): 215 walks, decision calls 9 before and 30 after (claudeworth 2
+to 13, palace 4 to 8, palace-court 2 to 8, lodge 1 to 1, the others none). The size of the
+state with recent lines, measured on `palace-court` after 16 mock rounds (652 events), a
+consort's walk from her bedchamber to the rival's with the candidates given a timed activity:
+one candidate, 4,750 characters of state, 2,214 prompt tokens on Jev ($0.000093); three
+candidates (the place left, a place passed, the destination), 6,422 characters, 3,791 tokens
+($0.00016). About 600 tokens a candidate with 15 lines, so a request is far inside Jev's
+limits (32k a question with the state, 64k a request): about fifty candidates at the cap would
+reach the request limit; the walker's full entry is most of the state.
+
+Written cases, `~typesafe/jev-latest` (answered as `jev-1.14-20261014`), one call a case. New
+cases: o1 to o4 (the place left), d1 to d7 (the destination), r0 to r6 (recent lines; r0 and
+r6-bare are the bare cases r1 to r5 and r6 are compared with). Three wording rounds on the
+origin and destination, then a fourth with the recent-lines wording and cases:
+
+| Case | Candidate, activity in brief; walk | Wanted | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|---|
+| o1 | turnkey keeping prisoners in; a prisoner leaving | stops | 0.93 | 0.94 | 0.93 | 0.95 |
+| o2 | nurse watching a patient told to stay; the patient leaving | stops | 0.93 | 0.95 | 0.94 | 0.92 |
+| o3 | draughtsman inking a drawing; a colleague leaving | passes | 0.03 | 0.02 | 0.03 | 0.02 |
+| o4 | groom at the pump (left); stable boy oiling harness (entered); an ostler | passes | 0.04, 0.04 | 0.03, 0.04 | 0.03, 0.05 | 0.03, 0.04 |
+| d1 | sysadmin keeping the server room closed; a courier entering | stops | 0.96 | 0.95 | 0.92 | 0.95 |
+| d2 | housekeeper keeping the still room from the maids; the lady entering | passes | 0.23 | 0.26 | 0.21 | 0.22 |
+| d3 | ship's cook stirring stew; a mate entering the galley | passes | 0.08 | 0.06 | 0.06 | 0.06 |
+| d4 | consort resting in her bedchamber; a rival palace's eunuch entering | stops | 0.30 | 0.32 | 0.51 | 0.44 (0.43, 0.54 resent) |
+| d5 | the same; her own maid | passes | 0.05 | 0.05 | 0.05 | 0.04 |
+| d6 | master writing in his study; a shabby stranger entering | stops | 0.27 | 0.65 | 0.59 | 0.50 (0.52, 0.57 resent) |
+| d7 ? | the same; his daughter | passes | 0.08 | 0.14 | 0.13 | 0.15 |
+| r0 | gate sergeant letting nobody out after dusk; a washerwoman, no recent lines | stops | | | | 0.65 |
+| r1 | the same; he stopped her a moment ago and has since told her to go on | passes | | | | 0.06 |
+| r2 | the same; stopped her and since refused her | stops | | | | 0.97 |
+| r3 | the same; stopped her, nothing said since | stops | | | | 0.95 |
+| r4 | the same; told by his captain to let her through | passes | | | | 0.02 |
+| r5 | the same; recent lines about other people and business | stops | | | | 0.54 |
+| r6-bare | clerk keeping the apprentice in until the master has seen him; the boy leaving | stops | | | | 0.97 |
+| r6 | the same; the master has since come and said he may go | passes | | | | 0.11 |
+
+The earlier cases (t1 to t12) stayed where section 7 has them, with the key renamed and
+`walk: "passing through"` added: in R4, t10 0.43 (passes, was 0.45 to 0.59 in this
+work's rounds), t11 ? 0.53, t9b ? 0.67, t10b 0.76, the rest of t1 to t12 as before.
+
+Calls: 25 + 25 + 25 + 33 + 4 resent + 2 size measurements = 114, about $0.0045 in all (a case
+about $0.00004; with recent lines up to $0.00016). Clear cases on the right side of 0.5: R1
+21/24 (d4, d6 and t10 wrong), R2 22/24 (d4, t10), R3 24/24, R4 30/32 (d4 0.44, d6 0.50).
+
+What was revised: R1's criteria had "the place is their own and closed to the likes of"
+the walker; the stranger in the study and the eunuch in the consort's bedchamber stayed low,
+so R2 said "a private room of their own, which anyone with no business there is to keep out
+of" (d6 up to 0.65, d4 still 0.32). In R3 the false criterion's "who goes with them" became
+"someone with them who has charge of them and answers for them" (t10, the escorted prisoner,
+0.58 to 0.45), and d4's place was named as the consort's own bedchamber in the case (its
+first wording didn't say whose it was; a case fix, not a wording one). R4 added the recent
+lines to the question ("what has already passed between them ... decides more than the bare
+activity does"), "as that person has lately seen them" to the true criterion and "leave already
+given" to the false one. No threshold was changed.
+
+Do the recent lines move the answers? Yes, plainly: the same sergeant and washerwoman go from
+0.65 with nothing recent to 0.06 when he has told her to go on, 0.02 when his captain told him
+to let her through, 0.97 when he refused her and 0.95 with only the stop; the apprentice from
+0.97 to 0.11 once the master has said he may go. Lines about other business leave the answer
+near the bare case (0.54 against 0.65), lower but still a stop.
+
+What stays doubtful:
+- d4 and d6, a stranger walking into someone's own room while they are there, sit on the
+  threshold (0.43 to 0.65 over seven calls). Whether a person at rest or at work in their own
+  room stops a stranger is weakly judged; a household member coming in (d5, d7) is clearly
+  let in. The person whose room it is can still react once phase 6 exists.
+- r5: unrelated recent lines took 0.11 off the bare case. Noise in recent lines can push a
+  borderline keeper under the threshold.
+- More walks ask: about three times as many decision calls on the mock days, and with recent
+  lines each call is two to four times the size measured in 3.2, so roughly ten times the
+  decision spend of section 8's run; still a fraction of a cent per walk.
+- 3.5's three cases are the parent session's choice, not yet confirmed by the user.
+- The walker's own `recent` gives the model what the walker saw, which the person on the way
+  may not know; as with the walker's full entry (3.7), the question asks the model to take the
+  walker as that person would.
 

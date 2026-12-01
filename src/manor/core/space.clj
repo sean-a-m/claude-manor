@@ -196,19 +196,30 @@
   [world agent-id]
   (seen-where world agent-id #(= :away (:status (w/agent world %)))))
 
+(defn- between-here
+  "What lies between `loc` and other places (manor.core.between), as the
+  view shows it: each record's id, name, description and aspects (if it has
+  any), and `:to`, the id of the place on the other side."
+  [world loc]
+  (vec (for [rec (between/at world loc)]
+         (assoc (select-keys rec [:id :name :desc :aspects]) :to (between/other-side rec loc)))))
+
 (defn view
   "The location section of an agent's observation: the place you're in
-  (with its :aspects, if it has any), the exits, the people here (the dead
-  among them) and where you last saw others. With a clock, times replace
-  round numbers."
+  (with its :aspects, if it has any, and under :between what lies between
+  it and other places, if anything does), the exits, the people here (the
+  dead among them) and where you last saw others. With a clock, times
+  replace round numbers."
   [world agent-id]
   (let [a (w/agent world agent-id)
         loc-name #(:name (location world %))]
     (cond->
       (if-let [{:keys [from to arrives]} (:travel a)]
         {:travelling {:from from :to to :to-name (loc-name to) :arrives (clock/world-label world arrives)}}
-        (let [loc (:location a)]
-          {:here (select-keys (location world loc) [:id :name :desc :aspects])
+        (let [loc (:location a)
+              between (between-here world loc)]
+          {:here (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
+                   (seq between) (assoc :between between))
            :exits (mapv (fn [{:keys [to travel]}]
                           {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)})
                         (exits world loc))

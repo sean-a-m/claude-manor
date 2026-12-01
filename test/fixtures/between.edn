@@ -2,7 +2,8 @@
 ;; docs/between-design.md), run on the :household scenario with
 ;; {:world-file "test/fixtures/between.edn" :leave-out []}.
 ;; A chain of places, yard - passage - hall - chamber, with a garden off the
-;; yard. Records on some steps and not others: a gate between the yard and
+;; yard and a pantry, which no record touches, off the passage. Records on
+;; some steps and not others: a gate between the yard and
 ;; the passage, nothing between the passage and the hall, a door between the
 ;; hall and the chamber; and a window between the chamber and the garden,
 ;; which no route joins. Wren keeps the passage; Moss, in the hall, can't see.
@@ -20,8 +21,10 @@
    :connects-to ["passage" "garden"]
    :desc "A cobbled yard inside the outer wall."}
   {:id "passage" :name "Passage" :domain :house :floor :ground :kind :passage
-   :connects-to ["hall"]
+   :connects-to ["hall" "pantry"]
    :desc "A flagged passage running into the house."}
+  {:id "pantry" :name "Pantry" :domain :house :floor :ground :kind :pantry
+   :desc "A cool pantry of stone shelves."}
   {:id "hall" :name "Hall" :domain :house :floor :ground :kind :hall
    :connects-to ["chamber"]
    :desc "A low hall with a hearth."}

@@ -26,8 +26,9 @@
 
 (defn arrival
   "What `walk` replies about the place `id` has walked into: what their view
-  would show of it (the place, its opening hours, who is there and what they
-  are doing or carrying, and the things there), so they needn't `look`.
+  would show of it (the place, what lies between it and other places, its
+  opening hours, who is there and what they are doing or carrying, and the
+  things there), so they needn't `look`.
   Someone who can't see gets only the place's name and :cant-see
   (manor.core.physical/view-by-sight)."
   [world id]

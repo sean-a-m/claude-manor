@@ -2,6 +2,7 @@
   "Read-only, omniscient operator inspectors. Never an agent-view projection."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.core.between :as between]
             [manor.engine.models :as models]
             [manor.core.items :as items]
             [manor.core.positions :as positions]
@@ -145,6 +146,7 @@
      :containers (filterv #(and (:container %) (:place %) (not= id (:place %))) (items/containers-for world id))
      :jobs (filterv #(= id (:place %)) (items/jobs world))
      :exits (space/exits world id)
+     :between (vec (between/at world id))
      :gone (sort-by key (filter #(= id (:place (val %))) (:items-gone world)))}))
 
 (defn item [{:keys [world events]} id]
@@ -302,7 +304,16 @@
      [:p [:a {:href (str "/agent/" (encode-id id))} "their view"] " · "
       [:a {:href (str "/panel?as=" (encode-id id))} "feed as them"]]]))
 
-(defn- place-view [world {:keys [location people items containers jobs exits gone]}]
+(defn- between-view
+  "What lies between this place and others (manor.core.between): each
+  record's name and id, the place on the other side, its description and
+  aspects."
+  [world id records]
+  [:ul (for [rec records]
+         [:li [:b (:name rec)] (str " (" (:id rec) ") · to ") (link world "place" (between/other-side rec id))
+          [:p (:desc rec)] (when (seq (:aspects rec)) (fields (:aspects rec)))])])
+
+(defn- place-view [world {:keys [location people items containers jobs exits between gone]}]
   [:article [:h2 (or (:name location) (:id location))]
    (fields (select-keys location [:kind :floor :domain]))
    [:p (:desc location)] (when (:detail location) (folded "Detail" [:p (:detail location)]))
@@ -314,6 +325,7 @@
    [:h3 "Jobs in progress"] (jobs-view world jobs)
    [:h3 "Open exits"] [:ul (for [{:keys [to travel]} exits]
                                  [:li (link world "place" to) " · " (duration world travel)])]
+   (when (seq between) (list [:h3 "Between here and elsewhere"] (between-view world (:id location) between)))
    (folded "Items used up / put away here"
            [:ul (for [[id fate] gone]
                   [:li (link world "item" id) " · " (:fate fate) " · " (at world (:round fate))])])])

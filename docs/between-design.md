@@ -1,7 +1,7 @@
 # Between: what lies between two places
 
-**Status:** phase 1 (the data) built 2026-12-01, mock-tested on `test/fixtures/between.edn`;
-phases 2 to 5 not built. The open questions in section 6 are proposals until the user decides
+**Status:** phases 1 (the data) and 2 (seen from both places) built 2026-12-01, mock-tested
+on `test/fixtures/between.edn`; phases 3 to 5 not built. The open questions in section 6 are proposals until the user decides
 them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
@@ -86,7 +86,7 @@ records, since every existing walk test there would start asking the decision mo
    contract. No behaviour changes. Tests: checks refuse each bad shape; replay reproduces
    the world.
 
-2. **Seen from both places.** An agent's view of where they are gains `:between`, each
+2. **Seen from both places.** *Built.* An agent's view of where they are gains `:between`, each
    record as `{:id :name :desc :aspects :to}`, `:to` being the place on the other side. The
    reply to a `walk` (`manor.ruleset.actions/arrival`) shows the same. The operator's scene
    inspector shows them on a place. Someone who can't see is shown none, as with the rest of
@@ -206,3 +206,19 @@ Phase 1 (2026-12-01), where the plan was silent:
   `other-side` (the place of a record that isn't the one given).
 - **Export** writes `:between` only when the world has records, so worlds without them export as
   before; `map.edn` is rewritten when a `between` event is emitted, as for `space` events.
+
+Phase 2 (2026-12-01):
+
+- **Where in the view:** under `:location :here :between`, beside the place's own `:desc` and
+  `:aspects`, since a record is part of what is seen of where one is. So the sightless view,
+  which keeps only `:here`'s id and name, and `walk`'s reply, which shows `:here`, needed no
+  change of their own; `arrival` keeps its arity.
+- **`:to` is a place id only,** as `:walkable` and a journey's `:place` are; every place's name
+  is in the reference section. A record's own `:name` would clash with a place name beside it.
+- **`:aspects` only when a record has some,** as for a place.
+- **The GM** already sees every record, in the whole `:space` its default view holds.
+- **The operator's inspector** lists a place's records under "Between here and elsewhere"
+  after its exits, each with its name, id, the other place linked, description and aspects;
+  nothing is shown for a place with none.
+- **No text for agents**, for any of the three audiences: the key's name and `:to` explain
+  themselves, and nothing they can do differs.

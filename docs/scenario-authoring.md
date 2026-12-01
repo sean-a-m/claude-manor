@@ -1208,6 +1208,14 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   change). Nothing removes a record. Until a judge can change them, only the operator or the GM
   emits these. `worldfile/export` writes the live records back under `:between`, the file's in
   its order and new ones after.
+- **Seen from both places.** The per-turn view shows a place's records under
+  `:location :here :between`, each `{:id :name :desc :aspects :to}` in id order, `:to` the id of
+  the place on the other side (`:aspects` only when it has some); a place with none has no
+  `:between` key, so a world without records gives the same prompts as before. The reply to the
+  ruleset's `walk` (`ruleset.actions/arrival`) shows the same under `:here`. Someone who can't see
+  is shown none, as with the rest of the place (`physical/view-by-sight` keeps only `:here`'s id
+  and name). The operator's place inspector lists them, with the other side linked. Agents are
+  told nothing else about them: no rules text, since nothing they can do differs yet.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
 id. Objects people can pick up and carry are items (next section).

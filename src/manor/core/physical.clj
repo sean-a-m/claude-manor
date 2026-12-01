@@ -203,7 +203,8 @@
 (defn view-by-sight
   "`view` (an agent's, see manor.engine.prompt/agent-view) as `id` has it: as it is
   if they can see; otherwise only the place's id and name, no people or
-  things here, and :cant-see in their place. What they carry, the exits and
+  things here, nothing of what lies between it and other places, and
+  :cant-see in their place. What they carry, the exits and
   where they last saw people stay: they know those."
   [world id view]
   (if (or (can? world id :sight) (nil? (get-in view [:location :here])))

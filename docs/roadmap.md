@@ -1220,7 +1220,7 @@ Left:
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed
   call throws, like any other failed model call.
 
-### B31. What lies between places: phases 1 to 4 built (2026-12-01), a real run left
+### B31. What lies between places: phases 1 to 4 built, a first real run reviewed (2026-12-01)
 
 Doors, gates, fords and windows as records of their own between two places
 (`manor.core.between`, `docs/between-design.md`): description and aspects only, no mechanics,
@@ -1231,8 +1231,12 @@ decision model whether it stops the walker, who then stands in the place before 
 reaction (written cases in the design's section 9); phase 4, a judged act or job at either of
 a record's places lets the scene judge change its aspects as it changes the place's, with no
 new tool or argument (the design's section 10). All mock-tested; no real agent model has met
-a record. Left: phase 5 (a real run on `palace-court` with two or three records authored,
-needing the user's go-ahead), the open questions in the design's section 6, and a judge
+a record. A first real run on `palace-court` (the design's section 11,
+`old-test-runs/between-first-run-2026-12-01`): a locked door stopped the man without its key and
+let its holder by, and a judged act unlocked it. Left from it: `travel` passes a record
+unasked, a key's holder leaves a locked door locked, naming a record in `act-on`'s `on` gets
+the wrong reason, and nobody has yet barred anything or met a way barred against them. Also
+left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 
 ## C. Known issues and small fixes

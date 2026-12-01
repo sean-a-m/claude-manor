@@ -3,7 +3,7 @@
 **Status:** phases 1 (the data), 2 (seen from both places), 3 (a walk meets them) and 4
 (changed by judged acts and jobs, section 10) built 2026-12-01, mock-tested on
 `test/fixtures/between.edn`, phase 3's question tried on written cases (section 9); phase 5,
-a real run, not done. Of the open questions in section 6, 6.2 is decided; the rest are
+a first real run, done (section 11), with faults found and nothing barred in it. Of the open questions in section 6, 6.2 is decided; the rest are
 proposals until the user decides them. Roadmap B31.
 
 This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later

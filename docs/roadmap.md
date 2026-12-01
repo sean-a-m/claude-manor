@@ -1210,10 +1210,11 @@ Left:
   `docs/traversal-design.md`; its request (`manor.judging.traversal/ask`) is built and tried on
   written cases (`dev/traversal_eval.clj`), `walk` asks it (phase 4) and the stopped walker is
   told, with the tool and rules text (phase 5), all mock-tested; a first real run on
-  `palace-court` stopped nobody. Since then (the user, 2026-11-30) the place left and the
-  destination count too, and the decision state carries what the walker and each candidate
-  lately saw (design 3.4, 3.5, 3.7, section 9); mock-tested and tried on written cases. A real
-  run where a stop happens is still to do, then the reaction (phase 6).
+  `palace-court` stopped nobody. The place left and the destination now count too, and the
+  state carries the full route and what each person lately saw (design 3.4, 3.5, 3.7). Stops
+  happened in the second real run (section 10); route-aware wording addressed its mistaken
+  stops on departure when re-asking the saved decisions (section 11). Movement within the
+  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is next.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed

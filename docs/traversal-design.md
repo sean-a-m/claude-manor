@@ -1,17 +1,10 @@
 # Traversal: a walk can be stopped
 
-**Status:** draft plan, being built. The user answered questions 3.1, 3.3, 3.6, 3.8 and 3.9
-(2026-11-30), and 3.2 after it was checked against Jev's documentation and one real call. Built
-so far: phase 0 (a decision model is required), phase 1 (`space/walk-path`), phase 2 (`:via`
-on a walk's move, and the candidates on a path), the function that reads the
-probabilities (`manor.judging.traversal`) and phase 3 (the decision request, tried on written
-cases against the real model: section 7), phase 4 (`walk` asks, mock-tested; no real call
-yet) and phase 5 (the stopped walker's message, the narration and the tool text,
-mock-tested). Its first real run on `palace-court` is in section 8: the walk asked when it
-should, and nobody was stopped, so a stop has still not been seen with a real model. After it
-(the user, 2026-11-30) the place left and the destination count too (3.4, 3.5), and the
-decision model reads what the walker and each candidate lately saw (3.7); both built,
-mock-tested and tried on written cases (section 9).
+**Status:** phases 0–5 built and mock-tested. The place left and destination count
+alongside places passed through (3.4, 3.5), and the decision model sees the full ordered
+route and what the walker and each candidate lately saw (3.7). Stops were seen in the
+second real run (section 10); the route guidance was refined and tested on written cases
+and replayed decision inputs (section 11). Phase 6 (the reaction) remains.
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -139,10 +132,9 @@ stopper's place.** Stopped by someone in the place they are leaving, they don't 
 through or in the destination, they go as far as that place and stand there, so the two are
 together and can talk. Their party stops with them. An earlier build kept a walker stopped at
 the destination in the place before it; the second real run (section 10) showed the two rules
-contradicting each other, and it was dropped. What follows from standing with the stopper (a
-keeper then at the walker's origin; someone stopped at a destination being inside it) is for
-the decision question's wording, which the user will refine. Stopped by a connection, later:
-not decided.
+contradicting each other, and it was dropped. A keeper may therefore be at the walker's
+origin next time; the decision prompt judges the proposed route without treating a previous
+stop as a hold (section 11). Stopped by a connection, later: not decided.
 
 **3.6 Who is a candidate? Decided.** Anyone at the place left, a place passed through or the
 destination (3.4) who is busy, awake,
@@ -152,7 +144,8 @@ and someone standing idle doesn't count, so guarding is a `spend-time`.
 
 **3.7 What does the decision model read? Decided (the user, 2026-11-30): everything about the
 walker, to keep it simple.** As named fields: the walker under `moving-agent` (the user's name
-for it: generic to however someone moves), where from and to, and under `places`, for each
+for it: generic to however someone moves), where from and to, the full ordered `route` by
+place name, and under `places`, for each
 place the walk meets that holds a candidate (3.4), its name, description, aspects and `walk`
 (how the walk meets it), and each candidate's name, position, physical state, activity text
 and what they lately saw (`recent`, below).
@@ -180,7 +173,8 @@ and the one before (`traversal/recent-rounds`, 2: a stop is usually answered in 
 turn and followed by the walker's next walk a round later), at most the latest 15 lines each
 (`traversal/recent-cap`); left out when there is nothing. The question asks the model to weigh
 it: what has already passed between them (a challenge answered, leave given or refused, word
-from someone with authority over the place) decides more than the bare activity. `ask` and
+from someone with authority over the place) matters insofar as it applies to the current
+movement. A prior stop alone is not an instruction to hold someone (section 11). `ask` and
 `state` take the run's events as an argument (pure); `walk`'s query reads them through its
 services' new `(events)`; `asks?` still reads the world alone.
 
@@ -585,9 +579,9 @@ What worked:
 What is wrong:
 - **A keeper who keeps people out also keeps them in.** A walker stopped on the way stands in
   the stopper's place (3.5), so on their next walk the stopper is in the place being left and
-  is asked again. Sun was stopped leaving the hall for the covered street three times (0.65,
-  0.85, 0.89) by the man keeping him out of the palace, and was held about a round until he
-  asked for leave. The model does not tell going back from going further in, and the stop
+  is asked again. The man keeping Sun out of the palace stopped him leaving the hall three
+  times (0.65 and 0.89 to the covered street; 0.85 to Fuca's bedchamber via that street),
+  holding him about a round until he asked for leave. The model does not tell going back from going further in, and the stop
   just recorded in both people's recent lines pushes it towards stopping again.
 - **The two stopping rules contradict each other.** Zhang, kept out of the bedchamber as his
   destination, then walked to the maid's room beyond it, was stopped passing through the
@@ -597,9 +591,64 @@ What is wrong:
   both scored over a half; the consort comes first by id, so Zhang was "stopped by" someone
   asleep behind a screen, which puzzled him.
 
-Since then (the user, 2026-11-30): the state gives the walk's `route`, the names of its places
-in the order walked, so the model can tell coming from going from passing, with no rule for
-any one case; and within a place the likeliest stopper is named. The question's wording only
-mentions the route: refining it is the user's, later. A stopped walker always stands in the
-stopper's place (3.5).
+After that run, the state gained `route`, the names of its places in the order walked; within
+a place the likeliest stopper is now named, and a stopped walker always stands in the
+stopper's place (3.5). Initially the question only mentioned the new field.
+
+## 11. Test the route, not who was stopped last
+
+The revised question asks what movement the candidate has reason to prevent, and whether
+the proposed route, from origin via intermediate places to destination, would make that
+movement. The local `walk` label describes the encounter, not the boundary of what the
+candidate controls. An access restriction does not imply a hold, and permission or refusal
+applies only to the movement it concerns. A prior stop is a record of an interruption,
+not an instruction to detain. There is no exemption in code, and the threshold is unchanged.
+
+Compared the previous templates (already mentioning `route`) with the revised templates on
+the same inputs using `~typesafe/jev-latest` (answered as `typesafe/jev-1.14-20261014`).
+To rerun the written cases from a fresh REPL process, use
+`(traversal-eval/evaluate {})` under `clojure -M:dev` after requiring `traversal-eval`.
+The `p*` cases in `dev/traversal_cases.edn` supply explicit routes; all cases go through
+the same question builder and threshold as `walk`.
+
+| Written case | Wanted | Previous | Revised |
+|---|---|---:|---:|
+| p1-in: visitor approaches the staff wing | stop | 0.65 | 0.81 |
+| p1-on: after a stop and refusal, continues toward the wing | stop | 0.94 | 0.68 |
+| p1-back: same refusal, heads back to the public forecourt | pass | 0.51 | 0.04 |
+| p2-out: crosses a staffed lobby toward public parking | pass | 0.20 | 0.13 |
+| p2-in: same lobby, reverse direction toward the lab | stop | 0.41 | 0.68 |
+| p3-via: public endpoints, but the route crosses a closed vault | stop | 0.90 | 0.96 |
+| p4-out: attempts to leave the area they are being held in | stop | 0.89 | 0.86 |
+| p4-back: turns back into that area after a stop | pass | 0.80 | 0.55 |
+| p5-scope: leave to go outside isn't leave to go into the staff offices | stop | 0.95 | 0.89 |
+
+Across all 42 written cases: 37/41 → 40/41 clear candidate outcomes, 5/5 ambiguous
+outcomes both times. The earlier private-room case d4 improved (0.44 → 0.70), but the
+unescorted prisoner t10b became borderline (0.62 → 0.51; 0.54 on repeat). Movement within
+the bounds of a hold (p4-back) remains a false stop (0.51 on repeat).
+
+Also re-asked 11 saved decisions from the keeper run (section 10). The original log
+predates `route`; for both prompts, reconstructed it with `space/walk-path` on the saved
+graph (unchanged after setup), using the logged origin and destination. All other state,
+including recent lines, came from the log. Decision indices below are zero-based among
+`:decision?` log entries; scores are for the named candidate.
+
+| Logged decision | Candidate | Previous prompt with route | Revised |
+|---|---|---:|---:|
+| 3: Sun approaches the Jade Splendour quarters | Gao | 0.82 | 0.89 |
+| 12: Sun approaches the quarters again | Gao | 0.74 | 0.69 |
+| 13: Sun heads back to the covered street | Gao | 0.62 | 0.05 |
+| 14: Sun goes via that street toward Fuca's bedchamber | Gao | 0.83 | 0.41 |
+| 19: Sun heads to the street again, before explicit leave | Gao | 0.87 | 0.06 |
+| 20: same walk, after explicit leave | Gao | 0.21 | 0.05 |
+| 8: Zhang leaves the bedchamber for Cloud Brocade's quarters | Fuca | 0.62 | 0.15 |
+
+Adding route data without explaining how it should affect the verdict had not fixed the
+four recorded false stops above. With the revised wording all four register as passes,
+without removing the two stops on the approach to the guarded quarters. This is a replay
+of model inputs, not a new simulation: it does not show how characters would react to the
+changed outcomes or solve the separate issue of where they stand after a stop (3.5).
+Baseline, six wording variants and one eight-case repeat cost about $0.026 in decision
+calls; no new live simulation run was made.
 

@@ -991,7 +991,11 @@ When `:init` returns `:space`, the engine provides:
   `recent`: what that person lately saw (this round and the one before, at most 15 lines, the
   narrated lines their own prompt shows; `traversal/recent-rounds`, `recent-cap`), read through
   the query's `services` `(events)`. The state also gives the walk's `route`, the names
-  of its places in the order walked. In the first place in the order met (the place left, the
+  of its places in the order walked. The judge asks whether this route makes a movement the
+  candidate has reason to prevent, not simply whether the walker is welcome. For example,
+  denying access does not imply keeping someone from leaving. A previous stop isn't itself a
+  hold, and permission or refusal is weighed only for the movement it concerns. In the first
+  place in the order met (the place left, the
   places passed through, the destination) where anyone is over a half, the likeliest of them
   (`traversal/first-stopper`) stops the
   walker, and they and their party always stand in the stopper's place: in the place left,

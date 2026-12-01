@@ -1,15 +1,16 @@
 (ns traversal-eval
   "Written cases for the traversal decision (docs/traversal-design.md,
-  sections 7 and 9) against the real decision model. Costs money: one call a case, about
-  $0.00004 each.
+  sections 7, 9 and 11) against the real decision model. Costs money: one
+  call a case, about $0.00004 each.
 
-    clojure -M:dev -e \"(require 'traversal-eval) (traversal-eval/evaluate {})\"
-    ;; some cases: {:ids #{\"t1\" \"t7\"}}; another model: {:model \"...\"}
+    clojure -M:dev -e \"(require 'traversal-eval) (do (traversal-eval/evaluate {}) nil)\"
+    ;; a route contrast: {:ids #{\"p1-on\" \"p1-back\"}}; another model: {:model \"...\"}
 
   The cases, dev/traversal_cases.edn, are one map a line, each a state in
   the shape `manor.judging.traversal/state` gives (:moving-agent, :from, :to,
-  :places, each place with :walk saying whether it is left, passed through
-  or entered), invented and in varied settings, with each candidate's wanted
+  :route, :places, each place with :walk saying whether it is left, passed
+  through or entered). Cases with no explicit route infer it from their
+  listed places. The cases span invented settings, with each candidate's wanted
   outcome (:expect :stops or :passes), a one-line :why and :ambiguous? where
   it could be read either way. The questions are built by
   `manor.judging.traversal/questions` from the shared templates, so a

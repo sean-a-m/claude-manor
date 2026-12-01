@@ -102,6 +102,26 @@
  ;; journeys: [from to rounds], two-way; one round is half an hour
  :routes [["palace-gate" "silk-stall" 1]]
 
+ ;; what lies between two places (docs/between-design.md): description and
+ ;; aspects only, written where something turns on it
+ :between
+ [{:id "court-gate" :places ["covered-street" "palace-gate"]
+   :name "Gate of the inner court"
+   :desc "A red gate of two leaves in the inner court's wall, with a bar for the night."
+   :aspects {:state "standing open for the day"}}
+  {:id "jade-store-door" :places ["jade-front-hall" "jade-side-room"]
+   :name "Jade Splendour store room door"
+   :desc "A plank door with an iron lock, off the front hall."
+   :aspects {:state "locked"}}
+  {:id "fuca-bedchamber-doors" :places ["cloud-front-hall" "cloud-bedchamber"]
+   :name "Doors of Consort Fuca's bedchamber"
+   :desc "A pair of lattice doors papered on the inside, with a wooden bar that drops across them from within."
+   :aspects {:state "shut, not barred"}}
+  {:id "falling-petals-lattice" :places ["jade-pavilion" "garden"]
+   :name "Lattice windows of the Pavilion of Falling Petals"
+   :desc "Papered lattice windows, a man's height above the garden path."
+   :aspects {:state "closed against the cold"}}]
+
  :roles
  {:storekeeper-eunuch {:workplace ["inner-court-store"]}
   :stall-keeper {:workplace ["silk-stall"]}
@@ -165,6 +185,8 @@
    :desc "A white jade ruyi sceptre wrapped in yellow silk, a gift from the Emperor."}
   {:id "jade-seal" :name "Seal of Jade Splendour" :custodian "Gao Changlu" :owner "household"
    :desc "A small soapstone seal cut with the name of the Palace of Jade Splendour, used on its requisitions to the store."}
+  {:id "jade-store-key" :name "Key to the Jade Splendour store room" :custodian "Gao Changlu" :owner "household"
+   :desc "An iron key on a cord, the only one to the palace's store room door."}
   {:id "gao-box" :name "Chief eunuch's clothes box" :place "jade-eunuchs-quarters" :owner "Gao Changlu" :container :closed
    :aspects {:stock "his spare gowns, a hat and boots"}
    :desc "A plain wooden box with a brass hasp, at the head of the better kang."}

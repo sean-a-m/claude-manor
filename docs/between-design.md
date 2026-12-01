@@ -405,3 +405,57 @@ already count what is part of the place itself as here.
 containers' aspects on their own and never on behalf of what someone did there; finding;
 a work's `place-aspects` (an alter of the place itself, not of a record); a judge making a
 record (6.6); per-side data, structural flags and locked containers (section 7).
+
+## 11. The first real run (phase 5; 2026-12-01)
+
+`palace-court` on `anthropic-direct/claude-haiku-5-5` with `~typesafe/jev-latest`, `:tools`, no
+GM, 10 rounds (08:00 to 12:30), 309 model calls, $0.73 of a $0.80 limit; kept as
+`old-test-runs/between-first-run-2026-12-01`. The world gained four records (the gate of the
+inner court, standing open; the Jade Splendour store room door, locked; the doors of Consort
+Fuca's bedchamber, shut and not barred; a lattice window between a pavilion and the garden,
+with no way between them) and a key to the store room door, carried by Gao Changlu. Before
+round 1 the operator gave six people one more goal each: Gao to unlock the store room, check
+it and lock it again; Zhang Sanxi to fetch charcoal from it; Sun Fugui to get into it; Li
+Qiuyue to bar her mistress's doors from inside; Tunggiya to see Fuca in her bedchamber; Chen
+Xiaoyun to go out by the gate to the stall.
+
+The 15 decision calls ($0.0015, about $0.0001 each) were all about a record:
+
+| Round | Walker | Record, as it was | Probability | |
+|---|---|---|---|---|
+| 1 | Gao, carrying the key, in and then out | store room door, locked | 0.02, 0.02 | passed |
+| 1 | Zhang, no key | store room door, locked | 0.96 | stopped |
+| 1, 5, 9, 10 | Fuca, Li, Tunggiya; seven walks | bedchamber doors, shut, not barred | 0.03 to 0.09 | passed |
+| 9, 10 | Gao, Niohuru, Zhang; four walks | store room door, unlocked, standing open | 0.01 | passed |
+
+What worked:
+- **The key decided it, with no code about keys.** The same locked door let its key's holder
+  through and stopped the man without one.
+- **The stopped walker understood.** Zhang was told "Stopped at Jade Splendour front hall by
+  Jade Splendour store room door on the way into Jade Splendour store room: locked.", said so
+  aloud, and called for Gao three times over the next rounds to come and open it.
+- **A judge changed a record.** In round 8 Gao's `act-on` was judged, and the door went from
+  "locked" to "unlocked, standing open" (an entry in `:person/acted-on`). The next four walks
+  through it scored 0.01, Zhang's among them.
+- **A shut door that isn't barred stopped nobody.**
+
+What is wrong, or was not seen:
+- **`travel` goes through a record unasked** (6.3). Li travelled from the covered street to
+  the stall and back, through the gate of the inner court, with no question. The gate was
+  the case this work started from, and as authored it can stop nobody going to the stall.
+- **The key's holder passes a locked door and it stays locked.** Gao went in and out in round
+  1 and the door still read "locked"; nobody saw it opened. Zhang, stopped a moment later,
+  wondered whether Gao had locked himself in.
+- **Naming the record in `act-on`'s `on` gets the wrong reason.** Gao first tried `on
+  ["jade-store-door"]` and was told "no one has the id jade-store-door; people here: ...",
+  with nothing about describing it in `doing`. He then acted on his mistress instead.
+- **The judge unlocked the door for words.** The act it judged was "bowing low and saying I
+  will open the Jade store room now": saying, not doing. The summary has him unlock and open
+  it.
+- **Nobody barred or locked anything.** Li dropped the goal of barring the doors (her
+  mistress had left the room), and Gao had not locked the store room again when the run
+  ended. So closing a way, and a rival meeting a door barred against them, are unseen.
+- **Sun never tried the store room;** the charcoal issue took his morning. No one has yet
+  tried to force a record or get round one.
+- The lattice window was never a candidate, as intended. Nothing else failed because of
+  records: one `:adjudication/failed` was a `read` summary too long.

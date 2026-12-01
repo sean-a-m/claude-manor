@@ -1,0 +1,1 @@
+{{walker}} stays here with you for now.{{aside}} Do what you mean to with your usual tools, then finish with one turn-ending action: `let-pass` sends {{walker}} on their way, `carry-on` goes back to what you were doing with {{walker}} still here, and anything else is done in place of it.

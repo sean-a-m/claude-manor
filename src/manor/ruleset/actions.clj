@@ -160,14 +160,16 @@
   do since (what the one who stopped them said, that they were let pass);
   then on the next line the `arrival` view of the place the walker now
   stands in, as JSON. One string, so the lines can't be missed among the
-  view's fields. Moves are left out: the view says where everyone is."
+  view's fields. Moves are left out (the view says where everyone is), and
+  so is the stopper's activity being set aside, which is recorded as the
+  walker interrupting them."
   [world actor events]
   (let [names (narrate/names world)
         line (fn [event]
                (cond (and (= :traversal/stopped (:type event)) (= actor (:actor event)))
                      (traversal/stopped-line world event)
                      (and (w/visible-to? event actor) (not= actor (:actor event))
-                          (not (#{:llm/usage :agent/moved} (:type event))) (not= :system (:visible-to event)))
+                          (not (#{:llm/usage :agent/moved :agent/interrupted} (:type event))) (not= :system (:visible-to event)))
                      (narrate/describe event names)))]
     (str (str/join "\n" (keep line events)) "\n" (fmt/->json (arrival world actor)))))
 
@@ -189,46 +191,70 @@
                 (walk-events world walker to path)))))))
 
 (defn- reaction-actions
-  "The tools `stopper` answers with, having stopped `walker` on the way to
-  `to`: `let-pass` (the walker goes on, as `onward` says) and `stop-them`
-  (the walker stays stopped), each with a few words in `text` if the
-  stopper can speak."
+  "The tools `stopper` answers with, `walker` having come to them on the
+  way to `to`, as {:let-pass :stop-them}, each with a few words in `text`
+  if the stopper can speak. `let-pass` ends the answer: the walker goes on
+  (`onward`) and the stopper carries on with what they were doing, also
+  after `stop-them` if nothing they did since ended it. `stop-them` is
+  free: the walker stays, and the stopper's activity is set aside as an
+  interruption sets it aside, so what they do next ends it and `carry-on`
+  goes back to it."
   [world stopper walker to later]
   (let [args (if (physical/can? world stopper :speech)
                [:map [:text {:optional true} [:string {:max 1500}]]]
                [:map])
-        hint (prompts/doc "docs/hints/answer.md")
-        params {:walker (:name (w/agent world walker))}]
-    [{:name :let-pass :kind :final :hint hint
+        params {:walker (:name (w/agent world walker))}
+        here? (fn [world actor _]
+                (when-not (space/together? world actor walker) (str (:walker params) " is no longer here")))]
+    {:let-pass
+     {:name :let-pass :kind :final :hint (prompts/doc "docs/hints/answer.md")
+      :leaves-occupation? true
       :doc (prompts/doc "docs/traversal/let-pass.md" params)
       :args args
-      :valid? (fn [world actor _]
-                (when-not (space/together? world actor walker) (str (:walker params) " is no longer here")))
+      :valid? here?
       :effect (fn [world actor {:keys [text]}]
                 (-> (vec (custody/said world actor text))
                     (conj (traversal/let-pass world actor walker (space/location-of world actor)))
+                    (into (when (:interrupted-by (w/busy world actor)) [(occupation/resume world actor)]))
                     (into (onward world walker to later))))}
-     {:name :stop-them :kind :final :hint hint
+     :stop-them
+     {:name :stop-them :kind :free :per-turn 1
+      :leaves-occupation? true
       :doc (prompts/doc "docs/traversal/stop-them.md" params)
       :args args
-      :effect (fn [world actor {:keys [text]}] (vec (custody/said world actor text)))}]))
+      :valid? here?
+      :effect (fn [world actor {:keys [text]}]
+                (-> (vec (custody/said world actor text))
+                    (conj (traversal/kept world actor walker (space/location-of world actor)))
+                    (into (when (occupation/engaged? world actor) [(occupation/interrupt world actor walker)]))))
+      :reply (fn [world actor _]
+               (traversal/kept-reply world walker (:activity (w/busy world actor))))}}))
+
+(defn- mock-reaction
+  "The mock's answer of someone a walker came to: keep them, then go back
+  to what they were doing."
+  [{:keys [used]}]
+  (if (some #{"stop-them"} used) {:tool :carry-on} {:tool :stop-them}))
 
 (defn- reaction
   "walk's :react: whoever last stopped `actor` among `events` answers at
-  once, within the walker's turn, whether they let them pass
-  (docs/traversal-design.md, section 12). An :ask action's asking
-  (manor.actions); with no answer the walker stays stopped, as the mock
-  answers. Asked again after each answer, so a walker let pass and stopped
-  further on is answered for there too."
+  once, within the walker's turn (docs/traversal-design.md, section 12):
+  `let-pass`, or `stop-them` and then a turn of their own (an asking's
+  :turn, manor.actions) with their ordinary tools and `let-pass` still.
+  With no answer the walker stays stopped. Asked again after each answer,
+  so a walker let pass and stopped further on is answered for there too."
   [world actor {:keys [to]} {:keys [stoppers]} events]
   (when-let [{{:keys [by]} :data :as event} (stop-of actor events)]
     (let [[stopper & later] (drop-while #(not= by (:id %)) stoppers)]
       (when (and stopper (space/together? world by actor))
-        [{:of by
-          :actions (reaction-actions world by actor to later)
-          :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
-          :unanswered []
-          :mock {:tool :stop-them}}]))))
+        (let [{:keys [let-pass stop-them]} (reaction-actions world by actor to later)]
+          [{:of by
+            :actions [let-pass stop-them]
+            :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
+                   :actions [let-pass]}
+            :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
+            :unanswered []
+            :mock mock-reaction}])))))
 
 (def ^:private changed-on-the-way
   "things changed while you set off, and you haven't gone; walk again")

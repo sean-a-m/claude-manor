@@ -687,12 +687,35 @@ What was built:
   The engine names no feature: `walk` is the first action with a `:react`. An action whose
   `:react` gives nothing is a plain stop.
 - **`walk`'s reaction** (`manor.ruleset.actions/reaction`): whoever last stopped the walker
-  answers with `let-pass` or `stop-them`, each with optional words said aloud (`text`). The
-  closing of their request is `agent/stopped-someone.md`: whom they stopped, how the walk
-  met their place, what they are doing, that it isn't their turn and doesn't interrupt them.
-  `stop-them` leaves things as phase 5 had them. `let-pass` records `:traversal/let-pass`
-  (`:actor` the stopper, data `:walker`, `:at`; seen there; narrated "{name} lets {walker}
-  pass.") and the walker goes on in the same event batch.
+  answers `let-pass` or `stop-them`, each with optional words said aloud (`text`).
+  `let-pass` ends the answer: it records `:traversal/let-pass` (`:actor` the stopper, data
+  `:walker`, `:at`; seen there; narrated "{name} lets {walker} pass.") and the walker goes on
+  in the same event batch, the stopper carrying on as they were.
+- **`stop-them` leaves off and opens a turn of the stopper's own (the user, 2026-12-01).**
+  It is free: it records `:traversal/kept` ("{name} has {walker} stay for the moment.") and
+  sets the stopper's activity aside exactly as an interruption does (`:agent/interrupted`,
+  by the walker). From then on, within the same answer, the stopper has their ordinary
+  tools, free ones and turn-ending ones, judged ones included (`act-on`, `take-hold`,
+  `spend-time`), with the run's ordinary step and query limits, plus `let-pass` still. As on
+  a turn of their own after an interruption, whatever they do in place of the activity ends
+  it, and `carry-on` goes back to it with the walker still stopped; an answer that ends with
+  nothing done goes back to it too. Not offered: starting a conversation and `ask-along`
+  (calls that run other people's calls inside this one; left for later). In the engine this
+  is an asking's optional `:turn {:begun? :actions}` (`manor.actions`): once `begun?` says so
+  of the events since the asking, the asked person's tools are those and their own.
+  Why set aside and not ended outright: a gatekeeper who says "not this way" and goes back
+  to the gate is still keeping it for the next walk; one who takes the walker by the arm is
+  not.
+- **Presented neutrally to the stopper (the user, 2026-12-01).** Being asked is not framed as
+  guarding: `agent/stopped-someone.md` is headed "{walker} has come to you", says they
+  paused on reaching you and that whether they go straight on is up to you, and lists
+  reasons to keep someone that run from doing them a service (telling, asking or giving
+  them something, helping, going with them) to turning them back; it says neither answer is
+  friendly or unfriendly in itself. The rules' sentence says the same. A doorman waiting to
+  tell someone a guest is waiting is the case kept in mind. The walker's own line is still
+  "Stopped at ... by ...", and the decision question still asks who would stop the walk,
+  so a doorman with a message is only asked if the decision model reads his activity as
+  stopping this person: whether it does is for the real run.
 - **Going on asks the decision model nothing more.** `traversal/decided` now also gives
   `:stoppers`: for each place on the way where anyone was over the threshold, the likeliest
   there, in the order met (`traversal/stoppers`; `first-stopper` is its first). A walker let
@@ -704,15 +727,18 @@ What was built:
   they were let pass); then the arrival view of where they now stand. Moves are left out,
   since the view says where everyone is. So the reason for a stop (3.8) is what the stopper
   says, if anything.
-- **The mock** keeps a stopped walker stopped (`{:tool :stop-them}`), so mock days go as
-  they did; a scenario's `:mock-asked` or a test's policy answers otherwise (ctx `:asked`).
+- **The mock** keeps a stopped walker stopped and goes back to what it was doing
+  (`stop-them`, then `carry-on`), so mock days go as they did but for those two events; a scenario's `:mock-asked` or a test's policy answers otherwise (ctx `:asked`).
 - **Agents' text:** the walk's tool text and "Getting about" (`:tools` and `plain/`) say the
   reply tells what whoever stopped them said or did, and that they may be let pass; "Work
   and doing things" (both) says that someone whose activity stops a person is asked at once
   whether they let them pass, without leaving off. The interpreter reads those; it has no
   variant of its own.
 
-Tests (`manor.traversal-test`, on the household fixture): stopped and kept with a word;
+Tests (`manor.traversal-test`, on the household fixture): stopped and kept with a word,
+the activity set aside and carried on; after `stop-them`, a free action and a turn-ending one
+(the activity ended), a judged one (`take-hold` of the walker), `let-pass`, the tools offered
+before and after, and nothing done (back to the activity);
 let pass and arriving in the same call; let pass by one and stopped by the next, each
 reacting in turn on one decision call; a stop where the walk starts let pass; the same
 through a real round's turn; every text renders for every audience; replay reproduces the
@@ -724,11 +750,13 @@ Left, in rough order:
   reason, how often they let people pass whom the decision model had stopping, and what a
   reaction costs (about one ordinary agent call each). The same run would be the first live
   one with section 11's route wording. Needs the user's go-ahead.
-- **More than two answers.** 3.12 imagined the stopper starting a conversation, taking hold
-  of the walker (`take-hold`), acting on them (`act-on`), turning them back or going with
-  them. Those need answers that aren't a single turn-ending tool, and judged actions and
-  conversations run from inside someone else's turn; `answer!` allows one final answer and
-  no queries. Today the walker starts the conversation, as they did in the second run.
+- **A conversation from the reaction.** The stopper can speak (`text`, `say`) but not start
+  a conversation: that runs other people's calls from inside a call already inside the
+  walker's turn, and the once-a-round conversation limit needs deciding. The walker can
+  still start one.
+- **Sending the walker somewhere** (turned back to where they came from, escorted on) is
+  not an action of its own: the stopper says so, or takes hold of them and walks on a later
+  turn. A stopper freed by what they did may take their own turn later in the same round.
 - **Others who would also stop the walker in the same place** (the door's keeper and the
   consort behind the screen, section 10) and the walker's party take no part.
 - **A stopper on the plain interface** gets the `:tools` request; revisit with the

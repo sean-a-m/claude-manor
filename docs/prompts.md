@@ -63,8 +63,8 @@ template uses them.
 | `agent/reminder-pass.md` | Fragment: `pass` is a fine way to wait (only when `pass` is offered) | ″ | |
 | `agent/reminder-speaking-last.md` | Reminder before the last call of a speaking turn | `engine.talk/speaking-reminder` | `actions` |
 | `agent/asked-along.md` | The closing of the request of someone asked along (`ask-along`): who asks, that it isn't their turn, the two answers. Read by `:tools` and `:plain` agents alike, as speaking turns are | `custody/asking` | `asker`, `them`, `they-go`, `busy`, `words` |
-| `agent/stopped-someone.md` | The closing of the request of someone who has just stopped a walker (`walk`'s reaction; docs/traversal-design.md, section 12): whom they stopped and how, that it isn't their turn and doesn't interrupt them, the two answers. Read by `:tools` and `:plain` agents alike | `traversal/reaction-closing` | `walker`, `walk`, `place`, `activity`, `name`, `words` |
-| `agent/stopped-someone-words.md` | Its optional sentence: that an answer takes a few words, and to say why if they stop them (someone who can speak) | ″ | `walker` |
+| `agent/stopped-someone.md` | The closing of the request of someone who has just stopped a walker (`walk`'s reaction; docs/traversal-design.md, section 12): whom they stopped and how, that it isn't their turn, and the two answers (`let-pass`; `stop-them`, which sets aside what they are doing and gives them their usual tools), worded neutrally: keeping someone may be to do them a service as well as to turn them away. Read by `:tools` and `:plain` agents alike | `traversal/reaction-closing` | `walker`, `walk`, `place`, `activity`, `name`, `words` |
+| `agent/stopped-someone-words.md` | Its optional sentence: that an answer takes a few words (someone who can speak) | ″ | `walker` |
 | `agent/asked-along-words.md`, `asked-along-busy.md` | Its optional sentences: that an answer takes a few words (someone who can speak), and that a busy person stops their work if they come | ″ | `activity`, `asker` (busy) |
 | `agent/nudge-length.md` | Reply to a response cut off by `:max-tokens` with no tool call | `engine.turn/nudge` | |
 | `agent/nudge-no-tool.md` | Reply to a response with no tool call | ″ | |
@@ -279,6 +279,8 @@ the activity they were engaged in (recorded in the event). No reason is given. N
 | `traversal/you-stopped.md` | The stopped walker's own line, first in `walk`'s reply, before the place they stand in | `traversal/stopped-line` (`ruleset.actions/walk`) | `place`, `name`, `activity`, `walker` |
 | `traversal/let-pass.md` | The narration of `:traversal/let-pass`: whoever stopped a walker lets them pass | `narrate` (`:traversal/let-pass`) | `name`, `walker` |
 | `docs/traversal/let-pass.md`, `docs/traversal/stop-them.md` | The two answers of someone who has stopped a walker, offered only to them | `ruleset.actions/reaction-actions` | `walker` |
+| `traversal/kept.md` | The narration of `:traversal/kept`: whoever a walker came to has them stay for the moment | `narrate` (`:traversal/kept`) | `name`, `walker` |
+| `traversal/you-kept.md`, `traversal/you-kept-aside.md` | `stop-them`'s reply to the one who kept the walker: that they stay, what was set aside (the second, when busy), and how the answer ends (`let-pass`, `carry-on`, or anything else in place of the activity) | `traversal/kept-reply` | `walker`, `aside`; `activity` |
 | `traversal/stopped.md` | The narration of `:traversal/stopped`, for everyone who sees it and the walker's later prompts | `narrate` (`:traversal/stopped`, through `narrate/render`) | ″ |
 
 ## Custody phrases (`custody/`)

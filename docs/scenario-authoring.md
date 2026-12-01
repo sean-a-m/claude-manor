@@ -317,8 +317,13 @@ way. `:react (fn [world actor args result events])` gives askings in the shape `
 (or nil); `events` are the run's events since the query's `:on-result` was applied. Each
 person named answers at once, before the query's `:reply` is made, so the reply can say what
 they did (its `:events` include the answers'). It is asked again about the events those
-answers made, until it names nobody. `walk` is the one so far (a walker stopped on the way;
-see "Locations").
+answers made, until it names nobody. An asking may carry `:turn {:begun? (fn [events])
+:actions [...]}`: once `begun?` is true of the events since it was put, the person's tools
+are `:actions` and their own ordinary ones (no conversation, no `:ask` action), under the
+run's `:max-steps` and `:max-queries`, and what they do ends an interrupted occupation as on
+their own turn. An asking's `:mock` may be a function of the mock's ctx. An action marked
+`:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
+the one so far (a walker stopped on the way; see "Locations").
 
 **Per-turn limits:** `:per-turn n` caps how often an action can be used in one turn; it suits
 free and query actions (a turn has only one final action anyway). Only accepted uses count: a call
@@ -1028,15 +1033,22 @@ When `:init` returns `:space`, the engine provides:
   **Whoever stops a walker reacts at once** (`walk`'s `:react`; docs/traversal-design.md,
   section 12): within the walker's turn, in a short call of their own that keeps their
   occupation, they answer `let-pass {text?}` or `stop-them {text?}` (the closing of their
-  request is `agent/stopped-someone.md`; rendered for `:tools`, as `ask-along`'s answer is).
-  `stop-them`, or no answer, leaves the walker stopped. `let-pass` records
-  `:traversal/let-pass` (`:actor` the stopper, data `:walker`, `:at`; seen there) and the
-  walker goes on at once, with no further decision call: to the next person on the way who
-  would also stop them (`:stoppers` in the decision's result, `traversal/stoppers`: the
-  likeliest in each place over a half), who reacts in turn, or else to the destination. The
+  request is `agent/stopped-someone.md`, worded neutrally: one may keep someone to do them a
+  service as well as to turn them away; rendered for `:tools`, as `ask-along`'s answer is).
+  `let-pass` ends the answer: it records `:traversal/let-pass` (`:actor` the stopper, data
+  `:walker`, `:at`; seen there) and the walker goes on at once, with no further decision
+  call: to the next person on the way who would also stop them (`:stoppers` in the
+  decision's result, `traversal/stoppers`: the likeliest in each place over a half), who
+  reacts in turn, or else to the destination. `stop-them` is free: it records
+  `:traversal/kept` (same data) and sets the stopper's activity aside as an interruption
+  does (`:agent/interrupted`, `:by` the walker); the answer then goes on as a turn of the
+  stopper's own (the asking's `:turn`), with their ordinary tools (no conversation, no
+  `:ask` action) and `let-pass`, under the run's `:max-steps` and `:max-queries`, until a
+  turn-ending action: `carry-on` returns to the activity, anything else ends it, and with
+  nothing done they return to it. No answer at all leaves the walker stopped. The
   walker's reply then holds every stopped line and, in order with them, what they saw
-  others do since (words said, that they were let pass), before the view. The mock answers
-  `stop-them`; a scenario's `:mock-asked` (ctx `:asked {:by :action :mock}`, action `:walk`)
+  others do since (words said, that they were kept or let pass), before the view. The mock
+  answers `stop-them`, then `carry-on`; a scenario's `:mock-asked` (ctx `:asked {:by :action :mock}`, action `:walk`)
   or a policy handed in answers otherwise.
   **Keeping a place** is being engaged in an activity there (`spend-time`, or a world file's or
   routine's occupation): the rules tell agents so in one general sentence, and the decision

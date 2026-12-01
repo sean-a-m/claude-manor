@@ -1,1 +1,1 @@
-Keep {{walker}} stopped: they go no further on this walk and stand here with you, and you carry on as you were.
+Have {{walker}} stay here with you for now, and set aside what you are doing to attend to them. It does not end your answer: afterwards you have your usual tools.

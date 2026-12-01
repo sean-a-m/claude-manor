@@ -10,6 +10,8 @@
      :roles   #{:farmer} | :all             ; :all = every non-GM role
      :needs   :shop-clerk                   ; optional: a capability the agent's
                                             ; position must give (manor.core.positions)
+     :leaves-occupation? true               ; optional: accepted while interrupted, it doesn't
+                                            ; end the occupation (as carry-on doesn't)
      :kind    :final | :free | :query | :act | :ask
      :kind-for (fn [world actor args]) => kind ; optional: the kind of a call with
                                             ; these args, for an action that is free
@@ -61,7 +63,14 @@
                                        :actions [...]    ; their answer tools, each :final
                                        :closing text     ; the end of their request
                                        :unanswered [events] ; if they give no answer
-                                       :mock {:tool ..}}]   ; the mock's answer
+                                       :mock {:tool ..}     ; the mock's answer, or (fn [ctx])
+                                       ;; optional: an answer may open a turn of their own.
+                                       ;; Once (begun? events-since-asked), their tools are
+                                       ;; these and their ordinary ones (no conversation or
+                                       ;; :ask), with the run's step and query limits, and
+                                       ;; what they do ends an interrupted occupation as on
+                                       ;; their own turn; it ends with a turn-ending action
+                                       :turn {:begun? (fn [events]) :actions [...]}}]
 
      ;; a query only, optional: who reacts once its :on-result is applied, in
      ;; the shape :ask gives. `events` are the run's events since the result

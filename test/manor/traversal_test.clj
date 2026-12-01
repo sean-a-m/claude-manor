@@ -601,11 +601,17 @@
 
 (defn- reacting
   "A mock model policy: whoever is asked about a walker they stopped
-  answers with `answers`'s call for them (by id), or else the asking's own
-  mock answer (they stay stopped); every other call passes."
+  makes `answers`'s calls for them (by id: a call, or several in order),
+  or else the asking's own mock answer (they stay stopped); every other
+  call passes."
   [answers]
-  (fn [{:keys [agent-id asked]}]
-    (if asked (get answers agent-id (:mock asked)) {:tool :pass})))
+  (fn [{:keys [agent-id asked step] :as ctx}]
+    (if asked
+      (let [calls (get answers agent-id)]
+        (cond (nil? calls) ((:mock asked) ctx)
+              (map? calls) calls
+              :else (nth calls step {:tool :carry-on})))
+      {:tool :pass})))
 
 (defn- reaction-run
   "`walk-run` with the people asked answering as `answers` says (`reacting`)."
@@ -631,20 +637,26 @@
 
 (deftest the-one-who-stops-a-walker-reacts-at-once
   (testing "keeping them stopped, with a word: the walker stays and is told what was said"
-    (let [run (reaction-run {"pugh" {:tool :stop-them :args {:text "Not this way, Mr Hale."}}}
+    (let [run (reaction-run {"pugh" [{:tool :stop-them :args {:text "Not this way, Mr Hale."}} {:tool :carry-on}]}
                             {:decider (decisions/mock (stops-policy ["pugh"]))
                              :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
       (try
         (let [reply (walk-with-reactions run "study")
-              [line said view] (str/split reply #"\n" 3)
+              [line said kept] (str/split-lines reply)
+              view (last (str/split-lines reply))
               world (e/world run)]
           (is (= "staircase" (space/location-of world "hale")))
           (is (= (traversal/stopped-line world (first (of-type run :traversal/stopped))) line))
           (is (str/includes? said "Not this way, Mr Hale."))
+          (is (= (narrate/describe (first (of-type run :traversal/kept)) (narrate/names world)) kept))
           (is (= (:name (space/location world "staircase"))
                  (get-in (json/read-value view json/keyword-keys-object-mapper) [:here :name])))
-          (is (= ["pugh"] (map :agent (asked-logged run))) "one short call, the stopper's")
-          (is (occupation/engaged? world "pugh") "they carry on as they were")
+          (is (= #{"pugh"} (set (map :agent (asked-logged run)))) "only the stopper is asked")
+          (is (= [{:walker "hale" :at "staircase"}] (map :data (of-type run :traversal/kept))))
+          (is (= ["hale"] (map #(get-in % [:data :by]) (of-type run :agent/interrupted)))
+              "their activity is set aside, as an interruption sets it aside")
+          (is (occupation/engaged? world "pugh") "carry-on takes them back to it")
+          (is (not (str/includes? reply "interrupts")) "the walker isn't told they interrupted anyone")
           (is (empty? (of-type run :traversal/let-pass))))
         (is (replays? run))
         (finally (e/stop-run run)))))
@@ -670,6 +682,65 @@
         (is (replays? run))
         (finally (e/stop-run run))))))
 
+(deftest keeping-someone-opens-a-turn-of-ones-own
+  (testing "after stop-them: ordinary tools, free and turn-ending, and what they do ends the activity"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them}
+                                     {:tool :say :args {:text "A letter came for you, sir."}}
+                                     {:tool :pass}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (let [reply (walk-with-reactions run "study")
+              world (e/world run)]
+          (is (= "staircase" (space/location-of world "hale")))
+          (is (str/includes? reply "A letter came for you, sir."))
+          (is (nil? (w/busy world "pugh")) "acting in place of the activity ends it, as on their own turn")
+          (is (= 3 (count (asked-logged run)))))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "a judged turn-ending action: taking hold of the walker is judged within the reaction"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them}
+                                     {:tool :take-hold :args {:of ["hale"] :doing "taking him by the arm"}}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (is (= 2 (count (asked-logged run))) "the judged action ended the answer")
+        (is (nil? (w/busy (e/world run) "pugh")))
+        (is (empty? (filter #(= :run/pause-requested (:type %)) (e/events run))))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "let-pass after keeping them: the walker goes on and the activity carries on"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them :args {:text "One moment."}} {:tool :let-pass}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (is (= "study" (space/location-of (e/world run) "hale")))
+        (is (occupation/engaged? (e/world run) "pugh"))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "the tools: the two answers first, then let-pass with their own tools, no conversation"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them} {:tool :carry-on}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (let [[first-tools then] (map (comp set :tools) (asked-logged run))]
+          (is (= #{"let-pass" "stop-them" "note"} first-tools))
+          (is (every? then ["let-pass" "carry-on" "say" "take-hold" "act-on" "spend-time"]))
+          (is (not-any? then ["stop-them" "converse" "ask-along"])))
+        (finally (e/stop-run run)))))
+  (testing "kept and then nothing done: they go back to what they were doing"
+    (let [run (reaction-run {"pugh" (into [{:tool :stop-them}] (repeat 40 {:tool :no-such-tool}))}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (is (occupation/engaged? (e/world run) "pugh"))
+        (is (replays? run))
+        (finally (e/stop-run run))))))
+
 (deftest let-pass-by-one-and-stopped-by-the-next
   (let [run (reaction-run {"pugh" {:tool :let-pass}}
                           {:decider (decisions/mock (stops-policy ["pugh" "lady-claudeworth"]))
@@ -679,7 +750,7 @@
       (walk-with-reactions run "study")
       (is (= "staircase" (space/location-of (e/world run) "hale")))
       (is (= ["pugh" "lady-claudeworth"] (map #(get-in % [:data :by]) (of-type run :traversal/stopped))))
-      (is (= ["pugh" "lady-claudeworth"] (map :agent (asked-logged run))) "each reacts in turn")
+      (is (= ["pugh" "lady-claudeworth"] (dedupe (map :agent (asked-logged run)))) "each reacts in turn")
       (is (= 1 (count (decisions-logged run))))
       (is (replays? run))
       (finally (e/stop-run run)))))
@@ -710,7 +781,7 @@
         (e/step! run)
         (is (= :idle (e/wait-idle run 60000)))
         (is (= "study" (space/location-of (e/world run) "hale")))
-        (is (= ["pugh"] (map :agent (asked-logged run))))
+        (is (= #{"pugh"} (set (map :agent (asked-logged run)))))
         (is (occupation/engaged? (e/world run) "pugh"))
         (is (empty? (of-type run :action/forfeited)))
         (is (some #(str/includes? (str %) "Go on, then.")
@@ -728,6 +799,7 @@
                   closing (traversal/reaction-closing world event :passing true)]]
       (is (every? #(str/includes? closing %) [(:name (w/agent world "hale")) "keeping the stairs" "let-pass" "stop-them"])
           (name audience))
+      (is (str/includes? (traversal/kept-reply world "hale" "keeping the stairs") "keeping the stairs"))
       (doseq [doc ["docs/traversal/let-pass.md" "docs/traversal/stop-them.md"]]
         (is (string? (prompts/render world doc {:walker "Hale"})))))))
 

@@ -394,15 +394,44 @@
   (narrate/render names "traversal/let-pass.md"
                   {:name (narrate/who names actor) :walker (narrate/who names (:walker data))}))
 
+(defn kept
+  "Event: `stopper`, having stopped `walker` at `place`, has them stay for
+  now, to deal with them. A record only, seen by everyone there."
+  [world stopper walker place]
+  {:type :traversal/kept :actor stopper :visible-to (space/here world stopper)
+   :data {:walker walker :at place}})
+
+(defmethod w/perceived-by :traversal/kept [_] :sight)
+(defmethod w/done-to :traversal/kept [{:keys [data]}] [(:walker data)])
+
+(defmethod narrate/describe :traversal/kept [{:keys [actor data]} names]
+  (narrate/render names "traversal/kept.md"
+                  {:name (narrate/who names actor) :walker (narrate/who names (:walker data))}))
+
 (defn reaction-closing
-  "The end of the request of `stopper`, who has just stopped `walker`
-  (their :traversal/stopped `event`; `meets`, how the walk met the
+  "The end of the request of `stopper`, whom `walker` has just come to on
+  a walk (their :traversal/stopped `event`; `meets`, how the walk met the
   stopper's place): what happened and the two answers
   (agent/stopped-someone.md), with the sentence about words when
-  `speaks?`."
+  `speaks?`. Neutral about why one would keep someone: to turn them away
+  or to do them a service."
   [world event meets speaks?]
   (let [names (narrate/names world)]
     (prompts/render world "agent/stopped-someone.md"
                     (assoc (stopped-params event names)
                            :walk (walk-meets meets)
-                           :words (if speaks? (prompts/render world "agent/stopped-someone-words.md" {:walker (narrate/who names (:actor event))}) "")))))
+                           :words (if speaks?
+                                    (prompts/render world "agent/stopped-someone-words.md"
+                                                    {:walker (narrate/who names (:actor event))})
+                                    "")))))
+
+(defn kept-reply
+  "What `stopper` is told on keeping `walker` (`stop-them`'s reply,
+  traversal/you-kept.md): that they are here, what was set aside
+  (`activity`, or nil) and how this ends."
+  [world walker activity]
+  (prompts/render world "traversal/you-kept.md"
+                  {:walker (:name (w/agent world walker))
+                   :aside (if activity
+                            (prompts/render world "traversal/you-kept-aside.md" {:activity activity})
+                            "")}))

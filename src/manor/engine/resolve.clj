@@ -26,9 +26,11 @@
     (a/effect-events action world actor args)))
 
 (defn stop-interrupted!
-  "An accepted action other than carry-on ends an interrupted occupation first."
+  "An accepted action ends an interrupted occupation first, unless it is
+  carry-on or says it leaves the occupation be (:leaves-occupation?: its
+  own effect resumes it, or it has nothing to do with it)."
   [run actor action]
-  (when (not= :carry-on (:name action))
+  (when-not (or (= :carry-on (:name action)) (:leaves-occupation? action))
     (when-let [by (:interrupted-by (w/busy @(:world run) actor))]
       (run/emit! run [(occupation/free @(:world run) actor by)]))))
 

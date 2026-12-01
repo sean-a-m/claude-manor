@@ -171,7 +171,7 @@
   (let [converse (:mock-conversation scenario (constantly nil))
         asked (:mock-asked scenario (constantly nil))]
     (fn [ctx]
-      (cond (:asked ctx) (or (asked ctx) (:mock (:asked ctx)))
+      (cond (:asked ctx) (or (asked ctx) (let [m (:mock (:asked ctx))] (if (fn? m) (m ctx) m)))
             (:conversation ctx) (or (converse ctx) (conversation/mock-default ctx))
             :else (policy ctx)))))
 

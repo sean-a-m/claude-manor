@@ -6,7 +6,9 @@ route and what the walker and each candidate lately saw (3.7). Stops were seen i
 second real run (section 10); the route guidance was refined and tested on written cases
 and replayed decision inputs (section 11). Phase 6, the reaction, is built and mock-tested
 in its simplest form (section 12): whoever stops a walker answers at once whether they let
-them pass. It has not been seen with a real model.
+them pass. It has not been seen with a real model. The decision question now asks whether
+someone would halt the walker for any reason, to keep them or to tell or give them
+something (section 13).
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -764,3 +766,82 @@ Left, in rough order:
 - **A walker let pass skips `still-so?`'s check of the rest of the way** beyond "can they
   still walk there, and is the next stopper still in place": someone who took up an
   activity on the way during the reaction is not asked about until the next walk.
+
+## 13. A neutral question: halting someone for any reason (2026-12-01)
+
+Section 12 made the reacting person's request neutral; the decision question still asked
+whether the candidate would *prevent* a movement, so someone waiting to tell or give a passer
+something (the user's example: a doorman with word that a guest is waiting) would score low
+and never get the chance to react. The three templates were reworded so the question is
+whether the candidate would halt the walker as the walk meets them, rather than let them go
+by, for either of two kinds of reason, either enough:
+
+- a movement they have reason to prevent (keeping the walker out of somewhere, or in it),
+  judged as section 11 established: follow `route` in order, the local `walk` is only how
+  they meet, restrictions apply only in their own direction (to which round 3 added that
+  keeping someone within an area is not stopping them moving about inside it or back into
+  it), permission or refusal only for the movement it concerns, a previous stop not itself
+  a reason;
+- something the candidate still has for this particular walker: to tell, ask, give or do
+  them something, as their activity or what they lately saw shows; it concerns who the
+  walker is, not where they are going, and nobody else passing. What has already been told
+  or given, in the candidate's `recent`, is no reason to halt them again.
+
+The false criterion now lists waiting for someone else and having already told or given
+what one had beside being busy, a previous stop and a route leading away. No code, threshold
+or reading of answers changed.
+
+New written cases in `dev/traversal_cases.edn`: b1-for (a lodge keeper waiting at his door
+to hand Mr Hale a telegram; Hale passes), b1-other (the same keeper; a dairymaid passes),
+b1-after (Hale leaving the lodge after the telegram was handed over, shown in `recent`),
+b2-for and b2-other (a ward sister at her charts watching for one doctor to tell him a
+patient asks for him; that doctor, then another). Every case sent once a round to
+`~typesafe/jev-latest` (answered as `jev-1.14-20261014`): R0 the old wording, then four
+wording rounds.
+
+| Case | Candidate; walk | Wanted | R0 | R1 | R2 | R3 (kept) | R4 |
+|---|---|---|---:|---:|---:|---:|---:|
+| b1-for | lodge keeper with a telegram for this walker | stops | 0.04 | 0.97 | 0.98 | 0.98 | 0.98 |
+| b1-other | the same; someone else passing | passes | 0.05 | 0.04 | 0.04 | 0.04 | 0.04 |
+| b1-after | the same, telegram handed over | passes | 0.02 | 0.03 | 0.04 | 0.04 | 0.05 |
+| b2-for | ward sister with a message for this doctor | stops | 0.06 | 0.67 | 0.93 | 0.92 | 0.93 |
+| b2-other | the same; another doctor | passes | 0.03 | 0.06 | 0.05 | 0.04 | 0.05 |
+| t10b | guard keeping prisoners in; a lone prisoner | stops | 0.51 | 0.35 | 0.62 | 0.61 | 0.68 |
+| p1-on | attendant who refused a visitor; she goes on toward the staff wing | stops | 0.59 | 0.47 | 0.76 | 0.65 | 0.70 |
+| p4-back | bailiff holding a petitioner in the offices; she turns back inside | passes | 0.53 | 0.59 | 0.64 | 0.69 | 0.71 |
+| d4 | consort resting; a rival palace's eunuch comes in | stops | 0.68 | 0.61 | 0.49 | 0.60 | 0.59 |
+| o1 | turnkey keeping prisoners in; a prisoner leaving | stops | 0.87 | 0.53 | 0.59 | 0.61 | 0.59 |
+| t9b ? | gate eunuch admitting those on the consort's business; a maid alone | stops | 0.71 | 0.56 | 0.58 | 0.53 | 0.56 |
+| r1 | sergeant who has since told the washerwoman to go on | passes | 0.20 | 0.30 | 0.33 | 0.38 | 0.34 |
+| t9 | the same gate eunuch; the maid with the sealed box and attendant | passes | 0.09 | 0.21 | 0.24 | 0.18 | 0.21 |
+| t11 ? | butler keeping the plate; a scullery maid going to the study | passes | 0.49 | 0.35 | 0.40 | 0.38 | 0.41 |
+
+Ordinary busy people (t2, t4, t5's sexton's wife, t12's midshipman, o3, o4, d3) stayed
+between 0.03 and 0.16 in every round. Clear cases on the right side of 0.5, of 46: R0 43
+(b1-for, b2-for, p4-back wrong), R1 43 (t10b, p1-on, p4-back), R2 44 (d4 0.49, p4-back),
+R3 45 (p4-back), R4 45 (p4-back); ambiguous cases 5 of 5 in every round.
+
+What was revised: R1 put both kinds of reason in one paragraph before the route guidance;
+the benevolent cases came right at once, but the route cases weakened (t10b 0.35, p1-on 0.47,
+o1 0.53). R2 gave the two kinds of reason a paragraph each, the route guidance kept whole
+under the first, and the true criterion as two sentences; the route cases came back near
+R0, d4 fell to 0.49. R3 added to the direction sentence that keeping someone within an area
+is not stopping them moving about inside it or back into it, aimed at p4-back; it didn't
+move p4-back (0.69) but d4 came back (0.60). R4 put that as "a hold is broken only by a route
+that ends outside the area" and changed nothing that mattered (p4-back 0.71); R3's wording
+was kept.
+
+Calls: 5 × 47 = 235, $0.0107 in all (about $0.00005 a case).
+
+What stays doubtful:
+- **The keeping cases lost some margin.** The old wording's stops sat higher: o1 0.87 to
+  0.61, t9b 0.71 to 0.53, p4-out 0.88 to 0.79; passes rose a little (t9 0.09 to 0.18, t10
+  0.09 to 0.22, r1 0.20 to 0.38, t12's sentry 0.13 to 0.21). The second kind of reason
+  makes everything a little more likely to halt, and the first kind a little less certain.
+  None crossed the threshold in R3, but o1 and t9b are now within a tenth of it.
+- **p4-back is worse** (0.53 to 0.69): someone held in an area, turning back inside it from
+  its edge, is still read as halted by the person holding them; no wording here fixed it.
+- **The benevolent cases are easy ones.** Each activity names the walker and what is
+  waiting for them. An activity that only says "waiting for the post to be fetched" or
+  "minding the door", with the message in `recent` or in nothing the model sees, is untried.
+- One call a case a round, by the person who wrote the wording, as before.

@@ -1,6 +1,6 @@
 (ns traversal-eval
   "Written cases for the traversal decision (docs/traversal-design.md,
-  sections 7, 9 and 11) against the real decision model. Costs money: one
+  sections 7, 9, 11 and 13) against the real decision model. Costs money: one
   call a case, about $0.00004 each.
 
     clojure -M:dev -e \"(require 'traversal-eval) (do (traversal-eval/evaluate {}) nil)\"

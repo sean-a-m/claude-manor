@@ -5,6 +5,10 @@ than the manor, starting with the Qing palace. It records what was found, what t
 and what still needs research. **Nothing here is designed or approved**: each item is a question
 for its own session. Read `AGENTS.md` first.
 
+**Updated 2026-12-01:** item 6 is partly built (a walk or journey can be stopped by a person or
+by a door); what that changes is noted under items 1, 3, 6 and 13. The other items are as they
+were.
+
 ## What exists now
 
 - `palace`: the five-person skeleton, the documented example of a new setting.
@@ -16,6 +20,11 @@ for its own session. Read `AGENTS.md` first.
   (`palace-court-run-review.md`).
 - Written text (`read`, `write`, the reader judge) merged the same day: `docs/written-text-design.md`,
   roadmap B29.
+- Since then, for item 6 (2026-12-01): a walk or journey follows a path and can be stopped on it
+  (`docs/traversal-design.md`, roadmap B30), doors and gates exist as records between two places
+  (`docs/between-design.md`, roadmap B31), and `palace-court` has four such records and a key.
+  Real runs: `old-test-runs/traversal-palace-court-2026-11-30`, `traversal-keepers-2026-11-30`,
+  `traversal-reaction-2026-12-01` and `between-first-run-2026-12-01`.
 - Tests no longer assert shipped worlds' content, so these worlds can be rewritten freely
   (`test-coupling-audit.md`; the rule is in `docs/scenario-authoring.md`, "Stable test conditions").
 
@@ -33,6 +42,10 @@ something, if a fact about it could be private.
 
 **Start from:** `concealment-and-knowledge-investigation.md` (its options in section 9 and
 decisions in section 11). It must not change how the manor behaves where nobody authors a secret.
+
+**Since (2026-12-01):** a room can now be locked (item 6), but a container still can't: `take`
+and `find` reach into a closed box as before. A locked box wants the same treatment as a locked
+door, on items.
 
 ### 2. Overly pro-social agents
 
@@ -57,6 +70,13 @@ listening places (screens, thin doors). Listening in probably needs a judge and 
 be heard from there, and how likely is being noticed), but what is possible and desirable is to be
 explored. Sneaking (moving or acting unseen) has not been discussed at all.
 
+**Since (2026-12-01):** moving now has a path, and someone engaged in something on it may stop
+the mover (item 6), so there is something to sneak past. Sneaking itself is not built: it is
+left as one more fact for the decision model to weigh (`docs/traversal-design.md`, section 1).
+People in the places a walk passes through still don't see the walker go by unless they stop
+them (its 3.9). A record between two places with no way between them (a window) can be written
+and is seen from both; nothing is heard or seen through one.
+
 ### 4. Groups that are not a collection of agents
 
 **Found:** an off-stage family, board, office or court can only be a line in the setting paragraph
@@ -75,7 +95,7 @@ acts is untested.
 at calendar dates); to be studied further. The user's own starting idea for the manor: hosting
 guests to gain favour in abstracted business or political dealings.
 
-### 6. Access to places
+### 6. Access to places: partly built (2026-12-01)
 
 **The user:** wants to pursue telling agents where they should and shouldn't be. Three cases to
 keep apart: allowed; not allowed but possible; possible only by breaking in or subterfuge. Locked
@@ -83,6 +103,70 @@ and barred places need more research, and there are further issues here to explo
 
 **Evidence:** in the mock day a stall keeper walks into a consort's hall; in the real run a consort
 was led out of the gate to a market stall (the review's "The consort at the stall").
+
+**Built**, with no access lists and nothing that reads a door's state in code: whether someone is
+stopped is judged each time, from who they are, what they carry and who is with them.
+
+- **A walk follows a path and can be stopped on it** (`docs/traversal-design.md`). The people
+  engaged in something in the place left, the places passed and the destination are put to a
+  decision model, which says for each whether they would halt this walker. A stopped walker
+  stands in the stopper's place, and the stopper answers at once: `let-pass` or `stop-them`. A
+  walk with nobody and nothing on its way is as it was, with no model call. Keeping a place is
+  a `spend-time` there ("keeping the hall against Cloud Brocade's people"); nothing new is
+  authored.
+- **Doors and gates** (`docs/between-design.md`): a record between two places with a
+  description and aspects and no mechanics, written only where something turns on it, and seen
+  from both places. One on a walk's way is asked about like a person; stopped by one, the walker
+  stays in the place before it and nobody reacts. A key is simply carried: the decision model
+  reads what the walker has. A judged act or job at either place can change a record's aspects
+  (unlock, bar), with no new tool.
+- **`travel` checks its way the same way, one timed journey a call** (traversal design, section
+  16). It used to go anywhere reachable with nothing asked, which is how the gate was passed.
+  On a way of several journeys the traveller stands at each stage and travels again.
+
+**Seen with real models:** keepers put in place stopped the people they were keeping out and let
+their own household by; a locked door stopped the man without its key and let its holder
+through; a judged act unlocked it and the next walkers passed; people who had a message for
+someone stopped that person and nobody else. Stopped walkers understood and changed course.
+**Not seen:** anyone barring or locking a way, or meeting one barred against them; anyone forcing
+a door or getting round one; a judged action (`take-hold`) used on someone stopped; the new
+`travel` (its first real run was being made when this was written).
+
+**Of the three cases:**
+
+- *Allowed*, and *possible only by getting past something or someone*: covered by the above, as
+  far as a door or a keeper goes.
+- *Not allowed but possible* (improper, with nobody and nothing in the way): unchanged. Nothing
+  tells an agent where they belong beyond the scenario's own text, and a place nobody keeps
+  stops nobody. By the user's choice this is left to the agents and the scenario; whether that
+  is enough has not been looked at.
+- *Breaking in or subterfuge*: not built. See below.
+
+**Still open:**
+
+- **Ways in that aren't on the map** (a window, over a wall): movement as the outcome of a
+  judged act. A record between two places with no way between them is what such a judge would
+  read; nothing uses it yet.
+- **Forcing or working on a door alone.** `act-on` needs a person to act on, so someone alone
+  at a door has only `spend-time` (half an hour at least). Left as it is by the user for now;
+  `act-on` may take other things later.
+- **Sneaking past a keeper**, and going round an obstacle by another way (the shipped maps are
+  nearly trees, so there is rarely one).
+- **Who counts as a keeper.** Only someone engaged in an activity: a guard standing idle, asleep
+  or hibernating stops nobody, so a guard has to be kept out of hibernation, and in the first
+  run the man asked to keep a hall left it at once for other business.
+- **Doors that differ by side or go one way** (bolted from within, a drop), and a judge making
+  a record where there was none (a barricaded doorway).
+- **Other ways of moving** aren't checked: arrivals from elsewhere, the operator's and GM's
+  placing, the hibernation routine. Followers and people taken go with their leader, so they
+  are covered by the leader's check.
+- **What crosses a shut door anyway:** `call` is heard through the whole area, and
+  `find-person` says where anyone within walking distance is.
+- **No trace.** Someone who got in and out unseen leaves nothing to find later.
+- **Locked containers** (item 1).
+- The smaller faults and doubts from each real run are in the two design documents (traversal
+  sections 10, 14 and 15; between section 11): a few keeping cases near the decision threshold,
+  a stopper's activity after a reaction, a wrong reason when a record is named as a person.
 
 ### 7. Judges of conversations
 
@@ -126,7 +210,9 @@ authoring check, not a mechanic.
 
 ### 13. Smaller
 
-- Following agreed for one walk lasts until ended, and took a consort out of the palace.
+- Following agreed for one walk lasts until ended, and took a consort out of the palace. Still
+  so: a follower goes with the leader and is judged as part of the leader's party (item 6), so
+  a gate would now be asked about, but the follow itself still lasts.
 - Conversations repeat the same order and acknowledgement three or four times.
 - The Opus worker's list of what content alone couldn't express in `palace-court` was never
   written (it ran out of time); items 1, 3, 5, 6 and 10 are what the run showed instead.

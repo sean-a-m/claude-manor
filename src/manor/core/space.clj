@@ -155,6 +155,52 @@
           (recur (reduce #(assoc %1 %2 (conj (paths loc) %2)) paths nxt)
                  (into (pop todo) nxt)))))))
 
+(defn travel-path
+  "The places travelled through from `from` to `to` over open routes, as
+  the list of locations after `from` ending with `to`, like `path`: the
+  quickest by total travel, then the fewest places, and among routes equal
+  in both the one whose place ids, compared from the first, come first. So
+  the choice never depends on map ordering, where `path` breaks ties among
+  :travel 0 steps arbitrarily. [] when `from` = `to`; nil if unreachable.
+  Its total travel is always `distance`'s. Pure."
+  [world from to]
+  (loop [frontier (sorted-set [0 0 [] from]) done #{}]
+    (when-let [[cost n p loc :as entry] (first frontier)]
+      (let [frontier (disj frontier entry)]
+        (cond (= loc to) p
+              (contains? done loc) (recur frontier done)
+              :else (recur (into frontier (for [{nxt :to t :travel} (exits world loc)
+                                                :when (not (contains? done nxt))]
+                                            [(+ cost t) (inc n) (conj p nxt) nxt]))
+                           (conj done loc)))))))
+
+(defn journey-stage
+  "How far one call of `travel` goes along `path` (what `travel-path`
+  gives, from `from`): the walkable stretch (:travel 0 steps) up to the
+  first timed connection, that one timed leg, and, when the leg takes at
+  most one round (it arrives within the turn), the walkable stretch after
+  it, as far as the end of `path` or the start of the next timed leg.
+  {:path the places of the stage after `from`, in order (what a walk's
+  path is to manor.judging.traversal), :before `from` and the places
+  before the leg (where no time has passed), :leg {:from :to :travel} or
+  nil, :end the place the stage ends at}. Pure."
+  [world from path]
+  (let [steps (map (fn [a b] [a b (:travel (route world a b))]) (cons from path) path)
+        [before [leg & more]] (split-with #(zero? (nth % 2)) steps)
+        after (when (and leg (<= (nth leg 2) 1)) (take-while #(zero? (nth % 2)) more))
+        stage (vec (map second (concat before (when leg [leg]) after)))]
+    {:path stage
+     :before (vec (cons from (map second before)))
+     :leg (when leg (zipmap [:from :to :travel] leg))
+     :end (or (peek stage) from)}))
+
+(defn rounds-to
+  "The rounds a journey from `from` along `path` takes to reach `place` on
+  it: the sum of each step's travel up to it."
+  [world from path place]
+  (let [upto (conj (vec (take-while #(not= place %) path)) place)]
+    (reduce + 0 (map #(:travel (route world %1 %2) 0) (cons from upto) upto))))
+
 (defn- person
   "Someone in a view of the people here: who they are, how to address them
   if their position says (manor.core.positions), their appearance, how they

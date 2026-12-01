@@ -215,3 +215,46 @@
     (let [world (graph ["a" "b" "c"] [["a" "b" 0] ["b" "c" 0] ["c" "a" 0 :one-way]])]
       (is (= ["a"] (space/walk-path world "c" "a")))
       (is (= ["b" "c"] (space/walk-path world "a" "c"))))))
+
+;; ---------------------------------------------------------------------------
+;; A journey's path, and how far one call of travel goes
+
+(deftest travel-path
+  (testing "the quickest by total travel, as distance measures it"
+    (let [world (graph ["a" "b" "c" "d"] [["a" "b" 0] ["b" "d" 3] ["a" "c" 1] ["c" "d" 1]])]
+      (is (= ["c" "d"] (space/travel-path world "a" "d")))
+      (is (= 2 (space/distance world "a" "d")))))
+  (testing "equally quick: the fewest places, then the lower ids, whatever order the routes were made in"
+    (doseq [routes [[["a" "y" 0] ["y" "far" 1] ["a" "x" 0] ["x" "far" 1] ["a" "p" 0] ["p" "q" 0] ["q" "far" 1]]
+                    [["a" "p" 0] ["p" "q" 0] ["q" "far" 1] ["a" "x" 0] ["x" "far" 1] ["a" "y" 0] ["y" "far" 1]]]]
+      (is (= ["x" "far"] (space/travel-path (graph ["a" "p" "q" "x" "y" "far"] routes) "a" "far")))))
+  (testing "here, unreachable, and a closed route"
+    (let [world (-> (graph ["a" "b" "c"] [["a" "b" 1] ["b" "c" 1]])
+                    (w/apply-event {:type :space/route-closed :data {:from "b" :to "c"}}))]
+      (is (= [] (space/travel-path world "a" "a")))
+      (is (nil? (space/travel-path world "a" "c")))
+      (is (nil? (space/travel-path world "a" "nowhere"))))))
+
+(deftest journey-stage
+  (let [;; yard - lane ~1~ green - market ~3~ farm - barn, and a gate lane - green also ~1~
+        world (graph ["yard" "lane" "green" "market" "farm" "barn"]
+                     [["yard" "lane" 0] ["lane" "green" 1] ["green" "market" 0] ["market" "farm" 3] ["farm" "barn" 0]])
+        stage (fn [from to] (space/journey-stage world from (space/travel-path world from to)))]
+    (testing "the walkable stretch, a one-round leg and the walkable stretch after it"
+      (is (= {:path ["lane" "green" "market"] :before ["yard" "lane"]
+              :leg {:from "lane" :to "green" :travel 1} :end "market"}
+             (stage "yard" "barn"))))
+    (testing "a long leg: the stage ends at its far end"
+      (is (= {:path ["farm"] :before ["market"] :leg {:from "market" :to "farm" :travel 3} :end "farm"}
+             (stage "market" "barn")))
+      (is (= {:path ["market" "farm"] :before ["green" "market"] :leg {:from "market" :to "farm" :travel 3} :end "farm"}
+             (stage "green" "farm"))))
+    (testing "the destination on the stretch after a short leg"
+      (is (= ["lane" "green"] (:path (stage "yard" "green")))))
+    (testing "no timed leg: the whole path, walkable"
+      (is (= {:path ["lane"] :before ["yard" "lane"] :leg nil :end "lane"} (stage "yard" "lane"))))
+    (testing "the rounds to a place on the way"
+      (let [path (space/travel-path world "yard" "barn")]
+        (is (= 1 (space/rounds-to world "yard" path "market")))
+        (is (= 4 (space/rounds-to world "yard" path "barn")))
+        (is (= 0 (space/rounds-to world "yard" path "lane")))))))

@@ -16,6 +16,7 @@
             [manor.core.builtins :as b]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.engine.turn :as turn]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.
@@ -603,3 +604,66 @@
     (is (= [{:task :compose-test/maker :caller "system" :reason "no names today"}]
            (map :data (of-type run :adjudication/failed))))
     (e/stop-run run)))
+
+;; ---------------------------------------------------------------------------
+;; A query that ends the turn (:ends-turn?, manor.actions)
+
+(defmethod w/apply-event :bell/rung [world {:keys [actor]}]
+  (update-in world [:state :rung] (fnil conj []) actor))
+
+(def ^:private bell
+  "The prize scenario with `ring` in place of `claim`: a query whose
+  result rings a bell and ends the turn, everyone acting at once."
+  (assoc prize/scenario
+         :name :bell
+         :actions [{:name :ring :kind :final :roles #{:player}
+                    :doc "Ring the bell."
+                    :kind-for (fn [_ _ _] :query)
+                    :query-fn (fn [_ _ _ _] {:rang true})
+                    :on-result (fn [_ _ _ _] [{:type :bell/rung :visible-to :all}])
+                    :reply (fn [_ _ _ _] "You ring the bell.")
+                    :ends-turn? (fn [_ _ _ result events]
+                                  (and (:rang result) (some #(= :bell/rung (:type %)) events)))}]
+         :mock-policy (fn [{:keys [role]}] (if (= role :gm) {:tool :done} {:tool :ring}))))
+
+(defn- bell-run [base & [opts]]
+  (e/start-run :prize (merge {:llm :mock :test? true :gm :off :run-id (test-id base)} opts)))
+
+(deftest a-query-that-ends-the-turn
+  (with-redefs [e/load-scenario (constantly bell)]
+    (testing "in a simultaneous group it is applied once, and the turn is not forfeited"
+      (let [run (rounds! (bell-run "bell") 1)]
+        (is (= ["p1" "p2"] (sort (get-in (e/world run) [:state :rung]))))
+        (is (= 2 (count (of-type run :bell/rung))))
+        (is (empty? (of-type run :action/forfeited)))
+        (is (empty? (of-type run :action/rejected)))
+        (testing "one call each: the turn ended with the query"
+          (is (= 1 (get-in (e/world run) [:usage "p1" :calls]))))
+        (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+        (e/stop-run run)))
+    (testing "a human seat's turn ends with it"
+      (let [run (bell-run "bell-human")]
+        @(e/update-agent! run "p2" {:controller :human})
+        (e/step! run)
+        (is (= :awaiting-human (e/wait-idle run 10000)))
+        (e/act! run "p2" "ring" {})
+        (is (= :idle (e/wait-idle run 10000)))
+        (is (= 2 (count (of-type run :bell/rung))))
+        (is (empty? (of-type run :action/forfeited)))
+        (e/stop-run run)))
+    (testing "on the plain interface the turn ends with it"
+      (let [run (bell-run "bell-plain" {:interface :plain})]
+        (rounds! run 1)
+        (is (= 2 (count (of-type run :bell/rung))))
+        (is (empty? (of-type run :action/forfeited)))
+        (e/stop-run run)))
+    (testing "a query whose :ends-turn? says no leaves the turn going"
+      (let [run (bell-run "bell-on" {})
+            st (turn/handle-call
+                run "p1" (a/by-name [(assoc (first (:actions bell)) :ends-turn? (constantly false))])
+                {:max-queries 5 :max-finals 1} {:finals [] :queries 0 :used [] :replies []}
+                {:id "r" :name "ring" :arguments {}})]
+        (is (empty? (:finals st)))
+        (is (not (:done? st)))
+        (is (= "You ring the bell." (:content (first (:replies st)))))
+        (e/stop-run run)))))

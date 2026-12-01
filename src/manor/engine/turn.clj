@@ -27,6 +27,14 @@
   [st action]
   (cond-> st (:per-turn action) (update-in [:uses (a/limit-key action)] (fnil inc 0))))
 
+(defn- query-ends-turn?
+  "Did this query call of `action` end the turn (its :ends-turn?, given
+  the world after it, its result and the run's events since it was
+  applied, `response`'s :events)?"
+  [run agent-id action args {:keys [result events]}]
+  (when-let [f (:ends-turn? action)]
+    (boolean (f @(:world run) agent-id args result events))))
+
 (defn handle-call
   "Process one tool call within a turn. `commit` either applies a turn-ending
   action now (sequential turns, GM) or only checks it and defers it
@@ -35,8 +43,12 @@
   conversation is offered. `ask` (fn [action args]) puts an :ask action to
   the people it asks (manor.engine.ask/run-ask!). `react` (fn [action args
   result before]) has the people a query's :react names answer its result
-  (manor.engine.ask/run-reactions!); without it nobody reacts. Returns the
-  updated turn state."
+  (manor.engine.ask/run-reactions!); without it nobody reacts. A query
+  whose :ends-turn? says so of its result ends the turn as a final does: it
+  is in the turn state's :finals marked :applied? (it was applied at once,
+  in a simultaneous group too, so manor.engine.round applies it no more),
+  and an occupation set aside is ended as by any turn-ending action.
+  Returns the updated turn state."
   [run agent-id by-name {:keys [commit converse ask react max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)]
@@ -73,12 +85,16 @@
               (reply st (str "error: query limit reached for this turn (" max-queries "); take your action now, and query again next turn"))
               (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?
                                                                              (when (and react (:react action))
-                                                                               (fn [result before] (react action args result before))))]
+                                                                               (fn [result before] (react action args result before))))
+                    ends? (and result (query-ends-turn? run agent-id action args response))]
+                (when ends? (resolve/stop-interrupted! run agent-id action))
                 (-> st
                     (cond-> (a/query-limited? action) (update :queries inc))
                     (update :used conj name)
                     (cond-> (or (not error) (:reply response)) (use-up action))
-                    (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result)))))))
+                    (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
+                    (cond-> ends? (-> (update :finals conj {:action action :args args :applied? true})
+                                      (as-> st (cond-> st (>= (count (:finals st)) max-finals) (assoc :done? true))))))))
 
             (:final :act)
             (let [{:keys [rejected] judged :reply prepared :action} (commit action args)]

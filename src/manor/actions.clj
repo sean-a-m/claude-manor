@@ -79,6 +79,14 @@
      ;; round of answers until it gives none (manor.engine.ask/run-reactions!)
      :react (fn [world actor args result events]) => [askings] or nil
 
+     ;; a query only, optional: does this call end the turn, as a final
+     ;; would? Asked once its :on-result is applied and everyone named by
+     ;; :react has answered; `events` are the run's events since the result
+     ;; was applied. The call is then in the turn's :finals, marked
+     ;; :applied? (manor.engine.turn/handle-call). Give the action :kind
+     ;; :final so it is named among the turn-ending tools.
+     :ends-turn? (fn [world actor args result events]) => bool
+
   Kinds:
     :final  the agent's action for the round; ends the turn
     :free   does not end the turn (notes, declining an offer)

@@ -61,7 +61,9 @@
                   (mapv #(seat/activate run snapshot % (turn %)) ids))]
     (when simultaneous?
       (doseq [{:keys [agent-id finals]} results
-              {:keys [action args]} finals]
+              {:keys [action args applied?]} finals
+              ;; a query that ended the turn (turn/handle-call) was applied when called
+              :when (not applied?)]
         (let [world @(:world run)
               reason (cond
                        (not (w/active? world agent-id)) "you are no longer active"

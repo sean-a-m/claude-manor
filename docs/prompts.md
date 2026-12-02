@@ -123,8 +123,9 @@ the rules of individual mechanics that it joins in.
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
 | `rules/sections/speaking.md` | `say`, `whisper`, `converse` | ″ | `speech-limit`, `max-others`, `passes` |
 | `rules/sections/work.md` | `spend-time`, and that someone spending time in a place may stop people leaving, passing through or coming into it, so keeping or watching a place is spending time doing so there (docs/traversal-design.md) | ″ | `max-work-hours` |
-| `rules/sections/things.md` | Items and `find` (find, take, then give to hand something over; with `amount`, part of a thing or of what a container holds); writing never shown: `read` and `write`, and what's read isn't kept; `between` (`rules/sections/things-between.md` in a world with between records, else empty) | ″ | (its `find-for-sale` fragments, a refusal at places of trade, went in docs/archived/find-redesign-design.md) |
+| `rules/sections/things.md` | Items and `find` (find, take, then give to hand something over; with `amount`, part of a thing or of what a container holds); writing never shown: `read` and `write`, and what's read isn't kept; `between` (`rules/sections/things-between.md` in a world with between records, else empty), `hidden` (`rules/sections/things-hidden.md` for someone who knows of a hidden thing, else empty) | ″ | (its `find-for-sale` fragments, a refusal at places of trade, went in docs/archived/find-redesign-design.md) |
 | `rules/sections/things-between.md` | One sentence, in a world with between records only: what lies between your place and another is under `here`'s `between` and changes as the room does, by what you do to it from either side, described in `doing` with no need to name it; its `plain/` variant says the same without tool names | `ruleset.rules/rules`, as `things.md`'s `between` | |
+| `rules/sections/things-hidden.md` | One sentence, only in the rules of someone who knows of a hidden thing (`knowledge/known-hidden` on their projection, docs/hidden-knowledge-design.md): a place or thing marked `hidden: true` in their view is one not everyone knows of. Whoever knows of none is told nothing of hidden things, so their rules are those of a world without them. In a world with hidden things the interpreter's system message, which holds the rules, then differs between knowers and the rest and no longer caches across all agents. Its `plain/` variant is the same sentence (the mark is a view field, named the same for every audience) | `ruleset.rules/rules`, as `things.md`'s `hidden` | |
 | `rules/sections/works.md` | Things marked `fixed`: moving one yourself with `take-hold`, `walk` and `put-down` (`heavy` under `carrying`), and someone else the same way: moving a thing is not a work; built-in things put in or taken away only by works (`plan-work`, `order-work`, `do-work`); open works of the home shown to all and given by anyone, one open work per thing; the kinds in a sentence (install, fabricate, alter, remove); an alter done away taken with `take-hold` at `take-leave`; `spend-time` makes only passing changes; on a line, `plan-work` then `order-work` before speaking | ″ | |
 | `rules/sections/people.md` | Aspects of people, inner state, feelings toward others, the body | ″ | `physical` (`rules/physical.md`) |
 | `rules/sections/shopping.md` | Money and shopping: goods sold from an open shop (by its keeper when they're there) or from a thing with `for-sale`, quoted by whoever sells (never the buyer), bought with `buy` while the seller is here; a thing's sale paid to the seller | ″ | `paid` (`shopping-paid[-commissions].md`), `spending-tools` (`shopping-spending-tools[-commissions].md`), `money` (the pack's `money.md`), `order-book` (`shopping-order-book.md` where the world has shops, else empty) |
@@ -298,6 +299,19 @@ record of what lies between two places, its aspects as recorded in the event are
 | `traversal/stopped.md` | The narration of `:traversal/stopped`, for everyone who sees it and the walker's later prompts | `narrate` (`:traversal/stopped`, through `narrate/render`) | ″ |
 | `traversal/you-stopped-between.md` | The stopped walker's own line when a record of what lies between stopped them (docs/between-design.md, phase 3): where they stand (the place before it), the record's name, the place beyond and its aspects as they were when asked, which are the only reason | `traversal/stopped-line` | `place`, `name` (the record's), `beyond`, `as-it-is` (": " and the aspects' phrases, or empty), `walker` |
 | `traversal/stopped-between.md` | The narration of `:traversal/stopped` by a record | `narrate` (`:traversal/stopped`) | ″ |
+
+## Things someone doesn't know of (`knowledge/`)
+
+Neutral phrases for hidden things (docs/hidden-knowledge-design.md, section 6). `narrate/names`
+built from a person's projection (`knowledge/world-for`) names each concealed place or thing
+with one of these instead of its name, so a line about it reads the same with no narration
+method changed. No `plain/` or `interpreter/` variants: a phrase is a name, the same for every
+audience.
+
+| Template | Used for | Rendered by | Parameters |
+|---|---|---|---|
+| `knowledge/unknown-place.md` | The name of a place the reader doesn't know of ("somewhere you don't know of") | `narrate/names` | |
+| `knowledge/unknown-thing.md` | The name of an item the reader doesn't know of ("something") | ″ | |
 
 ## Custody phrases (`custody/`)
 

@@ -17,6 +17,7 @@
             [manor.core.positions :as positions]
             [manor.features.post :as post]
             [manor.features.visits :as visits]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]))
 
@@ -50,6 +51,14 @@
     (section world "sleep-lodging" {:lodgings (places/named world ids)})
     ""))
 
+(defn- hidden-mark
+  "The things rules' sentence on the `hidden: true` mark, for someone who
+  knows of a hidden thing: `world` is their projection
+  (manor.knowledge/world-for), so whoever knows of none is told nothing of
+  hidden things. Else \"\"."
+  [world]
+  (if (seq (knowledge/known-hidden world)) (section world "things-hidden") ""))
+
 (defn- appointers?
   "Does any position in the run have the :appoints capability
   (manor.features.appointments)?"
@@ -79,7 +88,8 @@
                                            :passes conversation/passes})
                 (section world "sleep" {:lodging (lodging world)})
                 (section world "work" {:max-work-hours items/max-work-hours})
-                (section world "things" {:between (if (seq (between/all world)) (section world "things-between") "")})
+                (section world "things" {:between (if (seq (between/all world)) (section world "things-between") "")
+                                         :hidden (hidden-mark world)})
                 (section world "works")
                 (section world "people" {:physical (physical/rules world)})
                 (section world "shopping" {:paid (section world (if architect? "shopping-paid-commissions" "shopping-paid"))

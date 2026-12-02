@@ -2807,6 +2807,7 @@ in `:init`:
  :between [{:id "hall-door" :places ["hall" "porch"]   ; optional: what lies between two places
             :name "Front door" :desc "A stout front door."}]   ; (see Locations)
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
+ :knowledge {"Ada" [[:location "cellar"] [:item "pipe"]]}  ; optional: who knows hidden things (below)
  :shop {...}}                                       ; your own sections, from :world-file
 ```
 
@@ -2816,8 +2817,8 @@ in `:init`:
   second form after it is refused rather than ignored, because `edn/read-string` would otherwise
   silently drop whole sections (a missing `]` once left `:items` and `:agents` out of a file
   that appeared to load).
-  It returns `{:space :clock :agents :items :calendar :visits :world-file}` (each of the middle
-  ones only if the file has it). Read your own sections from `:world-file`.
+  It returns `{:space :clock :agents :items :calendar :visits :knowledge :world-file}` (each of
+  the middle ones only if the file has it; `:knowledge` by agent id). Read your own sections from `:world-file`.
 - **A world may be a directory of sub-files** instead of one file: name the directory where a
   file would go (`:world-file "worlds/my-world/"`, a path or a classpath resource directory).
   Each of its `*.edn` files holds one map (one form, as above; other files are ignored), and
@@ -2855,6 +2856,22 @@ in `:init`:
   GM, stay on `:tools` whatever it says.
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
+- **Hidden things** (`manor.knowledge`, docs/hidden-knowledge-design.md). `:hidden? true` on a
+  location or an item (a boolean, checked) marks it as known only to some people. At the start
+  of a run the engine emits a `:knowledge/hidden` event for each, once the places, the cast
+  and the items exist; the key isn't kept on the place or item in the world, whose `:hidden`
+  (subject → revision) is the source of truth. `:knowledge` (optional) maps a person's **name**
+  to the subjects they know at the start, each `[:location id]` or `[:item id]`; each becomes a
+  `:knowledge/learned` event after the hidden ones (someone left out with `:leave-out` is
+  skipped, as is a hidden item they held). The checks refuse a name that isn't an agent of the
+  file, a subject that isn't `[kind id]` of a known kind, names nothing in the file, or isn't
+  marked `:hidden?`. Nobody needs an entry for a place they start in or a thing they hold:
+  after every event the engine teaches whoever is now in a hidden place, or directly holds a
+  hidden thing, with a `:knowledge/learned` event of its own (in `emit!`, logged and replayed
+  like any other). `map.edn` writes `:hidden?` back on what is hidden now and `:knowledge` as
+  the file's people know it now. **Nothing shown to agents uses this yet**: prompts, views,
+  checks and pathfinding still see every place and item (phases 3 and 4 of the design).
+  `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as
   `"household"`, are kept). Each item is checked: its fields and lengths, a unique id, exactly one
@@ -4367,7 +4384,8 @@ need no test edits beyond that world's own mock day. Three rules keep it so:
    `:leave-out []`: a household with staff, an appointer, spare servants' rooms and tradesmen),
    `palace-pack.edn` with its day (`manor.scenarios.palace-pack`: a
    setting pack other than England's, no architect and no post office), `hamlet.edn` (a world file
-   without the ruleset) and `burglary.edn` (physical status). Extend one of these, or add a small
+   without the ruleset), `burglary.edn` (physical status) and `hidden.edn` (hidden places and
+   things, `manor.scenarios.hidden`). Extend one of these, or add a small
    one, when a test needs something they lack; not one fixture per test. A setting pack's
    behaviour (money wording, name order, clock labels, which mechanics appear) is a mechanic.
 2. **Every shipped scenario gets the same generic checks**, from `bundled` in

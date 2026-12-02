@@ -51,6 +51,7 @@
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.relations :as relations]
+            [manor.knowledge :as knowledge]
             [manor.settings :as settings]
             [manor.world :as w]))
 
@@ -60,7 +61,8 @@
    [:name [:string {:min 1}]]
    [:desc {:optional true} :string]
    [:aspects {:optional true} :any]          ; checked by `problems`, for a readable message
-   [:connects-to {:optional true} [:vector :string]]])
+   [:connects-to {:optional true} [:vector :string]]
+   [:hidden? {:optional true} :boolean]])
 
 (def ModelSpec
   "An agent's own model calls (turns and conversation lines): a model id, or
@@ -139,7 +141,8 @@
    [:items {:optional true} [:vector :map]]
    [:between {:optional true} [:vector :map]]
    [:calendar {:optional true} [:vector :map]]
-   [:visits {:optional true} [:vector :map]]])
+   [:visits {:optional true} [:vector :map]]
+   [:knowledge {:optional true} :any]])     ; checked by `knowledge-problems`, for a readable message
 
 ;; ---------------------------------------------------------------------------
 ;; Reading and checking
@@ -293,6 +296,45 @@
              (some->> (items/container-aspects-problem "it" aspects) (str where) vector)))))
       records))))
 
+(def subject-kinds
+  "The kinds of hidden thing a world file may write (manor.knowledge): a
+  subject is [kind id]."
+  #{:location :item})
+
+(defn- marked-hidden
+  "The subjects `wf` marks :hidden?: its locations and its items."
+  [wf]
+  (set (concat (for [l (:locations wf) :when (:hidden? l)] [:location (:id l)])
+               (for [it (:items wf) :when (:hidden? it)] [:item (:id it)]))))
+
+(defn- knowledge-problems
+  "What's wrong with the file's :knowledge, a map from a person's name to
+  the subjects they know at the start: each name is an agent of the file,
+  and each subject a [kind id] of a known kind that the file has and marks
+  :hidden? (knowing what isn't hidden is a mistake in the file)."
+  [{:keys [knowledge agents locations items] :as wf}]
+  (when (contains? wf :knowledge)
+    (if-not (and (map? knowledge) (every? string? (keys knowledge)) (every? vector? (vals knowledge)))
+      [":knowledge must map a person's name to a vector of subjects, such as {\"Ada\" [[:location \"priest-hole\"]]}"]
+      (let [names (set (map :name agents))
+            exists {:location (set (map :id locations)) :item (set (keep :id items))}
+            hidden (marked-hidden wf)]
+        (concat
+         (for [n (keys knowledge) :when (not (names n))]
+           (str ":knowledge " (pr-str n) ": not an agent of the file"))
+         (for [[n subjects] knowledge
+               s subjects
+               :let [[kind id] (when (vector? s) s)
+                     where (str ":knowledge " (pr-str n) ": " (pr-str s) " ")
+                     p (cond
+                         (not (and (vector? s) (= 2 (count s)) (subject-kinds kind) (string? id)))
+                         (str "is not a subject: write [kind id], kind one of "
+                              (str/join " " (sort subject-kinds)))
+                         (not (contains? (exists kind) id)) (str "names an unknown " (name kind))
+                         (not (hidden s)) "is not marked :hidden?: everyone knows of it")]
+               :when p]
+           (str where p)))))))
+
 (defn problems
   "Everything wrong with a world file, as readable strings (empty if fine)."
   [wf]
@@ -354,7 +396,8 @@
             (when-let [blank (get-in wf [:meta :writing-blank])]
               (some->> (items/writing-blank-problem blank) (str ":meta ") vector))
             (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))})
-            (between-problems wf known))))))
+            (between-problems wf known)
+            (knowledge-problems wf))))))
 
 (defn ->space
   "The :space for a scenario's :init: locations (without :connects-to) and
@@ -381,13 +424,20 @@
               (:waiting it) (update :waiting #(-> % (update :for ids) (update :keeper ids)))))
           (:items wf))))
 
+(defn ->knowledge
+  "The file's :knowledge for a scenario's :init: each person's name as the
+  agent id it gives, {agent-id [subject ...]}."
+  [wf]
+  (into {} (map (fn [[n subjects]] [(fmt/slug n) subjects])) (:knowledge wf)))
+
 (defn load-world
   "Read and check a world file (a path, or a classpath resource such as
   \"worlds/claudeworth.edn\"). Throws with a list of problems if it is
-  wrong. Returns {:space :clock :agents :items :calendar :visits :world-file}; all but the
-  last are ready for a scenario's :init (:clock, :agents, :items, :calendar and :visits only
-  if the file has them), and :world-file is the data as read (the scenario
-  reads its own sections from it; the engine saves a copy)."
+  wrong. Returns {:space :clock :agents :items :calendar :visits :knowledge :world-file};
+  all but the last are ready for a scenario's :init (:clock, :agents, :items, :calendar,
+  :visits and :knowledge only if the file has them), and :world-file is the data as read
+  (the scenario reads its own sections from it; the engine saves a copy). Locations and
+  items keep their :hidden?, which the engine turns into events at the start."
   [source]
   (let [wf (read-file source)]
     (when-let [ps (seq (problems wf))]
@@ -397,7 +447,8 @@
       (:agents wf) (assoc :agents (:agents wf))
       (:items wf) (assoc :items (->items wf))
       (:calendar wf) (assoc :calendar (:calendar wf))
-      (:visits wf) (assoc :visits (:visits wf)))))
+      (:visits wf) (assoc :visits (:visits wf))
+      (seq (:knowledge wf)) (assoc :knowledge (->knowledge wf)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Exporting the live map
@@ -432,7 +483,8 @@
                :let [it (live id)]]
            (cond-> (dissoc it :touched :waiting)
              (:custodian it) (update :custodian #(or (agent-name %) %))
-             (agent-name (:owner it)) (update :owner agent-name))))))
+             (agent-name (:owner it)) (update :owner agent-name)
+             (knowledge/hidden? world [:item id]) (assoc :hidden? true))))))
 
 (defn- export-agents
   "`start`'s agents, each with the live :aspects, :inner, :goals, :impediments,
@@ -460,11 +512,32 @@
         live (into {} (map (juxt :id identity)) (between/all world))]
     (mapv live (concat (filter live orig) (sort (remove (set orig) (keys live)))))))
 
+(defn- export-knowledge
+  "What `start`'s people know now of the hidden subjects that are in the
+  world: {name [subject ...]}, only entries that hold the subject's current
+  revision. People who came during the run aren't exported, so neither is
+  what they know."
+  [world start]
+  (into {}
+        (for [{agent-name :name} (:agents start)
+              :let [id (fmt/slug agent-name)
+                    subjects (sort (for [[subject revision] (get-in world [:known id])
+                                         :when (and (= revision (knowledge/revision world subject))
+                                                    (case (first subject)
+                                                      :location (get-in world [:space :locations (second subject)])
+                                                      :item (items/item world (second subject))
+                                                      false))]
+                                     subject))]
+              :when (seq subjects)]
+          [agent-name (vec subjects)])))
+
 (defn export
   "The world file `start` with its :locations and :routes replaced by the
   live world's map, its :between by the live records if there are any,
   its :items by the live items if the world has items,
   and its agents' :aspects, :inner, :goals, :relations and physical state by theirs now, without :visits.
+  Hidden places and items are marked :hidden? and :knowledge is what the
+  file's people know of them now (`export-knowledge`).
   Locations, routes and items keep their original order; new ones follow.
   Closed routes are left out."
   [world start]
@@ -476,15 +549,19 @@
         two-way? (fn [a b] (and (travel a b) (= (travel a b) (travel b a))))
         connects (fn [id] (vec (sort (for [[to r] (get routes id)
                                            :when (and (= 0 (:travel r)) (two-way? id to))]
-                                       to))))]
+                                       to))))
+        known (export-knowledge world start)]
     ;; Authored :visits were made at the start and live on in [:state :visits], which isn't exported.
-    (cond-> (assoc (dissoc start :visits)
+    (cond-> (assoc (dissoc start :visits :knowledge)
                    :locations (vec (for [id order
                                          :let [c (connects id)]]
-                                     (cond-> (get locs id) (seq c) (assoc :connects-to c))))
+                                     (cond-> (get locs id)
+                                       (seq c) (assoc :connects-to c)
+                                       (knowledge/hidden? world [:location id]) (assoc :hidden? true))))
                    :routes (export-routes routes start two-way?))
       (seq (between/all world)) (assoc :between (export-between world start))
       (items/enabled? world) (assoc :items (export-items world start))
+      (seq known) (assoc :knowledge known)
       ;; Entries a mechanic manages (visits) belong to records that aren't exported.
       (:calendar world) (assoc :calendar (vec (remove :managed-by (calendar/export-entries world))))
       (:agents start) (assoc :agents (export-agents world start)))))

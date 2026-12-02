@@ -1,0 +1,56 @@
+;; Fixed world for hidden knowledge (manor.knowledge, docs/hidden-knowledge-design.md),
+;; scenario manor.scenarios.hidden on the ruleset. A small recusant house: a priest hole
+;; off the library that only the mistress knows of, with a letter hidden in it; a dagger
+;; hidden in the library; and a priest who starts in the priest hole, holding a hidden
+;; chalice, with no :knowledge entry (he knows the hole and the chalice from state).
+;; Tom, the footman, knows none of it.
+;; Test-owned: don't sync it with any bundled scenario.
+{:meta {:name "Ashcombe Hall"
+        :meeting-place "carriage-sweep" ; where people sent for, guests and deliveries arrive
+        :start "1904-10-15T08:00"
+        :minutes-per-round 30
+        :starting-funds 0
+        :setting "Ashcombe Hall is a small old house in rural England, 1904, kept by a widow of an old Catholic family. Ashcombe village lies a short walk off."}
+
+ :locations
+ [{:id "carriage-sweep" :name "Carriage sweep" :domain :house :floor :outside :kind :approach
+   :connects-to ["entrance-hall"]
+   :desc "A gravel turning circle before the front door."}
+  {:id "entrance-hall" :name "Entrance hall" :domain :house :floor :ground :kind :hall
+   :connects-to ["library" "kitchen" "mistress-bedroom"]
+   :desc "A low panelled hall with a wide hearth."}
+  {:id "library" :name "Library" :domain :house :floor :ground :kind :library
+   :connects-to ["priest-hole"]
+   :desc "A dim room of old books, a writing table and a deep chimney breast."}
+  {:id "priest-hole" :name "Priest hole" :domain :house :floor :ground :kind :closet :hidden? true
+   :desc "A cramped space behind the chimney breast, reached by a panel in the library."}
+  {:id "kitchen" :name "Kitchen" :domain :house :floor :ground :kind :kitchen
+   :connects-to ["servants-room"]
+   :desc "A stone-floored kitchen with a black range."}
+  {:id "servants-room" :name "Servants' room" :domain :house :floor :ground :kind :bedroom
+   :desc "A plain room off the kitchen with an iron bed."}
+  {:id "mistress-bedroom" :name "Mistress's bedroom" :domain :house :floor :ground :kind :bedroom
+   :desc "A quiet room with a curtained bed and a prie-dieu."}
+  {:id "village-green" :name "Village green" :domain :village :kind :green
+   :desc "A small green with a pump and a few cottages."}]
+
+ :routes [["carriage-sweep" "village-green" 1]]
+
+ :items
+ [{:id "lamp" :name "Lamp" :place "library" :desc "A brass oil lamp on the writing table."}
+  {:id "dagger" :name "Dagger" :place "library" :hidden? true :desc "A thin old dagger, tucked behind the books on the lowest shelf."}
+  {:id "candle-stub" :name "Candle stub" :place "priest-hole" :desc "A stub of tallow candle in a tin holder."}
+  {:id "letter" :name "Letter" :place "priest-hole" :hidden? true :desc "A folded letter, sealed with black wax, pushed into a crack in the bricks."}
+  {:id "chalice" :name "Chalice" :custodian "Father Gale" :hidden? true :desc "A small silver-gilt chalice wrapped in linen."}]
+
+ :agents
+ [{:name "Mrs Ashe" :role :mistress :location "library" :bedroom "mistress-bedroom"
+   :persona "Mrs Ashe, the widowed mistress of Ashcombe Hall: devout, careful and keeper of the house's secrets."}
+  {:name "Tom" :role :footman :location "kitchen" :bedroom "servants-room"
+   :persona "Tom, the footman: young, curious and new to the house."}
+  {:name "Father Gale" :role :vicar :location "priest-hole" :bedroom "priest-hole"
+   :persona "Father Gale, a priest who keeps out of sight at Ashcombe Hall."}]
+
+ ;; who knows the hidden things at the start, by name; Father Gale knows the priest
+ ;; hole and the chalice from being in it and holding it
+ :knowledge {"Mrs Ashe" [[:location "priest-hole"] [:item "dagger"] [:item "letter"]]}}

@@ -67,6 +67,7 @@
             [manor.core.positions :as positions]
             [manor.core.space :as space]
             [manor.core.spawn :as spawn]
+            [manor.knowledge :as knowledge]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
 
@@ -513,18 +514,55 @@
                :data {:id id :reason "away at the start" :towards (or (:lives spec) "elsewhere")}}))
       spawned)))
 
+(defn- strip-hidden
+  "The :init result with :hidden? taken off its locations and items: what is
+  hidden lives in the world's :hidden (manor.knowledge), set by events."
+  [init]
+  (cond-> init
+    (get-in init [:space :locations]) (update-in [:space :locations] (partial mapv #(dissoc % :hidden?)))
+    (:items init) (update :items (partial mapv #(dissoc % :hidden?)))))
+
+(defn- knowledge-events
+  "The starting :knowledge/hidden events: one for each place and item
+  `init` marks :hidden? that is in `world` (an item held by someone left out
+  of the run isn't)."
+  [world init]
+  (concat
+   (for [{:keys [id hidden?]} (get-in init [:space :locations])
+         :when (and hidden? (space/location world id))]
+     (knowledge/hidden [:location id]))
+   (for [{:keys [id hidden?]} (:items init)
+         :when (and hidden? (items/item world id))]
+     (knowledge/hidden [:item id]))))
+
+(defn- learned-at-start
+  "The :knowledge/learned events for an :init's `knowledge`, {agent-id
+  [subject ...]}, in `world`, once the hidden events are applied (each reads
+  its subject's revision). Someone not in the run (left out), a subject that
+  isn't hidden, and what they already know (from being in the place or
+  holding the thing) are skipped."
+  [world knowledge]
+  (for [[agent-id subjects] (sort-by key knowledge)
+        :when (w/agent world agent-id)
+        subject (distinct subjects)
+        :when (and (knowledge/hidden? world subject) (not (knowledge/knows? world agent-id subject)))]
+    (knowledge/learned world agent-id subject)))
+
 (defn- init!
   "Build the starting world from the scenario's :init. A :world-file in the
   result (see manor.core.worldfile) is saved as <run-dir>/world-start.edn. The
   :init must return a :clock (manor.clock); the run option :start overrides the clock's start time. If the scenario has
   :items, the starting items are added after the agents. Starting relations
   are given once the whole cast is spawned, since they name other people.
+  Places and items marked :hidden? are hidden once the items are added, and
+  the :init's :knowledge is learned after that (see `knowledge-events`).
   Last, after the cast and the calendar, each of the scenario's :on-start
   hooks, {:name :events (fn [world init])}, adds its events (visits' authored
   :visits)."
   [run]
   (let [{:keys [scenario opts]} run
-        {:keys [state agents clock world-file items] :as init} ((:init scenario) opts)
+        marked ((:init scenario) opts)
+        {:keys [state agents clock world-file items] :as init} (strip-hidden marked)
         _ (when-not clock
             (throw (ex-info (str "scenario " (name (:name scenario)) " has no clock: its :init must return "
                                  ":clock {:start \"1904-10-15T08:00\" :minutes-per-round 30}") {})))
@@ -549,6 +587,8 @@
     (when (:items scenario)
       (check-items! @(:world run) items)
       (run/emit! run (items/init-events items)))
+    (run/emit! run (knowledge-events @(:world run) marked))
+    (run/emit! run (learned-at-start @(:world run) (:knowledge init)))
     (when (:calendar scenario)
       (run/emit! run (calendar/init-events @(:world run) (:calendar scenario) (:calendar init))))
     (doseq [{:keys [events]} (:on-start scenario)]

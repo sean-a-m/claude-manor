@@ -1239,13 +1239,17 @@ the wrong reason, and nobody has yet barred anything themselves (a gate barred b
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 
-### B32. Hidden knowledge: designed (2026-12-02), phase 1 built
+### B32. Hidden knowledge: designed (2026-12-02), phases 1, 2, 5 and 7 built
 
 Places and items that only some people know of (`docs/hidden-knowledge-design.md`): a
 `:hidden?` tag on the thing, a table per person of what they know, and each agent's world
 projected without what they don't know before any view, check or reply is made from it.
 Learned by being in a hidden place, holding a hidden thing, or a `find` that hits one. The
-build order, in eight phases, is its section 12. It is
+build order, in eight phases, is its section 12. Built and mock-tested: `manor.knowledge`
+(phase 1), the world file's `:hidden?` and `:knowledge` with their checks, starting events and
+export, on the fixture `test/fixtures/hidden.edn` (phase 2), learning from state in `emit!`
+(phase 5), and worlds as directories of sub-files (phase 7). Nothing shown to agents uses it
+yet: prompts (phase 3), actions and paths (phase 4) and `find` (phase 6) are next. It is
 the first step on item 1 of `docs/investigations/intrigue-open-items.md`; hidden aspects,
 hiding and revealing during a run, and learning from talk come after it (its section 10).
 

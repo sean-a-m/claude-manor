@@ -218,7 +218,10 @@
                                [:since :int]]]
    [:serves {:optional true} [:vector :string]]
    [:text {:optional true} [:string {:min 1 :max max-text}]]
-   [:summary-cache {:optional true} [:string {:min 1 :max max-summary-cache}]]])
+   [:summary-cache {:optional true} [:string {:min 1 :max max-summary-cache}]]
+   ;; only as written: the engine makes it a :knowledge/hidden event at the
+   ;; start, and the item in the world has no such key (manor.knowledge)
+   [:hidden? {:optional true} :boolean]])
 
 (def container-aspects
   "The aspect keys only a container may have: `stock`, what it holds that

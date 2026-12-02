@@ -1,8 +1,11 @@
 # Hidden knowledge: things only some people know of
 
-**Status:** design agreed with the user, 2026-12-02. Phase 1 (`manor.knowledge`, the
-`conceal` and `witnesses` methods for places and items) is built and mock-tested
-(`test/manor/knowledge_test.clj`); nothing uses it yet. Sections 2 to 9 are
+**Status:** design agreed with the user, 2026-12-02. Phases 1, 2, 5 and 7 are built and
+mock-tested: `manor.knowledge` with the place and item methods
+(`test/manor/knowledge_test.clj`), the world file's `:hidden?` and `:knowledge` with the
+fixture `test/fixtures/hidden.edn` and learning from state in `emit!`
+(`test/manor/hidden_world_test.clj`), and worlds as directories of sub-files. Nothing shown
+to agents uses it yet (phases 3, 4 and 6). Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 
@@ -254,11 +257,11 @@ follows 5; 7 is independent and can run beside any of them in its own worktree.
 
 | Phase | What | Where |
 |---|---|---|
-| 1 | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
-| 2 | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
+| 1 (built) | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
+| 2 (built) | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
 | 3 | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/plain.clj`, `narrate.clj`, the views, `resources/prompts/` |
 | 4 | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `actions.clj`, `engine/resolve.clj`, `ruleset/actions.clj`, `ruleset/places.clj`, `judging/find_person.clj` |
-| 5 | Learning from state in `emit!` | `engine/run.clj` |
+| 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
 | 6 | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
 | 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
 | 8 | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |

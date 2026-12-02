@@ -1247,8 +1247,7 @@ round 7 (she wanted to find Li), a stop.
   call's tools are his ordinary tools plus `let-pass` and `carry-on`, without `stop-them`,
   so Haiku sees its own earlier call to a tool that is no longer offered and concludes it
   failed. Li's reply and the onlookers' lines carry his question twice. (Section 14 saw no
-  such repeat with DeepSeek.) A fix to consider: keep `stop-them` among the tools of the
-  answer's later calls, or say in its reply that the words have been heard.
+  such repeat with DeepSeek.) Fixed: section 18.
 - **A resumed activity that is no longer true** (section 14's again): after the
   conversation in which he let Li go, Sun `carry-on`d back to "waiting ... to catch Li
   Qiuyue ... and ask her where she goes", a question he had just asked. The decision model
@@ -1275,3 +1274,32 @@ the walkable stretch after a one-round leg; a party travelling together; anyone 
 end of a long leg (none is asked, by design, and nobody was there); the `:plain` interface;
 a simultaneous group. Nobody tried to get through the barred gate another way: there are
 no guards in the world to ask.
+
+## 18. The stopper's words said twice: fixed (2026-12-01)
+
+Section 17's first fault, confirmed from the llm log: Sun's first call had three tools
+(`let-pass`, `stop-them`, `note`); his second had his 39 ordinary ones with `let-pass` and
+`carry-on` and no `stop-them`, and `stop-them`'s reply said nothing of his words and told him
+to "speak". His thoughts: "The tool I tried to call wasn't a real one ... I'm not sure whether
+I already said anything". Decided by the user, and built:
+
+- **A tool once offered stays offered.** `stop-them` is among the tools of the answer's later
+  calls too (the asking's `:turn` `:actions`). It is spent, so a second call is refused by its
+  `:per-turn` with the usual reason, and nothing is said or recorded again.
+- **The reply confirms the words.** `stop-them`'s reply begins with what was said and that
+  everyone here heard it (`traversal/you-kept-said.md`), when there were words and they were
+  heard (not when the stopper's speech is impeded, which muffles them).
+
+Tests (`manor.traversal-test`): the later calls hold every tool of the first; the reply holds
+the words; a second `stop-them` is refused, with one line said and one `:traversal/kept`.
+Mock-tested only.
+
+Left: the tools still change between the first call and the second, by growing (3 to about
+40). With Anthropic models a reply's thinking is tied to the tools it was made with, and is
+sent back all or none (`manor.io.anthropic`): so none of the answer's thinking is sent back
+on any later call, only each reply's text and tool calls. Accepted for now (the user): a
+reaction is short and its outcome is in the calls and replies. Offering the full set from the
+first call would not by itself end it (`carry-on` is offered only once the activity is set
+aside), and would let a stopper end the answer with neither `let-pass` nor `stop-them`; a
+stable list would mean setting the activity aside from the moment they are asked. To revisit
+if a real run still shows words repeated.

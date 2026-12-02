@@ -1061,7 +1061,10 @@ When `:init` returns `:space`, the engine provides:
   does (`:agent/interrupted`, `:by` the walker); the answer then goes on as a turn of the
   stopper's own (the asking's `:turn`), with their ordinary tools (no conversation, no
   `:ask` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps` and
-  `:max-queries`. Free actions and queries leave the activity set aside; the turn-ending
+  `:max-queries`. `stop-them` stays among those tools though it is spent (a second call is
+  refused by its `:per-turn`), and its reply repeats any words said with it and says they were
+  heard: a model that no longer finds the tool it just called takes the call for a failure and
+  says the words again. Free actions and queries leave the activity set aside; the turn-ending
   action that ends the answer decides it: `carry-on` and `let-pass` return to the activity,
   anything else ends it (`spend-time` to take up something else; `pass`, which here records
   `:traversal/held` and reads "<name> stops <walker>."), and with nothing done they return

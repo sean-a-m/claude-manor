@@ -757,7 +757,7 @@
         (is (occupation/engaged? (e/world run) "pugh"))
         (is (replays? run))
         (finally (e/stop-run run)))))
-  (testing "the tools: the two answers first, then let-pass with their own tools, no conversation"
+  (testing "the tools: the two answers first, then both still with their own tools, no conversation"
     (let [run (reaction-run {"pugh" [{:tool :stop-them} {:tool :carry-on}]}
                             {:decider (decisions/mock (stops-policy ["pugh"]))
                              :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
@@ -765,8 +765,34 @@
         (walk-with-reactions run "study")
         (let [[first-tools then] (map (comp set :tools) (asked-logged run))]
           (is (= #{"let-pass" "stop-them" "note"} first-tools))
-          (is (every? then ["let-pass" "carry-on" "say" "take-hold" "act-on" "spend-time"]))
-          (is (not-any? then ["stop-them" "converse" "ask-along"])))
+          (is (every? then ["let-pass" "stop-them" "note" "carry-on" "say" "take-hold" "act-on" "spend-time"])
+              "the tools of the first call are all still there")
+          (is (not-any? then ["converse" "ask-along"])))
+        (finally (e/stop-run run)))))
+  (testing "stop-them's reply confirms the words, and a second stop-them is refused, saying nothing again"
+    (let [run (reaction-run {"pugh" [{:tool :stop-them :args {:text "One moment, sir."}}
+                                     {:tool :stop-them :args {:text "One moment, sir."}}
+                                     {:tool :carry-on}]}
+                            {:decider (decisions/mock (stops-policy ["pugh"]))
+                             :places {"pugh" "staircase"} :doing {"pugh" "keeping the stairs"}})]
+      (try
+        (walk-with-reactions run "study")
+        (let [[first-reply second-reply] (map (comp :content first :replies) (asked-logged run))]
+          (is (str/includes? first-reply "One moment, sir."))
+          (is (str/starts-with? second-reply "rejected: "))
+          (is (= 1 (count (filter #(= "pugh" (:actor %)) (of-type run :agent/said)))))
+          (is (= 1 (count (of-type run :traversal/kept))))
+          (is (occupation/engaged? (e/world run) "pugh")))
+        (is (replays? run))
+        (finally (e/stop-run run)))))
+  (testing "stop-them with no words confirms none"
+    (let [run (reaction-run {} {:decider (decisions/mock (stops-policy [])) :places {} :doing {}})]
+      (try
+        (let [world (e/world run)
+              plain (traversal/kept-reply world "hale" "keeping the stairs")]
+          (is (= plain (traversal/kept-reply world "hale" "keeping the stairs" nil)))
+          (is (not= plain (traversal/kept-reply world "hale" "keeping the stairs" "Not this way.")))
+          (is (str/includes? (traversal/kept-reply world "hale" "keeping the stairs" "Not this way.") "Not this way.")))
         (finally (e/stop-run run)))))
   (testing "kept and then nothing done: they go back to what they were doing"
     (let [run (reaction-run {"pugh" (into [{:tool :stop-them}] (repeat 40 {:tool :no-such-tool}))}

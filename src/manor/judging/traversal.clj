@@ -584,11 +584,18 @@
 
 (defn kept-reply
   "What `stopper` is told on keeping `walker` (`stop-them`'s reply,
-  traversal/you-kept.md): that they are here, what was set aside
-  (`activity`, or nil) and how this ends."
-  [world walker activity]
-  (prompts/render world "traversal/you-kept.md"
-                  {:walker (:name (w/agent world walker))
-                   :aside (if activity
-                            (prompts/render world "traversal/you-kept-aside.md" {:activity activity})
-                            "")}))
+  traversal/you-kept.md): the words they said with it (`said`, or nil:
+  traversal/you-kept-said.md, so that nobody says them over again), that
+  the walker is here, what was set aside (`activity`, or nil) and how this
+  ends."
+  ([world walker activity] (kept-reply world walker activity nil))
+  ([world walker activity said]
+   (let [walker-name (:name (w/agent world walker))]
+     (prompts/render world "traversal/you-kept.md"
+                     {:walker walker-name
+                      :said (if said
+                              (prompts/render world "traversal/you-kept-said.md" {:walker walker-name :text said})
+                              "")
+                      :aside (if activity
+                               (prompts/render world "traversal/you-kept-aside.md" {:activity activity})
+                               "")}))))

@@ -1,0 +1,112 @@
+(ns manor.knowledge
+  "Hidden things and who knows of them (docs/hidden-knowledge-design.md).
+
+  A subject is a typed key, so an item and a place may share an id:
+    [:location \"priest-hole\"]   [:item \"dagger\"]
+
+  World shape, both changed only by the events below:
+    :hidden {[:location \"priest-hole\"] 412}          ; subject -> revision (only hidden things)
+    :known  {\"li-dehai\" {[:location \"priest-hole\"] 412}} ; person -> subject -> revision learned
+
+  A thing is known to everyone unless it is hidden; a hidden thing is known
+  to the people whose table holds its current revision. The revision is the
+  sequence id of the event that hid it, so hiding a thing again makes what
+  people knew of it stale without touching their tables. Stale entries, and
+  entries for things that no longer exist, match nothing and stay.
+
+  Each kind of subject registers, beside its own reducers, a `conceal`
+  method (the world without the thing and what hangs off it) and a
+  `witnesses` method (who plainly knows it now from state). `world-for`
+  gives the world as one person knows it. This namespace knows of no
+  mechanic, so manor.actions and manor.narrate may require it."
+  (:require [manor.world :as w]))
+
+;; ---------------------------------------------------------------------------
+;; Queries
+
+(defn hidden?
+  "Is `subject` hidden?"
+  [world subject]
+  (contains? (:hidden world) subject))
+
+(defn revision
+  "The revision `subject` was hidden at, or nil if it isn't hidden."
+  [world subject]
+  (get-in world [:hidden subject]))
+
+(defn knows?
+  "Does `agent-id` know of `subject`: it isn't hidden, or their table holds
+  its current revision."
+  [world agent-id subject]
+  (or (not (hidden? world subject))
+      (= (revision world subject) (get-in world [:known agent-id subject]))))
+
+;; ---------------------------------------------------------------------------
+;; Events
+
+(defn hidden
+  "Event: `subject` is hidden, at the revision of this event's own id."
+  [subject]
+  {:type :knowledge/hidden :data {:subject subject} :visible-to :gm})
+
+(defn learned
+  "Event: `agent-id` learns of `subject` at its current revision in `world`."
+  [world agent-id subject]
+  {:type :knowledge/learned :visible-to :gm
+   :data {:agent agent-id :subject subject :revision (revision world subject)}})
+
+(defmethod w/apply-event :knowledge/hidden [world {:keys [id data]}]
+  (assoc-in world [:hidden (:subject data)] id))
+
+(defmethod w/apply-event :knowledge/learned [world {{:keys [agent subject revision]} :data}]
+  (assoc-in world [:known agent subject] revision))
+
+;; ---------------------------------------------------------------------------
+;; Kinds
+
+(defmulti conceal
+  "The world without `subject` and what hangs off it, leaving no dangling
+  reference; each subject it removes is recorded with `concealed`. A
+  subject that no longer exists leaves the world as it is. Dispatches on
+  the subject's kind."
+  (fn [_world subject] (first subject)))
+
+(defmulti witnesses
+  "The ids of the people who plainly know `subject` now from state.
+  Dispatches on the subject's kind."
+  (fn [_world subject] (first subject)))
+
+(defn concealed
+  "The world recording that `subject` was removed from it, so what is built
+  from a projection can tell a concealed thing from one that never existed.
+  For `conceal` methods, once for each subject they remove."
+  [world subject]
+  (update world :concealed (fnil conj #{}) subject))
+
+;; ---------------------------------------------------------------------------
+;; The projection and learning from state
+
+(defn- sees-all?
+  "Is `viewer` the GM, the operator, or nobody in particular: someone who
+  gets the world as it is?"
+  [world viewer]
+  (or (nil? viewer) (keyword? viewer) (= :gm (:role (w/agent world viewer)))))
+
+(defn world-for
+  "The world as `agent-id` knows it: without the hidden subjects they don't
+  know, with what was removed under :concealed (see `concealed`). The GM,
+  the operator (:gm, :operator or nil) get the world as it is."
+  [world agent-id]
+  (if (sees-all? world agent-id)
+    world
+    (reduce conceal world
+            (sort (remove #(knows? world agent-id %) (keys (:hidden world)))))))
+
+(defn due-learned
+  "The :knowledge/learned events due in `world`: for each hidden subject,
+  one for each of its witnesses who doesn't know its current revision."
+  [world]
+  (for [subject (sort (keys (:hidden world)))
+        agent-id (sort (witnesses world subject))
+        :when (not (knows? world agent-id subject))]
+    (learned world agent-id subject)))

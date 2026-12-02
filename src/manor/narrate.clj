@@ -151,6 +151,24 @@
 (defmethod describe :gm/intervened [_ _]
   "The game master finishes intervening.")
 
+(defn- subject-name
+  "A hidden-knowledge subject (manor.knowledge) as a name: [:location id] or
+  [:item id] by its display name, else its id."
+  [names [kind id]]
+  (case kind
+    :location (place names id)
+    (get names [kind id] id)))
+
+;; The knowledge events are narrated here, not in manor.knowledge, which
+;; this namespace is to require.
+(defmethod describe :knowledge/hidden [{:keys [id data]} names]
+  (str (kw-str (first (:subject data))) " " (subject-name names (:subject data))
+       " is hidden (revision " id ")."))
+
+(defmethod describe :knowledge/learned [{:keys [data]} names]
+  (str (who names (:agent data)) " learns of " (kw-str (first (:subject data))) " "
+       (subject-name names (:subject data)) " (revision " (:revision data) ")."))
+
 (defmethod describe :action/rejected [{:keys [actor data]} names]
   (str (who names actor) "'s action " (:action data) " was rejected: " (:reason data)))
 

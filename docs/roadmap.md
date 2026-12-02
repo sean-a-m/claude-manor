@@ -1239,7 +1239,7 @@ the wrong reason, and nobody has yet barred anything themselves (a gate barred b
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 
-### B32. Hidden knowledge: designed (2026-12-02), nothing built
+### B32. Hidden knowledge: designed (2026-12-02), phase 1 built
 
 Places and items that only some people know of (`docs/hidden-knowledge-design.md`): a
 `:hidden?` tag on the thing, a table per person of what they know, and each agent's world

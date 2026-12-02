@@ -1,6 +1,8 @@
 # Hidden knowledge: things only some people know of
 
-**Status:** design agreed with the user, 2026-12-02. Nothing is built. Sections 2 to 9 are
+**Status:** design agreed with the user, 2026-12-02. Phase 1 (`manor.knowledge`, the
+`conceal` and `witnesses` methods for places and items) is built and mock-tested
+(`test/manor/knowledge_test.clj`); nothing uses it yet. Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 

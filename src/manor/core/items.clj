@@ -97,6 +97,7 @@
             [manor.format :as fmt]
             [manor.core.between :as between]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.world :as w]))
 
@@ -648,6 +649,19 @@
 (defmethod w/done-to :item/found [{:keys [actor data]}]
   (let [custodian (get-in data [:item :custodian])]
     (when (and custodian (not= custodian actor)) [custodian])))
+
+(defmethod knowledge/conceal :item [world [_ id]]
+  ;; The thing and everything inside it at any depth.
+  (if-not (item world id)
+    world
+    (let [ids (cons id (map :id (within world id)))]
+      (-> (reduce #(knowledge/concealed %1 [:item %2]) world ids)
+          (update :items #(apply dissoc % ids))))))
+
+(defmethod knowledge/witnesses :item [world [_ id]]
+  ;; Only the direct holder: whoever carries a closed chest doesn't learn of
+  ;; a hidden letter inside it.
+  (keep :custodian [(item world id)]))
 
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))

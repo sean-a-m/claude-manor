@@ -359,6 +359,12 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   wording). So editing `resources/worlds/` needs no test edits beyond that world's mock day, and
   a new mechanic needs no shipped world. Which fixture to use: `docs/scenario-authoring.md`,
   "Stable test conditions".
+- **Tests never assert a template's wording.** Templates under `resources/prompts/` and a pack's
+  `prompts/` are meant to be reworded freely, so a test checks only that a section or text is
+  present or absent under its condition and that its parameters are filled: compare with the
+  template rendered with the same parameters (`prompts/render`), or look for a value from the
+  world or the test's own data, never a fixed English phrase. A tool that should be offered is
+  checked by offering it, not by its name in prose.
 - **Run directories:** `runs/` holds the user's real runs. **Never delete anything there.**
   Anything you start for testing or checking must use `{:test? true}` (CLI: `--test`), which puts
   it under `test-runs/`. The suite keeps each invocation and worker under a unique

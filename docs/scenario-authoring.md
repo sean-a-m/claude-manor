@@ -4368,6 +4368,13 @@ need no test edits beyond that world's own mock day. Three rules keep it so:
 
 `docs/investigations/test-coupling-audit.md` has what was measured and what was still coupled.
 
+**Templates are free to change too.** A test never quotes a template's wording (a rules
+section, a tool's doc, a judge's instructions, a reminder, a phrase under `custody/`): it
+checks that the text is present or absent under its condition, by comparing with the template
+rendered with the same parameters (`prompts/render`), and that the parameters are filled, by
+looking for a value from the world or the test's own data. So rewording a template needs no
+test edits.
+
 **Examples in shared templates are setting-neutral.** A template under `resources/prompts/` is
 sent to every setting, so its examples name no one and nothing that belongs to one setting: "the
 cook", "a carpenter to mend a door", "a rare old vintage", not a butler, a joiner or a bottle of

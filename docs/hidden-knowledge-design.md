@@ -1,0 +1,276 @@
+# Hidden knowledge: things only some people know of
+
+**Status:** design agreed with the user, 2026-12-02. Nothing is built. Sections 2 to 9 are
+the design; section 10 what it leaves for later; section 12 the build order, cut into
+pieces for sub-agents.
+
+It comes from item 1 of `docs/investigations/intrigue-open-items.md`. The earlier
+`docs/investigations/concealment-and-knowledge-investigation.md` proposed hidden aspects with
+a `known-by` set on each thing; this is a narrower and more general first step: whether a
+thing exists at all for a given person. Hidden aspects fit the same mechanism later
+(section 10).
+
+## 1. The problem
+
+Nothing can be hidden. Every place is in every agent's system prompt, every item in a room
+is in every view of it, and `find` and `take` reach anything by id. A priest hole, a letter
+under a floorboard and a knife in a sleeve can't be written.
+
+## 2. What was decided
+
+By the user, in the session that produced this proposal:
+
+- **Known by default.** A thing is known to everyone unless it is tagged hidden. A hidden
+  thing is known only to the people whose knowledge table has it.
+- **Places and items first**, as a proof of concept. The mechanism must take other kinds
+  (aspects, records between places, facts about people) without new plumbing.
+- **The hidden tag is written on the thing** in the world file; **who knows what is a
+  separate section** (later a separate file).
+- **A revision, not a boolean.** Hiding a thing again makes what people knew of it stale.
+- **Knowledge comes from state where it can:** being in a hidden place or holding a hidden
+  thing teaches it, whatever action led there. Learning from talk needs a judge and is
+  later work.
+- **Judges see the true world**, with hidden things marked, and weigh it. The exception is
+  `find-person`, which has no odds to weigh: it uses the seeker's own knowledge.
+- **A route is never found through a place the walker doesn't know.** A known place that
+  can only be reached through an unknown one is listed and can't be walked to; that is
+  accepted.
+- **Watching someone go into a hidden place doesn't reveal it.**
+- **Knowers are shown that a thing is hidden**, not from whom.
+- **No way to hide or reveal a thing during a run** in this version, by anyone. Hidden
+  things are authored. The one discovery is a `find` that hits a hidden item.
+- **Not adversarial.** Unknown and nonexistent things should behave alike where that is
+  cheap, for consistency, but no effort goes into closing every way an agent could probe.
+- **Lifecycle left alone.** The tidy judge, the steward and deliveries are not changed;
+  what they do to hidden items is a follow-up (section 10).
+
+## 3. The model
+
+Three pieces of state, all changed only by events:
+
+```clojure
+;; a subject: a typed key, so an item and a place may share an id
+[:location "priest-hole"]   [:item "dagger"]
+
+;; what is hidden, and at which revision (sparse: only hidden things)
+(:hidden world)  =>  {[:location "priest-hole"] 412, [:item "dagger"] 431}
+
+;; what each person knows, and the revision they learned
+(:known world)   =>  {"li-dehai" {[:location "priest-hole"] 412}}
+```
+
+- **A person knows a subject** when it isn't hidden, or when the revision in their table is
+  the subject's current one.
+- **The revision is the sequence id of the event that hid it** (`:id`, which every stamped
+  event has). It only grows, needs no counter, and a thing hidden again gets a higher one,
+  so everyone who knew the old hiding stops knowing it without their tables being touched.
+- **Events:** `:knowledge/hidden {:subject s}` sets `[:hidden s]` to its own id;
+  `:knowledge/learned {:agent a :subject s :revision n}` writes the table. Both are visible
+  to the GM only. The engine reads the current revision when it makes a `learned` event,
+  so the reducer reads nothing but the event.
+- **Stale and orphaned entries are left where they are.** An entry for an old revision or
+  for an item that no longer exists matches nothing. Item ids are never reused
+  (`items/fresh-id` also refuses the ids of removed items) and nothing removes a place or a
+  person, so an entry can never come to mean a different thing. No cleanup pass is needed.
+
+## 4. The projection
+
+There is no single "view" to filter. Places and items reach an agent through the scenario's
+`reference` (the system prompt) and `observe`, `space/view`, the item views, `look`, `open`,
+walk replies, error messages that list place ids, narrated events, `last-seen`, the list of
+places within walking distance and the journeys. Several of these carry no id to match on
+(a carried thing is a bare name, a closed box shows a count).
+
+So the filter is applied one step earlier, to the world:
+
+```clojure
+(knowledge/world-for world agent-id)
+;; => a world value without the hidden things this person doesn't know
+```
+
+Every existing view function then runs unchanged on that value, and counts, lists,
+pathfinding and the place list in the system prompt come out right without being touched.
+
+- **One multimethod does the removing:** `(conceal world subject)`, dispatched on the
+  subject's kind, as `apply-event` is on an event's type. Each kind registers its own
+  method beside its reducers. A new kind of hidden thing is one method.
+- **A method removes the thing and what hangs off it**, so the result has no dangling
+  references:
+  - *a place:* the location, every route to and from it, the records between it and other
+    places, and the items lying in it (with their contents). The people in it stay in
+    `:agents` with no location, so they are found nowhere. In everyone's `:seen` table, a
+    `:went` naming it is dropped, and so is an entry whose `:place` is it.
+  - *an item:* the item and everything inside it.
+  - A method for a subject that no longer exists does nothing.
+- **A person's own place and the things they hold need no special case:** being there or
+  holding it is what teaches it (section 7), and the `learned` event is appended in the
+  same locked `emit!` as the event that caused it, so no prompt or check is ever built in
+  between.
+- **The GM and the operator get the world as it is.**
+- **The projection records what it removed** (under a key of its own), so anything built
+  from it can tell "concealed" from "never existed" (section 6).
+- **Where it lives:** `manor.knowledge`, in the base tier beside `manor.world`. It knows of
+  no mechanic (kinds register themselves), and `manor.actions` and `manor.narrate`, both
+  base, need it.
+- **Cost:** one pass over the hidden subjects per call, and a place's method filters the
+  items once. Hidden things are few; this is far less than the JSON the prompt is then
+  rendered to. No cache to begin with.
+
+## 5. Where the projection is used
+
+| Where | Which world |
+|---|---|
+| An agent's prompt: `reference`, `observe`, `agent-view`, the tools offered (`:available?`), the event lines' names | the agent's projection |
+| The plain interface's interpreter, which is shown the character's view | the character's projection |
+| An action's `:valid?` | the projection first, then the true world; the first reason wins |
+| An action's `:reply` (`look`, `open`, a walk's reply) | the projection |
+| An action's `:effect` and its events | the true world |
+| Pathfinding for the actor (`walk`, `travel`, the journeys, the way into an area) | the projection |
+| `find-person`: who is about | the seeker's projection |
+| Judges and decision models (scene, finder, tidy, steward, traversal, conversation) | the true world, hidden things marked |
+| The GM's prompt, the operator's panel and inspector, the transcript, `map.edn` | the true world |
+
+Notes:
+
+- **Validation on the projection** makes an unknown place read as "not a place" and an
+  unknown item as no such thing, with no code in any action. Checking the true world as
+  well keeps checks that need the truth honest (an id that must be free).
+- **Effects run on the true world**, so an event never records a half-seen world. The few
+  effects that choose a path (`walk`, `travel`) ask for the path on the actor's projection.
+- **Someone in a place the seeker doesn't know has no location in the seeker's world**, so
+  `find-person` doesn't find them: it stands for wandering about and coming on someone.
+- **`last-seen`** is each person's record of where they last saw each other person: when
+  someone leaves a place, the people left behind remember where they were and where they
+  saw them go (`:went`), and the one leaving remembers whom they left there
+  (`[:seen viewer other]`, written by the move events' reducers and shown in the view as
+  "last seen in the hall at 09:30, went to the pantry"). With the projection, someone seen
+  going into an unknown place is remembered at the place they left, with no `:went`.
+
+## 6. Narration
+
+An event is narrated when a prompt is built, from a `names` map (`narrate/names`). A person
+in the hall sees `:agent/moved` to the priest hole, and its line would name the place.
+
+`narrate/names` built from a projection gives every concealed subject a neutral phrase
+instead of its name, from a template per kind (`knowledge/unknown-place.md`, "somewhere you
+don't know of"; `knowledge/unknown-thing.md`, "something"). So the line reads "Li Dehai goes
+from the Hall to somewhere you don't know of", and no narration method changes. Any text
+built from a projected world is covered the same way, tool replies included.
+
+## 7. Learning
+
+**From state.** After each event is applied, the engine asks each hidden subject's kind who
+plainly knows it now, and emits `:knowledge/learned` for those who don't yet:
+
+- a place: everyone whose location it is;
+- an item: whoever holds it directly.
+
+This covers a follower, someone taken along, an arrival, a placing by the GM or operator, a
+thing handed over and a thing delivered, with no code in any of them, and the people who
+start in a hidden place or holding a hidden thing need no entry in the world file. It is a
+second multimethod (`witnesses`), so a new kind says for itself what plainly teaches it.
+The derived events are appended in `emit!`, so reducers stay pure and replay reads them from
+the log like any other event.
+
+**From `find`.** The finder is shown which candidates are hidden and whether the searcher
+knows them. Today a candidate that is here is found for certain; a hidden one the searcher
+doesn't know is instead rated (the prompt already says "if someone else has concealed it,
+the searcher is unlikely to come on it"), the engine rolls, and a hit emits
+`:knowledge/learned` for the searcher. This is the first thing that makes a hidden thing
+known to one more person.
+
+**Not in this version:** learning from talk (a judge on conversations and `spend-time`),
+being shown something, hiding and revealing.
+
+## 8. What knowers see
+
+A hidden thing a person knows is marked `hidden: true` wherever their view lists it (the
+place they are in, an exit, the place list, a thing here, a thing they carry, `look`). One
+sentence in the rules says what it means: not everyone knows of this. The rules text is
+changed for all three audiences (`rules/`, `plain/rules/`, and the interpreter's where it
+has one), with `docs/prompts.md`.
+
+## 9. The world file
+
+```clojure
+:locations [{:id "priest-hole" :name "Priest hole" :hidden? true ...}]
+:items     [{:id "dagger" :name "Dagger" :hidden? true ...}]
+
+:knowledge {"Li Dehai" [[:location "priest-hole"] [:item "dagger"]]}
+```
+
+- `:hidden? true` on a location or an item becomes a `:knowledge/hidden` event at the start.
+- `:knowledge` maps a person's name to the subjects they know at the start, as subject keys,
+  so a new kind needs no new section.
+- **Checks at load:** every name in `:knowledge` is an agent of the file; every subject
+  exists and is hidden (knowing something that isn't hidden is a mistake in the file);
+  nobody's own bedroom is a place they don't know.
+- **Export** (`map.edn`) writes `:hidden?` and the current `:knowledge` back.
+
+**Sub-files** are a separate piece of work that this doesn't wait for: a world may be a
+directory of EDN files, each one a map, joined in memory into one world map before the
+checks (sections that are lists are concatenated, maps merged, the same key written twice
+is a problem). `roll-cast!` edits a world file's text in place, so it must then find the
+file that holds each agent. With that, `:knowledge` goes in a file of its own.
+
+## 10. Known gaps, left for later
+
+- **Hidden is sticky.** A knower who lays a hidden thing on the dining table leaves it
+  hidden from everyone else there. The scene judge returning "now hidden" and "now plain"
+  among its changes is the fix (the knife drawn in a fight; the treasure moved and hidden
+  again, which is where the revision earns its keep).
+- **Items that stop being items.** The tidy judge and the steward may absorb a hidden thing
+  into stock or an aspect, and `send-up` gives a thing a new id; the tag is lost. Wanted:
+  a hidden thing demoted becomes a hidden aspect.
+- **Hidden aspects**, records between places, and facts about people: each is a `conceal`
+  method and a subject key such as `[:aspect [:item "vase"] :repair]`.
+- **Sound.** `call` is heard through the whole area, a hidden place included.
+- **Missing things.** Someone who knew where a thing was and now can't see it isn't told
+  anything; they see that it isn't there.
+
+## 11. Smaller decisions
+
+Raised while drafting and settled by the user:
+
+1. **Old lines after learning.** Narration is made when the prompt is built, so once someone
+   learns of the priest hole, an earlier line in their recent events changes from
+   "somewhere you don't know of" to its name. Accepted.
+2. **Things done with a hidden item in front of people.** With names replaced, a bystander
+   reads "Li Dehai gives something to Qiuyue". Left so for now; such events are not taken
+   out of anyone's audience.
+3. **Only the direct holder learns.** Someone carrying a closed chest doesn't learn of a
+   hidden thing inside it: that is the letter hidden in the chest.
+4. **Wording.** The two phrases of section 6 as written; the mark for knowers is
+   `hidden: true`, and may be changed by whoever builds it.
+
+## 12. Build order
+
+Each phase is one sub-agent's task, with mock tests on a new frozen fixture
+(`test/fixtures/hidden.edn`); no shipped world is needed until phase 8. Phases 1 and 2 come
+first, in that order; 3, 4 and 5 touch the same engine files and run one after another; 6
+follows 5; 7 is independent and can run beside any of them in its own worktree.
+
+| Phase | What | Where |
+|---|---|---|
+| 1 | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
+| 2 | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
+| 3 | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/plain.clj`, `narrate.clj`, the views, `resources/prompts/` |
+| 4 | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `actions.clj`, `engine/resolve.clj`, `ruleset/actions.clj`, `ruleset/places.clj`, `judging/find_person.clj` |
+| 5 | Learning from state in `emit!` | `engine/run.clj` |
+| 6 | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
+| 7 | Worlds as directories of sub-files | `core/worldfile.clj`, `core/people.clj` |
+| 8 | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
+
+**The tests that carry it** (phases 3 and 4). The fixture is small (a few places, one of
+them hidden, a hidden item, a knower and a non-knower), and these three tests are the
+whole of what is asked: whoever builds a phase doesn't hunt for every edge case.
+
+- **Two worlds, one prompt.** Take the fixture, and the same world with its hidden things
+  left out. For a person who knows none of them, every request the engine would build
+  (system prompt, view, tools, the replies of `look` and `open`, the refusal of a walk to
+  the hidden place) is identical in both. This checks leaks and dangling references at
+  once, without naming a single view.
+- **Nothing throws.** For every agent of the fixture, knower or not, every view and reply
+  is built and the mock day runs, with people standing in hidden places, holding hidden
+  things, following a knower in, and assigned a bedroom others don't know.
+- **Replay** reproduces `:hidden` and `:known` exactly.

@@ -267,6 +267,13 @@ Each action is a map. Each role's actions become that role's LLM tools.
                                      ; from the world after the effect; a :final's only on a sequential turn
 ```
 
+**Which world each function gets** (hidden things, see "Hidden things" under World files): `:valid?`
+is called on the actor's projection (`manor.knowledge/world-for`: the world without the hidden
+things they don't know) and then on the world as it is, the first reason winning, so it must be
+pure. `:kind-for` and `:reply` receive the actor's projection. `:effect` and `:on-result`
+receive the world as it is, so events never record a half-seen world; an effect that finds a
+way for its actor asks for the path on their projection (the ruleset's `walk` and `travel`).
+
 **Roles and capabilities:** an agent gets an action as a tool when its `:roles` admits their role
 and, if it has `:needs`, their position gives that capability (`:capabilities` in
 `[:state :positions]`, see "Positions, posts and situations"). Use `:needs` for what a holder of
@@ -2881,12 +2888,19 @@ in `:init`:
   (`rules/sections/things-hidden.md`; whoever knows of nothing hidden doesn't get it). In
   narrated lines a place or thing the reader doesn't know of is named with a neutral phrase
   (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the GM, the panel,
-  the transcript and `map.edn` see the world as it is. **Not built yet** (phases 4 and 6 of
-  the design):
-  - an agent can still act on a hidden id it guesses: checks run on the true world;
-  - replies such as `look`, `open` and a walk's may still show hidden things;
-  - routes for `walk` and `travel` are still found through hidden places;
-  - `find` and `find-person` ignore hiddenness.
+  the transcript and `map.edn` see the world as it is.
+
+  **What agents can do.** An action is checked first on the world as its actor knows it and
+  then on the world as it is (`a/check`), so a hidden place or thing they don't know of is
+  refused as one that doesn't exist; its reply is made from what they know (`a/reply`), and
+  so is its kind (`:kind-for`). A walk or a travel finds its way on the mover's map: a route
+  never goes through a place they don't know, so a known place reachable only through an
+  unknown one is listed and can't be walked to (accepted by design). Whoever goes along
+  (followers, people taken) goes where their leader goes and learns a hidden place by
+  arriving in it. `find-person` finds only people in places the seeker knows. The decision
+  model that judges whether a walker is stopped reads the world as it is. **Not built yet**
+  (phase 6 of the design):
+  - `find` ignores hiddenness.
 
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`

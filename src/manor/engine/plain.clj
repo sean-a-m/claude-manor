@@ -24,6 +24,7 @@
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
             [manor.format :as fmt]
+            [manor.knowledge :as knowledge]
             [manor.core.calendar :as calendar]
             [manor.core.goals :as goals]
             [manor.engine.prompt :as prompt]
@@ -100,7 +101,8 @@
   without their inner state and their feelings toward others. It needs
   only who and what they can mean, and those invite it to act for them."
   [scenario world agent-id]
-  (update (prompt/agent-view scenario world agent-id) :you dissoc :inner :feelings-toward))
+  (update (prompt/agent-view scenario (knowledge/world-for world agent-id) agent-id)
+          :you dissoc :inner :feelings-toward))
 
 (defn- view-json [scenario world agent-id]
   (fmt/->json (interpreter-view scenario world agent-id)))
@@ -167,8 +169,8 @@
   "The session with the character's `text` added as the interpreter's next
   user message: the whole context the first time, later only what changed."
   [run session text]
-  (let [world @(:world run)
-        agent-id (:agent-id session)
+  (let [agent-id (:agent-id session)
+        world (knowledge/world-for @(:world run) agent-id)
         view (view-json (:scenario run) world agent-id)
         content (if (:view session)
                   (next-message world agent-id (when (not= view (:view session)) view) text)
@@ -326,7 +328,9 @@
   (let [world @(:world run)
         actions ((:actions-fn session))
         request (assoc (:settings session) :messages (:messages session)
-                       :tools (mapv #(a/->tool % (prompts/for-audience world :interpreter)) actions))
+                       :tools (mapv #(a/->tool % (-> (knowledge/world-for world agent-id)
+                                                     (prompts/for-audience :interpreter)))
+                                    actions))
         response (models/complete! run interpreter
                                    (assoc request :ctx {:world world :agent-id agent-id
                                                         :role (:role (w/agent world agent-id))

@@ -16,6 +16,7 @@
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.engine.prompt :as prompt]
             [manor.prompts :as prompts]
@@ -123,7 +124,7 @@
   "The heading of a human speaker's form: whose conversation, which line,
   and what they've heard of it so far."
   [run conv speaker {:keys [pass final? in]}]
-  (let [world @(:world run)
+  (let [world (knowledge/world-for @(:world run) speaker)
         names (narrate/names world)
         others (remove #{speaker} in)]
     (str "Your " (if final? "last word" (str "line (pass " pass " of " conversation/passes ")"))
@@ -135,20 +136,23 @@
   :final? :in} (see manor.engine.prompt/conversation-messages). Returns :spoke,
   :silent, :left or :ended, or :failed if the call failed (the run is then
   asked to pause). A member who takes no action is silent; an initiator who
-  takes none ends it. Nobody's occupation is touched."
+  takes none ends it. Nobody's occupation is touched. The tools offered
+  are chosen by what the speaker knows of the world
+  (manor.knowledge/world-for)."
   [run conv speaker turn]
   (let [{:keys [scenario opts]} run
         world @(:world run)
-        give (give-on-a-line run world speaker conv)
-        open (open-on-a-line run world speaker)
-        read (read-on-a-line run world speaker)
-        extra-actions (cond-> (extra-speaking-actions scenario world speaker conv)
+        known (knowledge/world-for world speaker)
+        give (give-on-a-line run known speaker conv)
+        open (open-on-a-line run known speaker)
+        read (read-on-a-line run known speaker)
+        extra-actions (cond-> (extra-speaking-actions scenario known speaker conv)
                         open (conj open)
                         give (conj give)
                         read (conj read))
-        queries (line-queries extra-actions world speaker)
+        queries (line-queries extra-actions known speaker)
         max-steps (speaking-turn-steps queries (some? open) (boolean (some #(= :ask (a/kind %)) extra-actions)))
-        actions (into (cond-> (conversation/speaking-actions world conv speaker)
+        actions (into (cond-> (conversation/speaking-actions known conv speaker)
                         (run/action-named run :note) (conj (run/action-named run :note)))
                       extra-actions)
         initiator? (= speaker (:initiator conv))]

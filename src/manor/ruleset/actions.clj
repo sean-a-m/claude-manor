@@ -276,8 +276,11 @@
                 (-> (vec (custody/said world actor text))
                     (conj (traversal/kept world actor walker (space/location-of world actor)))
                     (into (when (occupation/engaged? world actor) [(occupation/interrupt world actor walker)]))))
-      :reply (fn [world actor _]
-               (traversal/kept-reply world walker (:activity (w/busy world actor))))}
+      ;; words muffled by impeded speech weren't heard, so they aren't confirmed
+      :reply (fn [world actor {:keys [text]}]
+               (traversal/kept-reply world walker (:activity (w/busy world actor))
+                                     (when-not (or (str/blank? text) (physical/impeded? world actor :speech))
+                                       (str/trim text))))}
      ;; in place of the ordinary pass, whose narration ("waits") says nothing of the walker
      :pass
      {:name :pass :kind :final
@@ -296,7 +299,8 @@
   "walk's :react: whoever last stopped `actor` among `events` answers at
   once, within the walker's turn (docs/traversal-design.md, section 12):
   `let-pass`, or `stop-them` and then a turn of their own (an asking's
-  :turn, manor.actions) with their ordinary tools and `let-pass` still.
+  :turn, manor.actions) with their ordinary tools and `let-pass` still
+  (and `stop-them`, spent: a second call of it is refused).
   With no answer the walker stays stopped. Asked again after each answer,
   so a walker let pass and stopped further on is answered for there too.
   Nobody answers for a stop by a record of what lies between (a plain
@@ -316,8 +320,11 @@
         (let [{:keys [let-pass stop-them pass]} (reaction-actions world by actor go-on later)]
           [{:of by
             :actions [let-pass stop-them]
+            ;; stop-them stays among the tools though it is spent (:per-turn 1): a
+            ;; model that no longer finds the tool it just called takes the call
+            ;; for a failure and does it over (docs/traversal-design.md, section 17)
             :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
-                   :actions [let-pass pass]}
+                   :actions [let-pass stop-them pass]}
             :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
             :unanswered []
             :mock mock-reaction}])))))

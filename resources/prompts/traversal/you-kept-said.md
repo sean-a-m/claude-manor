@@ -1,0 +1,1 @@
+You said aloud to {{walker}}: "{{text}}" Everyone here heard it, so there is no need to say it again. 

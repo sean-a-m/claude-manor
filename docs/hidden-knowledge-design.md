@@ -273,6 +273,38 @@ Raised while drafting and settled by the user:
 4. **Wording.** The two phrases of section 6 as written; the mark for knowers is
    `hidden: true`, and may be changed by whoever builds it.
 
+## 12. Build order
+
+Each phase is one sub-agent's task, with mock tests on a new frozen fixture
+(`test/fixtures/hidden.edn`); no shipped world is needed until phase 8. Phases 1 and 2 come
+first, in that order; 3, 4 and 5 touch the same engine files and run one after another; 6
+follows 5; 7 is independent and can run beside any of them in its own worktree.
+
+| Phase | What | Where |
+|---|---|---|
+| 1 (built) | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
+| 2 (built) | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
+| 3 (built) | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/seat.clj`, `engine/turn.clj`, `engine/talk.clj`, `engine/ask.clj`, `engine/plain.clj`, `narrate.clj`, the views (`knowledge/mark`), `resources/prompts/knowledge/`, `rules/sections/things-hidden.md` with `ruleset/rules.clj`; tests in `test/manor/hidden_prompt_test.clj` and `test/manor/hidden_rules_test.clj` |
+| 4 (built) | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `a/check` (the actor's projection first, then the true world), `a/kind`'s `:kind-for` and `a/reply` on the projection (`actions.clj`, `engine/resolve.clj`, `engine/turn.clj`, `engine/ask.clj`, `engine/talk.clj`); paths on the mover's projection (`way-map` in `ruleset/actions.clj` for `walk`, `travel` and their reactions' going on; `walk-path-of` in `judging/traversal.clj`, so the candidates are those on the path taken); `find-person`'s `about` on the seeker's projection (`judging/find_person.clj`); tests in `test/manor/hidden_actions_test.clj`, with the fixture's old chapel beyond the priest hole |
+| 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
+| 6 (built) | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
+| 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
+| 8 (done, section 13) | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
+
+**The tests that carry it** (phases 3 and 4). The fixture is small (a few places, one of
+them hidden, a hidden item, a knower and a non-knower), and these three tests are the
+whole of what is asked: whoever builds a phase doesn't hunt for every edge case.
+
+- **Two worlds, one prompt.** Take the fixture, and the same world with its hidden things
+  left out. For a person who knows none of them, every request the engine would build
+  (system prompt, view, tools, the replies of `look` and `open`, the refusal of a walk to
+  the hidden place) is identical in both. This checks leaks and dangling references at
+  once, without naming a single view.
+- **Nothing throws.** For every agent of the fixture, knower or not, every view and reply
+  is built and the mock day runs, with people standing in hidden places, holding hidden
+  things, following a knower in, and assigned a bedroom others don't know.
+- **Replay** reproduces `:hidden` and `:known` exactly.
+
 ## 13. The first real run (2026-12-02)
 
 `palace-court` on `anthropic-direct/claude-haiku-5-5`, `:tools`, no GM, 10 rounds (08:00 to
@@ -315,35 +347,3 @@ to go there; Qiuyue never searched the bedchamber. So a `find` on a hidden thing
 (`:item/search-rolled`), a non-knower led into the room, and a knower meeting the person
 inside are still untested with a real model. A second run should start after the charcoal
 issue (`:start` at 11:00 or later), or give the two searchers nothing else to do.
-
-## 12. Build order
-
-Each phase is one sub-agent's task, with mock tests on a new frozen fixture
-(`test/fixtures/hidden.edn`); no shipped world is needed until phase 8. Phases 1 and 2 come
-first, in that order; 3, 4 and 5 touch the same engine files and run one after another; 6
-follows 5; 7 is independent and can run beside any of them in its own worktree.
-
-| Phase | What | Where |
-|---|---|---|
-| 1 (built) | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
-| 2 (built) | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
-| 3 (built) | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/seat.clj`, `engine/turn.clj`, `engine/talk.clj`, `engine/ask.clj`, `engine/plain.clj`, `narrate.clj`, the views (`knowledge/mark`), `resources/prompts/knowledge/`, `rules/sections/things-hidden.md` with `ruleset/rules.clj`; tests in `test/manor/hidden_prompt_test.clj` and `test/manor/hidden_rules_test.clj` |
-| 4 (built) | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `a/check` (the actor's projection first, then the true world), `a/kind`'s `:kind-for` and `a/reply` on the projection (`actions.clj`, `engine/resolve.clj`, `engine/turn.clj`, `engine/ask.clj`, `engine/talk.clj`); paths on the mover's projection (`way-map` in `ruleset/actions.clj` for `walk`, `travel` and their reactions' going on; `walk-path-of` in `judging/traversal.clj`, so the candidates are those on the path taken); `find-person`'s `about` on the seeker's projection (`judging/find_person.clj`); tests in `test/manor/hidden_actions_test.clj`, with the fixture's old chapel beyond the priest hole |
-| 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
-| 6 (built) | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
-| 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
-| 8 (done, section 13) | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
-
-**The tests that carry it** (phases 3 and 4). The fixture is small (a few places, one of
-them hidden, a hidden item, a knower and a non-knower), and these three tests are the
-whole of what is asked: whoever builds a phase doesn't hunt for every edge case.
-
-- **Two worlds, one prompt.** Take the fixture, and the same world with its hidden things
-  left out. For a person who knows none of them, every request the engine would build
-  (system prompt, view, tools, the replies of `look` and `open`, the refusal of a walk to
-  the hidden place) is identical in both. This checks leaks and dangling references at
-  once, without naming a single view.
-- **Nothing throws.** For every agent of the fixture, knower or not, every view and reply
-  is built and the mock day runs, with people standing in hidden places, holding hidden
-  things, following a knower in, and assigned a bedroom others don't know.
-- **Replay** reproduces `:hidden` and `:known` exactly.

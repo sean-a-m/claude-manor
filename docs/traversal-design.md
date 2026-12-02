@@ -1295,7 +1295,11 @@ the words; a second `stop-them` is refused, with one line said and one `:travers
 Mock-tested only.
 
 Left: the tools still change between the first call and the second, by growing (3 to about
-40). With Anthropic models a reply's thinking is tied to the tools it was made with
-(`manor.io.anthropic`), so the first call's thinking is still not sent back with the second.
-Offering the full set from the first call would end that, and would change what the first
-answer can be.
+40). With Anthropic models a reply's thinking is tied to the tools it was made with, and is
+sent back all or none (`manor.io.anthropic`): so none of the answer's thinking is sent back
+on any later call, only each reply's text and tool calls. Accepted for now (the user): a
+reaction is short and its outcome is in the calls and replies. Offering the full set from the
+first call would not by itself end it (`carry-on` is offered only once the activity is set
+aside), and would let a stopper end the answer with neither `let-pass` nor `stop-them`; a
+stable list would mean setting the activity aside from the moment they are asked. To revisit
+if a real run still shows words repeated.

@@ -2869,8 +2869,25 @@ in `:init`:
   after every event the engine teaches whoever is now in a hidden place, or directly holds a
   hidden thing, with a `:knowledge/learned` event of its own (in `emit!`, logged and replayed
   like any other). `map.edn` writes `:hidden?` back on what is hidden now and `:knowledge` as
-  the file's people know it now. **Nothing shown to agents uses this yet**: prompts, views,
-  checks and pathfinding still see every place and item (phases 3 and 4 of the design).
+  the file's people know it now. Being in a hidden place teaches the place only, not the
+  hidden things lying in it.
+
+  **What agents are shown.** Every agent prompt (the turn request, speaking turns, answers
+  to an `:ask`, the plain interface's interpreter) is built from the world as that person
+  knows it (`knowledge/world-for`): a hidden place or thing they don't know of isn't in it,
+  nor are routes to an unknown place or what lies in it. A hidden thing they do know of is
+  shown with `hidden: true` (the place they are in, an exit, the place list, a thing here, a
+  thing they carry), and their rules gain one sentence saying what the mark means
+  (`rules/sections/things-hidden.md`; whoever knows of nothing hidden doesn't get it). In
+  narrated lines a place or thing the reader doesn't know of is named with a neutral phrase
+  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the GM, the panel,
+  the transcript and `map.edn` see the world as it is. **Not built yet** (phases 4 and 6 of
+  the design):
+  - an agent can still act on a hidden id it guesses: checks run on the true world;
+  - replies such as `look`, `open` and a walk's may still show hidden things;
+  - routes for `walk` and `travel` are still found through hidden places;
+  - `find` and `find-person` ignore hiddenness.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as

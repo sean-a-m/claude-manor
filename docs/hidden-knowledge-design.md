@@ -1,11 +1,14 @@
 # Hidden knowledge: things only some people know of
 
-**Status:** design agreed with the user, 2026-12-02. Phases 1, 2, 5 and 7 are built and
+**Status:** design agreed with the user, 2026-12-02. Phases 1, 2, 3, 5 and 7 are built and
 mock-tested: `manor.knowledge` with the place and item methods
 (`test/manor/knowledge_test.clj`), the world file's `:hidden?` and `:knowledge` with the
 fixture `test/fixtures/hidden.edn` and learning from state in `emit!`
-(`test/manor/hidden_world_test.clj`), and worlds as directories of sub-files. Nothing shown
-to agents uses it yet (phases 3, 4 and 6). Sections 2 to 9 are
+(`test/manor/hidden_world_test.clj`), worlds as directories of sub-files, and every agent
+prompt built from the agent's projection, with the neutral phrases, the mark for knowers and
+the rules sentence (`test/manor/hidden_prompt_test.clj`, `test/manor/hidden_rules_test.clj`).
+Phase 4 (actions and paths on the projection) is in progress; 6 (`find`) and 8 (a shipped
+world and a real run) are not started. Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 
@@ -172,7 +175,9 @@ plainly knows it now, and emits `:knowledge/learned` for those who don't yet:
 
 This covers a follower, someone taken along, an arrival, a placing by the GM or operator, a
 thing handed over and a thing delivered, with no code in any of them, and the people who
-start in a hidden place or holding a hidden thing need no entry in the world file. It is a
+start in a hidden place or holding a hidden thing need no entry in the world file. Being in
+a hidden place teaches the place only, not the hidden things lying in it: those are learned
+by holding them, a `find`, or the world file. It is a
 second multimethod (`witnesses`), so a new kind says for itself what plainly teaches it.
 The derived events are appended in `emit!`, so reducers stay pure and replay reads them from
 the log like any other event.
@@ -195,6 +200,13 @@ sentence in the rules says what it means: not everyone knows of this. The rules 
 changed for all three audiences (`rules/`, `plain/rules/`, and the interpreter's where it
 has one), with `docs/prompts.md`.
 
+As built: the sentence is `rules/sections/things-hidden.md` (and its `plain/` copy), part of
+the things section, and shown only to someone who knows of at least one hidden thing, the
+only people who see the mark (`ruleset.rules`, `knowledge/known-hidden` on their
+projection); whoever knows of none gets the rules of a world without hidden things. The
+interpreter reads the same rules, so in a world with hidden things its system message differs
+between knowers and the rest and no longer caches across every agent.
+
 ## 9. The world file
 
 ```clojure
@@ -208,8 +220,9 @@ has one), with `docs/prompts.md`.
 - `:knowledge` maps a person's name to the subjects they know at the start, as subject keys,
   so a new kind needs no new section.
 - **Checks at load:** every name in `:knowledge` is an agent of the file; every subject
-  exists and is hidden (knowing something that isn't hidden is a mistake in the file);
-  nobody's own bedroom is a place they don't know.
+  exists and is hidden (knowing something that isn't hidden is a mistake in the file).
+  There is no check on bedrooms: someone whose bedroom is a hidden place learns it by
+  starting there, or is given it in `:knowledge`.
 - **Export** (`map.edn`) writes `:hidden?` and the current `:knowledge` back.
 
 **Sub-files** are a separate piece of work that this doesn't wait for: a world may be a
@@ -259,7 +272,7 @@ follows 5; 7 is independent and can run beside any of them in its own worktree.
 |---|---|---|
 | 1 (built) | `manor.knowledge`: subjects, `knows?`, the two events and reducers, `conceal` and `witnesses` with the methods for places and items, `world-for` | `knowledge.clj`, `core/space.clj`, `core/items.clj` |
 | 2 (built) | The world file: `:hidden?`, `:knowledge`, the checks, the starting events, export; the fixture | `core/worldfile.clj`, `engine.clj`, `core/items.clj` (the item schema) |
-| 3 | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/plain.clj`, `narrate.clj`, the views, `resources/prompts/` |
+| 3 (built) | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/seat.clj`, `engine/turn.clj`, `engine/talk.clj`, `engine/ask.clj`, `engine/plain.clj`, `narrate.clj`, the views (`knowledge/mark`), `resources/prompts/knowledge/`, `rules/sections/things-hidden.md` with `ruleset/rules.clj`; tests in `test/manor/hidden_prompt_test.clj` and `test/manor/hidden_rules_test.clj` |
 | 4 | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `actions.clj`, `engine/resolve.clj`, `ruleset/actions.clj`, `ruleset/places.clj`, `judging/find_person.clj` |
 | 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
 | 6 | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |

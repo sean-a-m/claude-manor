@@ -16,6 +16,7 @@
             [manor.core.space :as space]
             [manor.format :as fmt]
             [manor.judging.traversal :as traversal]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.ruleset.places :as places]
@@ -325,7 +326,8 @@
             ;; for a failure and does it over (docs/traversal-design.md, section 17)
             :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
                    :actions [let-pass stop-them pass]}
-            :closing (traversal/reaction-closing world event (:meets stopper) (physical/can? world by :speech))
+            :closing (traversal/reaction-closing (knowledge/world-for world by) event (:meets stopper)
+                                                 (physical/can? world by :speech))
             :unanswered []
             :mock mock-reaction}])))))
 

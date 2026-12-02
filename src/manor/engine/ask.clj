@@ -115,9 +115,10 @@
       (run/set-status! run update :acting disj asked))))
 
 (defn- seen-since
-  "The lines of what `viewer` saw after the first `n` events."
+  "The lines of what `viewer` saw after the first `n` events, named as
+  they know the world (manor.knowledge/world-for)."
   [run viewer n]
-  (let [names (narrate/names @(:world run))]
+  (let [names (narrate/names (knowledge/world-for @(:world run) viewer))]
     (->> (subvec @(:events run) n)
          (filter #(w/visible-to? % viewer))
          (remove #(or (= :llm/usage (:type %)) (= :system (:visible-to %)) (= viewer (:actor %))))

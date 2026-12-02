@@ -117,7 +117,8 @@
 (defn human-calls
   "A human seat's turn or speaking turn: wait for `act!` input and handle
   each as a tool call, its reply shown as feedback, until a turn-ending
-  action finishes it. `actions-fn` (fn []) gives the tools for each wait;
+  action finishes it. `actions-fn` (fn []) gives the tools for each wait,
+  described from the world as the seat knows it (manor.knowledge/world-for);
   `context` (text, or nil) heads the panel's form. Returns the turn state."
   [run agent-id actions-fn call-opts context]
   (loop [st {:finals [] :queries 0 :used []} feedback nil]
@@ -125,7 +126,8 @@
           by-name (a/by-name actions)
           p (promise)]
       (reset! (:input run) {:agent agent-id :promise p :request-id (str (random-uuid))
-                           :tools (sort (keys by-name)) :tool-specs (mapv #(a/->tool % @(:world run)) actions)
+                           :tools (sort (keys by-name)) :tool-specs (let [world (knowledge/world-for @(:world run) agent-id)]
+                                        (mapv #(a/->tool % world) actions))
                            :feedback feedback :context context})
       (run/set-status! run assoc :state :awaiting-human :awaiting agent-id)
       (let [{:keys [action args]} @p

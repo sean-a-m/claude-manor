@@ -105,13 +105,17 @@
             [malli.error :as me]
             [malli.json-schema :as mjs]
             [malli.transform :as mt]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
 (defn kind
   "The action's kind, or with `world`, `actor` and `args` the kind of that
-  call (its :kind-for)."
+  call (its :kind-for), decided on the world as `actor` knows it
+  (manor.knowledge/world-for), as its check first is: a call naming a
+  hidden thing they don't know is handled as one naming nothing."
   ([action] (or (:kind action) :final))
-  ([action world actor args] (if-let [f (:kind-for action)] (f world actor args) (kind action))))
+  ([action world actor args]
+   (if-let [f (:kind-for action)] (f (knowledge/world-for world actor) actor args) (kind action))))
 
 (defn ends-turn?
   "Does `action` end the turn, or with `world`, `actor` and `args`, that
@@ -315,10 +319,23 @@
       {:error (str "could not parse arguments: " (ex-message e))})))
 
 (defn check
-  "Run the action's own precondition. Returns nil if allowed, else a reason."
+  "Run the action's own precondition, first on the world as `actor` knows it
+  (manor.knowledge/world-for), then on the world as it is; the first reason
+  wins. So a hidden place or item the actor doesn't know reads as one that
+  doesn't exist, and a check that needs the truth (an id that must be free)
+  stays honest. Returns nil if allowed, else a reason."
   [action world actor args]
   (when-let [valid? (:valid? action)]
-    (valid? world actor args)))
+    (let [known (knowledge/world-for world actor)]
+      (or (valid? known actor args)
+          (when-not (identical? known world) (valid? world actor args))))))
+
+(defn reply
+  "The action's :reply for `actor`, made from `world` as they know it
+  (manor.knowledge/world-for): what they are told back names only what
+  they know of. `more` is a query's result, for a 4-argument :reply."
+  [action world actor args & more]
+  (apply (:reply action) (knowledge/world-for world actor) actor args more))
 
 (defn effect-events
   "Events produced by a valid action, with :actor filled in."

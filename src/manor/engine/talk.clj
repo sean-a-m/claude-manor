@@ -236,9 +236,9 @@
 
 (defn- conversation-summary
   "The initiator's tool reply: visible events during the conversation and
-  its ending."
+  its ending, named as they know the world (manor.knowledge/world-for)."
   [run {:keys [id initiator]} ending]
-  (let [names (narrate/names @(:world run))
+  (let [names (narrate/names (knowledge/world-for @(:world run) initiator))
         lines (heard run id initiator)]
     (str "The conversation is over: " (conversation/endings ending) ".\n"
          (str/join "\n" (map #(narrate/describe % names) lines))

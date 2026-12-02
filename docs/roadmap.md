@@ -1239,7 +1239,7 @@ the wrong reason, and nobody has yet barred anything themselves (a gate barred b
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 
-### B32. Hidden knowledge: designed (2026-12-02), phases 1 to 5 and 7 built
+### B32. Hidden knowledge: designed (2026-12-02), phases 1 to 7 built
 
 Places and items that only some people know of (`docs/hidden-knowledge-design.md`): a
 `:hidden?` tag on the thing, a table per person of what they know, and each agent's world
@@ -1253,8 +1253,9 @@ agent's projection, with neutral phrases for what they don't know of, `hidden: t
 they do and a rules sentence on it (phase 3), and actions on the projection (phase 4: checks
 on the projection then the true world, `:kind-for` and replies on the projection, routes for
 `walk` and `travel` never through a place the walker doesn't know, `find-person` finding only
-people in places the seeker knows). `find` (phase 6) and a shipped world with a real run
-(phase 8) are left. It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
+people in places the seeker knows), and `find` rating and rolling for a hidden thing the
+searcher doesn't know, a hit teaching it (phase 6). A shipped world with a real run (phase 8)
+is left. It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
 hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
 section 10).
 

@@ -2898,9 +2898,10 @@ in `:init`:
   unknown one is listed and can't be walked to (accepted by design). Whoever goes along
   (followers, people taken) goes where their leader goes and learns a hidden place by
   arriving in it. `find-person` finds only people in places the seeker knows. The decision
-  model that judges whether a walker is stopped reads the world as it is. **Not built yet**
-  (phase 6 of the design):
-  - `find` ignores hiddenness.
+  model that judges whether a walker is stopped reads the world as it is. `find` comes on
+  a hidden thing in the room for certain only for someone who knows of it; for anyone else
+  the finder rates it, one seeded roll is recorded (`:item/search-rolled`), a hit teaches
+  the searcher (`:knowledge/learned`), and a miss is the ordinary "not found".
 
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`

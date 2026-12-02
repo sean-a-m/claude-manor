@@ -1,6 +1,6 @@
 # Hidden knowledge: things only some people know of
 
-**Status:** design agreed with the user, 2026-12-02. Phases 1 to 5 and 7 are built and
+**Status:** design agreed with the user, 2026-12-02. Phases 1 to 7 are built and
 mock-tested: `manor.knowledge` with the place and item methods
 (`test/manor/knowledge_test.clj`), the world file's `:hidden?` and `:knowledge` with the
 fixture `test/fixtures/hidden.edn` and learning from state in `emit!`
@@ -8,8 +8,9 @@ fixture `test/fixtures/hidden.edn` and learning from state in `emit!`
 prompt built from the agent's projection, with the neutral phrases, the mark for knowers and
 the rules sentence (`test/manor/hidden_prompt_test.clj`, `test/manor/hidden_rules_test.clj`),
 and actions on the projection: checks, kinds and replies, routes for `walk` and `travel`, and
-`find-person` (`test/manor/hidden_actions_test.clj`). 6 (`find`) and 8 (a shipped world and
-a real run) are not started. Sections 2 to 9 are
+`find-person` (`test/manor/hidden_actions_test.clj`), and `find` rolling for a hidden thing
+the searcher doesn't know (`test/manor/hidden_find_test.clj`). Phase 8 (a shipped world and
+a real run) is not started. Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 
@@ -190,6 +191,15 @@ the searcher is unlikely to come on it"), the engine rolls, and a hit emits
 `:knowledge/learned` for the searcher. This is the first thing that makes a hidden thing
 known to one more person.
 
+As built: the finder sees `hidden: true` and `known_to_searcher` on every hidden thing it is
+shown (candidates, `here`, `containers`, what people carry, `inspect`), and nothing on the
+rest. A hidden thing the searcher knows is found for certain, as any thing here is. For one
+they don't know, the judge gives its id in `existing` with a `likelihood` (the check asks
+for it), and the engine makes one seeded roll for all such things in the answer, recorded in
+`:item/search-rolled` (the GM's only, no reducer). A hit is reported as any find and followed
+by `:knowledge/learned` for the searcher alone; a miss reads exactly as a search for a thing
+that isn't here.
+
 **Not in this version:** learning from talk (a judge on conversations and `spend-time`),
 being shown something, hiding and revealing.
 
@@ -276,7 +286,7 @@ follows 5; 7 is independent and can run beside any of them in its own worktree.
 | 3 (built) | Prompts on the projection: the agent's request, the interpreter's, names with the neutral phrases, the mark for knowers and the rules sentence | `engine/prompt.clj`, `engine/seat.clj`, `engine/turn.clj`, `engine/talk.clj`, `engine/ask.clj`, `engine/plain.clj`, `narrate.clj`, the views (`knowledge/mark`), `resources/prompts/knowledge/`, `rules/sections/things-hidden.md` with `ruleset/rules.clj`; tests in `test/manor/hidden_prompt_test.clj` and `test/manor/hidden_rules_test.clj` |
 | 4 (built) | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `a/check` (the actor's projection first, then the true world), `a/kind`'s `:kind-for` and `a/reply` on the projection (`actions.clj`, `engine/resolve.clj`, `engine/turn.clj`, `engine/ask.clj`, `engine/talk.clj`); paths on the mover's projection (`way-map` in `ruleset/actions.clj` for `walk`, `travel` and their reactions' going on; `walk-path-of` in `judging/traversal.clj`, so the candidates are those on the path taken); `find-person`'s `about` on the seeker's projection (`judging/find_person.clj`); tests in `test/manor/hidden_actions_test.clj`, with the fixture's old chapel beyond the priest hole |
 | 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
-| 6 | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
+| 6 (built) | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
 | 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
 | 8 | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
 

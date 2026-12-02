@@ -3319,9 +3319,10 @@ to touch every mechanic in a setting that isn't England. A new setting takes the
 
 `palace-court` (`resources/worlds/palace-court.edn`, `src/manor/scenarios/palace_court.clj`) is the
 same setting written for rivalry with content alone: two consorts' palaces sharing a store, a
-stall and the one household account, eleven people with conflicting starting `:goals`, starting
+stall and the one household account, twelve people with conflicting starting `:goals`, starting
 `:relations` holding old grudges, secrets in `:circumstances` with the things that prove them
-in closed containers, and dated calendar entries with `:gm-notes` through which the GM answers
+in closed containers, hidden things with a `:knowledge` section (a closed room behind a
+wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries with `:gm-notes` through which the GM answers
 for the off-stage Noble Consort and the Imperial Household Department. Its test
 (`test/manor/palace_court_test.clj`) checks only structure and values read from the world file
 and the mock day, so the content can be rewritten without touching it. The skeleton stays the

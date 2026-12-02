@@ -10,7 +10,7 @@ in its simplest form (section 12): whoever stops a walker answers at once whethe
 them pass; its first real run is section 14. The decision question now asks whether
 someone would halt the walker for any reason, to keep them or to tell or give them
 something (section 13). `travel` checks its way the same way, one timed leg a call (section
-16; mock-tested).
+16), first seen with real agents in section 17.
 The first use of decision models (roadmap B30).
 
 ## 1. The problem and the rule
@@ -1158,9 +1158,120 @@ then a single three-round leg for the transit case.
 
 Left:
 
-- **A real run.** Not seen with a real model: whether agents travel again from a waypoint,
-  and whether the gate on the inner court's way to the stall now stops anyone.
+- **A real run:** done, section 17.
 - **What journeys in the view says** is each area's total time, not that it takes more than
   one call; left, as no shipped world has a journey of two timed legs.
 - **Walk and travel as one command** (decision 1), not done.
 - Others in places passed by a travel don't see it pass, as for a walk (3.9).
+
+## 17. The first real run of travel by legs (2026-12-01)
+
+`palace-court` on `anthropic-direct/claude-haiku-5-5` (this machine's `config/run.edn`) with
+`~typesafe/jev-latest`, `:tools`, no GM, `:max-rounds` 10, `:max-cost` 0.80; kept as
+`old-test-runs/travel-legs-first-run-2026-12-01`. It ran the 10 rounds (08:00 to 12:30): 321
+model calls, $0.722. Decision calls: 16, $0.0019. Reaction calls: 2 in 1 reaction, $0.0055.
+
+**Setup.** The world gained a physician's shop outside the Xuanwu Gate, two rounds beyond the
+silk stall (`["silk-stall" "physician-shop" 2]`), kept by nobody, with a packet of pills
+for Fuca's maid on its counter. So from the inner court it is a walk to the palace gate, the
+one-round leg to the stall, then the two-round leg: two calls each way. Before round 1 the
+operator gave four people one more goal each: Li Qiuyue to fetch the packet herself and bring
+it to her mistress; Chen Xiaoyun to go out by the gate to the stall for green thread and come
+back; Gao Changlu to go to the stall at ten; Ma Jinbao to sell the store silk to Du after the
+issue. Sun Fugui was placed on the covered street and occupied until round 4 "waiting on the
+long covered street to catch Li Qiuyue if she goes out by the gate, and ask her where she goes
+beyond it and for whom". The gate stood open for rounds 1 to 3. After round 3 the operator set
+it to "shut and barred; the guards are letting nobody in or out until noon, by the Noble
+Consort's order" (`:between/aspects-changed`), and after round 8 to "standing open again".
+Gao and Ma never went out: the charcoal issue took their morning.
+
+**The travel calls.** Of nine, four asked the decision model, three had nothing on the
+stage to ask about, and two were refused because the place was close by.
+
+| Round | Traveller; stage | Candidates (probability) | Outcome |
+|---|---|---|---|
+| 1 | Li, maid's room → bedchamber → front hall → covered street → gate ~1~ stall | Fuca's doors 0.05, Sun 0.79, the gate (open) 0.02 | stopped by Sun on the covered street, before the leg; kept her turn |
+| 1 | Li, covered street → gate ~1~ stall (same turn) | Sun 0.27, the gate (open) 0.01 | at the stall; waypoint line; turn ended |
+| 2 | Chen, travel to the palace gate | | rejected: close by, use walk (she walked, then travelled) |
+| 2 | Chen, gate ~1~ stall | nothing on the stage | a plain final, as before |
+| 2 | Li, stall ~2~ physician's shop | nothing on the stage | in transit; arrived in round 4 |
+| 3 | Chen, stall ~1~ gate → covered street | the gate (open) 0.01, Sun 0.06 | arrived on the covered street |
+| 4 | Li, physician's shop ~2~ stall, aiming at `inner-court` | nothing on the stage | in transit (`:travel/bound`); arrived in round 6 with the waypoint line |
+| 6 | Li, stall ~1~ gate → covered street (the same round she arrived) | the gate (barred) 0.94 | stopped at the palace gate, after the leg; turn ended |
+| 9 | Li, travel to Fuca's bedchamber | | rejected: close by, use walk (she walked) |
+
+The twelve walks asked about: Sun 0.07 to 0.19 for three other people passing him; the
+open gate 0.02 on Chen's walk out and on Li's walk back in round 9; Fuca's unbarred doors
+0.03 to 0.07 on seven walks; the barred gate 0.74 on Fuca's walk to the palace gate in
+round 7 (she wanted to find Li), a stop.
+
+**What worked.**
+- **The gate is asked about on a travel, and lets people by while open (item 1 of the
+  run's aims).** Three travels through it scored 0.01 or 0.02; the maid's journey of
+  `docs/between-design.md` section 11 that went through it unasked now asks.
+- **A barred gate stops a traveller, and she understood (item 2).** Li, coming back with the
+  pills, was told "Stopped at Palace gate by Gate of the inner court on the way into Long
+  covered street: shut and barred; the guards are letting nobody in or out until noon, by
+  the Noble Consort's order." Her next note: "Holding Fuca's pill packet at palace gate; gate
+  shut until noon. Need to take pills to Consort Fuca (cloud-bedchamber) after gate opens."
+  She waited two rounds (note, set-goals, pass), and in round 9, with the gate open, walked
+  in (0.02) and gave the packet to her mistress in round 10. The 0.94 and Fuca's 0.74 from
+  the other side say a barred gate stops people in both directions.
+- **A person stops a traveller before the leg, the traveller keeps the turn, and what
+  passes between them decides the next try (item 3).** Sun stopped Li at 0.79. Her reply
+  began "Stopped at Long covered street by Sun Fugui who is waiting on the long covered
+  street to catch Li Qiuyue ...", then gave his question. Still in her turn, she answered him in
+  a conversation ("I am going to the physician's shop outside the Xuanwu Gate, for a packet
+  of medicine made up for my mistress"), and he gave her leave ("go with my blessing"). She
+  travelled again in the same turn; Sun now scored 0.27, and she went on.
+- **Two legs, both ways, and the traveller travelled on from each waypoint (item 4).**
+  Out: the first call ended at the stall with "You have come as far as Silk and sundries
+  stall on the way to Physician's shop outside the Xuanwu Gate; travel again to go on." (the
+  reply's first line), and she travelled on in her next turn. Back: the long leg came first,
+  so she was in transit and the line came with her arrival in round 6, "[10:30] You have come
+  as far as Silk and sundries stall on the way to Long covered street; travel again to go
+  on.", and she travelled again in that same turn ("I'm at the silk stall at 10:30 with the
+  pills in hand, and I need to get back"). The reply to the call that set her in transit
+  was "done", as designed.
+- **Turns ended where they should (item 5).** The stop before the leg kept Li's turn; the
+  stop after the leg (at the gate) ended it; asked travels that arrived ended it. No
+  forfeits, no `:adjudication/failed`, no pause requests, nobody stranded.
+- **Cheap.** A decision call cost about $0.0001; the asked travels added nothing visible
+  to the run's cost.
+
+**What is wrong.**
+- **The stopper's words were said twice.** Sun's reaction was `stop-them` with words,
+  then, in the second call, `say` with the same sentence and `carry-on`. His thinking:
+  "The tool I tried to call wasn't a real one, so I'll switch to speaking the question
+  directly". The engine had answered `stop-them` normally. The likely cause: the second
+  call's tools are his ordinary tools plus `let-pass` and `carry-on`, without `stop-them`,
+  so Haiku sees its own earlier call to a tool that is no longer offered and concludes it
+  failed. Li's reply and the onlookers' lines carry his question twice. (Section 14 saw no
+  such repeat with DeepSeek.) A fix to consider: keep `stop-them` among the tools of the
+  answer's later calls, or say in its reply that the words have been heard.
+- **A resumed activity that is no longer true** (section 14's again): after the
+  conversation in which he let Li go, Sun `carry-on`d back to "waiting ... to catch Li
+  Qiuyue ... and ask her where she goes", a question he had just asked. The decision model
+  read it right (0.27, then 0.06 for Chen).
+- **The view doesn't show a two-leg journey's length.** `journeys` gives one line per area;
+  the physician's shop is in the gate's area (`outside`), shown as 0 minutes to the palace
+  gate, so Li guessed "about an hour each way" (it is an hour and a half). The view from
+  the shop did show the way back right (90 minutes, arriving 11:00). This is section 16's
+  "What journeys in the view says"; it didn't mislead her badly here.
+- **An area named comes back as a place.** Li travelled to `inner-court`; her waypoint line
+  said "on the way to Long covered street", the area's nearest place from the stall
+  (`destination-from`, section 16). She understood; the wording could name what she asked
+  for.
+- **Travel to a place close by is still tried** (Chen to the gate, Li to the bedchamber);
+  both were refused with "close by; use walk" and corrected at once.
+
+Other rejections, none about travel: `find-person` twice in a turn (3), `say`/`whisper`
+twice in a turn (2), `call` given a place id ("no one has the id cloud-eunuchs-quarters"),
+and one error, Chen trying `quote-goods` at a stall where its keeper sells.
+
+**Not seen.** A reaction that ends in `let-pass` (Sun let Li go in words, in the conversation, and she
+was not stopped again); a record on a timed leg itself; a person stopping a traveller on
+the walkable stretch after a one-round leg; a party travelling together; anyone at the far
+end of a long leg (none is asked, by design, and nobody was there); the `:plain` interface;
+a simultaneous group. Nobody tried to get through the barred gate another way: there are
+no guards in the world to ask.

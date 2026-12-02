@@ -1214,7 +1214,7 @@ Left:
   state carries the full route and what each person lately saw (design 3.4, 3.5, 3.7). Stops
   happened in the second real run (section 10); route-aware wording addressed its mistaken
   stops on departure when re-asking the saved decisions (section 11). Movement within the
-  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them`, the second setting their activity aside and giving them their ordinary tools within the answer, judged turn-ending ones included (design section 12). The decision question asks whether someone would halt the walker for any reason, keeping them or telling or giving them something (design section 13). Next: a real run of it, then a conversation from the reaction. After its first real run (design section 14) free actions in a reaction leave the activity set aside and `pass` there reads as the stop (section 15); a conversation from the reaction and a pass over the prompts are put off. `travel` now checks its way as `walk` does, one timed leg a call, whoever stops a traveller reacting (design section 16, mock-tested); a real run of it is left.
+  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them`, the second setting their activity aside and giving them their ordinary tools within the answer, judged turn-ending ones included (design section 12). The decision question asks whether someone would halt the walker for any reason, keeping them or telling or giving them something (design section 13). Next: a real run of it, then a conversation from the reaction. After its first real run (design section 14) free actions in a reaction leave the activity set aside and `pass` there reads as the stop (section 15); a conversation from the reaction and a pass over the prompts are put off. `travel` now checks its way as `walk` does, one timed leg a call, whoever stops a traveller reacting (design section 16); its first real run (section 17) saw the gate asked about and passed while open, a barred gate and a keeper stop travellers who understood, and a two-leg journey travelled on from each waypoint; a stopper's `stop-them` words repeated with `say` in the same answer, and the view's journey lengths, are left from it.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed
@@ -1235,7 +1235,7 @@ a record. A first real run on `palace-court` (the design's section 11,
 `old-test-runs/between-first-run-2026-12-01`): a locked door stopped the man without its key and
 let its holder by, and a judged act unlocked it. `travel` now meets records as `walk` does
 (traversal design, section 16). Left from it: a key's holder leaves a locked door locked, naming a record in `act-on`'s `on` gets
-the wrong reason, and nobody has yet barred anything or met a way barred against them. Also
+the wrong reason, and nobody has yet barred anything themselves (a gate barred by the operator stopped a traveller and a walker in travel's first real run, traversal design section 17). Also
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 

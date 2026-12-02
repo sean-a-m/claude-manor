@@ -97,10 +97,13 @@
    :delivery-profile "Bulky goods, such as baskets of charcoal, are carried in to the gate for the buyer."
    :desc "A wooden stall under an awning, its counter laid with skeins of coloured thread and packets of tea."}
   {:id "stall-lodgings" :name "Stall keeper's room" :domain :outside :kind :bedroom
-   :desc "A small room behind the stall, with a bed and a strongbox."}]
+   :desc "A small room behind the stall, with a bed and a strongbox."}
+  {:id "physician-shop" :name "Physician's shop outside the Xuanwu Gate" :domain :outside :kind :shop
+   :desc "A narrow shop of drawers and jars in the lanes outside the Xuanwu Gate, a long walk beyond Master Du's stall, where a physician makes up pills to order and leaves them wrapped on the counter for whoever was sent."}]
 
  ;; journeys: [from to rounds], two-way; one round is half an hour
- :routes [["palace-gate" "silk-stall" 1]]
+ :routes [["palace-gate" "silk-stall" 1]
+          ["silk-stall" "physician-shop" 2]]
 
  ;; what lies between two places (docs/between-design.md): description and
  ;; aspects only, written where something turns on it
@@ -233,7 +236,10 @@
   {:id "cloisonne-hairpins" :name "Cloisonné hairpins" :in "du-strongbox" :owner "Niohuru Yuzhen"
    :desc "A pair of gilt hairpins inlaid with cloisonné and kingfisher feathers, in a box lined with yellow silk."}
   {:id "du-reckoning" :name "Folded reckoning" :in "du-strongbox" :owner "Du Wenhai"
-   :desc "A folded sheet in Master Du's hand: charcoal and silk received from the storekeeper Ma each month since the spring, with what was paid for each."}]
+   :desc "A folded sheet in Master Du's hand: charcoal and silk received from the storekeeper Ma each month since the spring, with what was paid for each."}
+  {:id "pill-packet" :name "Packet of pills" :place "physician-shop" :owner "Fuca Shuying" :consumable? true
+   :aspects {:amount "thirty dark pills"}
+   :desc "A paper packet of dark pills, paid for in advance, with \"for Qiuyue of Cloud Brocade\" brushed on the wrapper."}]
 
  :agents
  [;; ------------------------------------------------ Jade Splendour

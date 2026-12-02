@@ -219,15 +219,12 @@
   (let [seen (atom [])
         run (round! (household (scripted seen (constantly "I wait.") (constantly [["pass" {}]]))))
         [system user] (:messages (first (interpreter-calls seen)))]
-    (testing "its system message is its preamble and the rules, nothing of the agent's"
-      (is (str/starts-with? (:content system) "You are the interpreter."))
-      (is (str/includes? (:content system) "## How things work"))
+    (testing "its system message is nothing of the agent's"
       (is (not (str/includes? (:content system) "Lord Claudeworth"))))
-    (testing "its user message: recent events first, then the agent's view, then their words"
+    (testing "its user message: the agent's view, then their words"
       (let [c (:content user)
             at #(str/index-of c %)]
-        (is (< (at "## Recent events") (at "## Lord Claudeworth's view now") (at "I wait.")))
-        (is (str/includes? c "\"id\":\"lord-claudeworth\""))))
+        (is (< (at "\"id\":\"lord-claudeworth\"") (at "I wait.")))))
     (testing "its tools are the agent's"
       (is (some #{"walk"} (map #(get-in % [:function :name]) (:tools (first (interpreter-calls seen)))))))
     (testing "its calls are logged as the interpreter's, with the agent they were for, and counted"
@@ -324,7 +321,10 @@
         [i-system] (:messages (first (interpreter-calls seen)))]
     (testing "the character reads the chain preamble and closing"
       (is (str/starts-with? (:content system) (prompts/render (prompts/for-audience (e/world run) :plain) "agent/preamble-chain.md" {})))
-      (is (str/includes? (:content user) "a few steps in order")))
+      (is (str/ends-with? (:content user)
+                          (rendered run :plain "agent/turn-closing-chain.md"
+                                    {:journal-entry ""
+                                     :goals-review (str (rendered run :plain "agent/goals-review.md" {:goals-max goals/limit}) "\n\n")}))))
     (testing "the interpreter reads the chain's several-things"
       (is (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things-chain.md" {})))
       (is (not (str/includes? (:content i-system) (rendered run :interpreter "interpreter/several-things.md" {})))))

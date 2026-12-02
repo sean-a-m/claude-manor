@@ -94,7 +94,7 @@
           (is (str/includes? reply "2 × one"))
           (is (str/includes? reply "Ben has it"))
           (is (str/includes? reply "you have it"))
-          (is (< (str/index-of reply part) (str/index-of reply (str "still " (:id geese))))
+          (is (< (+ (str/index-of reply part) (count part)) (str/last-index-of reply (:id geese)))
               "the part's id comes before the remainder's"))
         (testing "both halves are touched this round"
           (is (= (:round world) (:touched (items/item world part)) (:touched (items/item world (:id geese)))))))
@@ -184,7 +184,7 @@
         (let [counted #(count (remove (comp #{:llm/usage} :type) (e/events run)))
               before (counted)
               {:keys [reply]} (query! run "ben" :give {:item (:id geese) :to "ada" :amount "five"})]
-          (is (= "There are only 3. Nothing was moved." reply))
+          (is (= (prompts/render (e/world run) "docs/items/portion/refused.md" {:reason "There are only 3."}) reply))
           (is (= before (counted)))))
       (is (replays? run))
       (finally (e/stop-run run)))))
@@ -303,8 +303,11 @@
         (try
           (let [counted #(count (remove (comp #{:llm/usage} :type) (e/events run)))
                 before (counted)
-                {:keys [reply]} (query! run "ada" tool args)]
-            (is (str/includes? reply "changed while you were dividing it; nothing was moved") reply)
+                {:keys [reply]} (query! run "ada" tool args)
+                world (e/world run)]
+            (is (= (prompts/render world "docs/items/portion/changed.md"
+                                   {:thing (items/lower-first (:name (items/item world (:item args))))})
+                   reply))
             (is (empty? (of-type run :item/split)))
             (is (empty? (of-type run :item/drawn)))
             (is (= (+ before (count changes)) (counted)) "only what happened meanwhile"))

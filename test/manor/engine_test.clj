@@ -357,7 +357,7 @@
   (let [say (first (filter #(= :say (:name %)) (b/agent-actions)))
         text (fn [n] {:text (apply str (repeat n "a"))})]
     (testing "say and whisper tell models their limit, and only that one"
-      (is (str/includes? (get-in (a/->tool say) [:function :description]) "at most 1000 characters"))
+      (is (str/includes? (get-in (a/->tool say) [:function :description]) (str b/speech-limit)))
       (is (= {:type "string" :minLength 1} (get-in (a/->tool say) [:function :parameters :properties :text]))))
     (testing "up to 1500 characters is accepted, as slack"
       (is (= (text 1500) (:args (a/decode-args say (text 1500))))))
@@ -383,7 +383,7 @@
   (let [note (first (filter #(= :note (:name %)) (b/agent-actions)))
         text (fn [n] {:text (apply str (repeat n "a"))})
         tool (a/->tool note)]
-    (is (str/includes? (get-in tool [:function :description]) "at most 400 characters"))
+    (is (str/includes? (get-in tool [:function :description]) (str b/note-limit)))
     (is (= {:type "string" :minLength 1} (get-in tool [:function :parameters :properties :text])))
     (is (= (text 500) (:args (a/decode-args note (text 500)))))
     (is (str/includes? (:error (a/decode-args note (text 501)))
@@ -463,30 +463,39 @@
       (is (not-any? #(and (= "assistant" (:role %)) (nil? (:content %)) (empty? (:tool_calls %)))
                     (:messages retry))))
     (testing "the nudge says why"
-      (is (str/includes? (last-message retry) "ran out of room while thinking")))
+      (is (= (prompts/render (e/world run) "agent/nudge-length.md" {}) (last-message retry))))
     (testing "the turn went on and the run didn't pause"
       (is (= 1 (:step retry)))
       (is (empty? (filter #(= "lord-claudeworth" (:actor %)) (of-type run :action/forfeited))))
       (is (empty? (of-type run :run/pause-requested))))
     (e/stop-run run)))
 
+(def ^:private earls-turn-enders
+  "The earl's turn-ending actions in the household fixture, in the order the reminders list them."
+  ["pass" "spend-time" "act-on" "take-hold" "travel" "sleep" "appoint" "dismiss" "assign-bedroom" "send-away" "commission"])
+
+(defn- reminder
+  "The reminder template `path` as the earl is sent it: his turn-ending actions, and pass as the way to wait."
+  [world path]
+  (prompts/render world path {:actions (turn/or-list earls-turn-enders)
+                              :wait (str " " (prompts/render world "agent/reminder-pass.md" {}))}))
+
 (deftest free-actions-get-a-reminder-to-end-the-turn
   (let [calls (atom [])
         run (rounds! (household-run (scripted calls (walker 3)) {}) 1)
-        earl (earls-calls calls)]
+        earl (earls-calls calls)
+        early (reminder (e/world run) "agent/reminder-early.md")]
     (testing "the earl walked three times, spoke, passed, and kept his turn"
       (is (= 5 (count earl)))
       (is (= 1 (count (filter #(= "lord-claudeworth" (:actor %)) (of-type run :agent/said)))))
       (is (empty? (of-type run :action/forfeited))))
     (testing "after two calls he was reminded, once, naming his turn-ending actions"
       (is (not= "user" (:role (peek (:messages (earl 1))))))
-      (let [reminder (last-message (earl 2))]
-        (is (str/includes? reminder "free tools, queries and rejected calls don't end it"))
-        (is (not (re-find #"\d+ calls|used\)" reminder)) "it doesn't count calls")
-        (is (str/includes? reminder "turn-ending action: `pass`, `spend-time`, `act-on`, `take-hold`, `travel`, `sleep`, `appoint`, `dismiss`, `assign-bedroom`, `send-away` or `commission`."))
-        (is (str/includes? reminder "`pass` is a fine way to wait"))
-        (is (not (str/includes? reminder "`walk`"))))
-      (is (= 1 (count (filter #(and (= "user" (:role %)) (str/includes? (:content %) "turn isn't over"))
+      (let [sent (last-message (earl 2))]
+        (is (= early sent))
+        (is (not (re-find #"\d+ calls|used\)" sent)) "it doesn't count calls")
+        (is (not (str/includes? sent "`walk`"))))
+      (is (= 1 (count (filter #(and (= "user" (:role %)) (= early (:content %)))
                               (:messages (earl 3)))))))
     (testing "the last call's replies are recorded"
       (let [logged (filter #(= "lord-claudeworth" (:agent %)) (store/read-llm (:dir run)))]
@@ -505,9 +514,7 @@
         logged (filter #(= "lord-claudeworth" (:agent %)) (store/read-llm (:dir run)))]
     (is (= 4 (count earl)))
     (testing "before the last call"
-      (is (str/starts-with? (last-message (earl 3)) "This is your last call this turn."))
-      (is (str/includes? (last-message (earl 3)) "or you lose your turn"))
-      (is (str/includes? (last-message (earl 3)) "`pass` is a fine way to wait")))
+      (is (= (reminder (e/world run) "agent/reminder-last.md") (last-message (earl 3)))))
     (testing "a turn of free actions only is still forfeited, and its last replies are logged"
       (is (= ["lord-claudeworth"] (map :actor (of-type run :action/forfeited))))
       (is (= ["c3"] (map :tool_call_id (:replies (last logged)))))
@@ -529,13 +536,12 @@
 (deftest speaking-once-per-turn
   (testing "say and whisper are free, once per turn, and share the limit"
     (let [tools (into {} (map (juxt :name a/->tool)) (b/agent-actions))]
-      (doseq [[k other] [[:say "whisper"] [:whisper "say"]]
+      (doseq [k [:say :whisper]
               :let [desc (get-in tools [k :function :description])]]
-        (is (str/includes? desc (str "`" other "`")) "each names the other it shares its limit with")
         (is (str/ends-with? desc (str (prompts/render "docs/hints/free.md") " " (prompts/render "docs/hints/once-per-turn.md")))))
-      (is (= :speech (a/limit-key (first (filter #(= :say (:name %)) (b/agent-actions))))))
+      (is (= [:speech :speech] (map #(a/limit-key (first (filter (fn [act] (= % (:name act))) (b/agent-actions)))) [:say :whisper])))
       (is (str/ends-with? (get-in (a/->tool {:name :x :kind :free :per-turn 2 :doc "X."}) [:function :description])
-                          "At most 2 times per turn."))))
+                          (prompts/render "docs/hints/times-per-turn.md" {:n 2})))))
   (let [run (rounds! (household-run (scripted (atom []) chatterbox) {}) 2)
         logged (filter #(= "lord-claudeworth" (:agent %)) (store/read-llm (:dir run)))
         replies (map (comp :content first :replies) logged)

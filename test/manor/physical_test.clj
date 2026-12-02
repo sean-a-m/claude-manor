@@ -28,6 +28,7 @@
             [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.scenarios.burglary :as burglary]
             [manor.ruleset.actions :as ruleset-actions]
             [manor.ruleset.hibernation :as hibernation]
@@ -189,7 +190,8 @@
         (is (str/includes? (check run (e/world run) "will" :travel {:to "village"})
                            "your movement is impeded (a twisted ankle), so you can only go a few steps nearby, not travel")))
       (testing "the limit isn't in the tool's description, which doesn't depend on who reads it"
-        (is (not (str/includes? (get-in (a/->tool (action run :walk)) [:function :description]) "per turn"))))
+        (is (not (str/includes? (get-in (a/->tool (action run :walk)) [:function :description])
+                                (prompts/render "docs/hints/times-per-turn.md" {:n 3})))))
       (is (replays? run))
       (finally (e/stop-run run)))))
 

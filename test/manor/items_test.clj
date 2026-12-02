@@ -615,10 +615,10 @@
     (is (str/includes? (:content system) "- cleanliness: how clean"))
     (is (str/ends-with? (:content system) "## The setting\nA small house."))
     (testing "aspect values: the judge and steward are told 100 characters; 200 are accepted"
-      (is (str/includes? (:content system) "a short phrase of at most 100 characters"))
+      (is (str/includes? (:content system) (str items/advised-aspect)))
       (is (= {:type "string" :maxLength 100}
              (get-in (first (:tools request)) [:function :parameters :properties :changes :items :properties :value])))
-      (is (str/includes? (item-steward/steward-instructions {}) "values are 1–100 characters")))
+      (is (str/includes? (item-steward/steward-instructions {}) (str items/advised-aspect))))
     (is (str/includes? (:content user) (str "- Time: Saturday 15 October 1904, 22:30\n"
                                             "- Worker: Ben. A night owl who hates going to bed.\n"
                                             "- Place: Hall\n"
@@ -994,7 +994,7 @@
       (is (= 400 (count doing)))
       (is (= {:type "string" :minLength 3 :maxLength 200}
              (get-in (a/->tool act) [:function :parameters :properties :doing])))
-      (is (str/includes? (get-in (a/->tool act) [:function :description]) "at most 200 characters"))
+      (is (str/includes? (get-in (a/->tool act) [:function :description]) (str items/advised-doing)))
       (is (:args (a/decode-args act (assoc args :doing (subs doing 0 200)))))
       (is (nil? error))
       (is (str/includes? (:error (a/decode-args act (assoc args :doing (str doing "x"))))

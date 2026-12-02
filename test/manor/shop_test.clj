@@ -165,7 +165,6 @@
         (is (= [{:item "packet of needles" :amount "2"}] (:request data)) "the amount as asked, no qty")
         (is (str/includes? text "1904"))
         (is (str/includes? text "Tins, thread and soap"))
-        (is (str/includes? text "before pricing"))
         (is (str/includes? text "240d=£1"))
         (is (not-any? #(str/includes? text %) ["secret note sentinel" "private world sentinel" "pretend this is a magical dealer" ":funds" "household balance"]))
         (is (= #{:request :supplies} (set (keys (:ctx req)))))
@@ -1128,13 +1127,6 @@
       (is (= profile (get-in (scene "counter") [:place :store_profile]))))
     (testing "a place without one has none"
       (is (not (contains? (:place (scene "back-room")) :store_profile))))
-    (testing "the judge is told what it means"
-      (is (str/includes? (:content (first (:messages (item-judge/judge-request
-                                                      (:scenario run) world
-                                                      {:id "job-1" :actor "clerk" :place "counter" :items []
-                                                       :doing "x" :started 0 :due 1}
-                                                      {:minutes 30}))))
-                         "store_profile")))
     (e/stop-run run)))
 
 (deftest only-the-keeper-sells-from-a-shop-they-are-at

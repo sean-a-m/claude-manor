@@ -19,6 +19,7 @@
             [manor.core.items.work :as work]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.ruleset.hibernation :as hibernation]
             [manor.scenarios.burglary :as burglary]
             [manor.test-support :as support]
@@ -73,12 +74,17 @@
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- view [run id] (prompt/agent-view (:scenario run) (e/world run) id))
 
+(defn- wardrobe-phrase
+  "The custody template custody/`file`.md about the wardrobe, as the run fills it."
+  [run file]
+  (prompts/render (e/world run) (str "custody/" file ".md") {:thing "wardrobe" :thing-id "wardrobe" :id "wardrobe"}))
+
 (deftest moving-a-wardrobe
   (let [run (start)]
     (try
       @(e/place! run "will" "dining-room")
       (testing "take refuses it, pointing to take-hold"
-        (is (str/includes? (:rejected (act! run "will" "take" {:item "wardrobe"})) "take-hold {of: [\"wardrobe\"]")))
+        (is (str/includes? (:rejected (act! run "will" "take" {:item "wardrobe"})) (wardrobe-phrase run "fixed-hint"))))
       (testing "take-hold is judged and puts the wardrobe in Will's custody, still fixed"
         (is (:ok (act! run "will" "take-hold" {:of ["wardrobe"] :with ["barrow"] :doing "tipping it onto the barrow"})))
         (let [[acted] (of-type run :person/acted-on)]
@@ -93,14 +99,14 @@
         (is (= {:id "wardrobe" :name "Wardrobe" :heavy true}
                (first (filter #(= "wardrobe" (:id %)) (get-in (view run "will") [:you :carrying])))))
         (let [will (first (filter #(= "will" (:id %)) (get-in (view run "slade") [:location :people-here])))]
-          (is (= ["moving the wardrobe (wardrobe)"] (:moving will)))
+          (is (= [(wardrobe-phrase run "moving")] (:moving will)))
           (is (not-any? #{"Wardrobe"} (:carrying will))))
         (let [will (first (filter #(= "Will" (:name %)) (:people (item-views/look (e/world run) "slade"))))]
-          (is (= ["moving the wardrobe (wardrobe)"] (:moving will)))
+          (is (= [(wardrobe-phrase run "moving")] (:moving will)))
           (is (not-any? #(= "wardrobe" (:id %)) (:carrying will)))))
       (testing "give and put-in refuse it, saying to set it down; nobody else can take it"
-        (is (str/includes? (:rejected (act! run "will" "give" {:item "wardrobe" :to "slade"})) "put-down {item: \"wardrobe\"}"))
-        (is (str/includes? (:rejected (act! run "will" "put-in" {:item "wardrobe" :container "sideboard"})) "too heavy"))
+        (is (str/includes? (:rejected (act! run "will" "give" {:item "wardrobe" :to "slade"})) (wardrobe-phrase run "fixed-carried")))
+        (is (str/includes? (:rejected (act! run "will" "put-in" {:item "wardrobe" :container "sideboard"})) (wardrobe-phrase run "fixed-carried")))
         (is (str/includes? (:rejected (act! run "slade" "take" {:item "wardrobe"})) "Will is holding the Wardrobe"))
         (is (str/includes? (:rejected (act! run "slade" "take-hold" {:of ["wardrobe"] :doing "grabbing it"})) "Will is moving the Wardrobe")))
       (testing "it goes where Will walks"
@@ -112,7 +118,7 @@
         (is (= :final (a/kind (get (a/by-name (:actions run)) "put-down") (e/world run) "slade" {:item "wardrobe"})))
         (is (:ok (act! run "will" "put-down" {:item "wardrobe"})))
         (let [acted (last (of-type run :person/acted-on))]
-          (is (= "setting down the wardrobe" (get-in acted [:data :doing])))
+          (is (= (wardrobe-phrase run "setting-down") (get-in acted [:data :doing])))
           (is (= [{:item "wardrobe" :from "will" :place "entrance-hall"}] (get-in acted [:data :moved]))))
         (is (= "entrance-hall" (:place (it run "wardrobe"))))
         (is (nil? (:custodian (it run "wardrobe"))))
@@ -189,8 +195,8 @@
               (let [request (judge/judge-request (:scenario run) world (assoc plain-job :custody :let-go) {:luck 50 :minutes 0})
                     user (:content (last (:messages request)))]
                 (is (str/includes? user "Wardrobe (wardrobe, fixed: they are moving it)"))
-                (is (str/includes? user "moving the wardrobe (wardrobe)"))
-                (is (str/includes? user "Letting go"))))))
+                (is (str/includes? user (wardrobe-phrase run "moving")))
+                (is (str/includes? user (prompts/render world "judges/custody-let-go.md" {:actor "will" :people "Slade (slade)"})))))))
         (testing "the cap counts fixed things with people"
           (let [world (reduce (fn [world i]
                                 (w/apply-event world {:type :item/added :data {:item {:id (str "chair-" i) :name "Chair" :fixed? true
@@ -207,9 +213,9 @@
       @(e/afflict! run "will" {:faculty :consciousness :level :disabled :minutes 60})
       (testing "others see it beside him, with its id"
         (let [will (first (filter #(= "will" (:id %)) (get-in (view run "slade") [:location :people-here])))]
-          (is (= ["with the wardrobe (wardrobe) beside them"] (:moving will)))))
+          (is (= [(wardrobe-phrase run "beside")] (:moving will)))))
       (testing "from someone who can't keep hold of it, it isn't taken but may be taken hold of"
-        (is (str/includes? (:rejected (act! run "slade" "take" {:item "wardrobe"})) "take-hold"))
+        (is (str/includes? (:rejected (act! run "slade" "take" {:item "wardrobe"})) (wardrobe-phrase run "fixed-hint")))
         (is (:ok (act! run "slade" "take-hold" {:of ["wardrobe"] :doing "dragging it off him"})))
         (is (= "slade" (:custodian (it run "wardrobe")))))
       (testing "a world file may start a fixed thing in someone's custody"

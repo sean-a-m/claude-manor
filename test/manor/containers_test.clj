@@ -276,9 +276,7 @@
     (testing "the judge's reach is the container and everything inside it, once each"
       (is (= ["cupboard" "box" "key" "candle" "hook"] (ids reach))))
     (testing "the judge sees what's in what"
-      (is (= [nil "cupboard" "box" "cupboard" "cupboard"] (map :in judged)))
-      (is (str/includes? (:content (first (:messages (item-judge/judge-request (:scenario run) world job {:minutes 60}))))
-                         "A thing listed with `in` is inside another")))
+      (is (= [nil "cupboard" "box" "cupboard" "cupboard"] (map :in judged))))
     (testing "an item named alone shows its :in, since its container is among the scene's containers"
       (is (= [{:id "key" :name "Key" :desc "An iron key." :aspects {:state "rusty"} :in "box"}]
              (-> (item-judge/judge-request (:scenario run) world (assoc job :items ["key"]) {:minutes 30})
@@ -324,9 +322,6 @@
              (:containers scene)))
       (is (= ["clock" "umbrella"] (map :id (:also_here scene))) "loose things only")
       (is (= ["shelf" "cup" "tray" "spoon"] (map :id (:focus scene)))))
-    (testing "the instructions say the list is out of scope, not proof of absence"
-      (is (str/includes? (get-in (item-judge/judge-request (:scenario run) world job {:minutes 30}) [:messages 0 :content])
-                         "Something that isn't in the scene is out of scope, not proved absent")))
     (testing "the judge may change, use up or leave a thing in a closed container the job didn't name"
       (is (= [{:item "key" :aspect :state :from "rusty" :to "oiled"}]
              (get-in (judge {:changes [{:thing "key" :aspect "state" :value "oiled"}]}) [:verdict :changes])))

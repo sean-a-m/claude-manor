@@ -25,6 +25,8 @@
             [manor.features.works.judge :as works-judge]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.money :as money]
+            [manor.prompts :as prompts]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
             [manor.scenarios.claudeworth :as cw]
@@ -124,11 +126,10 @@
           (is (= {:about "a piano tuner for the drawing-room piano" :sent-for-by "Lord Claudeworth"}
                  (select-keys (get-in (prompt/agent-view (:scenario run) world id) [:you :visit]) [:about :sent-for-by]))))
         (testing "his situation, from situations/sent-for.md, says who sent for him, what about and his home"
-          (let [situation (:situation (w/agent world id))]
-            (is (str/includes? situation "Lord Claudeworth has sent for you"))
-            (is (str/includes? situation "about this: a piano tuner for the drawing-room piano"))
-            (is (str/includes? situation ", of Ely."))
-            (is (str/includes? situation "`take-leave`"))))
+          (is (= (prompts/render world "situations/sent-for.md"
+                                 {:name (:name (w/agent world id)) :home "Ely" :by "Lord Claudeworth"
+                                  :house (visits/house world) :about "a piano tuner for the drawing-room piano"})
+                 (:situation (w/agent world id)))))
         (testing "the mock writer gave him his tools, with no paper marked as his reference"
           (let [things (items/all world)]
             (is (= #{"Tool bag" "Spanner" "Hammer"} (set (map :name things))))
@@ -218,14 +219,11 @@
     (let [run (e/start-run scenario {:llm :mock :offline? true :test? true :gm :off
                                      :run-id (str (gensym (str "sending-for-rules-" (name scenario) "-")))})]
       (try
-        (let [text (rules/rules (e/world run))
-              [section & more] (filter #(str/starts-with? % "Finding people") (str/split text #"\n### "))]
+        (let [world (e/world run)
+              text (rules/rules world)
+              section (prompts/render world "rules/sections/sending-for.md" {:lead-hours contacts/lead-hours})]
           (testing (name scenario)
-            (is (some? section))
-            (is (empty? more))
-            (is (str/includes? section "`recommend`"))
-            (is (str/includes? section "`send-for`"))
-            (is (str/includes? section (str contacts/lead-hours " hours")))
+            (is (= 1 (count (re-seq (re-pattern (java.util.regex.Pattern/quote section)) text))))
             (is (not (str/includes? text "{{")))))
         (finally (e/stop-run run))))))
 
@@ -489,7 +487,8 @@
                                             :arguments {:new {:line "market gardener" :sex "male" :age 40 :based "Ely"
                                                               :known-as "a market gardener of Ely" :situation "You grow vegetables."
                                                               :purse purse}}}]})]
-        (is (str/includes? (:content (first messages)) "at most £50"))
+        (is (str/includes? (:content (first messages))
+                           (money/display (money/spec world) (money/authored->units (money/spec world) judge/max-purse))))
         (is (= 126 (get-in (check (answer " 10s 6d ")) [:verdict :new :purse])) "read with money/parse, in the smallest unit")
         (is (nil? (get-in (check (dissoc-in-purse (answer nil))) [:verdict :new :purse])) "optional")
         (is (str/includes? (:error (check (answer "12"))) "a bare number"))

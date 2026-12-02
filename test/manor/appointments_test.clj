@@ -15,6 +15,7 @@
             [manor.features.visits :as visits]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.ruleset.rules :as rules]
             [manor.scenarios.household :as household]
             [manor.test-support :as support]
@@ -74,7 +75,10 @@
           (is (= :cook (:role (w/agent world "nellie"))))
           (is (= {:position :cook :household "household" :terms "£28 a year" :employer "lady-claudeworth"}
                  (select-keys (positions/post world "nellie") [:position :household :terms :employer])))
-          (is (str/includes? (:situation (w/agent world "nellie")) "Lady Claudeworth has made you cook")))
+          (is (= (prompts/render world "situations/appointed.md"
+                                 {:by "Lady Claudeworth" :post "cook"
+                                  :terms (prompts/render world "situations/appointed-terms.md" {:terms "£28 a year"})})
+                 (:situation (w/agent world "nellie")))))
         (testing "only the two see it, wherever they are"
           (is (= #{"lady-claudeworth" "nellie"} (:visible-to change)))
           (is (not (w/visible-to? change "hale")))
@@ -122,7 +126,8 @@
                (select-keys (positions/post world "daisy") [:position :household :employer])))
         (is (not (positions/household-member? world "daisy")))
         (is (nil? (get-in world [:state :bedrooms "daisy"])))
-        (is (str/includes? (:situation (w/agent world "daisy")) "take-leave"))
+        (is (= (prompts/render world "situations/dismissed.md" {:by "Mrs Finch" :post "scullery maid"})
+               (:situation (w/agent world "daisy"))))
         (is (every? #(= #{"mrs-finch" "daisy"} (:visible-to %))
                     (filter #(and (#{:people/post-changed :people/bedroom-assigned} (:type %)) (= "daisy" (get-in % [:data :id])) (:actor %)) events)))
         (is (str/includes? (recent run world "daisy") "Daisy no longer holds a post: dismissed by Mrs Finch."))
@@ -193,9 +198,9 @@
   (let [run (start)
         world (e/world run)]
     (try
-      (is (str/includes? (rules/rules world) "### Posts\nA post someone already holds changes only by appointment"))
+      (is (str/includes? (rules/rules world) (prompts/render world "rules/sections/posts.md" {})))
       (let [none (update-in world [:state :positions] update-vals #(update % :capabilities disj :appoints))]
-        (is (not (str/includes? (rules/rules none) "### Posts"))))
+        (is (not (str/includes? (rules/rules none) (prompts/render none "rules/sections/posts.md" {})))))
       (testing "an appointer's position line says what they can do; others' don't"
         (is (str/includes? (rules/agent-brief world "mrs-finch")
                            "Your position: Cook. You live in. You can appoint people to posts, dismiss them and assign their bedrooms."))

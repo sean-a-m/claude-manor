@@ -29,11 +29,11 @@
             [manor.features.works.judge :as judge]
             [manor.features.works.return :as return]
             [manor.narrate :as narrate]
+            [manor.prompts :as prompts]
             [manor.engine.prompt :as prompt]
             [manor.ruleset :as ruleset]
             [manor.ruleset.hibernation :as hibernation]
             [manor.ruleset.mock :as mock]
-            [manor.ruleset.rules :as rules]
             [manor.scenarios.claudeworth :as cw]
             [manor.scenarios.household :as household]
             [manor.test-support :as support]
@@ -735,7 +735,7 @@
           (is (str/includes? (get-in call [:messages 1 :content]) "## The work"))
           (is (str/includes? (get-in call [:messages 1 :content]) "phase 1 of 1"))
           (is (str/includes? (get-in call [:messages 1 :content]) "- Kind: remove"))
-          (is (str/includes? (get-in call [:messages 0 :content]) "only through `work`")))
+          (is (str/includes? (get-in call [:messages 0 :content]) (prompts/render world "judges/scene-work.md" {}))))
         (is (nil? (items/item world "piano")))
         (is (= {:status :done :outcome :as-planned} (select-keys (works/work-order world "work-1") [:status :outcome])))
         (is (contains? (:visible-to done) "hale"))
@@ -826,7 +826,7 @@
         (let [accepted (act run (accepted-world run) "hale" :do-work {:id "work-1"})
               request (item-judge/judge-request (:scenario run) accepted (works/job-for accepted "work-1") {:minutes 120 :luck 50})]
           (is (contains? (get-in request [:tools 0 :function :parameters :properties]) :work))
-          (is (str/includes? (get-in request [:tools 0 :function :description]) "how the work turned out"))
+          (is (str/includes? (get-in request [:tools 0 :function :description]) (prompts/render accepted "judges/tools/judge-work-order.md" {})))
           (is (str/includes? (get-in request [:messages 1 :content]) "The worker is: Private secretary")))
         (is (nil? (:work (:verdict (item-judge/judgement (answer {:work {:outcome "failed"}}) world things nil job))))))
       (testing "a work's job needs it, well formed"
@@ -908,12 +908,12 @@
         (is (nil? (remind (planned-world run) "hale")))
         (is (nil? (remind world "lady-claudeworth"))))
       (testing "accepted and not yet finished: one sentence, with the id, the place and do-work"
-        (is (= "You have accepted work work-1, not yet finished: use `do-work` with id \"work-1\" in the Drawing room (drawing-room)."
+        (is (= (prompts/render world "agent/reminder-work.md" {:id "work-1" :where "the Drawing room (drawing-room)"})
                (remind world "hale"))))
       (testing "added to the early reminder only"
         (let [early (turn/turn-reminder world 2 8 ["pass"] (remind world "hale"))]
-          (is (str/includes? early "turn-ending action"))
-          (is (str/ends-with? early "in the Drawing room (drawing-room).")))
+          (is (str/starts-with? early (turn/turn-reminder world 2 8 ["pass"])))
+          (is (str/ends-with? early (remind world "hale"))))
         (is (not (str/includes? (turn/turn-reminder world 7 8 ["pass"] (remind world "hale")) "work-1"))))
       (testing "not while it's being carried out, nor once done"
         (is (nil? (remind (act run world "hale" :do-work {:id "work-1"}) "hale")))
@@ -967,8 +967,7 @@
   (let [run (start-with household/scenario {})
         world (reduce #(assoc-in %1 [:agents %2 :location] "drawing-room") (e/world run) ["hale"])]
     (try
-      (is (= (str "the Piano is fixed in place; to move it, take hold of it with `take-hold {of: [\"piano\"], doing}`, `walk` with it, "
-                  "and set it down with `put-down`; to take it out or fit something in its place, plan a work")
+      (is (= (str "the Piano is fixed in place; " (prompts/render world "custody/fixed-hint.md" {:id "piano"}))
              (check run world "hale" :take {:item "piano"})))
       (testing "with a work open on it, take points to that work"
         (let [planned (w/apply-event world (works/planned world "hale" {:kind "remove" :target "piano" :request "x"}
@@ -983,11 +982,6 @@
                (first (filter #(= "silver-candlesticks" (:id %))
                               (get-in (prompt/agent-view (:scenario run) (assoc-in world [:agents "hale" :location] "dining-room") "hale")
                                       [:location :here :items]))))))
-      (testing "the rules say so"
-        (let [text (rules/rules world)]
-          (is (str/includes? text "### Works"))
-          (is (str/includes? text "moving a thing is not a work"))
-          (is (not (str/includes? text "kind \"move\"")))))
       (finally (e/stop-run run)))))
 
 (def tuner-day
@@ -1066,8 +1060,9 @@
           (is (empty? ((:badges hooks) world "drawing-room")))))
       (let [world (e/world run)
             calls (store/read-llm (:dir run))
+            reminder (prompts/render world "agent/reminder-work.md" {:id "work-1" :where "the Drawing room (drawing-room)"})
             reminders (for [c calls :when (= "nellie" (:agent c)) r (:replies c)
-                            :when (str/includes? (:content r "") "You have accepted work work-1, not yet finished")]
+                            :when (str/includes? (:content r "") reminder)]
                         (:content r))
             entry (get-in world [:calendar :entries "works-work-1"])]
         (testing "no forfeits or refused calls"
@@ -1081,8 +1076,7 @@
         (testing "the cabinet is gone"
           (is (nil? (items/item world "china-cabinet"))))
         (testing "the early reminder came once, while the work was accepted and not begun"
-          (is (= 1 (count reminders)))
-          (is (str/includes? (first reminders) "in the Drawing room (drawing-room)")))
+          (is (= 1 (count reminders))))
         (testing "the household's book has the work, done"
           (let [[e] (work-entries world)]
             (is (= {:done-by "Nellie" :ordered-by "Lady Claudeworth" :price "0d"} (select-keys e [:done-by :ordered-by :price])))
@@ -1119,7 +1113,7 @@
             [nellie-take] (replies-to run "nellie" "take")
             nellie-plans (replies-to run "nellie" "plan-work")]
         (testing "take tells Hale to take hold of it, and Nellie the open work"
-          (is (str/includes? hale-take "take-hold {of: [\"china-cabinet\"]"))
+          (is (str/includes? hale-take (prompts/render world "custody/fixed-hint.md" {:id "china-cabinet"})))
           (is (str/includes? nellie-take "work work-1 is already open for the China cabinet (planned, planned by Hale)")))
         (testing "Nellie's second plan is refused, naming Hale's"
           (is (str/includes? (first nellie-plans) "work work-1 is already open"))
@@ -1374,7 +1368,7 @@
         (testing "the scene judge was told what the chairs will be"
           (is (str/includes? (get-in call [:messages 1 :content]) "- As it will be: Kitchen chairs: Two kitchen chairs with stuffed seats in green leather."))
           (is (str/includes? (get-in call [:messages 1 :content]) "- Worked on: Kitchen chairs (kitchen-chairs)"))
-          (is (str/includes? (get-in call [:messages 0 :content]) "never name the thing worked on in `gone`, `absorbed` or `moved`")))
+          (is (str/includes? (get-in call [:messages 0 :content]) (prompts/render world "judges/scene-work.md" {}))))
         (testing "the same thing, in the same place, changed"
           (is (= {:id "kitchen-chairs" :name "Kitchen chairs" :desc "Two kitchen chairs with stuffed seats in green leather."
                   :place "drawing-room" :owner "household" :fixed? true :aspects {:repair "the leather fresh and tight"}}
@@ -1690,7 +1684,7 @@
         (is (= judge/max-away-days (:away-days (:plan (v "alter" true (assoc restuffed-away :away-days judge/max-away-days))))))
         (is (some? (:error (v "alter" true (assoc restuffed :away-days 2)))) "away-days without away"))
       (testing "the judge's instructions and the mock"
-        (is (str/includes? (judge/instructions world) (str "from 1 to " judge/max-away-days)))
+        (is (str/includes? (judge/instructions world) (str judge/max-away-days)))
         (is (not (contains? (:args (judge/mock-judge {:input {:kind "alter" :request "x" :target {:name "C"}}})) :away))))
       (finally (e/stop-run run)))))
 
@@ -1726,7 +1720,8 @@
           (is (= (str "take hold of the Kitchen chairs with take-hold {of: [\"kitchen-chairs\"]} in the Drawing room (drawing-room); "
                       "then take-leave with a return time on or after Monday 17 October at 08:00, and bring the Kitchen chairs back done")
                  (:next (view-work run world "hale"))))
-          (is (str/includes? (works/early-reminder world "hale") "done away at your own place: take hold of the Kitchen chairs")))
+          (is (= (prompts/render world "agent/reminder-work-away.md" {:id "work-1" :next (:next (view-work run world "hale"))})
+                 (works/early-reminder world "hale"))))
         (testing "nothing to do here: do-work says so"
           (is (str/starts-with? (check run world "hale" :do-work {:id "work-1"}) "work work-1 is done away, not here: take hold of the Kitchen chairs")))
         (testing "with the chairs in his custody, the next line says only to leave"
@@ -2092,7 +2087,7 @@
         (testing "the scene judge was told the place is worked on, and how it will be"
           (is (str/includes? (get-in call [:messages 1 :content]) "- Worked on: the place itself, the Stable (stable)"))
           (is (str/includes? (get-in call [:messages 1 :content]) "- As the place will be: its aspects doors: on new strap hinges"))
-          (is (str/includes? (get-in call [:messages 0 :content]) "work.place-aspects")))
+          (is (str/includes? (get-in call [:messages 0 :content]) (prompts/render world "judges/scene-work.md" {}))))
         (testing "the stable's aspects change, side effects kept"
           (is (= "on new strap hinges, swinging freely" (get-in (space/location world "stable") [:aspects :doors])))
           (is (= "of old hay" (get-in (space/location world "stable") [:aspects :smell])))

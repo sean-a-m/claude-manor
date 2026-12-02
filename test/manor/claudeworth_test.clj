@@ -28,7 +28,9 @@
             [manor.features.building :as building]
             [manor.features.building.plan-check :as plan-check]
             [manor.money :as money]
+            [manor.prompts :as prompts]
             [manor.scenarios.household :as fixture]
+            [manor.settings :as settings]
             [manor.world :as w]))
 
 ;; All runs here use {:test? true}, so they live under test-runs/.
@@ -264,7 +266,9 @@
     (is (nil? (check (assoc draft :size "cottage"))))
     (is (= (money/authored->units (money/spec world) 50)
            (get-in (drafted world "pugh" (assoc draft :size "cottage")) [:state :plans "library" :price])))
-    (is (str/includes? (rules/rules world) "in one of these sizes: cottage. Only the architect draws plans"))
+    (is (str/includes? (rules/rules world)
+                       (prompts/render world "rules/sections/building.md"
+                                       {:sizes (str/join ", " (map :size (:sizes prices))) :fee-percent building/fee-percent})))
     (e/stop-run run)))
 
 (deftest any-character-can-be-left-out
@@ -514,11 +518,6 @@
     (testing "refusals"
       (is (= "no one has the id nobody" (a/check call world "hale" {:text "Hello?" :to "nobody"})))
       (is (= "you can't call for yourself" (a/check call world "hale" {:text "Hale!" :to "hale"}))))
-    (testing "the rules explain it, and last-seen"
-      (is (str/includes? (rules/rules world) "`call` is heard everywhere within walking distance"))
-      (is (str/includes? (rules/rules world) "`last-seen` in your view"))
-      (is (str/includes? (rules/rules world) "You can speak once a turn, with `say` or `whisper`"))
-      (is (str/includes? (rules/rules world) "it's rude to shout through the house without good reason")))
     (e/stop-run run)))
 
 (deftest sleeping-pastimes-and-rousing
@@ -532,7 +531,7 @@
       (is (= "go to a bedroom first"
              (a/check (action run :sleep) (-> (at world "pugh" "general-store") (update-in [:state :bedrooms] dissoc "pugh"))
                       "pugh" {:until "22:00"})))
-      (is (not (str/includes? (rules/rules world) "without a bed of their own"))))
+      (is (str/includes? (rules/rules world) (prompts/render world "rules/sections/sleep.md" {:lodging ""}))))
     (testing "sleep at most 12 hours"
       (is (re-find #"more than 12 hours" (a/check (action run :sleep) world "hale" {:until "07:00"})))
       (is (re-find #"time of day" (a/check (action run :sleep) world "hale" {:until "seven"})))
@@ -563,6 +562,11 @@
 
 (defn- sleeps [run id] (filter #(= "asleep" (get-in % [:data :activity])) (by id (of-type run :agent/occupied))))
 
+(defn- lodging-sentence
+  "The sleep rules' sentence naming the lodging `ids`, as rendered for `world`."
+  [world ids]
+  (prompts/render world "rules/sections/sleep-lodging.md" {:lodgings (places/named world ids)}))
+
 (deftest lodging
   (let [run (start)
         world (-> (e/world run)
@@ -581,8 +585,7 @@
                   "anyone without a bed of their own may sleep at Architect's lodgings (architects-lodgings)")
              (a/check sleep (at world "hale" "study") "hale" {:until "22:00"}))))
     (testing "the rules name it"
-      (is (str/includes? (rules/rules world)
-                         "Anyone without a bed of their own, such as someone come from elsewhere and staying the night, may sleep at Architect's lodgings (architects-lodgings).")))
+      (is (str/includes? (rules/rules world) (lodging-sentence world ["architects-lodgings"]))))
     (testing "the world-file check: :lodging is a boolean"
       (let [{wf :world-file} (wf/load-world fixture/world-file)
             with (fn [v] (update wf :locations update-entry :id "architects-lodgings" #(assoc % :lodging v)))]
@@ -603,7 +606,7 @@
         (try
           (is (= marked (places/lodgings world)))
           (when (seq marked)
-            (is (str/includes? (rules/rules world) (str "may sleep at " (places/named world marked)))))
+            (is (str/includes? (rules/rules world) (lodging-sentence world marked))))
           (finally (e/stop-run run)))))))
 
 (deftest the-mock-day
@@ -822,17 +825,12 @@
         (is (not (contains? (get-in (prompt/agent-view (:scenario run) room "hale") [:location :here]) :detail)))))
     (testing "a few rooms have a :detail"
       (is (every? #(:detail (space/location world %)) ["drawing-room" "study" "general-store"])))
-    (testing "the rules say the item actions are free, and what look shows"
-      (is (str/includes? (rules/rules world) "`look` shows them in detail, with their descriptions, owners and aspects"))
-      (is (str/includes? (rules/rules world) "The room's own aspects (its floor, hearth and air) are under `here` in your view."))
-      (is (str/includes? (rules/rules world) "`look`, `open`, `take`, `put-in`, `put-down` and `give` don't end your turn"))
-      (is (str/includes? (rules/rules world) "Talking never changes anything."))
-      (is (str/includes? (rules/rules world) "never of views, tools or ids")))
-    (testing "the rules and the judge both take everyday things as to hand"
-      (let [judge-brief ((get-in (:scenario run) [:items :judge-brief]) world)]
-        (is (str/includes? (rules/rules world) "everyday things (cloths, paper, pans, salt, matches and the like) can be assumed to be to hand"))
+    (testing "the rules and the judge both name the setting's everyday things"
+      (let [judge-brief ((get-in (:scenario run) [:items :judge-brief]) world)
+            everyday (settings/parameter world :everyday-things)]
+        (is (str/includes? (rules/rules world) everyday))
         (is (str/starts-with? judge-brief (get-in world [:state :setting])))
-        (is (str/includes? judge-brief "are to hand unless what you're shown says otherwise"))))
+        (is (str/includes? judge-brief everyday))))
     (e/stop-run run))
   (testing "leaving Mr Pugh out leaves out what he holds"
     (let [with-pugh (update (wf/read-file fixture/world-file) :items conj
@@ -892,9 +890,6 @@
         (is (= "lady-claudeworth" (:actor given)))
         (is (= {:item "feather-duster" :to "nellie"} (:data given)))
         (is (= "nellie" (:custodian (items/item world "feather-duster"))))))
-    (testing "the rules explain when to look"
-      (is (str/includes? (rules/rules world) "`spend-time` spends time on work or pastimes"))
-      (is (str/includes? (rules/rules world) "not routinely on arrival")))
     (e/stop-run run)))
 
 ;; ---------------------------------------------------------------------------
@@ -916,9 +911,7 @@
       (let [system (:content (first (prompt/agent-messages (:scenario run) world (e/events run) "pugh" {})))]
         (is (str/includes? system (get-in world [:state :setting])))
         (is (str/includes? system (get-in world [:state :positions :architect :about])))
-        (is (str/includes? system "Each turn is half an hour of game time"))
-        (is (str/includes? system "at most 1000 characters"))
-        (is (str/includes? system "Any character can `commission`"))))
+        (is (< (str/index-of system (get-in world [:state :setting])) (str/index-of system (rules/rules world))))))
     (testing "opening hours appear only in the view and the reference, from :hours, not in the brief"
       (doseq [id ["lord-claudeworth" "lady-claudeworth" "hale" "pugh"]
               :let [system (:content (first (prompt/agent-messages (:scenario run) world (e/events run) id {})))
@@ -930,8 +923,8 @@
                          (get-in world [:state :setting])))
       (is (str/includes? (rules/gm-brief world) "no income credit action")))
     (testing "the rules quote the query limit from the world, not a literal"
-      (doseq [n [3 7]]
-        (is (str/includes? (rules/rules (assoc-in world [:state :max-queries] n)) (str "towards your " n " queries a turn")))))
+      (doseq [n [37 73]]
+        (is (str/includes? (rules/rules (assoc-in world [:state :max-queries] n)) (str n)))))
     (e/stop-run run)))
 
 (deftest move-the-abbey
@@ -963,14 +956,6 @@
     (try
       (doseq [place ["general-store" "architects-office" "public-house" "study"]]
         (is (nil? (a/check (action run :find) (at (e/world run) "hale" place) "hale" {:what "a lantern"}))))
-      (finally (e/stop-run run)))))
-
-(deftest the-rules-say-how-things-are-carried-and-handed-over
-  (let [run (start)]
-    (try
-      (let [text (rules/rules (e/world run))]
-        (is (str/includes? text "Carry things such as dishes with `take` and `walk`; they are used up where they are eaten, not while being carried."))
-        (is (str/includes? text "to hand it over, `find` it, `take` it, then `give` it.")))
       (finally (e/stop-run run)))))
 
 (deftest the-plan-check

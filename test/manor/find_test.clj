@@ -136,7 +136,7 @@
                                          (assoc :lacking (apply str (repeat 200 "x")))))))
           (is (= {:type "string" :minLength 1 :maxLength 100}
                  (get-in request [:tools 0 :function :parameters :properties :lacking])))
-          (is (str/includes? (item-find/finder-instructions {}) "values 1–100"))))
+          (is (str/includes? (item-find/finder-instructions {}) (str items/advised-aspect)))))
       (finally (e/stop-run run)))))
 
 (deftest finder-actor-context-and-container-contents

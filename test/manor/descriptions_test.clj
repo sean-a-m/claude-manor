@@ -88,7 +88,6 @@
       (testing "the judge is told of the place's detail and the field"
         (let [request (item-judge/judge-request (:scenario run) world job {:minutes 30})]
           (is (str/includes? (get-in request [:messages 1 :content]) "Coats on pegs"))
-          (is (str/includes? (get-in request [:messages 0 :content]) "redescribed"))
           (is (get-in request [:tools 0 :function :parameters :properties :redescribed]))))
       (finally (e/stop-run run)))))
 

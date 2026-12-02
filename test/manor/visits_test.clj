@@ -30,6 +30,7 @@
             [manor.features.visits.judge :as judge]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.scenarios.claudeworth :as cw]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
@@ -175,7 +176,7 @@
                  (check run world "hale" :invite (invite "post" "mrs-bell" "10:00"))))
           (is (= "by post, the earliest they can be here is Saturday 15 October, 23:00"
                  (check run world "lord-claudeworth" :invite (assoc (invite "post" "mrs-bell" "22:00") :date "1904-10-15"))))
-          (is (= "give the date like \"1904-10-15\" and the time like \"19:00\""
+          (is (= (prompts/render world "docs/visits/time-format.md" {:example-date (prompts/example-date world)})
                  (check run world "lord-claudeworth" :invite (invite "post" "mrs-bell" "teatime"))))
           (is (nil? (check run world "lord-claudeworth" :invite (invite "post" "mrs-bell" "10:00" :bedroom "drawing-room"))))
           (doseq [bedroom ["post-office" "postmistress-room" "unknown"]]
@@ -794,8 +795,8 @@
       (let [world (e/world run)]
         (is (str/includes? (get-in (a/->tool invite world) [:function :description]) "my father, Sir Henry Vane"))
         (is (str/includes? (visits/rules world) "my father, Sir Henry Vane"))
-        (testing "hiring's rules say new staff come only when sent for"
-          (is (str/includes? (rules/rules world) "come only when sent for")))
+        (testing "the rules have hiring's section on sending for people"
+          (is (str/includes? (rules/rules world) (contacts/rules world))))
         (is (= "give who (their id) or person (who they are, in your words), not both"
                (check run world "lord-claudeworth" :invite {:by "post" :who "mrs-bell" :person "Mrs Bell"
                                                             :date "1904-10-16" :time "10:00" :stay "x"})))
@@ -1108,7 +1109,8 @@
                              [(assoc homecoming :bedroom "post-office") "bedroom must be"]
                              [(assoc homecoming :known-to ["nobody"]) "unknown: nobody"]
                              [(assoc homecoming :known-to "hale") ":known-to must be a vector"]
-                             [(assoc homecoming :date "1904-99-99") "give the date like"]]]
+                             [(assoc homecoming :date "1904-99-99")
+                              (prompts/render {} "docs/visits/time-format.md" {:example-date "1904-10-16"})]]]
       (is (str/includes? (init-failure [spec] {:start "1904-10-16T08:00"}) expected)))))
 
 (deftest operator-schedules-a-guest-already-here-from-elsewhere

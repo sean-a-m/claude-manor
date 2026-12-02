@@ -144,26 +144,102 @@
 ;; ---------------------------------------------------------------------------
 ;; Reading and checking
 
-(defn read-file
-  "Read EDN from a file path, or else a classpath resource of that name."
+(defn- read-one
+  "The one EDN form in `readable` (a file or a URL), named `source` in errors."
+  [source readable]
+  (try
+    (with-open [reader (java.io.PushbackReader. (io/reader readable))]
+      (let [form (edn/read {:eof ::eof} reader)]
+        ;; A second form means the file has more than the one world map. Without
+        ;; this check `edn/read-string` reads the first form and silently ignores
+        ;; the rest, so a stray or missing bracket drops whole sections (:items,
+        ;; :agents) and the file still looks as though it loaded.
+        (when-not (= ::eof (edn/read {:eof ::eof} reader))
+          (throw (ex-info "there is more than one form in the file; it must hold one world map"
+                          {:source source})))
+        form))
+    (catch Exception e
+      (throw (ex-info (str "world file " source " is not valid EDN: " (ex-message e)) {:source source} e)))))
+
+(defn- jar-directory?
+  "Whether classpath resource `url` is a directory inside a jar."
+  [^java.net.URL url]
+  (let [conn (.openConnection url)]
+    (and (instance? java.net.JarURLConnection conn)
+         (boolean (some-> ^java.net.JarURLConnection conn .getJarEntry .isDirectory)))))
+
+(defn world-dir
+  "The directory `source` names, a path or a classpath resource, if it names
+  one: a world written as sub-files. Nil for a single file."
   [source]
   (let [f (io/file (str source))
         r (when-not (.exists f) (io/resource (str source)))]
-    (when-not (or (.exists f) r)
-      (throw (ex-info (str "no world file " source " (looked for a file and a classpath resource)") {:source source})))
-    (try
-      (with-open [reader (java.io.PushbackReader. (io/reader (or r f)))]
-        (let [form (edn/read {:eof ::eof} reader)]
-          ;; A second form means the file has more than the one world map. Without
-          ;; this check `edn/read-string` reads the first form and silently ignores
-          ;; the rest, so a stray or missing bracket drops whole sections (:items,
-          ;; :agents) and the file still looks as though it loaded.
-          (when-not (= ::eof (edn/read {:eof ::eof} reader))
-            (throw (ex-info "there is more than one form in the file; it must hold one world map"
-                            {:source source})))
-          form))
-      (catch Exception e
-        (throw (ex-info (str "world file " source " is not valid EDN: " (ex-message e)) {:source source} e))))))
+    (cond
+      (.isDirectory f) f
+      (nil? r) nil
+      (= "file" (.getProtocol r)) (let [d (io/file r)] (when (.isDirectory d) d))
+      ;; The project runs from its source tree (deps.edn), never from a jar, so
+      ;; listing a directory inside one isn't supported.
+      (jar-directory? r) (throw (ex-info (str "world directory " source " is inside a jar; a world written as"
+                                              " sub-files must be read from the filesystem")
+                                         {:source source})))))
+
+(defn dir-files
+  "The sub-files of a world directory: its *.edn files, sorted by name."
+  [dir]
+  (vec (sort-by #(.getName ^java.io.File %)
+                (filter #(and (.isFile ^java.io.File %) (str/ends-with? (.getName ^java.io.File %) ".edn"))
+                        (.listFiles (io/file dir))))))
+
+(defn join-problems
+  "What stops `parts`, [file-name map] pairs, from being joined into one world
+  map, as readable strings (empty if nothing): a file that isn't a map, a
+  section written in two files that isn't a list or map in each, and the same
+  key written in two files' maps."
+  [parts]
+  (let [maps (filter (comp map? second) parts)
+        files #(str/join ", " (map first %))]
+    (concat
+     (when (empty? parts) ["the directory has no .edn files"])
+     (for [[file m] parts :when (not (map? m))] (str file ": a sub-file must hold one map"))
+     (for [k (distinct (mapcat (comp keys second) maps))
+           :let [writers (filter #(contains? (second %) k) maps)
+                 vs (map #(get (second %) k) writers)]
+           :when (> (count writers) 1)
+           p (cond
+               (every? vector? vs) []
+               (every? map? vs) (for [inner (distinct (mapcat keys vs))
+                                      :let [in (filter #(contains? (get (second %) k) inner) writers)]
+                                      :when (> (count in) 1)]
+                                  (str (pr-str k) " " (pr-str inner) " is written in more than one file: " (files in)))
+               :else [(str (pr-str k) " is written in more than one file (" (files writers)
+                           "); only a list or a map can be split across files")])]
+       p))))
+
+(defn join-parts
+  "One world map from `parts`, [file-name map] pairs in order: a section that
+  is a list in each file is concatenated, a map merged. Check `join-problems` first."
+  [parts]
+  (apply merge-with (fn [a b] (if (and (vector? a) (vector? b)) (into a b) (merge a b)))
+         (map second parts)))
+
+(defn read-file
+  "Read a world map from a file path, or else a classpath resource of that
+  name. A directory (such as \"worlds/my-world/\") is a world written as
+  sub-files: each of its *.edn files holds one map, and they are joined in
+  name order (`join-parts`); what stops them joining throws, as a list."
+  [source]
+  (if-let [dir (world-dir source)]
+    (let [parts (mapv (fn [^java.io.File f] [(.getName f) (read-one (str (io/file (str source) (.getName f))) f)])
+                      (dir-files dir))]
+      (when-let [ps (seq (join-problems parts))]
+        (throw (ex-info (str "world directory " source " has problems:\n- " (str/join "\n- " ps)) {:problems (vec ps)})))
+      (join-parts parts))
+    (let [f (io/file (str source))
+          r (when-not (.exists f) (io/resource (str source)))]
+      (when-not (or (.exists f) r)
+        (throw (ex-info (str "no world file " source " (looked for a file and a classpath resource)") {:source source})))
+      (read-one source (or r f)))))
 
 (defn ->clock
   "The clock from :meta, if the file sets a :start time."
@@ -530,6 +606,16 @@
                         (conj present k)])
                      [s :persona (set (keys original))]
                      kvs)))))
+
+(defn edit-agent-text
+  "`texts`, a map of world file texts (a single file's, or each sub-file's of
+  a directory) with `f` applied to the one whose :agents holds the agent
+  called `agent-name`, as (f text agent-name). The others are untouched."
+  [texts agent-name f]
+  (let [holds? (fn [s] (some #(= agent-name (:name %)) (:agents (edn/read-string s))))
+        k (or (some (fn [[k s]] (when (holds? s) k)) texts)
+              (throw (ex-info (str "no agent called " agent-name " in the world file") {:agent agent-name})))]
+    (update texts k f agent-name)))
 
 (defn ->edn-string
   "Serialize a world file as EDN. Generated files have no formatting contract."

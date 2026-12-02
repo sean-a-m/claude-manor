@@ -72,6 +72,49 @@
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"has problems:\n- "
                               (wf/load-world (str (io/file dir "bad.edn")))))))))
 
+(def hamlet-split "test/fixtures/hamlet-split")
+
+(deftest world-directories
+  (testing "a directory of sub-files loads to the same world as the single file"
+    (is (= (wf/read-file hamlet) (wf/read-file hamlet-split)))
+    (is (= (dissoc (wf/load-world hamlet) :world-file) (dissoc (wf/load-world hamlet-split) :world-file))))
+  (testing "as a classpath resource directory too (test/ is on the classpath)"
+    (is (= (wf/read-file hamlet) (wf/read-file "fixtures/hamlet-split/"))))
+  (testing "a run starts from it, and saves the joined world"
+    (let [run (hamlet-run {:world-file hamlet-split})]
+      (is (= (wf/read-file hamlet) (store/read-world-start (:dir run))))
+      (e/stop-run run)))
+  (testing "what stops sub-files joining is reported, naming the files"
+    (let [dir (doto (io/file (store/run-dir (str (gensym "split-")) true) "world") .mkdirs)
+          write! (fn [file m] (spit (io/file dir file) (pr-str m)))]
+      (write! "a.edn" {:meta {:name "A"} :locations [{:id "hall" :name "Hall"}]})
+      (write! "b.edn" {:meta {:name "B"} :locations [{:id "porch" :name "Porch"}]})
+      (write! "c.edn" {:locations [] :motto "one"})
+      (write! "d.edn" {:motto "two"})
+      (spit (io/file dir "notes.txt") "not read")
+      (let [message (try (wf/load-world (str dir)) nil (catch clojure.lang.ExceptionInfo e (ex-message e)))]
+        (is (str/includes? message ":meta :name is written in more than one file: a.edn, b.edn"))
+        (is (str/includes? message ":motto is written in more than one file (c.edn, d.edn)"))
+        (is (not (str/includes? message ":locations"))))
+      (testing "a file that isn't a map"
+        (write! "e.edn" [1 2])
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"e.edn: a sub-file must hold one map"
+                              (wf/read-file (str dir)))))))
+  (testing "the joined world still goes through the checks"
+    (let [dir (doto (io/file (store/run-dir (str (gensym "split-")) true) "world") .mkdirs)]
+      (spit (io/file dir "a.edn") (pr-str {:locations [{:id "hall" :name "Hall"}]}))
+      (spit (io/file dir "b.edn") (pr-str {:locations [{:id "hall" :name "Hall again"}]}))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"location \"hall\" is defined 2 times"
+                            (wf/load-world (str dir)))))))
+
+(deftest agent-text-edits-touch-only-the-file-that-holds-the-agent
+  (let [texts (into {} (map (juxt #(.getName %) slurp)) (wf/dir-files hamlet-split))
+        edited (wf/edit-agent-text texts "Ben" #(wf/set-agent-keys %1 %2 [[:manner "Cheerful."]]))]
+    (is (= (dissoc texts "2-village.edn") (dissoc edited "2-village.edn")))
+    (is (= "Cheerful." (:manner (second (:agents (edn/read-string (edited "2-village.edn")))))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no agent called Zed"
+                          (wf/edit-agent-text texts "Zed" #(wf/set-agent-keys %1 %2 [[:manner "x"]]))))))
+
 (deftest serialization-keeps-all-data-regardless-of-repl-print-settings
   (let [data {:meta {:name "Tiny world"}
               :locations [{:id "hall" :name "Hall" :custom {:nested [1 2 3]}}]

@@ -258,7 +258,7 @@ follows 5; 7 is independent and can run beside any of them in its own worktree.
 | 4 | Actions on the projection: `:valid?` on both worlds, `:reply` on the projection, paths for `walk` and `travel`, `find-person` | `actions.clj`, `engine/resolve.clj`, `ruleset/actions.clj`, `ruleset/places.clj`, `judging/find_person.clj` |
 | 5 | Learning from state in `emit!` | `engine/run.clj` |
 | 6 | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
-| 7 | Worlds as directories of sub-files | `core/worldfile.clj`, `core/people.clj` |
+| 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
 | 8 | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
 
 **The tests that carry it** (phases 3 and 4). The fixture is small (a few places, one of

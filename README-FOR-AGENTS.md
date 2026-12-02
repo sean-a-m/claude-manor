@@ -187,7 +187,9 @@ character descriptions as input** — only the authored `:situation`, sent as th
 so the person written fits the scenario. It keeps names, sex, jobs and situations. Each call uses a
 fresh seed, printed and recorded for reproduction; pass `{:seed 1}` for repeatable traits.
 It writes the result into the file for review with `git diff`; see "People and traits" in
-[docs/scenario-authoring.md](docs/scenario-authoring.md).
+[docs/scenario-authoring.md](docs/scenario-authoring.md). A world may also be a directory of EDN
+sub-files joined into one ("World files" there); `roll-cast!` then edits each character in the
+sub-file that holds them.
 Positions (a shared catalogue in `resources/settings/england-1904/positions.edn`), posts and situations are described
 under "Positions, posts and situations" there.
 

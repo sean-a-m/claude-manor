@@ -2818,6 +2818,17 @@ in `:init`:
   that appeared to load).
   It returns `{:space :clock :agents :items :calendar :visits :world-file}` (each of the middle
   ones only if the file has it). Read your own sections from `:world-file`.
+- **A world may be a directory of sub-files** instead of one file: name the directory where a
+  file would go (`:world-file "worlds/my-world/"`, a path or a classpath resource directory).
+  Each of its `*.edn` files holds one map (one form, as above; other files are ignored), and
+  they are joined in memory, in file-name order, into one world map before the checks: a section
+  that is a list in each file is concatenated (locations from two files, in that order), a
+  section that is a map in each is merged. The same key written in two files' maps (`:meta
+  :name` twice), or any other section written in two files, is a problem that names the files.
+  The run's `world-start.edn` and the exported `map.edn` are single joined files. `roll-cast!`
+  edits each agent in the sub-file that holds them and leaves the others alone. A directory
+  must be read from the filesystem: the project runs from its source tree, and a directory
+  inside a jar is refused with that message.
 - An agent with `:away? true` (a boolean, checked) is in the run but **away from the start**: the
   engine spawns them like everyone else at initialization (post, bedroom, situation, held items
   and all), then emits `:people/departed` at once, all of it `:visible-to :system`, so nobody sees

@@ -557,6 +557,22 @@
           (is (empty? (:rolled result)))
           (is (= #{"Ada"} (set (keys (:failed result))))))))))
 
+(deftest roll-cast-edits-a-directory-world-in-the-sub-file-that-holds-each-agent
+  (let [dir (scratch-dir "roll-cast-dir")
+        world (doto (io/file dir "world") .mkdirs)
+        agent {:name "Ada" :role :groom :sex :male :location "stable" :situation "You serve at the stable."}
+        files {"1-meta.edn" (str ";; kept\n" (pr-str {:meta {:setting "England, 1904."} :roles {:groom {:title "Groom"}}}))
+               "2-ada.edn" (pr-str {:agents [agent]})
+               "3-ben.edn" (pr-str {:agents [(assoc agent :name "Ben")]})}
+        model (reify llm/LLM (complete [_ _] (polish-response good)))]
+    (doseq [[f text] files] (spit (io/file world f) text))
+    (with-redefs [mcp/connect (fn [& _] ::fake-connection)
+                  mcp/close! (fn [_])
+                  mcp/call-tool (fn [& _] {:value {:people [record]}})]
+      (is (= ["Ada"] (:rolled (people/roll-cast! (str world) {:llm model :dir dir :only ["Ada"] :seed 7})))))
+    (is (= (dissoc files "2-ada.edn") (into {} (for [f ["1-meta.edn" "3-ben.edn"]] [f (slurp (io/file world f))]))))
+    (is (= (:persona good) (:persona (first (:agents (edn/read-string (slurp (io/file world "2-ada.edn"))))))))))
+
 (deftest roll-cast-with-the-mock-polish
   (if-not (bb-available?)
     (println "Skipping roll-cast: bb unavailable")

@@ -8,6 +8,7 @@
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.format :as fmt]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
 (defn- limit-reached
@@ -221,13 +222,14 @@
   supplies the next step's actions from the live world. `remind` (fn
   [turn-state calls-made next-actions]) may add a reminder after a call.
   `ctx` goes to the LLM with each call and `log` into each llm.edn entry.
-  Returns the turn state."
+  The tools' descriptions are rendered from the world as the agent knows it
+  (manor.knowledge/world-for). Returns the turn state."
   [run agent-id {:keys [settings messages actions refresh-actions max-steps call-opts remind ctx log]}]
   (loop [messages messages, actions actions, step 0, st {:finals [] :queries 0 :used [] :nudged false}]
     (if (or (:done? st) (>= step max-steps))
       st
       (let [by-name (a/by-name actions)
-            tools (mapv #(a/->tool % @(:world run)) actions)
+            tools (let [world (knowledge/world-for @(:world run) agent-id)] (mapv #(a/->tool % world) actions))
             request (assoc settings :messages messages :tools tools)
             response (models/complete! run agent-id
                                        (assoc request :ctx (merge {:world @(:world run) :agent-id agent-id

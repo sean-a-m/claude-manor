@@ -249,7 +249,7 @@
   (with its :aspects, if it has any, and under :between what lies between
   it and other places, if anything does), the exits, the people here (the
   dead among them) and where you last saw others. With a clock, times
-  replace round numbers."
+  replace round numbers. A hidden place is marked (manor.knowledge/mark)."
   [world agent-id]
   (let [a (w/agent world agent-id)
         loc-name #(:name (location world %))]
@@ -258,10 +258,12 @@
         {:travelling {:from from :to to :to-name (loc-name to) :arrives (clock/world-label world arrives)}}
         (let [loc (:location a)
               between (between/seen-from world loc)]
-          {:here (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
-                   (seq between) (assoc :between between))
+          {:here (knowledge/mark world [:location loc]
+                                 (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
+                                   (seq between) (assoc :between between)))
            :exits (mapv (fn [{:keys [to travel]}]
-                          {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)})
+                          (knowledge/mark world [:location to]
+                                          {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)}))
                         (exits world loc))
            :people-here (mapv #(person world %) (sort (into (disj (present world loc) agent-id)
                                                              (physical/dead-at world loc))))}))

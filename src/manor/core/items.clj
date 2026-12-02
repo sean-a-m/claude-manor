@@ -654,12 +654,16 @@
     (when (and custodian (not= custodian actor)) [custodian])))
 
 (defmethod knowledge/conceal :item [world [_ id]]
-  ;; The thing and everything inside it at any depth.
-  (if-not (item world id)
-    world
+  ;; The thing and everything inside it at any depth. A thing gone keeps its
+  ;; name under :items-gone for old lines, so that goes too.
+  (cond
+    (item world id)
     (let [ids (cons id (map :id (within world id)))]
       (-> (reduce #(knowledge/concealed %1 [:item %2]) world ids)
-          (update :items #(apply dissoc % ids))))))
+          (update :items #(apply dissoc % ids))))
+    (contains? (:items-gone world) id)
+    (-> world (update :items-gone dissoc id) (knowledge/concealed [:item id]))
+    :else world))
 
 (defmethod knowledge/witnesses :item [world [_ id]]
   ;; Only the direct holder: whoever carries a closed chest doesn't learn of

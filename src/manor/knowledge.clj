@@ -102,6 +102,20 @@
     (reduce conceal world
             (sort (remove #(knows? world agent-id %) (keys (:hidden world)))))))
 
+(defn known-hidden
+  "The hidden subjects `world` still holds, by what it records: in a
+  projection (`world-for`), the hidden things its person knows of; in the
+  world as it is, all of them."
+  [world]
+  (sort (remove (set (:concealed world)) (keys (:hidden world)))))
+
+(defn mark
+  "`shown`, a map that lists `subject` in someone's view, with `:hidden true`
+  when the subject is hidden. Built from a projection, only what its person
+  knows of is there to be marked: the mark tells them not everyone does."
+  [world subject shown]
+  (cond-> shown (hidden? world subject) (assoc :hidden true)))
+
 (defn due-learned
   "The :knowledge/learned events due in `world`: for each hidden subject,
   one for each of its witnesses who doesn't know its current revision."

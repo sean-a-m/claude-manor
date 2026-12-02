@@ -16,20 +16,23 @@
             [manor.core.visitors :as visitors]
             [manor.features.works :as works]
             [manor.features.visits :as visits]
+            [manor.knowledge :as knowledge]
             [manor.ruleset.places :as places]
             [manor.world :as w]))
 
 (defn- places-by-area
   "Every place by area, largest area first: {:house [{:id :name} ...] ...},
-  with opening hours where a place has them."
+  with opening hours where a place has them, and a hidden place marked
+  (manor.knowledge/mark)."
   [world]
   (->> (vals (get-in world [:space :locations]))
        (sort-by :id)
        (group-by #(:domain % :elsewhere))
        (sort-by (comp - count val))
        (reduce (fn [m [domain locs]]
-                 (assoc m domain (mapv #(cond-> (select-keys % [:id :name])
-                                          (:hours %) (assoc :open (str/join "-" (:hours %))))
+                 (assoc m domain (mapv #(knowledge/mark world [:location (:id %)]
+                                                        (cond-> (select-keys % [:id :name])
+                                                          (:hours %) (assoc :open (str/join "-" (:hours %)))))
                                        locs)))
                (array-map))))
 

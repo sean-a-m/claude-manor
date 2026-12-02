@@ -25,17 +25,18 @@
             [manor.engine.turn :as turn]
             [manor.core.occupation :as occupation]
             [manor.core.positions :as positions]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.world :as w]))
 
 (def ^:private max-steps "Model calls for one answer, retries included." 3)
 
 (defn- own-tools
-  "`asked`'s ordinary tools on the live world, as a turn of their own would
-  have them, without what runs other people's calls within it (a
-  conversation, an :ask action)."
+  "`asked`'s ordinary tools on the live world as they know it, as a turn of
+  their own would have them, without what runs other people's calls within
+  it (a conversation, an :ask action)."
   [run asked]
-  (let [world @(:world run)]
+  (let [world (knowledge/world-for @(:world run) asked)]
     (->> (a/available (a/for-role (:actions run) (:role (w/agent world asked)) (positions/capabilities world asked))
                       world asked)
          (remove #(#{:converse :ask} (a/kind %))))))

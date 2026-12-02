@@ -9,8 +9,9 @@ prompt built from the agent's projection, with the neutral phrases, the mark for
 the rules sentence (`test/manor/hidden_prompt_test.clj`, `test/manor/hidden_rules_test.clj`),
 and actions on the projection: checks, kinds and replies, routes for `walk` and `travel`, and
 `find-person` (`test/manor/hidden_actions_test.clj`), and `find` rolling for a hidden thing
-the searcher doesn't know (`test/manor/hidden_find_test.clj`). Phase 8 (a shipped world and
-a real run) is not started. Sections 2 to 9 are
+the searcher doesn't know (`test/manor/hidden_find_test.clj`). Phase 8 is done:
+`palace-court` has hidden things, and a first real run is reviewed in section 13, with two
+faults found and learning in play not yet seen. Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 
@@ -272,6 +273,49 @@ Raised while drafting and settled by the user:
 4. **Wording.** The two phrases of section 6 as written; the mark for knowers is
    `hidden: true`, and may be changed by whoever builds it.
 
+## 13. The first real run (2026-12-02)
+
+`palace-court` on `anthropic-direct/claude-haiku-5-5`, `:tools`, no GM, 10 rounds (08:00 to
+12:30), 387 model calls, $0.97 of a $1.00 limit; kept as
+`old-test-runs/hidden-knowledge-first-run-2026-12-02`. The world gained a hidden closed room
+behind the wardrobe in Tunggiya's bedchamber with her maid Hongxing hiding in it (a twelfth
+person, given out as sent away sick), and three hidden items: the guard officer's letter,
+and Fuca's pills and handkerchief. Tunggiya and Hongxing know the room; Sun knows the room
+and not who is in it, with a goal to go and look; Qiuyue knows nothing of it, with a goal to
+search the bedchamber.
+
+**Held:**
+
+- No request or tool reply to anyone who doesn't know the room contained its id or name (266
+  agent calls checked), nor the ids of the hidden items they don't know.
+- Tunggiya walked into the room twice, talked with Hongxing there and handed her a pot of
+  tea; only the two of them saw any of it.
+- Qiuyue, in Fuca's bedchamber when Tunggiya walked in straight from the room, read
+  "Tunggiya Meixiang goes from somewhere you don't know of to Consort Fuca's bedchamber".
+- The mark `hidden: true` and the rules sentence reached only people who know something
+  hidden. Fuca went into Tunggiya's bedchamber at 12:30 and was shown no exit to the room.
+- `find-person` never offered Hongxing to a seeker who doesn't know the room. No action was
+  rejected over a hidden thing, and nothing threw.
+
+**Faults:**
+
+- **The bedroom list names who sleeps in a hidden room.** Sun, who knows the room, was shown
+  it under the household's bedrooms with "sleeps: Liu Hongxing" from the first round, which
+  is the secret his goal was to find out. A bedroom assignment is a fact about a person that
+  knowing the place gives away.
+- **Everyone is told a hidden person exists.** The starting line "Liu Hongxing (palace-maid)
+  joins." went to every agent. People can't be hidden yet (section 10), so someone in hiding
+  is only as hidden as the place.
+- **`call` reaches into the room** (already in section 10): Hongxing was in the audience of
+  a call from another palace.
+
+**Not seen:** anyone learning anything in play. All nine `:knowledge/learned` events are
+from the start. Sun kept the room in mind for four rounds and never left the charcoal issue
+to go there; Qiuyue never searched the bedchamber. So a `find` on a hidden thing
+(`:item/search-rolled`), a non-knower led into the room, and a knower meeting the person
+inside are still untested with a real model. A second run should start after the charcoal
+issue (`:start` at 11:00 or later), or give the two searchers nothing else to do.
+
 ## 12. Build order
 
 Each phase is one sub-agent's task, with mock tests on a new frozen fixture
@@ -288,7 +332,7 @@ follows 5; 7 is independent and can run beside any of them in its own worktree.
 | 5 (built) | Learning from state in `emit!` | `engine/run.clj` |
 | 6 (built) | `find`: hidden candidates marked, rated and rolled, a hit teaches the searcher | `judging/find.clj`, `resources/prompts/judges/finder.md` |
 | 7 | Worlds as directories of sub-files (built: `read-file` joins a directory, `roll-cast!` edits the sub-file holding each agent) | `core/worldfile.clj`, `core/people.clj` |
-| 8 | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
+| 8 (done, section 13) | Hidden things written into `palace-court`, `docs/scenario-authoring.md`, and one short real run (needs the user's go-ahead) | `resources/worlds/` |
 
 **The tests that carry it** (phases 3 and 4). The fixture is small (a few places, one of
 them hidden, a hidden item, a knower and a non-knower), and these three tests are the

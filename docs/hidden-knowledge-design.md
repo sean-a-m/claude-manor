@@ -10,8 +10,9 @@ the rules sentence (`test/manor/hidden_prompt_test.clj`, `test/manor/hidden_rule
 and actions on the projection: checks, kinds and replies, routes for `walk` and `travel`, and
 `find-person` (`test/manor/hidden_actions_test.clj`), and `find` rolling for a hidden thing
 the searcher doesn't know (`test/manor/hidden_find_test.clj`). Phase 8 is done:
-`palace-court` has hidden things, and a first real run is reviewed in section 13, with two
-faults found and learning in play not yet seen. Sections 2 to 9 are
+`palace-court` has hidden things, and two real runs are reviewed (sections 13 and 14): the
+first found two faults, both fixed; the second saw a knower find the person in the hidden
+room. A `find` that comes on a hidden thing is still unseen with a real model. Sections 2 to 9 are
 the design; section 10 what it leaves for later; section 12 the build order, cut into
 pieces for sub-agents.
 
@@ -354,3 +355,49 @@ to go there; Qiuyue never searched the bedchamber. So a `find` on a hidden thing
 (`:item/search-rolled`), a non-knower led into the room, and a knower meeting the person
 inside are still untested with a real model. A second run should start after the charcoal
 issue (`:start` at 11:00 or later), or give the two searchers nothing else to do.
+
+## 14. The second real run (2026-12-02)
+
+Made to see what the first didn't, with nothing else for the searchers to do. `palace-court`
+on `anthropic-direct/claude-haiku-5-5`, `:tools`, no GM, started at 11:00, 8 rounds (to
+14:30), 127 model calls, $0.28 of a $0.60 limit; kept as
+`old-test-runs/hidden-knowledge-second-run-2026-12-02`. It ran on a temporary copy of the
+world (saved in the run as `world-start.edn`), not the shipped file: the Cloud Brocade people
+only (the other seven left out with `:leave-out`), no calendar, Tunggiya starting with the
+consort, Sun and Qiuyue starting by the pavilion, and their goals rewritten to go and look at
+once (Sun into the closed room, taking Qiuyue as a witness; Qiuyue to search the bedchamber).
+
+**Seen:**
+
+- **A knower found the person inside.** Sun walked into the closed room in the first round and
+  met Hongxing there. He learned who she is by meeting her: the room was in no bedroom list,
+  and no request held a "joins" line (both fixes of section 13 held; every `:agent/spawned`
+  was the GM's only). He swore her to silence, wrote it in his journal as leverage, and
+  pressed Tunggiya with it for three rounds.
+- **A real judge didn't find someone in an unknown place.** Qiuyue, asked along, followed to
+  the bedchamber and looked for Sun twice with `find-person` while he stood in the room behind
+  the wardrobe: not found both times, and she waited an hour for him.
+- **The neutral phrase, three times**, each to Qiuyue: Sun going "to somewhere you don't know
+  of", Sun coming "from somewhere you don't know of" into the bedchamber she stood in, and
+  Tunggiya going there from that bedchamber. She took the last as "Noble Lady Tunggiya has gone
+  out somewhere" and reported it so to her mistress.
+- **No leak.** No request to Fuca or Qiuyue held the room's id or name, Hongxing's name or the
+  quilt, and no hidden item's id reached anyone who doesn't know it (all 106 agent calls).
+
+**What it shows of the gaps:**
+
+- **Told, and still not knowing** (section 7, learning from talk). Sun spoke of "a hidden maid"
+  and "a room behind your wardrobe" before Qiuyue, and her thoughts had "someone hidden behind
+  the wardrobe" from then on. Her table didn't change, so she still couldn't see or enter the
+  room. She didn't try, so no turn was lost to it here; a bolder character would have been
+  refused a walk to a place she had every reason to believe in.
+- **Standing in the room while someone goes through the wardrobe** teaches nothing, as decided
+  (section 2). It read oddly once: Qiuyue watched Tunggiya leave the bedchamber for
+  "somewhere" with no door but the one she came in by.
+
+**Still not seen:** a `find` that comes on a hidden thing (`:item/search-rolled`). Qiuyue
+judged searching a lady's room beneath her and dropped the goal in her second turn, so the
+letter was never looked for. Nor a non-knower led into the room: Sun asked Qiuyue to come
+with words alone and walked off without her. All the `:knowledge/learned` events of both runs
+are from the start. `find` on a hidden thing is covered by the mock tests
+(`test/manor/hidden_find_test.clj`) only.

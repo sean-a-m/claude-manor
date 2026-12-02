@@ -1239,7 +1239,7 @@ the wrong reason, and nobody has yet barred anything themselves (a gate barred b
 left: the open questions in the design's section 6, and a judge
 making a record (6.6).
 
-### B32. Hidden knowledge: built, a first real run reviewed (2026-12-02)
+### B32. Hidden knowledge: built, two real runs reviewed (2026-12-02)
 
 Places and items that only some people know of (`docs/hidden-knowledge-design.md`): a
 `:hidden?` tag on the thing, a table per person of what they know, and each agent's world
@@ -1257,9 +1257,14 @@ people in places the seeker knows), and `find` rating and rolling for a hidden t
 searcher doesn't know, a hit teaching it (phase 6). `palace-court` has hidden things (a closed room with a maid hiding in it, a letter, a
 consort's pills), and a first real run held (the design's section 13,
 `old-test-runs/hidden-knowledge-first-run-2026-12-02`): nobody who didn't know the room was
-shown it. Left from it: the bedroom list names who sleeps in a hidden room to anyone who
-knows the room, a hidden person's arrival is announced to all, and nobody learned anything
-in play, so `find` on a hidden thing is unseen with a real model. It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
+shown it. Its two faults are fixed: a hidden place is never in the household's bedroom list, and
+nobody is told that someone was added to the world (`:agent/spawned` is the GM's only, in
+every scenario). A second run (section 14,
+`old-test-runs/hidden-knowledge-second-run-2026-12-02`) saw a knower walk in and find the
+person hiding there, and a real `find-person` judge fail to find someone in a place the seeker
+doesn't know. Left: a `find` that comes on a hidden thing is unseen with a real model (the
+searcher declined to search), and someone told of a hidden place in talk still can't go to it
+(learning from talk, the design's section 7). It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
 hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
 section 10).
 

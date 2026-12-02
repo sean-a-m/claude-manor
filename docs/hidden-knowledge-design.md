@@ -254,7 +254,10 @@ file that holds each agent. With that, `:knowledge` goes in a file of its own.
   a hidden thing demoted becomes a hidden aspect.
 - **Hidden aspects**, records between places, and facts about people: each is a `conceal`
   method and a subject key such as `[:aspect [:item "vase"] :repair]`.
-- **Sound.** `call` is heard through the whole area, a hidden place included.
+- **Sound.** `call` is heard through the whole area, a hidden place included, and a call made
+  from a hidden place is heard outside it (its place named neutrally to those who don't know
+  it). Left as it is by the user: someone in hiding hears the house, and calling out from a
+  hiding place is the caller's own mistake.
 - **Missing things.** Someone who knew where a thing was and now can't see it isn't told
   anything; they see that it isn't there.
 
@@ -331,15 +334,19 @@ search the bedchamber.
 
 **Faults:**
 
-- **The bedroom list names who sleeps in a hidden room.** Sun, who knows the room, was shown
+- **The bedroom list named who sleeps in a hidden room.** Sun, who knows the room, was shown
   it under the household's bedrooms with "sleeps: Liu Hongxing" from the first round, which
-  is the secret his goal was to find out. A bedroom assignment is a fact about a person that
-  knowing the place gives away.
-- **Everyone is told a hidden person exists.** The starting line "Liu Hongxing (palace-maid)
-  joins." went to every agent. People can't be hidden yet (section 10), so someone in hiding
-  is only as hidden as the place.
-- **`call` reaches into the room** (already in section 10): Hongxing was in the audience of
-  a call from another palace.
+  is the secret his goal was to find out. **Fixed:** a hidden place is never in the
+  household's bedroom list, whoever is looking; its sleeper still has it as their own
+  bedroom (`ruleset/views.clj`).
+- **Everyone was told a hidden person exists.** The starting line "Liu Hongxing (palace-maid)
+  joins." went to every agent. **Fixed, for everyone and not only the hidden:** nobody is
+  told that someone has been added to the world; `:agent/spawned` is the GM's only
+  (`core/spawn.clj`). A character learns of another by meeting them, being told of them or
+  from their own situation.
+
+Not a fault: Hongxing, in the room, heard a `call` made elsewhere in the palace. Someone in
+hiding hears the house; nobody outside learned anything from it.
 
 **Not seen:** anyone learning anything in play. All nine `:knowledge/learned` events are
 from the start. Sun kept the room in mind for four rounds and never left the charcoal issue

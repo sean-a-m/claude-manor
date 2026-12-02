@@ -3491,7 +3491,9 @@ agent's post, bedroom and routine from their spawn spec, so `(spawn! {:role :foo
 Ward" :location "entrance-hall" :bedroom "maids-room"})` gets the footman's brief, a post in the
 household and a bed. Members of the household see the home area's bedrooms (`:kind :bedroom`)
 and other locations assigned to active sleepers, with who sleeps in each, under
-`household.bedrooms` in their view. The home area is `space/home-domain` (not a hard-coded
+`household.bedrooms` in their view. A hidden place is never in that list, even for someone who
+knows the place: knowing a hidden room is there doesn't tell you who sleeps in it. Whoever
+sleeps there still has it as their own `bedroom`. The home area is `space/home-domain` (not a hard-coded
 `:house`). Hiring and guest invitations may assign any existing home-area location, so a box
 room need not change its kind to become someone's bedroom. `sleep` permits any `:bedroom`-kind
 location, the actor's own assigned sleeping room, or the world's **lodging**: any location with

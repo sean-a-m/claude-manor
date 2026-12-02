@@ -7,6 +7,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.engine :as e]
+            [manor.engine.prompt :as prompt]
             [manor.format :as fmt]
             [manor.io.llm :as llm]
             [manor.knowledge :as knowledge]
@@ -103,6 +104,27 @@
             (is (hidden-map? text "priest-hole"))
             (is (hidden-map? text "chalice"))
             (is (not (mentions? text world [:item "letter"]))))))
+      (finally (e/stop-run run)))))
+
+(deftest nobody-is-told-who-is-in-a-hidden-place
+  (let [run (recorded-run)]
+    (try
+      (let [world (e/world run)
+            hole "priest-hole"
+            hider (first (for [[id a] (:agents world) :when (= hole (:location a))] id))
+            hider-name (:name (get-in world [:agents hider]))]
+        (round! run)
+        (testing "someone who doesn't know the place is never told its occupant exists"
+          (is (some? hider))
+          (is (not (str/includes? (request-text run "tom") hider-name))))
+        (testing "the household's bedroom list leaves a hidden place out, even for someone who knows it"
+          (doseq [id ["mrs-ashe" "tom"]
+                  :let [view (prompt/agent-view (:scenario run) (knowledge/world-for world id) id)]]
+            (is (seq (get-in view [:household :bedrooms])) id)
+            (is (not-any? #(= hole (:id %)) (get-in view [:household :bedrooms])) id)))
+        (testing "whoever sleeps there still has it as their own bedroom"
+          (is (= hole (get-in (prompt/agent-view (:scenario run) (knowledge/world-for world hider) hider)
+                              [:you :bedroom])))))
       (finally (e/stop-run run)))))
 
 (deftest every-request-builds

@@ -50,12 +50,17 @@
 
 (defn- home-bedrooms
   "The home area's bedrooms and other rooms assigned for sleeping, with all
-  active assigned sleepers, guests included. [{:id :name :sleeps [names]}]."
+  active assigned sleepers, guests included. [{:id :name :sleeps [names]}].
+  A hidden place is never in it, even for someone who knows the place: the
+  list is what the household commonly knows, and knowing a hidden room is
+  there doesn't tell you who sleeps in it (manor.knowledge). Whoever does
+  sleep there has it as their own :bedroom."
   [world]
   (let [sleepers (group-by #(places/bedroom-of world (:id %)) (w/active-agents world))
         home (space/home-domain world)]
     (vec (for [l (sort-by :id (vals (get-in world [:space :locations])))
                :when (and (= home (:domain l))
+                          (not (knowledge/hidden? world [:location (:id l)]))
                           (or (= :bedroom (:kind l)) (seq (get sleepers (:id l)))))]
            {:id (:id l) :name (:name l) :sleeps (mapv :name (get sleepers (:id l)))}))))
 

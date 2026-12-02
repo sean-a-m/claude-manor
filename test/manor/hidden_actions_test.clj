@@ -3,7 +3,9 @@
   reply is made from it (phase 4 of docs/hidden-knowledge-design.md,
   manor.actions/check and manor.actions/reply), on test/fixtures/hidden.edn
   (manor.scenarios.hidden): Tom knows nothing hidden, Mrs Ashe knows the
-  priest hole and the dagger."
+  priest hole and the dagger. A walk, a travel and find-person find their
+  way and whom they find on the mover's projection: the old chapel lies
+  only beyond the priest hole."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
@@ -12,6 +14,8 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
+            [manor.judging.find-person :as fp]
+            [manor.knowledge :as knowledge]
             [manor.test-support :as support]))
 
 (use-fixtures :once support/with-runs)
@@ -75,4 +79,59 @@
       (e/wait-idle run)
       (is (<= 4 (:round (e/world run))))
       (is (not-any? #(= :run/pause-requested (:type %)) (e/events run)))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Paths and find-person on the mover's projection
+
+(defn- where [run id] (space/location-of (e/world run) id))
+
+(deftest a-knower-walks-into-the-hidden-place
+  (let [run (start)]
+    (try
+      (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+      (is (= "priest-hole" (where run "mrs-ashe")))
+      (finally (e/stop-run run)))))
+
+(deftest a-way-through-an-unknown-place-is-never-found
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      (testing "Tom can't get to the old chapel, which lies only beyond the priest hole"
+        (doseq [action [:walk :travel]]
+          (let [reason (:rejected (try! run "tom" action {:to "old-chapel"}))]
+            (is (string? reason) (str action))
+            (is (not (str/includes? reason "priest-hole")))
+            (is (not (str/includes? (str/lower-case reason) "priest hole")))))
+        (is (= "library" (where run "tom"))))
+      (testing "Mrs Ashe walks there through it"
+        (is (:ok (try! run "mrs-ashe" :walk {:to "old-chapel"})))
+        (is (= "old-chapel" (where run "mrs-ashe"))))
+      (finally (e/stop-run run)))))
+
+(deftest a-follower-is-led-into-the-hidden-place-and-learns-it
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      (is (:ok (try! run "tom" :follow {:who "mrs-ashe"})))
+      (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+      (is (= "priest-hole" (where run "mrs-ashe") (where run "tom")))
+      (is (knowledge/knows? (e/world run) "tom" [:location "priest-hole"]))
+      (finally (e/stop-run run)))))
+
+(deftest find-person-finds-no-one-in-a-place-the-seeker-does-not-know
+  (let [run (start)
+        seek! #(resolve/run-query! run % (run/action-named run :find-person) {:who "Father Gale"})
+        found? #(= :found (get-in (last (filter (fn [e] (= :people/sought (:type e))) (e/events run)))
+                                  [:data :outcome]))]
+    (try
+      @(e/place! run "tom" "library")
+      (testing "Tom, who doesn't know the priest hole, doesn't find Father Gale in it"
+        (is (not-any? #{"father-gale"} (fp/about (e/world run) "tom")))
+        (seek! "tom")
+        (is (not (found?))))
+      (testing "Mrs Ashe does"
+        (is (some #{"father-gale"} (fp/about (e/world run) "mrs-ashe")))
+        (seek! "mrs-ashe")
+        (is (found?)))
       (finally (e/stop-run run)))))

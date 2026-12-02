@@ -71,6 +71,14 @@
   (str (narrate/who names actor) " calls" (when-let [to (:to data)] (str " for " (narrate/who names to)))
        " from the " (str/lower-case (narrate/place names (:at data))) ": \"" (:text data) "\"" (narrate/muffled data)))
 
+(defn- way-map
+  "The map `mover` finds their own way on: the world as they know it
+  (manor.knowledge/world-for), so a route never goes through a place they
+  don't know (docs/hidden-knowledge-design.md, section 5). Only the path
+  is found on it; the events are made on the world as it is."
+  [world mover]
+  (knowledge/world-for world mover))
+
 (defn- destination-from
   "Where `travel` to `to` goes from `place`: the place itself, or for an
   area name the nearest place of that area from there. nil if neither. A
@@ -172,7 +180,7 @@
       (assoc (traversal/decided asked (decide "decision/traversal" state questions
                                               {:walker actor :to to :question-of question-of}))
              :from here)
-      {:from here :path (space/walk-path world here to)})))
+      {:from here :path (space/walk-path (way-map world actor) here to)})))
 
 (defn- still-so?
   "Is what was decided about `actor`'s walk to `to` still so in `world`,
@@ -181,7 +189,7 @@
   there)?"
   [world actor to {:keys [from path stopper]}]
   (and (= from (space/location-of world actor))
-       (= path (space/walk-path world from to))
+       (= path (space/walk-path (way-map world actor) from to))
        (or (nil? stopper)
            (if (:between stopper)
              (still-on-the-way? world from path stopper)
@@ -228,9 +236,10 @@
   there already or can no longer walk there. A reaction's going on for a
   walk (`reaction`'s `go-on`)."
   [world walker to later]
-  (let [here (space/location-of world walker)]
-    (when (and (not= here to) (nil? (walk-reason world walker {:to to})))
-      (let [path (space/walk-path world here to)
+  (let [here (space/location-of world walker)
+        known (way-map world walker)]
+    (when (and (not= here to) (nil? (walk-reason known walker {:to to})))
+      (let [path (space/walk-path known here to)
             next-stopper (first (filter #(still-on-the-way? world here path %) later))]
         (mapv #(cond-> % (not (contains? % :actor)) (assoc :actor walker))
               (if next-stopper
@@ -355,7 +364,7 @@
                :per-turn physical/walks-per-turn
                :valid? walk-reason
                :effect (fn [world actor {:keys [to]}]
-                         (walk-events world actor to (space/walk-path world (space/location-of world actor) to)))
+                         (walk-events world actor to (space/walk-path (way-map world actor) (space/location-of world actor) to)))
                :query-fn ask-on-the-way})
         ok? (fn [world actor args] (nil? (a/check base world actor args)))]
     (assoc base
@@ -402,11 +411,12 @@
   "How far `actor`'s travel to `to` goes from where they stand
   (space/journey-stage over space/travel-path), with :dest, the place it is
   bound for (`destination`: an area name's nearest place from here), and
-  :to, as the traveller named it."
+  :to, as the traveller named it. Found on the map they know (`way-map`)."
   [world actor to]
-  (let [here (space/location-of world actor)
-        dest (destination world actor to)]
-    (assoc (space/journey-stage world here (space/travel-path world here dest)) :dest dest :to to)))
+  (let [known (way-map world actor)
+        here (space/location-of known actor)
+        dest (destination known actor to)]
+    (assoc (space/journey-stage known here (space/travel-path known here dest)) :dest dest :to to)))
 
 (defn- long-leg?
   "Does the stage's leg take more than a round, putting the traveller in
@@ -446,9 +456,10 @@
   its end, and when that is short of where they are bound (`destination-from`
   its end), is told so: their private
   `space/waypoint` at once, or in transit `space/bound`, so it comes with
-  their arrival."
+  their arrival. Where they are bound is found on the map they know
+  (`way-map`)."
   [world actor {:keys [path end to]}]
-  (let [dest (destination-from world end to)
+  (let [dest (destination-from (way-map world actor) end to)
         moves (when (not= end (space/location-of world actor)) (travel-move world actor path end))
         in-transit? (some #(and (= :agent/departed (:type %)) (contains? #{nil actor} (:actor %))) moves)]
     (cond-> (vec moves)

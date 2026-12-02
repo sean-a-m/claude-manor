@@ -3,7 +3,8 @@
 ;; off the library that only the mistress knows of, with a letter hidden in it; a dagger
 ;; hidden in the library; and a priest who starts in the priest hole, holding a hidden
 ;; chalice, with no :knowledge entry (he knows the hole and the chalice from state).
-;; Tom, the footman, knows none of it.
+;; Tom, the footman, knows none of it. An old chapel, not hidden, lies beyond the priest
+;; hole and can be reached only through it.
 ;; Test-owned: don't sync it with any bundled scenario.
 {:meta {:name "Ashcombe Hall"
         :meeting-place "carriage-sweep" ; where people sent for, guests and deliveries arrive
@@ -24,6 +25,9 @@
    :desc "A dim room of old books, a writing table and a deep chimney breast."}
   {:id "priest-hole" :name "Priest hole" :domain :house :floor :ground :kind :closet :hidden? true
    :desc "A cramped space behind the chimney breast, reached by a panel in the library."}
+  {:id "old-chapel" :name "Old chapel" :domain :house :floor :ground :kind :chapel
+   :connects-to ["priest-hole"]
+   :desc "A bare whitewashed room with a plain altar, reached only through the priest hole."}
   {:id "kitchen" :name "Kitchen" :domain :house :floor :ground :kind :kitchen
    :connects-to ["servants-room"]
    :desc "A stone-floored kitchen with a black range."}

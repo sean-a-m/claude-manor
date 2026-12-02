@@ -4,7 +4,8 @@
   test household (test/fixtures/household.edn: the house's bedrooms are the
   earl's, the countess's, the secretary's and the maid's room; the village's
   is the architect's lodgings; an architect's office in the village)."
-  (:require [clojure.test :refer [deftest is testing use-fixtures]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.test-support :as support]
@@ -13,6 +14,7 @@
             [manor.features.building :as building]
             [manor.features.visits :as visits]
             [manor.io.store :as store]
+            [manor.prompts :as prompts]
             [manor.ruleset.init :as ruleset-init]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
@@ -75,12 +77,13 @@
     (try
       (let [world (e/world run)
             no-office (update-in world [:space :locations "architects-office" :services] disj :architect)]
-        (testing "the rules describe building with an office"
-          (let [rules (rules/rules world)]
-            (doseq [text ["Purchases and commissions are paid" "Building is arranged at the architect's office"
-                          "`consult-references`" "`price-list`" "`draw-plans`" "`show-plans`"
-                          "Only one room is built at a time" "10% on commissions for plans he drew."]]
-              (is (.contains rules text) text))))
+        (testing "the rules have the building section, filled from the world's price list, with an office"
+          (let [building (prompts/render world "rules/sections/building.md"
+                                         {:sizes (str/join ", " (map :size (get-in world [:state :architect-prices :sizes])))
+                                          :fee-percent building/fee-percent})]
+            (is (.contains (rules/rules world) building))
+            (is (.contains (rules/rules world) (prompts/render world "rules/sections/shopping-paid-commissions.md" {})))
+            (is (not (.contains (rules/rules no-office) building)))))
         (testing "and don't advertise it without one"
           (doseq [tool architect-actions]
             (is (not (.contains (rules/rules no-office) (str "`" (name tool) "`"))) tool))))
@@ -98,7 +101,7 @@
     (try
       (is (nil? (:calendar (e/world run))))
       (is (= "Claudeworth Manor" (:house (visits/config (e/world run)))) "the world file's :meta :name")
-      (is (.contains (rules/rules (e/world run)) "`invite`"))
+      (is (.contains (rules/rules (e/world run)) (visits/rules (e/world run))))
       (e/auto! run 6)
       (is (= :idle (e/wait-idle run 60000)))
       (let [world (e/world run) events (e/events run) v (visits/visit world "visit-1")]

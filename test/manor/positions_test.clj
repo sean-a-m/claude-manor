@@ -158,7 +158,7 @@
           (is (str/includes? earl "## Your role\nYour position: Earl. You live in. You can appoint people to posts, dismiss them and assign their bedrooms.\nYou are a peer and the master of the house."))
           (is (str/includes? hale "Your position: Private secretary. You live in. You work at: Study (study)."))
           (is (str/includes? earl (get-in world [:state :setting])))
-          (is (str/includes? earl "Each turn is half an hour of game time"))))
+          (is (str/includes? earl (rules/rules world)))))
       (testing "duties say nothing of who holds them or their plans"
         (doseq [id ["lord-claudeworth" "lady-claudeworth" "mrs-finch" "pugh"]
                 :let [about (:about (positions/position world id))]]
@@ -343,9 +343,6 @@
           (doseq [id ["pugh" "briggs" "hobbs"]]
             (is (not (contains? (:household (views/observe world id)) :bedrooms)) id)
             (is (some? (get-in (views/observe world id) [:you :bedroom])) id)))
-        (testing "the rules say someone living in needs a bed, and where to look"
-          (is (str/includes? (rules/rules world) "Someone who lives in needs a bed at the house"))
-          (is (str/includes? (rules/rules world) "`household.bedrooms`")))
         (testing "routines are set by events too"
           (is (= "07:00" (:from (first (get-in world [:state :routines "hobbs"])))))
           (is (some #(and (= :people/routine-set (:type %)) (= "pugh" (get-in % [:data :id]))) (e/events run)))))

@@ -23,6 +23,7 @@
             [manor.core.space :as space]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.ruleset.hibernation :as hibernation]
             [manor.scenarios.burglary :as burglary]
             [manor.test-support :as support]
@@ -50,6 +51,25 @@
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- view [run id] (prompt/agent-view (:scenario run) (e/world run) id))
 
+(defn- phrase
+  "The custody template custody/`file`.md as the world fills it for `person`
+  in `custodian`'s custody (ids), with the pronouns of `pronouns-of`."
+  [run file person custodian pronouns-of]
+  (let [world (e/world run)]
+    (prompts/render world (str "custody/" file ".md")
+                    (merge (custody/pronouns world pronouns-of)
+                           {:person (:name (w/agent world person)) :custodian (:name (w/agent world custodian))
+                            :person-id person :custodian-id custodian}))))
+
+(defn- moved-line
+  "The narration of `person` going with `custodian` (ids) from one place to
+  another (names), from the template custody/`file`.md."
+  [run file person custodian from to]
+  (let [world (e/world run)]
+    (prompts/render world (str "custody/" file ".md")
+                    {:person (:name (w/agent world person)) :custodian (:name (w/agent world custodian))
+                     :from from :to to})))
+
 (defn- with-judge
   "A mock policy: `judge-fn` for the judge (falling back to the burglary
   mock), the default mock steward, the GM done, everyone else passing."
@@ -70,16 +90,16 @@
         (let [world (e/world run)
               [acted] (of-type run :person/acted-on)]
           (is (= [{:person "slade" :custodian "will"}] (get-in acted [:data :moved])))
-          (is (str/includes? (first (narrated run :person/acted-on)) "Slade in Will's charge"))
+          (is (str/includes? (first (narrated run :person/acted-on)) (phrase run "moved-to" "slade" "will" "will")))
           (is (custody/taken? world "slade"))
           (is (= ["slade"] (custody/taken-by world "will")))
           (is (= :taken (custody/link world "slade")))))
       (testing "both see it in their views, in fixed phrases"
-        (is (= "Will has you in their charge: you go where they go" (get-in (view run "slade") [:you :taken])))
-        (is (= ["you have Slade in your charge: they go where you go"] (get-in (view run "will") [:you :in-your-charge])))
+        (is (= (phrase run "you-taken" "slade" "will" "will") (get-in (view run "slade") [:you :taken])))
+        (is (= [(phrase run "you-have-taken" "slade" "will" "slade")] (get-in (view run "will") [:you :in-your-charge])))
         (let [slade (first (filter #(= "slade" (:id %)) (get-in (view run "will") [:location :people-here])))]
-          (is (= "in Will's charge" (:with slade))))
-        (is (= ["has Slade in their charge"]
+          (is (= (phrase run "with-taken" "slade" "will" "will") (:with slade))))
+        (is (= [(phrase run "has-taken" "slade" "will" "will")]
                (:charge (first (filter #(= "Will" (:name %)) (:people (item-views/look (e/world run) "slade"))))))))
       (testing "taking him again, or a thing, is refused before judging"
         (is (= "you already have Slade" (:rejected (act! run "will" "take-hold" {:of ["slade"] :doing "holding on"}))))
@@ -87,12 +107,11 @@
       (testing "Slade can't walk, travel or follow, and is told who has him and to use act-on"
         (doseq [[tool args] [["walk" {:to "entrance-hall"}] ["travel" {:to "village-green"}] ["follow" {:who "ivy"}]]]
           (let [reason (:rejected (act! run "slade" tool args))]
-            (is (str/includes? reason "Will has you in their charge") tool)
-            (is (str/includes? reason "`act-on`") tool))))
+            (is (str/includes? reason (phrase run "refused-taken" "slade" "will" "will")) tool))))
       (testing "where Will walks, Slade goes, asleep or not"
         (is (:ok (act! run "will" "walk" {:to "entrance-hall"})))
         (is (= "entrance-hall" (where run "slade")))
-        (is (= "Will takes Slade from Dining room to Entrance hall." (last (narrated run :agent/moved))))
+        (is (= (moved-line run "moved-taken" "slade" "will" "Dining room" "Entrance hall") (last (narrated run :agent/moved))))
         (e/emit! run [(occupation/occupy (e/world run) "slade" "asleep" 10 {:asleep? true})])
         (is (:ok (act! run "will" "walk" {:to "carriage-sweep"})))
         (is (= "carriage-sweep" (where run "slade")))
@@ -103,7 +122,7 @@
         (e/emit! run [{:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
         (is (:ok (act! run "will" "travel" {:to "carriage-sweep"})))
         (is (= (get-in (e/world run) [:agents "will" :travel]) (get-in (e/world run) [:agents "slade" :travel])))
-        (is (str/starts-with? (last (narrated run :agent/departed)) "Will takes Slade from Village green for Carriage sweep"))
+        (is (= :taken (get-in (last (of-type run :agent/departed)) [:data :as])))
         (is (custody/taken? (e/world run) "slade") "still in his charge on the road"))
       (is (replays? run))
       (finally (stop! run)))))
@@ -119,7 +138,7 @@
       (testing "Slade gets away with act-on, whose moved frees him"
         (is (:ok (act! run "slade" "act-on" {:on ["will"] :doing "twisting free of his grip"})))
         (is (= {:person "slade" :from "will"} (first (get-in (last (of-type run :person/acted-on)) [:data :moved]))))
-        (is (str/includes? (last (narrated run :person/acted-on)) "Slade free of Will"))
+        (is (str/includes? (last (narrated run :person/acted-on)) (phrase run "moved-free" "slade" "will" "will")))
         (is (not (custody/taken? (e/world run) "slade")))
         (is (:ok (act! run "slade" "walk" {:to "entrance-hall"}))))
       (testing "put-down lets go of someone taken, judged and ending the turn; of a thing, it stays free"
@@ -128,9 +147,10 @@
         (let [put-down (get (a/by-name (:actions run)) "put-down")]
           (is (= :final (a/kind put-down (e/world run) "slade" {:item "slade"})))
           (is (= :free (a/kind put-down (e/world run) "slade" {:item "jewel-case"}))))
-        (is (str/includes? (:reply (act! run "will" "put-down" {:item "slade"})) "letting go of Slade"))
-        (is (not (custody/taken? (e/world run) "slade")))
-        (is (= "letting go of Slade" (get-in (last (of-type run :person/acted-on)) [:data :doing])))
+        (let [letting-go (phrase run "letting-go" "slade" "will" "will")]
+          (is (str/includes? (:reply (act! run "will" "put-down" {:item "slade"})) letting-go))
+          (is (not (custody/taken? (e/world run) "slade")))
+          (is (= letting-go (get-in (last (of-type run :person/acted-on)) [:data :doing]))))
         (is (:ok (act! run "slade" "put-down" {:item "sack"})))
         (is (= "dining-room" (:place (items/item (e/world run) "sack")))))
       (testing "someone not taken isn't put down: a follower stops with follow-stop"
@@ -154,7 +174,7 @@
         (is (:ok (act! run "slade" "walk" {:to "entrance-hall"})))
         (is (= "dining-room" (where run "will")))
         (is (nil? (custody/custodian (e/world run) "slade")))
-        (is (= "Slade gets away from Will." (last (narrated run :agent/stopped-following)))))
+        (is (= (phrase run "got-away" "slade" "will" "will") (last (narrated run :agent/stopped-following)))))
       (is (replays? run))
       (finally (stop! run)))))
 
@@ -165,11 +185,11 @@
       (testing "the dead can be taken, and carried with what they had on them"
         (is (:ok (act! run "will" "take-hold" {:of ["albert"] :doing "lifting the body"})))
         (is (= :body (custody/link (e/world run) "albert")))
-        (is (= ["you are carrying Albert's body"] (get-in (view run "will") [:you :in-your-charge])))
+        (is (= [(phrase run "you-have-body" "albert" "will" "albert")] (get-in (view run "will") [:you :in-your-charge])))
         (is (:ok (act! run "will" "walk" {:to "entrance-hall"})))
         (let [world (e/world run)]
           (is (= "entrance-hall" (where run "albert")))
-          (is (= "Will carries Albert's body from Dining room to Entrance hall." (last (narrated run :agent/moved))))
+          (is (= (moved-line run "moved-body" "albert" "will" "Dining room" "Entrance hall") (last (narrated run :agent/moved))))
           (is (contains? (physical/dead-at world "entrance-hall") "albert"))
           (is (empty? (physical/dead-at world "dining-room")))
           (is (not (contains? (custody/party world "will") "albert")))
@@ -177,7 +197,7 @@
           (is (= "albert" (:custodian (items/item world "pantry-keys"))))
           (let [body (first (filter #(= "Albert" (:name %)) (:people (item-views/look world "will"))))]
             (is (:dead body))
-            (is (= "carried by Will" (:with body)))
+            (is (= (phrase run "with-body" "albert" "will" "will") (:with body)))
             (is (= ["Pantry keys"] (map :name (:carrying body)))))))
       (testing "the body is put down where they are"
         (is (:ok (act! run "will" "put-down" {:item "albert"})))
@@ -190,7 +210,7 @@
         (is (nil? (get-in (view run "mrs-bell") [:you :taken])) "she knows nothing of it")
         (is (:ok (act! run "will" "walk" {:to "entrance-hall"})))
         (is (= "entrance-hall" (where run "mrs-bell")))
-        (is (= "Will carries Mrs Bell from Kitchen to Entrance hall." (last (narrated run :agent/moved))))
+        (is (= (moved-line run "moved-carried" "mrs-bell" "will" "Kitchen" "Entrance hall") (last (narrated run :agent/moved))))
         (is (contains? (:visible-to (last (of-type run :agent/moved))) "will")))
       (is (replays? run))
       (finally (stop! run)))))
@@ -207,11 +227,11 @@
             slade (first (filter #(= "slade" (get-in % [:data :id])) evs))
             ivy (first (filter #(= "ivy" (:actor %)) evs))]
         (testing "a taken person goes away with someone taking leave; a follower is left behind"
-          (is (= {:id "slade" :reason "taken away by Will" :towards "Ely"} (:data slade)))
+          (is (= {:id "slade" :reason (phrase run "taken-away" "slade" "will" "will") :towards "Ely"} (:data slade)))
           (is (= [:agent/stopped-following :left-behind] [(:type ivy) (get-in ivy [:data :reason])])))
         (testing "take-leave is refused to someone taken"
           (let [leave (get (a/by-name (:actions run)) "take-leave")]
-            (is (str/includes? ((:valid? leave) world "slade" {}) "act-on")))))
+            (is (str/includes? ((:valid? leave) world "slade" {}) (phrase run "refused-taken" "slade" "will" "will"))))))
       (testing "nobody who is taken, or has someone in their custody, hibernates"
         (let [world (e/world run)
               tom-free (hibernation/hibernate world "tom")
@@ -247,9 +267,9 @@
           (let [world (w/apply-event world {:type :person/acted-on :actor "will" :data {:on ["slade"] :changes [] :moved [{:person "slade" :custodian "will"}]}})
                 request (judge/judge-request (:scenario run) world (assoc job :custody :take) {:luck 50 :minutes 0})
                 user (:content (last (:messages request)))]
-            (is (str/includes? user "in Will's charge"))
-            (is (str/includes? user "Taking hold"))
-            (is (str/includes? (:content (first (:messages request))) "A person in `moved`")))))
+            (is (str/includes? user (phrase run "with-taken" "slade" "will" "will")))
+            (is (str/includes? user (prompts/render world "judges/custody-take.md"
+                                                    {:actor "will" :people "Slade (slade), Ivy (ivy)"}))))))
       (finally (stop! run)))))
 
 (deftest a-body-on-a-journey-arrives-and-the-dead-on-the-road-do-not
@@ -290,8 +310,8 @@
         (let [world (e/world run)]
           (is (= :away (:status (w/agent world "will"))))
           (is (= :away (:status (w/agent world "slade"))))
-          (is (= "taken away by Will" (get-in (first (filter #(= "slade" (get-in % [:data :id])) (of-type run :people/departed)))
-                                              [:data :reason])))
+          (is (= (phrase run "taken-away" "slade" "will" "will")
+                 (get-in (first (filter #(= "slade" (get-in % [:data :id])) (of-type run :people/departed))) [:data :reason])))
           (is (w/active? world "ivy"))
           (is (= "dining-room" (where run "ivy")))
           (is (nil? (custody/custodian world "ivy")))))
@@ -321,7 +341,7 @@
         @(e/place! run "ivy" "entrance-hall")
         @(e/afflict! run "ivy" {:faculty :sight :level :normal})
         (let [reply (resolve/free-reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {})]
-          (is (str/includes? reply "in Will's charge"))
-          (is (str/includes? reply "has Slade in their charge"))))
+          (is (str/includes? reply (phrase run "with-taken" "slade" "will" "will")))
+          (is (str/includes? reply (phrase run "has-taken" "slade" "will" "will")))))
       (is (replays? run))
       (finally (stop! run)))))

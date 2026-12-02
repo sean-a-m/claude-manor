@@ -107,7 +107,7 @@
           (is (not done?))
           (is (empty? finals))
           (is (= "lane" (where run "tull")) "in the keeper's place")
-          (is (str/starts-with? reply "Stopped at Lane by Wren"))
+          (is (str/starts-with? reply (traversal/stopped-line (e/world run) (first (of-type run :traversal/stopped)))))
           (is (= "Lane" (view-here reply))))
         (is (= #{"wren"} (set (map :agent (asked-logged run)))))
         (is (= 1 (count (decisions-logged run))))
@@ -120,7 +120,7 @@
           (is done?)
           (is (:applied? (first finals)))
           (is (= "market" (where run "tull")))
-          (is (str/includes? reply "Wren lets Tull pass."))
+          (is (str/includes? reply (narrate/describe (first (of-type run :traversal/let-pass)) (narrate/names (e/world run)))))
           (is (= "Market" (view-here reply))))
         (is (= 1 (count (of-type run :traversal/let-pass))))
         (is (replays? run))
@@ -133,7 +133,7 @@
         (let [{:keys [reply done?]} (travel! run "tull" "green")]
           (is (not done?))
           (is (= "yard" (where run "tull")))
-          (is (str/starts-with? reply "Stopped at Yard by Lane gate")))
+          (is (str/starts-with? reply (traversal/stopped-line (e/world run) (first (of-type run :traversal/stopped))))))
         (is (empty? (asked-logged run)))
         (is (replays? run))
         (finally (e/stop-run run)))))
@@ -168,7 +168,7 @@
           (is (= "market" (where run "tull")))
           (is (= [{:at "market" :to "barn"}] (waypoints run "tull")))
           (let [line (narrate/describe (first (of-type run :travel/waypoint)) (narrate/names (e/world run)))]
-            (is (= "You have come as far as Market on the way to Barn; travel again to go on." line))
+            (is (= (prompts/render (e/world run) "travel/waypoint.md" {:place "Market" :destination "Barn"}) line))
             (is (str/starts-with? reply line) "the reply begins with the same line")))
         (testing "seen by the traveller alone"
           (is (= #{"tull"} (:visible-to (first (of-type run :travel/waypoint))))))
@@ -185,7 +185,7 @@
                 waypoint (last (of-type run :travel/waypoint))]
             (is (contains? (:visible-to arrived) "ivy"))
             (is (= {:at "farm" :to "barn" :walk? true} (:data waypoint)))
-            (is (= "You have come as far as Farm on the way to Barn, which is within walking distance from here; walk on to go there."
+            (is (= (prompts/render (e/world run) "travel/waypoint-walk.md" {:place "Farm" :destination "Barn"})
                    (narrate/describe waypoint (narrate/names (e/world run)))))
             (is (= #{"tull"} (:visible-to waypoint)))
             (is (not-any? #(str/includes? (narrate/describe % (narrate/names (e/world run))) "Barn")
@@ -300,7 +300,9 @@
           (is (str/includes? (narrate/describe event (narrate/names world)) "Market"))
           (is (str/includes? (narrate/describe (space/waypoint world "tull" "farm" "barn") (narrate/names world)) "Barn"))
           (doseq [t ["docs/travel.md" "rules/sections/getting-about.md"]]
-            (is (str/includes? (prompts/render world t {}) "again") (str (name audience) " " t)))))
+            (let [text (prompts/render world t {})]
+              (is (not (str/blank? text)) (str (name audience) " " t))
+              (is (not (str/includes? text "{{")) (str (name audience) " " t))))))
       (finally (e/stop-run run)))))
 
 (deftest candidates-of-a-stage

@@ -44,9 +44,7 @@
              (worldfile/problems (assoc-in wf [:agents 0 :purse] -1))))
       (is (= [":meta :starting-funds must be non-negative integer whole taels"]
              (vec (building/problems (assoc-in wf [:meta :starting-funds] -1))))))
-    (is (= (str "Ask for the price list at an open architect's office. All prices in this result are whole taels. "
-                "The result is private and remembered next turn.")
-           (actions/description (first (filter #(= :price-list (:name %)) building/actions)) world)))
+    (is (.contains (actions/description (first (filter #(= :price-list (:name %)) building/actions)) world) "whole taels"))
     (is (.contains (shop/instructions world) "Price in integer cash."))
     (is (= "buyer buys tea (1 tin) for 1 tael 1 cash at the counter, and takes the goods away. Paid: 1 tael 1 cash to the counter. Nothing more is owed."
            (narrate/describe {:type :shop/bought :actor "buyer"

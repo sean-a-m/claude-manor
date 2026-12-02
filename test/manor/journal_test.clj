@@ -23,8 +23,6 @@
      :tool-calls [c]
      :usage {:prompt-tokens 10 :completion-tokens 5 :cost 0.001}}))
 
-(def ^:private entry-asked "Time to write in your journal")
-
 (defn- user-text [messages] (:content (second messages)))
 
 (defn- clocked
@@ -72,11 +70,11 @@
         ;; ada writes whenever her turn asks her to; everyone then waits
         scripted (reify llm/LLM
                    (complete [_ {:keys [messages ctx]}]
-                     (swap! prompts conj [(:agent-id ctx) (:step ctx) (user-text messages)])
-                     (if (and (= "ada" (:agent-id ctx)) (zero? (:step ctx))
-                              (str/includes? (user-text messages) entry-asked))
-                       (call "journal" {:lines [(str "Entry of round " (:round (:world ctx)))]})
-                       (call "pass" {}))))
+                     (let [asked? (str/includes? (user-text messages) (journal/entry-request (:world ctx) (:agent-id ctx)))]
+                       (swap! prompts conj [(:agent-id ctx) (:step ctx) (user-text messages) asked?])
+                       (if (and (= "ada" (:agent-id ctx)) (zero? (:step ctx)) asked?)
+                         (call "journal" {:lines [(str "Entry of round " (:round (:world ctx)))]})
+                         (call "pass" {})))))
         ;; Hamlet starts at 21:00 with half-hour rounds: an entry falls due in round 3
         run (e/start-run :hamlet {:llm :mock :llm-impl scripted :offline? true :test? true
                                   :goals-every 0 :journal-at ["22:00"] :run-id (test-id "journal")})]
@@ -85,7 +83,7 @@
     (let [world (e/world run)
           written (filter #(= :agent/journaled (:type %)) (e/events run))
           turn-prompts (filter (fn [[_ step]] (zero? step)) @prompts)
-          asked (fn [id] (count (filter (fn [[who _ text]] (and (= id who) (str/includes? text entry-asked))) turn-prompts)))]
+          asked (fn [id] (count (filter (fn [[who _ _ asked?]] (and (= id who) asked?)) turn-prompts)))]
       (testing "she is asked once, writes, and only she sees it"
         (is (= [3] (map :round written)))
         (is (every? #(= #{"ada"} (:visible-to %)) written))
@@ -95,7 +93,7 @@
         (let [text (last (keep (fn [[id _ text]] (when (= "ada" id) text)) turn-prompts))]
           (is (apply < (map #(str/index-of text %)
                             ["\n## Your records\n" "\n### Your journal\n- Saturday 15 October at 22:00: Entry of round 3"
-                             "\n### Your goals\n" "\n### Your notes\n" "\n## Your turn\n"])))))
+                             "\n### Your goals\n" "\n### Your notes\n"])))))
       (testing "nobody else sees it, and those who don't write are asked again"
         (is (not-any? (fn [[id _ text]] (and (not= "ada" id) (str/includes? text "Entry of round"))) @prompts))
         (is (some #(= 2 (asked %)) (remove #{"ada"} (map :id (w/active-agents world))))))

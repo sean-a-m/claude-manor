@@ -63,7 +63,8 @@
     (is (= england (prompt/agent-preamble {})))
     (is (= "Find someone at the test court; at most 80 characters."
            (a/description action world)))
-    (is (= (str (a/description action world) " Query: returns information and does not end your turn (limited per turn). Once per turn.")
+    (is (= (str (a/description action world) " " (prompts/render world "docs/hints/query.md" {})
+                " " (prompts/render world "docs/hints/once-per-turn.md" {}))
            (get-in (a/->tool action world) [:function :description])))
     (is (= "Find the person in a test setting." (find-person/instructions world)))
     (is (= "Visible appearance in a test setting, at most 600 characters."
@@ -87,9 +88,7 @@
   (let [brief rules/judge-brief
         world {:state {:setting "Test setting."}
                :space {:locations {}}}
-        base (str "Test setting.\n\nAt the house, assume the everyday things the work needs "
-                  "(cloths, paper, pans, salt, matches and the like) are to hand unless what you're shown says otherwise. "
-                  "The things listed are the notable ones, not everything there is.")
+        base (prompts/render world "judges/brief.md" {:setting "Test setting." :mechanics ""})
         architect {:services #{:architect}}
         shop {:services #{:general-store} :delivery-profile "We deliver."}]
     (is (= base (brief world)))
@@ -106,11 +105,13 @@
                :space {:locations {}}}
         with-post (assoc-in world [:space :locations "post"] {:services #{:post-office}})
         doc #(a/description (first (visits/actions {})) %)]
-    (is (not (str/includes? (visits/rules world) "by post")))
-    (is (str/includes? (visits/rules with-post) "by post (at a post office)"))
-    (is (not (str/includes? (doc world) "\"post\"")))
-    (is (str/includes? (doc with-post) "\"post\" (you're at a post office)"))
-    (is (str/includes? (doc world) "date (\"1780-06-12\")"))
+    (let [rules-post (prompts/render world "rules/visits-post.md" {})
+          doc-post (prompts/render world "docs/visits/post.md" {})]
+      (is (not (str/includes? (visits/rules world) rules-post)))
+      (is (str/includes? (visits/rules with-post) rules-post))
+      (is (not (str/includes? (doc world) doc-post)))
+      (is (str/includes? (doc with-post) doc-post)))
+    (is (str/includes? (doc world) "1780-06-12"))
     (testing "the return-date examples are the world's date"
       (is (str/includes? (arrivals/take-leave-doc world) "\"1780-06-12\""))
       (is (str/includes? (arrivals/return-reason world {:return-date "bad" :return-time "bad"}) "\"1780-06-12\"")))

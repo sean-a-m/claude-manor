@@ -25,7 +25,10 @@
      :tool-calls [c]
      :usage {:prompt-tokens 10 :completion-tokens 5 :cost 0.001}}))
 
-(def ^:private review-asked "Time to review your goals")
+(defn- review-asked
+  "Does `text` ask for a goals review, as rendered for `world`?"
+  [world text]
+  (str/includes? text (goals/review-request world)))
 
 (defn- user-text [messages] (:content (second messages)))
 
@@ -36,7 +39,7 @@
                    (complete [_ {:keys [messages ctx]}]
                      (swap! prompts conj [(:agent-id ctx) (:step ctx) (user-text messages)])
                      (if (and (= "ana" (:agent-id ctx)) (zero? (:step ctx))
-                              (str/includes? (user-text messages) review-asked))
+                              (review-asked (:world ctx) (user-text messages)))
                        (call "set-goals" {:goals [(str "Bring in the harvest by round " (+ 5 (:round (:world ctx))))
                                                   "Make peace with the miller"]})
                        (call "pass" {}))))
@@ -63,7 +66,7 @@
                       @prompts)))
       (testing "someone who hasn't set goals sees an empty list and is asked again until they do"
         (is (every? (fn [[_ _ text]] (and (str/includes? text "## Your goals\n(none yet)")
-                                          (str/includes? text review-asked)))
+                                          (review-asked world text)))
                     (filter (fn [[id]] (not= "ana" id)) turn-prompts))))
       (testing "replay rebuilds the goals"
         (is (= world (w/replay (store/read-events (:dir run)))))))
@@ -80,7 +83,7 @@
     (e/auto! run 2)
     (is (= :idle (e/wait-idle run 60000)))
     (is (seq @texts))
-    (is (not-any? #(str/includes? % review-asked) @texts))
+    (is (not-any? #(review-asked (e/world run) %) @texts))
     (e/stop-run run)))
 
 (deftest set-goals-keeps-at-most-ten
@@ -122,7 +125,7 @@
         (testing "Ada sees them and isn't asked to review them yet; Ben, with none, is"
           (is (some #(and (str/includes? % "## Your goals\nLast reviewed Saturday 15 October at 21:00.")
                           (str/includes? % "- Mend the gate. (set Saturday 15 October at 21:00)")
-                          (not (str/includes? % review-asked)))
+                          (not (review-asked (e/world run) %)))
                     @texts))
-          (is (some #(and (str/includes? % "(none yet)") (str/includes? % review-asked)) @texts)))
+          (is (some #(and (str/includes? % "(none yet)") (review-asked (e/world run) %)) @texts)))
         (finally (e/stop-run run))))))

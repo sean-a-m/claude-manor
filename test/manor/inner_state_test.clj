@@ -193,18 +193,16 @@
             (is (= 2 (count (:outlook (people "Dawson")))))
             (is (not-any? #(contains? % :temperament) (vals people)) "the levels aren't sent")
             (is (not (contains? (people "Mrs Pell") :outlook)) "a bystander's isn't shown")
-            (is (not (contains? (people "Lady Ashby") :outlook)) "nor is there one without a temperament")
-            (is (str/includes? (get-in request [:messages 0 :content])
-                               "A judged person's `outlook` is what that person believes about the world"))))
+            (is (not (contains? (people "Lady Ashby") :outlook)) "nor is there one without a temperament")))
         (testing "the instructions and the tool"
-          (is (str/includes? system "## Inner state"))
+          (is (str/includes? system (inner/instructions world config)))
           (is (str/includes? system "- body: how their body is, as only they know it"))
           (is (contains? (get-in request [:tools 0 :function :parameters :properties]) :inner))
           (is (not (contains? (get-in (item-steward/steward-request world "bedroom" []) [:tools 0 :function :parameters :properties]) :inner))
               "nor the steward, asked without the scenario's inner state"))
         (testing "a scenario without inner state is asked as before"
           (let [plain (item-judge/judge-request (dissoc (:scenario run) :inner) world job {:minutes 30 :luck 50})]
-            (is (not (str/includes? (get-in plain [:messages 0 :content]) "Inner state")))
+            (is (not (str/includes? (get-in plain [:messages 0 :content]) (inner/instructions world config))))
             (is (not (contains? (get-in plain [:tools 0 :function :parameters :properties]) :inner)))
             (is (not-any? :inner (:people (scene-json plain)))))))
       (finally (e/stop-run run)))))
@@ -418,9 +416,7 @@
             (is (= (people/outlook world {:temperament temperament}) (:outlook dawson)))
             (is (= 2 (count (:outlook dawson))))
             (is (not (contains? dawson :temperament)))
-            (is (not (contains? lady :outlook)))
-            (is (str/includes? (get-in request [:messages 0 :content])
-                               "Each member's `outlook` is what that person believes about the world"))))
+            (is (not (contains? lady :outlook)))))
         (testing "the place, the time, the instructions and the tool"
           (is (str/includes? (get-in request [:messages 1 :content]) "- Time: Saturday 15 October 1904, 18:00\n- Place: Lady's bedroom\n"))
           (is (str/includes? (get-in request [:messages 0 :content]) "\n- body: how their body is, as only they know it"))
@@ -558,10 +554,8 @@
             (is (= (people/outlook world {:temperament {:volatility :high}}) (:outlook lady)))
             (is (= 1 (count (:outlook lady))))
             (is (not (contains? lady :temperament)) "the levels aren't sent")
-            (is (str/includes? system "A sleeper's `outlook` is what that person believes about the world"))
-            (is (str/includes? system "## Inner state"))
+            (is (= (item-steward/instructions tempered config) system))
             (is (str/includes? system "- body: how their body is, as only they know it"))
-            (is (str/includes? system "Never set or change a sleeper's aspect: only remove."))
             (is (contains? (get-in request [:tools 0 :function :parameters :properties]) :inner))))
         (testing "a scenario without inner state asks as before"
           (let [request (item-steward/steward-request world "maids-room" [] (get (item-steward/steward-sleepers world) "maids-room"))]

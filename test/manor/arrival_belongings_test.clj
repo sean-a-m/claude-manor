@@ -16,6 +16,7 @@
             [manor.core.people :as people]
             [manor.features.visits :as visits]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.ruleset.mock :as mock]
             [manor.scenarios.claudeworth :as cw]
             [manor.settings :as settings]
@@ -101,9 +102,11 @@
       (is (= {:age 25 :sex "female" :position "housemaid"} (get-in request [:ctx :record])))
       (is (not (str/includes? (pr-str (dissoc request :check)) letter-text)))))
   (testing "England guidance is pack-supplied, not imposed on other settings"
-    (is (str/includes? (people/instructions {} :first-arrival) "servant's box"))
-    (is (not (str/includes? (people/instructions {:state {:setting-pack (settings/load-pack "settings/qing-palace")}} :first-arrival)
-                           "servant's box")))))
+    (let [england (prompts/render {} "writers/belongings-setting.md" {})
+          qing {:state {:setting-pack (settings/load-pack "settings/qing-palace")}}]
+      (is (str/includes? (people/instructions {} :first-arrival) england))
+      (is (not= england (prompts/render qing "writers/belongings-setting.md" {})))
+      (is (not (str/includes? (people/instructions qing :first-arrival) england))))))
 
 (defn- with-polish [mock]
   {:adjudicators (assoc-in (:adjudicators cw/scenario) [:people/polish :mock] mock)})

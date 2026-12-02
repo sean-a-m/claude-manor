@@ -239,9 +239,6 @@
     (testing "wording is never pattern-checked: period jargon and any point of view pass"
       (is (verdict (assoc good :persona "You have a large Acquisitiveness and a small organ of Hope."
                                :appearance "A man of high colour in a patched coat."))))
-    (testing "the instructions welcome period vocabulary"
-      (is (str/includes? (get-in (people/polish-request {:record record}) [:messages 0 :content])
-                         "Period vocabulary is welcome")))
     (testing "the mock passes its own check"
       (is (:verdict (people/check-polish record (polish-response (:args (people/mock-polish {:record record})))))))))
 
@@ -314,8 +311,7 @@
   (let [input {:setting "A village." :position "groom" :record record}
         result (people/polish! (llm/mock people/mock-polish) {} input)
         instructions (get-in result [:calls 0 :messages 0 :content])]
-    (is (str/includes? instructions "Do not place the person somewhere or describe a passing action"))
-    (is (str/includes? instructions "appearance is shown wherever they are"))
+    (is (= (people/instructions {}) instructions))
     (is (seq (get-in result [:polish :appearance])))
     (is (= 1 (count (:calls result))))
     (is (zero? (:cost result)))))

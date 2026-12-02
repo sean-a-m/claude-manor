@@ -184,15 +184,15 @@
           (is (= {} (:feelings_toward (people "Lady Ashby"))))
           (is (not (contains? (people "Mrs Pell") :feelings_toward))))
         (testing "the instructions and the tool"
-          (is (str/includes? (get-in request [:messages 0 :content]) "## Relations"))
-          (is (str/includes? (get-in request [:tools 0 :function :description]) "`relations`"))
+          (is (str/includes? (get-in request [:messages 0 :content]) (relations/instructions world)))
+          (is (str/includes? (get-in request [:tools 0 :function :description]) (relations/tool-text world {})))
           (is (contains? (properties request) :relations))
           (is (not (contains? (properties (item-steward/steward-request world "bedroom" [] [] (:inner dressing/scenario))) :relations))
               "the steward doesn't add them"))
         (testing "a scenario without relations is asked as before"
           (let [plain (item-judge/judge-request (dissoc (:scenario run) :relations) world job {:minutes 30 :luck 50})]
-            (is (not (str/includes? (get-in plain [:messages 0 :content]) "Relations")))
-            (is (not (str/includes? (get-in plain [:tools 0 :function :description]) "`relations`")))
+            (is (not (str/includes? (get-in plain [:messages 0 :content]) (relations/instructions world))))
+            (is (not (str/includes? (get-in plain [:tools 0 :function :description]) (relations/tool-text world {}))))
             (is (not (contains? (properties plain) :relations)))
             (is (not-any? :feelings_toward (:people (scene-json plain)))))))
       (finally (e/stop-run run))))
@@ -257,7 +257,7 @@
         (is (= {:lady-ashby [(assoc dawsons-start :at "18:00")]} (:feelings_toward (members "dawson"))))
         (is (= {:dawson [{:at "19:00" :feeling "pleased" :because "Dawson dressed your hair"}]}
                (:feelings_toward (members "lady-ashby"))))
-        (is (str/includes? (get-in call [:messages 0 :content]) "## Relations")))
+        (is (str/includes? (get-in call [:messages 0 :content]) (relations/instructions (e/world run)))))
       (testing "one GM-only event a member, after the inner-state changes"
         (is (= ["dawson" "lady-ashby"] (map #(get-in % [:data :person]) added)))
         (is (every? #(= :gm (:visible-to %)) added))

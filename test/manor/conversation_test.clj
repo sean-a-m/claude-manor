@@ -12,6 +12,7 @@
             [manor.judging.portion :as portion]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.io.transcript :as transcript]
             [manor.world :as w]))
 
@@ -155,7 +156,7 @@
         world (e/world run)
         last-word (first (filter #(= :last-word (get-in % [:conversation :pass])) (store/read-llm (:dir run))))]
     (testing "a line's give with an amount is a query the line may make, and divides the lot"
-      (is (str/starts-with? (get-in last-word [:replies 0 :content]) "You moved 2 × one"))
+      (is (str/includes? (get-in last-word [:replies 0 :content]) "cigars-2"))
       (is (= {:custodian "hale" :aspects {:amount "2 × one"}}
              (select-keys (items/item world "cigars-2") [:custodian :aspects])))
       (is (= {:custodian "lord-claudeworth" :aspects {:amount "3 × one"}}
@@ -308,7 +309,7 @@
                        (llm/complete m request))))
           run (round! (household (constantly nil) {:opts {:llm-impl talker}}))
           [earl] (filter #(= "lord-claudeworth" (:agent %)) (store/read-llm (:dir run)))]
-      (is (= [{:role "user" :content "You must respond by calling one of the tools."}] (:replies earl)))
+      (is (= [{:role "user" :content (prompts/render "agent/nudge-no-tool.md")}] (:replies earl)))
       (is (empty? (of-type run :agent/said)))
       (e/stop-run run))))
 
@@ -395,13 +396,12 @@
         tool (a/->tool converse)]
     (testing "it's free, once per turn, and tells models 400 characters"
       (is (str/ends-with? (get-in tool [:function :description])
-                          "Free: does not end your turn; the others answer before it returns. Once per turn."))
-      (is (str/includes? (get-in tool [:function :description]) "at most 400 characters"))
+                          (str (prompts/render "docs/hints/converse.md") " " (prompts/render "docs/hints/once-per-turn.md"))))
+      (is (str/includes? (get-in tool [:function :description]) (str conversation/line-limit)))
       (is (not (str/includes? (prompt-json tool) "1500")))))
   (testing "speaking-turn tools say they end the line, not the turn"
     (doseq [tool (map a/->tool (conversation/speaking-actions {} {:id "c" :initiator "a"} "b"))]
-      (is (str/ends-with? (get-in tool [:function :description])
-                          "Ends your part in this round of the conversation, not your own turn."))))
+      (is (str/ends-with? (get-in tool [:function :description]) (prompts/render "docs/hints/speaking-turn.md")))))
   (testing "quotation marks around a whole line are dropped"
     (let [reply (first (conversation/speaking-actions {} {:id "c" :initiator "a"} "b"))
           text #(get-in (first (a/effect-events reply {:agents {}} "b" {:text %})) [:data :text])]

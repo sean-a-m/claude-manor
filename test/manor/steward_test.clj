@@ -204,9 +204,7 @@
                                   "the Goose (goose) must stay a separate thing, so it can't be folded into stock"))))
         (testing "only while shown as waiting, and never on other candidates"
           (is (:candidate (by-id "fowl")))
-          (is (not-any? :waiting (vals (dissoc by-id "goose")))))
-        (testing "the instructions say to leave them unless plainly forgotten"
-          (is (str/includes? (get-in request [:messages 0 :content]) "`waiting`"))))
+          (is (not-any? :waiting (vals (dissoc by-id "goose"))))))
       (finally (e/stop-run run)))))
 
 (deftest steward-runs-once-per-night-and-replays

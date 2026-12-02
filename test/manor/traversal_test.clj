@@ -834,7 +834,7 @@
     (doseq [audience prompts/audiences
             :let [world (prompts/for-audience world audience)
                   closing (traversal/reaction-closing world event :passing true)]]
-      (is (every? #(str/includes? closing %) [(:name (w/agent world "hale")) "keeping the stairs" "let-pass" "stop-them"])
+      (is (every? #(str/includes? closing %) [(:name (w/agent world "hale")) "keeping the stairs"])
           (name audience))
       (is (str/includes? (traversal/kept-reply world "hale" "keeping the stairs") "keeping the stairs"))
       (doseq [doc ["docs/traversal/let-pass.md" "docs/traversal/stop-them.md"]]

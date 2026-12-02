@@ -12,6 +12,7 @@
             [manor.core.items :as items]
             [manor.features.post :as post]
             [manor.narrate :as n]
+            [manor.prompts :as prompts]
             [manor.ruleset :as ruleset]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
@@ -26,6 +27,11 @@
                              :world-file "test/fixtures/visits.edn" :run-id (str (gensym "post-"))}))
 
 (defn- action [run tool] (first (filter #(= tool (:name %)) (:actions run))))
+
+(defn- fate
+  "The fate of something posted `to`, as `world` words it."
+  [world to]
+  (prompts/render world "docs/post/fate.md" {:to to}))
 
 (defn- check [run actor args]
   (let [spec (action run :dispatch)
@@ -79,7 +85,7 @@
             (is (= #{"mrs-bell" "hale" "lord-claudeworth"} (:visible-to ev)) "everyone at the counter")
             (is (nil? (items/item after "envelope")))
             (is (nil? (items/item after "letter")))
-            (is (= "in the post to Mrs Hale, Dudley" (get-in after [:items-gone "envelope" :fate])))
+            (is (= (fate after "Mrs Hale, Dudley") (get-in after [:items-gone "envelope" :fate])))
             (testing "kept as a record for a later postal system"
               (let [r (get (post/records after) "post-1")]
                 (is (= {:id "post-1" :to "Mrs Hale, Dudley" :clerk "mrs-bell" :at "post-office" :status :sent}
@@ -90,11 +96,12 @@
             (is (contains? (:items-gone after) "letter"))
             (is (empty? (items/held-by after "mrs-bell")))
             (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
-            (is (= "Mrs Bell sends off the Envelope: in the post to Mrs Hale, Dudley." (n/describe ev names)))
-            (is (str/includes? ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"}) "nothing more to do"))
+            (is (= (str "Mrs Bell sends off the Envelope: " (fate after "Mrs Hale, Dudley") ".") (n/describe ev names)))
+            (is (= (prompts/render after "docs/post/reply.md" {:to "Mrs Hale, Dudley"})
+                   ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"})))
             (is (= after (w/replay (store/read-events (:dir run)))) "replay"))))
       (testing "the rules say how posting works"
-        (is (str/includes? (rules/rules (e/world run)) "### The post")))
+        (is (str/includes? (rules/rules (e/world run)) (prompts/render (e/world run) "rules/sections/post.md" {}))))
       (finally (e/stop-run run)))))
 
 (deftest dispatching-part-of-a-lot
@@ -110,12 +117,15 @@
               [ev] (filter #(= :post/dispatched (:type %)) (e/events run))]
           (is (= "postage-stamps" (get-in ev [:data :item])) "the part, a fresh id from its name")
           (is (= "2 × one" (get-in ev [:data :amount])))
-          (is (= "Mrs Bell sends off the Postage stamps (2 × one): in the post to Mrs Hale, Dudley."
+          (is (= (str "Mrs Bell sends off the Postage stamps (2 × one): " (fate after "Mrs Hale, Dudley") ".")
                  (n/describe ev (n/names after))))
           (is (nil? (items/item after "postage-stamps")))
           (is (= {:custodian "mrs-bell" :aspects {:amount "3 × one"}} (select-keys (items/item after "stamps") [:custodian :aspects])))
-          (is (and (str/includes? reply "postage-stamps") (str/includes? reply "sent off") (str/includes? reply "still stamps: you have it")))
-          (is (str/includes? reply "nothing more to do") "dispatch's own reply follows")
+          (is (and (str/includes? reply "postage-stamps") (str/includes? reply "sent off")
+                   (str/includes? reply (prompts/render after "docs/items/portion/left.md"
+                                                        {:id "stamps" :amount "3 × one" :where "you have it"}))))
+          (is (str/ends-with? reply (prompts/render after "docs/post/reply.md" {:to "Mrs Hale, Dudley"}))
+              "dispatch's own reply follows")
           (is (= after (w/replay (store/read-events (:dir run))))))
         (finally (e/stop-run run))))))
 
@@ -125,7 +135,7 @@
                                          :run-id (str (gensym "post-palace-"))})]
       (try
         (is (not (post/applies? (e/world run))))
-        (is (not (str/includes? (rules/rules (e/world run)) "### The post")))
+        (is (not (str/includes? (rules/rules (e/world run)) (prompts/render (e/world run) "rules/sections/post.md" {}))))
         (finally (e/stop-run run))))))
 
 (deftest posting-through-turns
@@ -143,7 +153,7 @@
         (let [world (e/world run)]
           (is (= ["hales-letter"] (map #(get-in % [:data :item]) (filter #(= :post/dispatched (:type %)) (e/events run)))))
           (is (nil? (items/item world "hales-letter")))
-          (is (= "in the post to Mrs Hale, Dudley" (get-in world [:items-gone "hales-letter" :fate])))
+          (is (= (fate world "Mrs Hale, Dudley") (get-in world [:items-gone "hales-letter" :fate])))
           (is (= {:from "hale" :status :sent :round 2} (select-keys (get (post/records world) "post-1") [:from :status :round])))
           (is (= world (w/replay (store/read-events (:dir run))))))
         (finally (e/stop-run run))))))

@@ -13,6 +13,7 @@
             [manor.core.purchases :as purchases]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.prompts :as prompts]
             [manor.ruleset.mock :as mock]
             [manor.ruleset.rules :as rules]
             [manor.scenarios.household :as household]
@@ -116,7 +117,7 @@
       (is (= :free (a/kind (action run :pay))))
       (is (some #(= :pay (:name %)) ((:speaking-actions (:scenario run)) world "hale" {:id "c" :initiator "hale" :members ["hale" "lady-claudeworth"]})))
       (let [text (rules/rules world)]
-        (is (str/includes? text "### Paying people"))
+        (is (str/includes? text (prompts/render world "rules/sections/paying.md" {})))
         (is (not (str/includes? text "{{"))))
       (let [doc (a/description (action run :pay) world)]
         (is (str/includes? doc "\"£3 10s\""))

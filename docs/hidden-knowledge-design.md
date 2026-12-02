@@ -318,8 +318,8 @@ search the bedchamber.
 
 **Held:**
 
-- No request or tool reply to anyone who doesn't know the room contained its id or name (266
-  agent calls checked), nor the ids of the hidden items they don't know.
+- No request or tool reply to anyone who doesn't know the room contained its id or name
+  (every agent call in the llm log checked), nor the ids of the hidden items they don't know.
 - Tunggiya walked into the room twice, talked with Hongxing there and handed her a pot of
   tea; only the two of them saw any of it.
 - Qiuyue, in Fuca's bedchamber when Tunggiya walked in straight from the room, read

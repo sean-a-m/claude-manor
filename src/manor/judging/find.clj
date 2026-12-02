@@ -15,6 +15,8 @@
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
+            [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
             [manor.rng :as rng]
@@ -57,6 +59,21 @@
   (prompts/render world "judges/finder.md" {:advised-aspect items/advised-aspect :max-existing max-existing
                                                  :advised-spot advised-spot}))
 
+(defn- concealed?
+  "Is the thing `id` hidden and unknown to `actor`: here, if it is here,
+  but not simply found (docs/hidden-knowledge-design.md, section 7)?"
+  [world actor id]
+  (not (knowledge/knows? world actor [:item id])))
+
+(defn- marked
+  "`shown`, a thing as the finder sees it, with `:hidden true` and
+  `:known_to_searcher` when it is hidden; anything else as it is."
+  [world actor shown]
+  (let [subject [:item (:id shown)]]
+    (cond-> shown
+      (knowledge/hidden? world subject)
+      (assoc :hidden true :known_to_searcher (knowledge/knows? world actor subject)))))
+
 (defn- mock-match?
   "For the mock finder only: does `item-name` contain `what`, without a
   leading article?"
@@ -85,7 +102,7 @@
    (let [movable (remove :fixed? (items/all world))
          here (when actor (filter #(find-hit world actor %) movable))
          recent (take 60 (sort-by (juxt #(- (or (:touched %) 0)) :id) movable))]
-     (mapv #(select-keys % [:id :name]) (distinct (concat here recent))))))
+     (mapv #(marked world actor (select-keys % [:id :name])) (distinct (concat here recent))))))
 
 (def ^:private history-types
   #{:item/added :item/taken :item/put-down :item/put-in :item/given :item/work-done :person/acted-on
@@ -149,7 +166,7 @@
                    title (:title (positions/position world id))]]
          (cond-> (select-keys p [:id :name :appearance :aspects :dead])
            title (assoc :title title)
-           true (assoc :carrying (mapv #(select-keys % [:id :name :aspects])
+           true (assoc :carrying (mapv #(marked world actor (select-keys % [:id :name :aspects]))
                                        (items/by-name (remove :fixed? (items/held-by world id)))))))))
 
 (defn placement
@@ -215,9 +232,15 @@
          existing (let [ids (vec (distinct existing))]
                     (if-let [unknown (seq (remove (set (map :id candidates)) ids))]
                       {:error (str "existing must name only listed candidates, not " (str/join ", " unknown))}
-                      (let [hits (vec (keep #(find-hit world actor (items/item world %)) ids))]
-                        (existing-spot ids hits (:spot args)
-                                       {:hits hits :existing (vec (remove (set (map :id hits)) ids))}))))
+                      (let [hits (vec (keep #(find-hit world actor (items/item world %)) ids))
+                            concealed (filterv #(concealed? world actor (:id %)) hits)]
+                        (if (and (seq concealed) (not (:likelihood args)))
+                          {:error (str "give likelihood with existing: how likely the searcher is to come on "
+                                       (str/join ", " (map :id concealed)) ", hidden and unknown to them")}
+                          (existing-spot ids hits (:spot args)
+                                         (cond-> {:hits (filterv #(not (concealed? world actor (:id %))) hits)
+                                                  :existing (vec (remove (set (map :id hits)) ids))}
+                                           (seq concealed) (assoc :concealed concealed :likelihood (:likelihood args))))))))
          :else
          (if-let [problem (or (when-not (and (:likelihood args) found) "give existing, or likelihood and found")
                               (when (or (str/blank? (:name found)) (str/blank? (:desc found)))
@@ -301,16 +324,17 @@
 (defn inspect-view
   "What `inspect` tells the finder of each listed candidate in `ids`: its
   name, the start of its description, aspects, owner, where it is now and
-  its recent history, whoever saw it."
+  its recent history, whoever saw it, and whether it is hidden (`marked`)."
   [world events actor ids]
   (vec (for [id (distinct ids)
              :let [it (items/item world id)]]
-         (cond-> {:id id :name (:name it)
-                  :desc (let [d (str (:desc it))] (if (> (count d) inspect-desc) (str (subs d 0 inspect-desc) "…") d))
-                  :where (where world actor it)
-                  :history (item-history world events id inspect-lines)}
-           (seq (:aspects it)) (assoc :aspects (:aspects it))
-           (:owner it) (assoc :owner (:name (w/agent world (:owner it)) (:owner it)))))))
+         (marked world actor
+                 (cond-> {:id id :name (:name it)
+                          :desc (let [d (str (:desc it))] (if (> (count d) inspect-desc) (str (subs d 0 inspect-desc) "…") d))
+                          :where (where world actor it)
+                          :history (item-history world events id inspect-lines)}
+                   (seq (:aspects it)) (assoc :aspects (:aspects it))
+                   (:owner it) (assoc :owner (:name (w/agent world (:owner it)) (:owner it))))))))
 
 (defn inspect-lookup
   "The finder's `inspect` tool: checked ids from `candidates`, answered by
@@ -337,7 +361,8 @@
   (`here`), the other people here with what they carry (`people`, see
   `finder-people`), every container in scope with all it holds, open or
   closed (`containers`, as the scene judge sees them), and candidates by id
-  and name reach the oracle. It may first `inspect` some candidates once (see `inspect-view`),
+  and name reach the oracle; a hidden thing among them is `marked` with
+  whether the searcher knows of it. It may first `inspect` some candidates once (see `inspect-view`),
   then answers with `finder`. A searcher who can't see
   (manor.core.physical) is marked so under :sight. `config`, the
   scenario's :items, may add the searcher's order books and pending orders
@@ -371,21 +396,22 @@
                                           :place (cond-> (select-keys loc [:id :name :desc :aspects])
                                                    (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc)))
                                           :history (place-history world events place history-lines)
-                                          :here (mapv #(select-keys % [:id :name :aspects]) here)
+                                          :here (mapv #(marked world actor (select-keys % [:id :name :aspects])) here)
                                           :people (finder-people world actor place)
-                                          :containers (item-judge/containers-json place containers)
+                                          :containers (mapv #(marked world actor %) (item-judge/containers-json place containers))
                                           :what what :candidates candidates} item-judge/pretty)}]
       :tools [{:type "function" :function {:name "finder" :description (prompts/render world "judges/tools/finder.md" {})
                                            :parameters (mjs/transform finder-schema)}}
               (inspect-tool world "finder")]
       :lookups {"inspect" #(inspect-lookup world events actor candidates %)}
       :max-lookups 1
-      :ctx {:world world :place place :what what}
+      :ctx {:world world :actor actor :place place :what what}
       :check #(finder-check world actor place candidates %)})))
 
-(defn mock-finder [{:keys [world place what]}]
+(defn mock-finder [{:keys [world actor place what]}]
   (if-let [existing (first (filter #(mock-match? what (:name %)) (finder-candidates world)))]
-    {:tool :finder :args {:existing [(:id existing)]}}
+    {:tool :finder :args (cond-> {:existing [(:id existing)]}
+                           (and actor (concealed? world actor (:id existing))) (assoc :likelihood "unlikely"))}
     (let [store (first (filter #(and (:container %) (get-in % [:aspects :stock])) (items/containers-for world place)))
           recorded (get-in store [:aspects :lacking])]
       {:tool :finder
@@ -412,6 +438,41 @@
     {(if (:room? host) :place :item) thing :aspect k :from (get-in host [:aspects k])
      :to (when-not (str/blank? value) value)}))
 
+(defn- search-roll
+  "The seeded roll for the `concealed` things an `existing` answer named,
+  hidden here and unknown to `actor`: one roll for them together, against
+  the finder's `likelihood`, recorded (seen by the GM only) so replay never
+  re-rolls, and on a hit a :knowledge/learned event for the searcher for
+  each. Its outcome is :found or :not-found."
+  [world actor what concealed likelihood]
+  (let [k [:find (inc (:seq world))]
+        roll (rng/roll world k 100)
+        yes? (< roll ({"certain" 100 "likely" 75 "even" 50 "unlikely" 25 "impossible" 0} likelihood))]
+    (into [{:type :item/search-rolled :actor actor :visible-to :gm
+            :data {:what what :place (space/location-of world actor) :items (mapv :id concealed)
+                   :likelihood likelihood :roll roll :roll-key k :outcome (if yes? :found :not-found)}}]
+          (when yes? (map #(knowledge/learned world actor [:item (:id %)]) concealed)))))
+
+(defmethod n/describe :item/search-rolled [{:keys [actor data]} names]
+  (str (n/who names actor) " looks for " (:what data) " and "
+       (if (= :found (:outcome data)) "comes on" "misses") " the hidden "
+       (str/join ", " (map #(get names [:item %] %) (:items data)))
+       " (" (:likelihood data) ", rolled " (:roll data) ")."))
+
+(defn- existing-events
+  "The events of an `existing` answer: the roll for the things concealed
+  from the searcher (`search-roll`), then, when nothing at all is found, the
+  ordinary :item/not-found that everyone here sees, naming only the listed
+  things that are elsewhere, so a concealed thing missed reads as one that
+  isn't here."
+  [world actor what {:keys [hits existing concealed likelihood]}]
+  (let [rolled (when (seq concealed) (search-roll world actor what concealed likelihood))
+        found? (or (seq hits) (= :found (get-in (first rolled) [:data :outcome])))]
+    (cond-> (vec rolled)
+      (not found?) (conj {:type :item/not-found :actor actor :visible-to (space/here world actor)
+                          :data (cond-> {:what what :place (space/location-of world actor) :outcome :not-found}
+                                  (seq existing) (assoc :existing existing))}))))
+
 (defn find-events
   "Record oracle odds, seeded roll and decided outcome, never re-rolled by
   reducers. A thing found is made where `placement` puts it (drawn with
@@ -419,12 +480,13 @@
   unless placed `with` them, and a `spot` is kept only in the event's data.
   A thing found that was only an aspect (`taken`) changes that aspect as
   it's found. Things identified here and requests for a person have no
-  world effects; things identified only elsewhere are not found."
-  [world actor {:keys [what]} {:keys [hits person existing found likelihood lacking taken spot]}]
+  world effects; things identified only elsewhere are not found; things
+  identified here but hidden from the searcher are rolled for
+  (`existing-events`)."
+  [world actor {:keys [what]} {:keys [hits person existing concealed found likelihood lacking taken spot] :as verdict}]
   (cond
-    (or (seq hits) person) nil
-    (seq existing) [{:type :item/not-found :actor actor :visible-to (space/here world actor)
-               :data {:what what :place (space/location-of world actor) :existing existing :outcome :not-found}}]
+    person nil
+    (or (seq hits) (seq existing) (seq concealed)) (not-empty (existing-events world actor what verdict))
     :else
     (let [place (space/location-of world actor)
           seq (inc (:seq world))
@@ -465,14 +527,17 @@
          ".")))
 
 (defn find-reply
-  "The searcher's reply: where each thing identified or found is, or that
+  "The searcher's reply: where each thing identified or found is (one
+  hidden from them only when its roll came up, see `search-roll`), or that
   nothing was found."
-  [world actor _ {:keys [hits person events spot]}]
-  (cond
-    person "`find` looks for things, not people: to look for someone, use `find-person`."
-    (seq hits) (str/join "\n" (map #(hit-reply world actor (cond-> % spot (assoc :spot spot))) hits))
-    :else (let [{:keys [data]} (last events)
-                it (:item data)]
-            (if (and it (= :found (:outcome data)))
-              (hit-reply world actor (cond-> (select-keys it [:id :name :in :custodian]) (:spot data) (assoc :spot (:spot data))))
-              "You don't find it."))))
+  [world actor _ {:keys [person events spot concealed] :as verdict}]
+  (let [came-on? (some #(and (= :item/search-rolled (:type %)) (= :found (get-in % [:data :outcome]))) events)
+        hits (cond-> (vec (:hits verdict)) came-on? (into concealed))]
+    (cond
+      person "`find` looks for things, not people: to look for someone, use `find-person`."
+      (seq hits) (str/join "\n" (map #(hit-reply world actor (cond-> % spot (assoc :spot spot))) hits))
+      :else (let [{:keys [data]} (last events)
+                  it (:item data)]
+              (if (and it (= :found (:outcome data)))
+                (hit-reply world actor (cond-> (select-keys it [:id :name :in :custodian]) (:spot data) (assoc :spot (:spot data))))
+                "You don't find it.")))))

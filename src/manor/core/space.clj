@@ -27,6 +27,7 @@
             [manor.core.between :as between]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -248,7 +249,7 @@
   (with its :aspects, if it has any, and under :between what lies between
   it and other places, if anything does), the exits, the people here (the
   dead among them) and where you last saw others. With a clock, times
-  replace round numbers."
+  replace round numbers. A hidden place is marked (manor.knowledge/mark)."
   [world agent-id]
   (let [a (w/agent world agent-id)
         loc-name #(:name (location world %))]
@@ -257,10 +258,12 @@
         {:travelling {:from from :to to :to-name (loc-name to) :arrives (clock/world-label world arrives)}}
         (let [loc (:location a)
               between (between/seen-from world loc)]
-          {:here (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
-                   (seq between) (assoc :between between))
+          {:here (knowledge/mark world [:location loc]
+                                 (cond-> (select-keys (location world loc) [:id :name :desc :aspects])
+                                   (seq between) (assoc :between between)))
            :exits (mapv (fn [{:keys [to travel]}]
-                          {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)})
+                          (knowledge/mark world [:location to]
+                                          {:to to :name (loc-name to) :travel-minutes (clock/minutes world travel)}))
                         (exits world loc))
            :people-here (mapv #(person world %) (sort (into (disj (present world loc) agent-id)
                                                              (physical/dead-at world loc))))}))
@@ -368,6 +371,53 @@
 
 (doseq [t [:agent/moved :agent/placed :agent/departed :agent/arrived]]
   (defmethod w/perceived-by t [_] :sight))
+
+;; ---------------------------------------------------------------------------
+;; Hidden places (manor.knowledge)
+
+(defn- item-ids-at
+  "The ids of the items lying at `loc-id` and everything inside them at any
+  depth. Read from the world's :items map: manor.core.items requires this
+  namespace."
+  [world loc-id]
+  (let [all (vals (:items world))]
+    (loop [ids (set (keep #(when (= loc-id (:place %)) (:id %)) all))]
+      (let [more (into ids (keep #(when (contains? ids (:in %)) (:id %)) all))]
+        (if (= more ids) ids (recur more))))))
+
+(defn- without-routes
+  "Routes without any to or from `loc-id`."
+  [routes loc-id]
+  (into {} (map (fn [[from tos]] [from (dissoc tos loc-id)])) (dissoc routes loc-id)))
+
+(defn- without-sightings
+  "A :seen table without sightings at `loc-id`, and with no :went naming it."
+  [seen loc-id]
+  (into {} (map (fn [[viewer by-id]]
+                  [viewer (into {} (keep (fn [[id s]]
+                                           (when (not= loc-id (:place s))
+                                             [id (cond-> s (= loc-id (:went s)) (dissoc :went))])))
+                                by-id)]))
+        seen))
+
+(defmethod knowledge/conceal :location [world [_ loc-id :as subject]]
+  ;; The place, its routes, the records between it and others, and the items
+  ;; lying in it with their contents. The people in it stay, at no place.
+  (if-not (location world loc-id)
+    world
+    (let [item-ids (item-ids-at world loc-id)]
+      (-> (reduce #(knowledge/concealed %1 [:item %2]) world (sort item-ids))
+          (update-in [:space :locations] dissoc loc-id)
+          (update-in [:space :routes] without-routes loc-id)
+          (cond-> (get-in world [:space :between])
+            (update-in [:space :between] #(into {} (remove (fn [[_ rec]] (some #{loc-id} (:places rec)))) %)))
+          (cond-> (seq item-ids) (update :items #(apply dissoc % item-ids)))
+          (update :agents #(into {} (map (fn [[id a]] [id (cond-> a (= loc-id (:location a)) (dissoc :location))])) %))
+          (cond-> (:seen world) (update :seen without-sightings loc-id))
+          (knowledge/concealed subject)))))
+
+(defmethod knowledge/witnesses :location [world [_ loc-id]]
+  (present world loc-id))
 
 ;; ---------------------------------------------------------------------------
 ;; Actions

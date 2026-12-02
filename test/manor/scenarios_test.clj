@@ -15,7 +15,7 @@
             [manor.ruleset.views :as views]
             [manor.world :as w]))
 
-(def bundled [:village :treasure :quiz :claudeworth :claudeworth-medium :claudeworth-small :lodge :palace :palace-court :dressing :burglary])
+(def bundled [:village :treasure :quiz :claudeworth :claudeworth-medium :claudeworth-small :lodge :palace :palace-court :dressing :burglary :hidden])
 
 (use-fixtures :once support/with-runs)
 

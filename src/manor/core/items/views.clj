@@ -5,6 +5,7 @@
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.world :as w]))
 
 (defn- owner-name
@@ -102,23 +103,27 @@
 (defn- here-item
   "An item here as the view lists it: its id and name, marked fixed if it
   is (so nobody tries to `take` it), the aspects `viewed-aspects` shows,
-  and whom it's waiting for while it's shown as waiting (see items/waiting?)."
+  and whom it's waiting for while it's shown as waiting (see items/waiting?),
+  and marked if it's hidden (manor.knowledge/mark)."
   [world it]
   (let [aspects (viewed-aspects it)]
-    (cond-> (select-keys it [:id :name])
-      (:fixed? it) (assoc :fixed true)
-      (seq aspects) (assoc :aspects aspects)
-      (items/waiting? world it) (assoc :waiting-for (owner-name world (get-in it [:waiting :for]))))))
+    (knowledge/mark world [:item (:id it)]
+                    (cond-> (select-keys it [:id :name])
+                      (:fixed? it) (assoc :fixed true)
+                      (seq aspects) (assoc :aspects aspects)
+                      (items/waiting? world it) (assoc :waiting-for (owner-name world (get-in it [:waiting :for])))))))
 
 (defn- carried-seen
   "Something `it` an agent carries, as their own view shows it: its id, name
   and aspects, marked heavy if it's a fixed thing in their custody (a
   wardrobe being moved), and if it's a container, everything inside it,
-  open or closed, since they've had time to see what's in their own things."
+  open or closed, since they've had time to see what's in their own things;
+  marked if it's hidden (manor.knowledge/mark)."
   [world it]
-  (cond-> (select-keys it [:id :name :aspects])
-    (:fixed? it) (assoc :heavy true)
-    (:container it) (assoc :contents (contents-seen world #(carried-seen world %) it))))
+  (knowledge/mark world [:item (:id it)]
+                  (cond-> (select-keys it [:id :name :aspects])
+                    (:fixed? it) (assoc :heavy true)
+                    (:container it) (assoc :contents (contents-seen world #(carried-seen world %) it)))))
 
 (defn add-to-view
   "The item parts of an agent's view: what they carry (with its aspects, and

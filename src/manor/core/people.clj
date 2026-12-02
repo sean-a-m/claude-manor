@@ -359,7 +359,8 @@
 
 (defn- world-file-path
   "A world file to write: a path, or a classpath resource name such as
-  \"worlds/claudeworth.edn\" found under resources/."
+  \"worlds/claudeworth.edn\" found under resources/. Either may be a
+  directory, a world written as sub-files (manor.core.worldfile)."
   [path]
   (let [f (io/file path)]
     (cond (.exists f) f
@@ -436,6 +437,8 @@
   "Roll every agent in the world file at `path` afresh with the people
   server, have the polish write each a persona, and write the results into
   the file in place (comments and layout kept), for review with git diff.
+  For a world written as a directory of sub-files, each agent is edited in
+  the sub-file that holds them, and the other files are left alone.
 
   Basic traits are rolled and circumstances written; nothing is pinned. Names, sex (or the position's
   default), positions, situations and other setup stay. Age and origin come
@@ -463,8 +466,10 @@
   (when-not dir (throw (ex-info "roll-cast! needs a :dir for its log and record" {})))
   (let [seed (or seed (str (java.util.UUID/randomUUID)))
         file (world-file-path path)
-        text (slurp file)
-        wf (edn/read-string text)
+        ;; Each file's text by file: the world file, or a directory's sub-files.
+        texts (into {} (map (juxt identity slurp))
+                    (if (.isDirectory file) (worldfile/dir-files file) [file]))
+        wf (worldfile/read-file (str file))
         conn (mcp/connect :people (:people mcp-servers) {:run-id "roll-cast" :run-dir (str dir)})
         agents (cond->> (:agents wf) only (filter (comp (set only) :name)))
         table (positions/table wf {})
@@ -480,11 +485,15 @@
                         (recur more (conj results result) (+ spent (or (:cost result) 0))))))
                   (finally (mcp/close! conn)))
         rolled (filter :edits results)]
-    (spit file (reduce (fn [text {:keys [name edits dropped]}]
-                         (-> text
-                             (worldfile/remove-agent-keys name (concat [:sketch :faculties] dropped))
-                             (worldfile/set-agent-keys name edits)))
-                       text rolled))
+    (doseq [[f text] (reduce (fn [texts {:keys [name edits dropped]}]
+                               (worldfile/edit-agent-text
+                                texts name
+                                #(-> %1
+                                     (worldfile/remove-agent-keys %2 (concat [:sketch :faculties] dropped))
+                                     (worldfile/set-agent-keys %2 edits))))
+                             texts rolled)
+            :when (not= text (texts f))]
+      (spit f text))
     (spit (io/file dir "roll-cast.edn") (with-out-str (pp/pprint {:path (str file) :seed seed :max-cost (:max-cost opts) :results results})))
     {:seed seed
      :rolled (mapv :name rolled)

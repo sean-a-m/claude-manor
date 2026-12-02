@@ -151,6 +151,24 @@
 (defmethod describe :gm/intervened [_ _]
   "The game master finishes intervening.")
 
+(defn- subject-name
+  "A hidden-knowledge subject (manor.knowledge) as a name: [:location id] or
+  [:item id] by its display name, else its id."
+  [names [kind id]]
+  (case kind
+    :location (place names id)
+    (get names [kind id] id)))
+
+;; The knowledge events are narrated here, not in manor.knowledge, which
+;; this namespace is to require.
+(defmethod describe :knowledge/hidden [{:keys [id data]} names]
+  (str (kw-str (first (:subject data))) " " (subject-name names (:subject data))
+       " is hidden (revision " id ")."))
+
+(defmethod describe :knowledge/learned [{:keys [data]} names]
+  (str (who names (:agent data)) " learns of " (kw-str (first (:subject data))) " "
+       (subject-name names (:subject data)) " (revision " (:revision data) ")."))
+
 (defmethod describe :action/rejected [{:keys [actor data]} names]
   (str (who names actor) "'s action " (:action data) " was rejected: " (:reason data)))
 
@@ -186,14 +204,34 @@
         (concat (map (fn [[id fate]] [id (:name fate)]) (:items-gone world))
                 (map (juxt :id :name) (sort-by :id (vals (:items world)))))))
 
+(def ^:private unknown
+  "For each kind of hidden subject (manor.knowledge): its key in `names`
+  and the template of the neutral phrase that stands for it there."
+  {:location {:key :loc :template "knowledge/unknown-place.md"}
+   :item {:key :item :template "knowledge/unknown-thing.md"}})
+
+(defn- concealed-names
+  "A neutral phrase for each subject a projection concealed
+  (manor.knowledge/world-for records them under :concealed), by its key in
+  `names`, so a line about it reads \"somewhere you don't know of\", never
+  its name or id."
+  [world]
+  (into {} (for [[kind id] (:concealed world)
+                 :let [{:keys [key template]} (unknown kind)]
+                 :when key]
+             [[key id] (prompts/render world template {})])))
+
 (defn names
   "Display names: agent id -> name, [:loc id] -> location name,
   [:item id] -> item name, [:between id] -> a between record's name, [:money] -> the currency spec, and [:clock] and
-  [:today] (the current round), for `at`."
+  [:today] (the current round), for `at`. Built from a person's projection
+  (manor.knowledge/world-for), what it concealed is named by a neutral
+  phrase instead (`concealed-names`)."
   [world]
   (merge (into {} (map (juxt key (comp :name val))) (:agents world))
          (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
          (item-names world)
+         (concealed-names world)
          (into {} (map (fn [[id rec]] [[:between id] (:name rec)])) (get-in world [:space :between]))
          {[:money] (:money (settings/pack world))
           [:prompts] (:prompts (settings/pack world))

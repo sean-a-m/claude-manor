@@ -97,6 +97,7 @@
             [manor.format :as fmt]
             [manor.core.between :as between]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.world :as w]))
 
@@ -217,7 +218,10 @@
                                [:since :int]]]
    [:serves {:optional true} [:vector :string]]
    [:text {:optional true} [:string {:min 1 :max max-text}]]
-   [:summary-cache {:optional true} [:string {:min 1 :max max-summary-cache}]]])
+   [:summary-cache {:optional true} [:string {:min 1 :max max-summary-cache}]]
+   ;; only as written: the engine makes it a :knowledge/hidden event at the
+   ;; start, and the item in the world has no such key (manor.knowledge)
+   [:hidden? {:optional true} :boolean]])
 
 (def container-aspects
   "The aspect keys only a container may have: `stock`, what it holds that
@@ -648,6 +652,23 @@
 (defmethod w/done-to :item/found [{:keys [actor data]}]
   (let [custodian (get-in data [:item :custodian])]
     (when (and custodian (not= custodian actor)) [custodian])))
+
+(defmethod knowledge/conceal :item [world [_ id]]
+  ;; The thing and everything inside it at any depth. A thing gone keeps its
+  ;; name under :items-gone for old lines, so that goes too.
+  (cond
+    (item world id)
+    (let [ids (cons id (map :id (within world id)))]
+      (-> (reduce #(knowledge/concealed %1 [:item %2]) world ids)
+          (update :items #(apply dissoc % ids))))
+    (contains? (:items-gone world) id)
+    (-> world (update :items-gone dissoc id) (knowledge/concealed [:item id]))
+    :else world))
+
+(defmethod knowledge/witnesses :item [world [_ id]]
+  ;; Only the direct holder: whoever carries a closed chest doesn't learn of
+  ;; a hidden letter inside it.
+  (keep :custodian [(item world id)]))
 
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))

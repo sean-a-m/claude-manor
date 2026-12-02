@@ -79,8 +79,8 @@
                                              (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
                                                    ((:on-result action) @(:world run) actor args result))))
           {:ok true :world @(:world run)
-           :reply (reply-text ((:reply action) @(:world run) actor args
-                               (assoc result :events (subvec @(:events run) before))))})))))
+           :reply (reply-text (a/reply action @(:world run) actor args
+                                       (assoc result :events (subvec @(:events run) before))))})))))
 
 (defn prepare-action
   "Check structure and optional semantic admission before any effect or
@@ -129,7 +129,7 @@
                (cond-> {:ok true :world @(:world run)}
                  ;; a turn-ending action's own reply (a free one's is made by the turn)
                  (and (:reply action) (a/ends-turn? action world actor args))
-                 (assoc :reply (reply-text ((:reply action) @(:world run) actor args)))))))))))
+                 (assoc :reply (reply-text (a/reply action @(:world run) actor args)))))))))))
 
 (defn resolve!
   "Admit an action before starting it. Rejections leave any existing
@@ -145,8 +145,8 @@
   "The tool result for an accepted free action: its :reply (a string as is,
   anything else as JSON), computed from the world after its effect, or \"ok\"."
   [action world actor args]
-  (if-let [f (:reply action)]
-    (reply-text (f world actor args))
+  (if (:reply action)
+    (reply-text (a/reply action world actor args))
     "ok"))
 
 (defn query-services
@@ -236,7 +236,7 @@
              (and error (:failure-reply spec)) (assoc res :reply error)
              (and result (:reply action))
              (assoc res :events (subvec @(:events run) before)
-                    :reply (reply-text ((:reply action) @(:world run) actor args
-                                                        (assoc result :events (subvec @(:events run) before)))))
+                    :reply (reply-text (a/reply action @(:world run) actor args
+                                                (assoc result :events (subvec @(:events run) before)))))
              result (assoc res :events (subvec @(:events run) before))
              :else res)))))))

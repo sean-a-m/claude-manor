@@ -16,20 +16,23 @@
             [manor.core.visitors :as visitors]
             [manor.features.works :as works]
             [manor.features.visits :as visits]
+            [manor.knowledge :as knowledge]
             [manor.ruleset.places :as places]
             [manor.world :as w]))
 
 (defn- places-by-area
   "Every place by area, largest area first: {:house [{:id :name} ...] ...},
-  with opening hours where a place has them."
+  with opening hours where a place has them, and a hidden place marked
+  (manor.knowledge/mark)."
   [world]
   (->> (vals (get-in world [:space :locations]))
        (sort-by :id)
        (group-by #(:domain % :elsewhere))
        (sort-by (comp - count val))
        (reduce (fn [m [domain locs]]
-                 (assoc m domain (mapv #(cond-> (select-keys % [:id :name])
-                                          (:hours %) (assoc :open (str/join "-" (:hours %))))
+                 (assoc m domain (mapv #(knowledge/mark world [:location (:id %)]
+                                                        (cond-> (select-keys % [:id :name])
+                                                          (:hours %) (assoc :open (str/join "-" (:hours %)))))
                                        locs)))
                (array-map))))
 
@@ -47,12 +50,17 @@
 
 (defn- home-bedrooms
   "The home area's bedrooms and other rooms assigned for sleeping, with all
-  active assigned sleepers, guests included. [{:id :name :sleeps [names]}]."
+  active assigned sleepers, guests included. [{:id :name :sleeps [names]}].
+  A hidden place is never in it, even for someone who knows the place: the
+  list is what the household commonly knows, and knowing a hidden room is
+  there doesn't tell you who sleeps in it (manor.knowledge). Whoever does
+  sleep there has it as their own :bedroom."
   [world]
   (let [sleepers (group-by #(places/bedroom-of world (:id %)) (w/active-agents world))
         home (space/home-domain world)]
     (vec (for [l (sort-by :id (vals (get-in world [:space :locations])))
                :when (and (= home (:domain l))
+                          (not (knowledge/hidden? world [:location (:id l)]))
                           (or (= :bedroom (:kind l)) (seq (get sleepers (:id l)))))]
            {:id (:id l) :name (:name l) :sleeps (mapv :name (get sleepers (:id l)))}))))
 

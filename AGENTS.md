@@ -44,6 +44,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
 | `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once: let them pass, or keep them, which sets their activity aside and gives them their ordinary tools; mock-tested), a real run of it and a conversation from the reaction left; `travel` checks its way the same way, one timed leg a call (section 16, mock-tested); roadmap B30 |
 | `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phases 1 to 4 built and mock-tested (the data, seen from both places, a walk meets them: the decision model judges whether one stops a walker, who then stays in the place before it; a judged act or job changes a record's aspects); a real run (phase 5) and the open questions in its section 6 remain; roadmap B31 |
+| `docs/hidden-knowledge-design.md` | hidden places and items that only some people know of (a `:hidden?` tag, a knowledge table per person, each agent's world projected before any view is built); design agreed, phases 1 to 7 built and mock-tested (`manor.knowledge`, the world file's `:hidden?` and `:knowledge` on the fixture `test/fixtures/hidden.edn`, learning from state in `emit!`, sub-files, every agent prompt built from what that person knows, with the `hidden: true` mark and its rules sentence, actions checked and answered on the actor's projection, routes and `find-person` on the mover's or seeker's projection, `find` rolling for a hidden thing the searcher doesn't know); `palace-court` has hidden things and two real runs are reviewed (its sections 13 and 14: two faults found and fixed, a knower finding the person in a hidden room seen; a `find` that comes on a hidden thing and learning from talk not yet); the build order is its section 12; roadmap B32 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
@@ -151,6 +152,9 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   narrate.clj    describe multimethod: event -> text agents read
   recent.clj     what someone saw lately: the event window, who could see it, its narrated lines (prompts and judges)
   clock.clj      game time (rounds <-> times): every world has a clock, and prompts show times, not rounds
+  knowledge.clj  hidden things and who knows of them: subjects, knows?, :knowledge/hidden and :knowledge/learned,
+                 conceal and witnesses (each kind registers its own), world-for (the world as one person knows it),
+                 due-learned (docs/hidden-knowledge-design.md)
   rng.clj        deterministic rolls from seed + key
   format.clj     slug (an id from a name), ->json
   money.clj      the setting pack's currency: integers in its smallest unit, formatting

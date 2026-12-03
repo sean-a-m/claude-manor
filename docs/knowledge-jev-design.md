@@ -146,6 +146,56 @@ Every check flows through the same 4 conceptual stages so later optimizations ne
 
 ---
 
+## 3.6 Review amendments (these override anything below that disagrees)
+
+Made on review before the build. Where a phase's file list says otherwise, this section wins.
+
+1. **No plug-in slots.** Stages 2 and 4 are not built, and no hook, option or threshold for them
+   is left in the code (`pre-gate-request`, `:pre-gate?`, `:knowledge-tiebreak?`). The pipeline is
+   prune, one batched decision call, then a threshold or a seeded roll. Phase 4 stays a note in
+   this document, to be designed if a real run shows the need.
+2. **No text cache for `read`.** No `:knowledge-cache`, no `:knowledge/text-indexed`. A read by
+   someone who knows every hidden thing, or in a world with none, makes no call; any other read
+   makes one call of about $0.00004. A cache would add an event, a reducer and an invalidation
+   rule to save that.
+3. **Who heard or saw is read from the recorded event.** `emit!` already applies the perception
+   filter, so a line's listeners and an event's onlookers are the people its stamped
+   `:visible-to` names (`world/visible-to?`), less those who are asleep or hibernating where
+   that isn't already excluded. Don't re-derive hearing or sight from faculties beside it unless
+   the recorded visibility is shown not to cover a case; say so where the extra check lives.
+4. **Witnessing is one general rule, not a list of event types.** An event that an onlooker can
+   see and that involves a hidden subject they don't know of is a candidate for `noticed`: a
+   move into or out of a hidden place, a hidden thing put down, handed over or taken up, and
+   whatever comes later. Find or add one function that gives the hidden subjects an event
+   involves (beside how `manor.narrate` already names things an onlooker doesn't know), and
+   drive the check from that. Item moves are in Phase 2, not optional.
+5. **One score-template parser.** `manor.judging.find-person/parse-score-template` and the copy
+   in `dev/knowledge_eval.clj` become one shared function below the judging tier (in
+   `manor.prompts` or `manor.adjudication`), used by find-person, the knowledge judge and the
+   harness.
+6. **Uncovering inside a job stays off the live world until the round thread applies it.**
+   `job-result` runs in a future on the pre-batch snapshot. It asks `uncovered`, rolls, and
+   returns the roll and `:knowledge/learned` events in its result; `finish-job!` emits them
+   before the job's ending. The scene the scene judge reads is built from the snapshot with
+   those subjects known to the worker (a local value, never the run's world).
+7. **`item-work/judged-things` is filtered as `scene` is.** The scene judge must not be able to
+   name or change a hidden thing the worker doesn't know of, whichever list it reads it from.
+8. **Text the scene judge or an agent reads is a template.** The "uncovered during the activity"
+   line goes under `resources/prompts/`, and tests compare with the rendered template, never an
+   English phrase. Tests stand on `test/fixtures/hidden.edn` (extend the fixture if a case needs
+   more), never on a shipped world.
+9. **The agents' rules say how one comes to know a hidden thing.** `rules/sections/things-hidden.md`
+   and its `plain/` counterpart are checked against the new behaviour in the phase that changes
+   it (told of it, read of it, saw it used, came on it while working), and `docs/prompts.md` and
+   `docs/scenario-authoring.md` kept current in the same commit.
+10. **`:visible-to :gm` for audit events for now.** The `remove-gm` branch renames it to
+    `:operator` and merges after this one; it will rename our sites.
+11. **Margins to watch in the real run.** `noticed` true cases scored 1.53 to 1.55 against a
+    threshold of 1.4; that is the thinnest margin in the calibration and the first thing to
+    read in Phase 5.
+
+---
+
 ## 4. Phased Work Breakdown (for Handoff Agents)
 
 Each phase is self-contained, builds cleanly on the previous one, and must pass `clojure -M:lint`, `clojure -M:test -n manor.tiers-test`, and full `clojure -M:test` before committing.

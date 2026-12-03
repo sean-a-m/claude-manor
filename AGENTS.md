@@ -314,6 +314,36 @@ test-runs/       test and ad-hoc runs ({:test? true} / --test); mock runs are sa
 old-test-runs/   kept real-model test runs (gitignored); never delete
 ```
 
+## Starting work: a worktree and a session alias
+
+The main checkout (`~/development/claude-manor`, branch `master`) is shared: the user and other
+agents work beside you. **Before changing any file, make a worktree of your own** and do all your
+work there:
+
+```sh
+git worktree list                                        # see what exists; don't reuse another agent's
+git worktree add ~/development/git-worktrees/claude-manor/<branch> -b <branch> master
+cd ~/development/git-worktrees/claude-manor/<branch>
+```
+
+- `<branch>` is a short kebab-case name for the task (`selling-split-fixes`, `traversal-design`).
+  One branch and one worktree per agent; never work in another agent's worktree or on its branch.
+- Reading, answering questions and reviewing need no worktree. Anything that edits, writes or
+  commits does, including docs-only changes.
+- From then on, run every command (`clojure -M:test`, `git commit`, runs) from the worktree, and
+  give tools paths inside it. Each worktree has its own `test-runs/`; real runs you keep still go
+  to the main checkout's `old-test-runs/` (it's gitignored, so move them there by absolute path).
+- When the work is done and committed, say so in your report with the branch name. Merge into
+  `master` (`git merge --no-ff <branch>`, as the history does) only when the user asks; leave
+  the worktree in place unless told to remove it.
+- The exception: when the user explicitly asks for a change in the main checkout, make it there.
+
+**Once you start work, name your session** so the user and other sessions can tell it apart: call
+the `session_alias` tool (a user-level pi extension, `~/.pi/agent/extensions/session-alias.ts`) with the branch name, e.g.
+`session_alias {name: "selling-split-fixes"}`. If the task needs no worktree, pick a short
+kebab-case name for what you're doing. Rename it if the task changes. If the tool isn't offered, say so
+once in your report rather than working around it.
+
 ## Working on it
 
 ```sh

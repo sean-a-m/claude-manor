@@ -134,6 +134,24 @@
      (fill found text (merge (settings/parameters world)
                              (into {} (map (fn [[k v]] [(if (string? k) (keyword k) k) v])) params))))))
 
+(defn score-template
+  "A decision model's score question from the template at `path`, rendered
+  for `world` with `params`, as {:question :criteria}: lines beginning with
+  `- ` are its levels, lowest first; the rest is the question. Throws when
+  there is no question, or fewer than two levels, or not `levels` of them
+  when that is given."
+  ([world path params] (score-template world path params nil))
+  ([world path params levels]
+   (let [lines (str/split-lines (render world path params))
+         level? #(str/starts-with? (str/triml %) "- ")
+         question (str/trim (str/join "\n" (remove str/blank? (remove level? lines))))
+         criteria (mapv #(str/trim (subs (str/triml %) 2)) (filter level? lines))]
+     (when (or (str/blank? question) (< (count criteria) 2) (and levels (not= levels (count criteria))))
+       (throw (ex-info (str "Bad decision template " path ": expected a question and "
+                            (or levels "at least 2") " levels")
+                       {:template path :question question :criteria criteria})))
+     {:question question :criteria criteria})))
+
 (defn doc
   "An action's per-world description, optionally with explicit parameters."
   ([path] (doc path {}))

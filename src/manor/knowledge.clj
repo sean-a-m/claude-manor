@@ -76,6 +76,19 @@
   Dispatches on the subject's kind."
   (fn [_world subject] (first subject)))
 
+(defmulti describe-subject
+  "A compact map describing hidden `subject` for a decision model, by name
+  and never by id: {:kind :name :desc ...} with the cues that let it match
+  an informal description (the places a hidden place connects to, where a
+  hidden thing is and whose it is). Nil if the subject no longer exists.
+  Dispatches on the subject's kind."
+  (fn [_world subject] (first subject)))
+
+(defmulti local-to?
+  "Is hidden `subject` at or beside `place-id`, so that someone there could
+  come on it or see it used? Dispatches on the subject's kind."
+  (fn [_world _place-id subject] (first subject)))
+
 (defn concealed
   "The world recording that `subject` was removed from it, so what is built
   from a projection can tell a concealed thing from one that never existed.

@@ -1,0 +1,194 @@
+(ns manor.judging.knowledge
+  "Learning of hidden things from what is heard (docs/knowledge-jev-design.md,
+  Phase 1): when someone who knows a hidden place or thing speaks, and
+  someone who doesn't hears them, the run's decision model is asked whether
+  the words disclose it clearly enough for the hearer to know of it and
+  where it is (decisions/knowledge/disclosed.md, a 3-level score).
+
+  Pure: the words heard (`speech`, and a conversation's lines from
+  manor.core.conversation), the request (`disclosed-request`), reading the
+  answers into :knowledge/learned events (`apply-disclosed-answers`), the
+  mock's answers and the failure event. The engine (manor.engine.judges)
+  makes the call.
+
+  Who heard a line is its recorded :visible-to (manor.core.physical's
+  perception filter has already left out whoever couldn't hear it), less
+  whoever is asleep or out of play, which that filter doesn't cover. Nothing
+  is asked unless someone who spoke knows a hidden subject that someone who
+  heard them doesn't: two people who don't know, two who both know, or a
+  world with nothing hidden make no call."
+  (:require [clojure.string :as str]
+            [manor.core.conversation :as conversation]
+            [manor.core.occupation :as occupation]
+            [manor.core.positions :as positions]
+            [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
+            [manor.narrate :as narrate]
+            [manor.prompts :as prompts]
+            [manor.world :as w]))
+
+(def disclosed-threshold
+  "The `disclosed` score at or above which a hearer learns the subject: the
+  calibrated cut between a clear disclosure (1.93 to 2.00) and a vague hint
+  (0.95 to 1.00); docs/knowledge-jev-design.md, section 2."
+  1.4)
+
+(def disclosed-levels "The levels of disclosed.md, lowest first." 3)
+
+;; ---------------------------------------------------------------------------
+;; Words heard
+
+(defn words?
+  "Is `event` words someone could hear: an event perceived by hearing
+  (w/perceived-by) that carries its words as :text, and not muffled
+  (manor.core.physical/spoken). Something said, whispered or called."
+  [event]
+  (and (= :hearing (w/perceived-by event))
+       (string? (get-in event [:data :text]))
+       (not (get-in event [:data :muffled]))))
+
+(defn speech
+  "The words heard among `events` that aren't a conversation's lines: those
+  are judged once, at the conversation's end, with the whole of it."
+  [events]
+  (filterv #(and (words? %) (nil? (get-in % [:data :conversation]))) events))
+
+(defn- who [world id] (or (:name (w/agent world id)) id))
+
+(defn- and-list [xs]
+  (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
+
+(defn- listening?
+  "Can `id` take in what they heard: an active person, not the GM, not
+  asleep and not out of play."
+  [world id]
+  (let [a (w/agent world id)]
+    (and a (w/active? world id) (not= :gm (:role a))
+         (not (occupation/asleep? world id))
+         (not (occupation/hibernating? world id)))))
+
+(defn- audience
+  "Everyone who heard or saw any of `lines`, by their recorded :visible-to,
+  in spawn order."
+  [world lines]
+  (filterv (fn [id] (some #(w/visible-to? % id) lines)) (map :id (w/active-agents world))))
+
+(defn- place-name [world lines]
+  (when-let [at (or (some #(get-in % [:data :at]) lines)
+                    (some #(space/location-of world (:actor %)) lines))]
+    (:name (space/location world at) at)))
+
+;; ---------------------------------------------------------------------------
+;; The request
+
+(defn- card
+  "What the decision model is told of hidden `subject`: its description
+  (knowledge/describe-subject) and who knows of it, by name and position."
+  [world subject]
+  (let [knowers (for [a (w/active-agents world)
+                      :when (knowledge/knows? world (:id a) subject)
+                      :let [title (:title (positions/position world (:id a)))]]
+                  (str (:name a) (when title (str " (" title ")"))))]
+    (cond-> (knowledge/describe-subject world subject)
+      (seq knowers) (assoc :known_by (vec knowers)))))
+
+(defn disclosed-question
+  "The `disclosed` score question about `hidden_things[thing-index]` for
+  `listener` (a name, or names joined), with the heard-only instruction when
+  not everyone heard every line (`partial?`). Shared with the calibration
+  harness (dev/knowledge_eval.clj)."
+  [world thing-index listener partial?]
+  (let [{:keys [question criteria]} (prompts/score-template world "decisions/knowledge/disclosed.md"
+                                                            {:listener listener} disclosed-levels)]
+    {:type :score
+     :instructions {:hidden_thing (str "`hidden_things[" thing-index "]`")
+                    :listener listener
+                    :question (cond-> question
+                                partial? (str "\n\n" (prompts/render world "decisions/knowledge/heard-only.md"
+                                                                     {:listener listener})))}
+     :criteria criteria}))
+
+(defn- in-groups
+  "`xs` grouped by `(f x)`, groups in the order their first member comes."
+  [f xs]
+  (let [groups (group-by f xs)]
+    (map groups (distinct (map f xs)))))
+
+(defn disclosed-request
+  "The decision request about `lines` (events: a conversation's lines, or
+  words heard outside one) in `world`, as {:state :questions :asked}, or
+  nil when nothing need be asked: nothing hidden, or no hidden subject that
+  someone who spoke words knows and someone who heard them doesn't.
+  Listeners who heard the same lines are asked about together, one question
+  a subject; they're asked about separately only where what they heard
+  differs. :asked (not sent) is a vector of {:question :subject :revision
+  :listeners}: the revision the subject was hidden at when asked."
+  [world lines]
+  (when (and (seq (:hidden world)) (some words? lines))
+    (let [lines (vec lines)
+          aud (audience world lines)
+          heard (fn [id] (set (keep-indexed (fn [i e] (when (w/visible-to? e id) i)) lines)))
+          told? (fn [id subject]
+                  (some #(let [e (nth lines %)]
+                           (and (words? e) (not= id (:actor e)) (knowledge/knows? world (:actor e) subject)))
+                        (heard id)))
+          groups (for [subject (sort (keys (:hidden world)))
+                       :when (knowledge/describe-subject world subject)
+                       ids (in-groups heard (filter #(and (listening? world %)
+                                                          (not (knowledge/knows? world % subject))
+                                                          (told? % subject))
+                                                    aud))]
+                   [subject ids])]
+      (when (seq groups)
+        (let [entries (mapv #(conversation/line-entry world aud %) lines)
+              partial? (boolean (some :heard_by entries))
+              subjects (vec (distinct (map first groups)))
+              index (zipmap subjects (range))
+              asked (vec (map-indexed (fn [n [subject ids]]
+                                        {:question (keyword (str "q" n)) :subject subject
+                                         :revision (knowledge/revision world subject) :listeners (vec ids)})
+                                      groups))
+              place (place-name world lines)]
+          {:state {:interaction (cond-> {:lines entries} place (assoc :place place))
+                   :hidden_things (mapv #(card world %) subjects)}
+           :questions (into (sorted-map)
+                            (for [{:keys [question subject listeners]} asked]
+                              [question (disclosed-question world (index subject)
+                                                            (and-list (map #(who world %) listeners))
+                                                            partial?)]))
+           :asked asked})))))
+
+;; ---------------------------------------------------------------------------
+;; The answers
+
+(defn apply-disclosed-answers
+  "The :knowledge/learned events the checked `answers` give, on the live
+  `world`: for each question scored at least `disclosed-threshold`, one for
+  each listener asked about who still doesn't know a subject that is still
+  hidden at the revision asked about (hidden again since, it is another
+  secret)."
+  [world asked answers]
+  (vec (for [{:keys [question subject revision listeners]} asked
+             :let [score (get-in answers [question :score])]
+             :when (and (number? score) (>= score disclosed-threshold)
+                        (= revision (knowledge/revision world subject)))
+             id listeners
+             :when (not (knowledge/knows? world id subject))]
+         (knowledge/learned world id subject))))
+
+(defn mock-answers
+  "A stand-in decision model's answers: nothing disclosed (score 0) to
+  every question, so a mock run learns nothing from talk unless a test's
+  policy says otherwise."
+  [request]
+  (into {} (for [q (keys (:questions request))]
+             [q {:type :score :score 0 :confidence 1.0}])))
+
+(defn failed
+  "Event: the knowledge check for `source` failed for `reason`; nobody
+  learned anything from it. The operator's only."
+  [source reason]
+  {:type :knowledge/failed :visible-to :system :data {:source source :reason reason}})
+
+(defmethod narrate/describe :knowledge/failed [{:keys [data]} _]
+  (str "Knowledge check (" (pr-str (:source data)) ") failed: " (:reason data)))

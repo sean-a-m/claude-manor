@@ -79,28 +79,13 @@
 ;; ---------------------------------------------------------------------------
 ;; The decision
 
-(defn- parse-score-template
-  "A rendered score template as {:question :criteria}: lines beginning
-  with `- ` are the levels, lowest first; the rest is the question."
-  [path text]
-  (let [lines (str/split-lines text)
-        level? #(str/starts-with? (str/triml %) "- ")
-        question (str/trim (str/join "\n" (remove str/blank? (remove level? lines))))
-        criteria (mapv #(str/trim (subs (str/triml %) 2)) (filter level? lines))]
-    (when (or (str/blank? question) (not= (count levels) (count criteria)))
-      (throw (ex-info (str "Bad decision template " path ": expected a question and "
-                           (count levels) " levels")
-                      {:template path :question question :criteria criteria})))
-    {:question question :criteria criteria}))
-
 (defn questions
   "The questions about a `state` listing `people` (`entry`s): whether `who`
   means one of them (`:means`, a noul), which (`:person`, a choice over
   their ids, asked only when there are two or more), and how likely they
   are to be found (`:likelihood`, a score over `levels`)."
   [world people]
-  (let [{:keys [question criteria]} (parse-score-template "decisions/find-person-likelihood.md"
-                                                          (prompts/render world "decisions/find-person-likelihood.md" {}))]
+  (let [{:keys [question criteria]} (prompts/score-template world "decisions/find-person-likelihood.md" {} (count levels))]
     (cond-> {:means {:type :noul
                      :instructions (prompts/render world "decisions/find-person-means.md" {})
                      :criteria {:true (prompts/render world "decisions/find-person-means-true.md" {})

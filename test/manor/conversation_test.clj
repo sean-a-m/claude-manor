@@ -190,7 +190,7 @@
 
 (deftest the-prompt-of-a-speaking-turn
   (let [run (round! (household (earl-opens {} chatty)))
-        [hale-first] (filter #(and (= "hale" (:agent %)) (:conversation %)) (store/read-llm (:dir run)))
+        [hale-first hale-second] (filter #(and (= "hale" (:agent %)) (:conversation %)) (store/read-llm (:dir run)))
         [earl-last] (filter #(= :last-word (get-in % [:conversation :pass])) (store/read-llm (:dir run)))
         system (comp :content first :messages)
         user (comp :content second :messages)]
@@ -208,6 +208,14 @@
       (is (str/includes? (user hale-first) (str conversation/line-limit)))
       (is (str/includes? (user hale-first) "`carrying`") "with items on, it says where to see what you hold")
       (is (str/includes? (user hale-first) (str "Pass 1 of " conversation/passes))))
+    (testing "both passes reuse the prefix through the view, records and lines already heard"
+      (let [heard "lady-claudeworth 1"
+            first-line (user hale-first)
+            second-line (user hale-second)
+            pos (str/index-of first-line heard)]
+        (is (< (str/index-of first-line "## Your records") pos))
+        (is (str/starts-with? second-line (subs first-line 0 (+ pos (count heard)))))
+        (is (< pos (str/index-of second-line "lady-claudeworth 2")))))
     (testing "turns and speaking turns share the system message, for the prompt cache"
       (is (= (system hale-first)
              (system (first (filter #(and (= "hale" (:agent %)) (not (:conversation %))) (store/read-llm (:dir run))))))))

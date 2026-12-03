@@ -401,6 +401,8 @@ proposes how to move it.
 - **Request framing:** the section headings and the prose between the data in every request: the
   agent request (`prompt/agent-request`: "## Your role", "## Recent events you witnessed",
   "# Now", "## Your records" with "### Your journal", "### Your goals", "### Your view of others" and "### Your notes" ...), the calendar section (`calendar/character-section`), the
+  speaking turn's `## Since the conversation began` (the part of the speaker's visible event
+  window from the conversation start, after the records so another line can reuse them), the
   conversation closing (`prompt/conversation-closing`, `how-to-answer`, `conversation-lines`), the
   GM's user message (`prompt/gm-messages`, with the calendar review sentence), and the judges'
   steward's and tidy judge's user messages ("# The activity", "## Suggested aspect keys", "## The containers",

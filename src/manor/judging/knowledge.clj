@@ -7,6 +7,11 @@
   same question is asked of what a reader was shown (`read-request`,
   Phase 2a) about every hidden subject they don't know.
 
+  Phase 3: what a worker comes on in the course of a job or an act
+  (`uncovered-request`, decisions/knowledge/uncovered.md, a 5-level
+  likelihood), rolled for (`uncovered-rolls`) and learned on a hit
+  (`uncovered-learned`).
+
   Pure: the words heard (`speech`, and a conversation's lines from
   manor.core.conversation), the request (`disclosed-request`), reading the
   answers into :knowledge/learned events (`apply-disclosed-answers`), the
@@ -29,6 +34,7 @@
             [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
+            [manor.rng :as rng]
             [manor.world :as w]))
 
 (def disclosed-threshold
@@ -348,3 +354,98 @@
 
 (defmethod narrate/describe :knowledge/failed [{:keys [data]} _]
   (str "Knowledge check (" (pr-str (:source data)) ") failed: " (:reason data)))
+
+;; ---------------------------------------------------------------------------
+;; Uncovering in the course of work (Phase 3)
+
+(defn- uncovered-candidates
+  "The hidden subjects the worker on `job` might come on: local to the job's
+  place (knowledge/local-to?), unknown to the worker and describable."
+  [world {:keys [actor place]}]
+  (vec (for [subject (sort (keys (:hidden world)))
+             :when (and (knowledge/local-to? world place subject)
+                        (not (knowledge/knows? world actor subject))
+                        (knowledge/describe-subject world subject))]
+         subject)))
+
+(defn uncovered-question
+  "The `uncovered` score question about `hidden_things[thing-index]` for
+  `worker`, a name: 5 likelihood levels (prompts/likelihood-levels).
+  Shared with the calibration harness (dev/knowledge_eval.clj)."
+  [world thing-index worker]
+  (let [{:keys [question criteria]} (prompts/score-template world "decisions/knowledge/uncovered.md"
+                                                            {:worker worker}
+                                                            (count prompts/likelihood-levels))]
+    {:type :score
+     :instructions {:hidden_thing (str "`hidden_things[" thing-index "]`")
+                    :worker worker
+                    :question question}
+     :criteria criteria}))
+
+(defn uncovered-request
+  "The decision request about whether the worker on `job` (a job or an act,
+  manor.core.items.work) comes on a hidden thing in its course, `work` being
+  its outcome ({:minutes ...}), as {:state :questions :asked}, or nil when
+  nothing need be asked: nothing hidden, the worker dead, unconscious,
+  asleep or out of play, or nothing hidden at the job's place that they
+  don't know. One question for each such subject; :asked is a vector of
+  {:question :subject :revision}. An act has no minutes, so its activity
+  has none."
+  [world job work]
+  (let [actor (:actor job)
+        subjects (when (and (seq (:hidden world))
+                            (attending? world actor)
+                            (not (w/dead? world actor))
+                            (not (physical/unconscious? world actor)))
+                   (uncovered-candidates world job))]
+    (when (seq subjects)
+      (let [worker (who world actor)
+            minutes (or (:minutes work) 0)
+            asked (vec (map-indexed (fn [n subject]
+                                      {:question (keyword (str "q" n)) :subject subject
+                                       :revision (knowledge/revision world subject)})
+                                    subjects))]
+        {:state {:place (:name (space/location world (:place job)) (:place job))
+                 :activity (cond-> {:worker worker :doing (:doing job)}
+                             (pos? minutes) (assoc :minutes minutes))
+                 :hidden_things (mapv #(knowledge/describe-subject world %) subjects)}
+         :questions (into (sorted-map)
+                          (for [[n {:keys [question]}] (map-indexed vector asked)]
+                            [question (uncovered-question world n worker)]))
+         :asked asked}))))
+
+(defn uncovered-rolls
+  "The seeded rolls for `job`'s `asked` questions given the checked
+  `answers`: one :knowledge/uncovered-rolled event (seen by the GM only) for
+  each question whose most probable level isn't \"impossible\", against that
+  level's odds (prompts/likelihood-odds), keyed by the job and the subject
+  so no two jobs share a roll. Its outcome is :uncovered or :missed; its
+  :revision is the one asked about, for `uncovered-learned`."
+  [world job asked answers]
+  (vec (for [{:keys [question subject revision]} asked
+             :let [answer (get answers question)
+                   likelihood (when answer (prompts/most-probable-level prompts/likelihood-levels answer))]
+             :when (and likelihood (not= "impossible" likelihood))
+             :let [k [:uncovered (:id job) subject]
+                   roll (rng/roll world k 100)]]
+         {:type :knowledge/uncovered-rolled :actor (:actor job) :visible-to :gm
+          :data {:worker (:actor job) :place (:place job) :job (:id job) :subject subject
+                 :revision revision :likelihood likelihood :roll roll :roll-key k
+                 :outcome (if (< roll (prompts/likelihood-odds likelihood)) :uncovered :missed)}})))
+
+(defn uncovered-learned
+  "The :knowledge/learned events the `rolled` events give on the live
+  `world`: one for each hit whose subject is still hidden at the revision
+  asked about and still unknown to the worker."
+  [world rolled]
+  (vec (for [{{:keys [worker subject revision outcome]} :data} rolled
+             :when (and (= :uncovered outcome)
+                        (= revision (knowledge/revision world subject))
+                        (not (knowledge/knows? world worker subject)))]
+         (knowledge/learned world worker subject))))
+
+(defmethod narrate/describe :knowledge/uncovered-rolled [{:keys [data]} names]
+  (let [thing (narrate/subject-name names (:subject data))]
+    (str (narrate/who names (:worker data)) ", at work (" (:job data) "), "
+         (if (= :uncovered (:outcome data)) "comes on" "misses") " the hidden " thing
+         " (" (:likelihood data) ", rolled " (:roll data) ").")))

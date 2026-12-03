@@ -20,7 +20,9 @@
             [manor.judging.knowledge :as knowledge-judge]
             [manor.judging.relations :as relations-judge]
             [manor.knowledge :as knowledge]
+            [manor.narrate :as narrate]
             [manor.prompts :as prompts]
+            [manor.rng :as rng]
             [manor.test-support :as support]
             [manor.world :as w]))
 
@@ -677,4 +679,112 @@
         (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
         (is (pos? (count (filter #(= "decision/knowledge" (:agent %)) (store/read-llm (:dir run))))))
         (is (empty? (learned run from))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Uncovering in the course of work: the request, rolls and learning (Phase 3b)
+
+(defn- library-job
+  "Tom's job in the library, `id` its job id."
+  ([] (library-job "job-1"))
+  ([id] {:id id :actor "tom" :place "library" :doing "dusting the shelves" :started 1}))
+
+(defn- applied [world events]
+  (reduce (fn [wd e] (w/apply-stamped wd (assoc e :id (inc (:seq wd))))) world events))
+
+(defn- answered
+  "Every question in `request` answered with the level at `index`."
+  [request index]
+  (into {} (for [q (keys (:questions request))]
+             [q {:type :score :score index :confidence 1.0
+                 :probabilities {(keyword (str index)) 1.0}}])))
+
+(deftest uncovered-asks-about-what-is-hidden-where-the-work-is
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            tom (get-in world [:agents "tom" :name])
+            {:keys [state questions asked] :as request} (knowledge-judge/uncovered-request world (library-job) {:minutes 30})]
+        (is (= [dagger hole] (mapv :subject asked)) "the letter lies in the hole, not in the library")
+        (is (= (mapv #(knowledge/revision world %) [dagger hole]) (mapv :revision asked)))
+        (is (= (mapv #(knowledge/describe-subject world %) [dagger hole]) (:hidden_things state)))
+        (is (not-any? :known_by (:hidden_things state)))
+        (is (= {:worker tom :doing "dusting the shelves" :minutes 30} (:activity state)))
+        (is (= (get-in world [:space :locations "library" :name]) (:place state)))
+        (is (= [(knowledge-judge/uncovered-question world 0 tom) (knowledge-judge/uncovered-question world 1 tom)]
+               (vals questions)))
+        (is (= (:criteria (prompts/score-template world "decisions/knowledge/uncovered.md" {:worker tom}))
+               (get-in questions [:q0 :criteria])))
+        (is (= (count prompts/likelihood-levels) (count (get-in questions [:q0 :criteria]))))
+        (testing "an act's activity has no minutes"
+          (is (not (contains? (:activity (:state (knowledge-judge/uncovered-request world (library-job) {:minutes 0})))
+                              :minutes))))
+        (testing "the default mock answers impossible: nothing rolled"
+          (is (empty? (knowledge-judge/uncovered-rolls world (library-job) asked
+                                                       (knowledge-judge/mock-answers request))))))
+      (finally (e/stop-run run)))))
+
+(deftest no-uncovered-request-when-nobody-could-come-on-anything
+  (let [run (start)]
+    (try
+      (let [world (e/world run)]
+        (testing "a worker who knows it all"
+          (is (nil? (knowledge-judge/uncovered-request world (assoc (library-job) :actor "mrs-ashe") {:minutes 30}))))
+        (testing "nothing hidden at the place"
+          (is (nil? (knowledge-judge/uncovered-request world (assoc (library-job) :place "kitchen") {:minutes 30}))))
+        (testing "a sleeping worker"
+          (let [asleep (applied world [(occupation/occupy world "tom" "asleep" 10 {:asleep? true})])]
+            (is (nil? (knowledge-judge/uncovered-request asleep (library-job) {:minutes 30}))))))
+      (finally (e/stop-run run))))
+  (testing "a world with nothing hidden"
+    (let [run (e/start-run :hamlet {:llm :mock :offline? true :test? true :run-id (str (gensym "knowledge-jev-hamlet-"))})]
+      (try
+        (let [world (e/world run)
+              id (first (keys (:agents world)))]
+          (is (nil? (knowledge-judge/uncovered-request
+                     world {:id "job-1" :actor id :place (get-in world [:agents id :location]) :doing "looking about"}
+                     {:minutes 30}))))
+        (finally (e/stop-run run))))))
+
+(deftest uncovered-rolls-are-seeded-by-job-and-subject
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            {:keys [asked] :as request} (knowledge-judge/uncovered-request world (library-job) {:minutes 30})
+            certain (dec (count prompts/likelihood-levels))
+            rolled (knowledge-judge/uncovered-rolls world (library-job) asked (answered request certain))]
+        (testing "certain always uncovers"
+          (is (= [:uncovered :uncovered] (mapv #(get-in % [:data :outcome]) rolled)))
+          (is (every? #(and (= :knowledge/uncovered-rolled (:type %)) (= :gm (:visible-to %)) (= "tom" (:actor %)))
+                      rolled))
+          (is (= (mapv :subject asked) (mapv #(get-in % [:data :subject]) rolled)))
+          (is (every? string? (map #(narrate/describe % (narrate/names world)) rolled))))
+        (testing "impossible is never rolled"
+          (is (empty? (knowledge-judge/uncovered-rolls world (library-job) asked (answered request 0)))))
+        (testing "the roll is keyed by the job and the subject"
+          (let [other (knowledge-judge/uncovered-rolls world (library-job "job-2") asked (answered request 2))
+                these (knowledge-judge/uncovered-rolls world (library-job) asked (answered request 2))]
+            (is (= [:uncovered "job-1" dagger] (get-in (first these) [:data :roll-key])))
+            (is (not= (get-in (first these) [:data :roll-key]) (get-in (first other) [:data :roll-key])))
+            (is (= (rng/roll world [:uncovered "job-1" dagger] 100) (get-in (first these) [:data :roll])))
+            (is (every? #(= (if (< (get-in % [:data :roll]) (prompts/likelihood-odds "even")) :uncovered :missed)
+                            (get-in % [:data :outcome]))
+                        (concat these other))))))
+      (finally (e/stop-run run)))))
+
+(deftest uncovered-learned-skips-what-was-learned-meanwhile
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            {:keys [asked] :as request} (knowledge-judge/uncovered-request world (library-job) {:minutes 30})
+            rolled (knowledge-judge/uncovered-rolls world (library-job) asked
+                                                    (answered request (dec (count prompts/likelihood-levels))))]
+        (is (= [(knowledge/learned world "tom" dagger) (knowledge/learned world "tom" hole)]
+               (knowledge-judge/uncovered-learned world rolled)))
+        (let [meanwhile (applied world [(knowledge/learned world "tom" dagger)])]
+          (is (= [(knowledge/learned meanwhile "tom" hole)]
+                 (knowledge-judge/uncovered-learned meanwhile rolled))))
+        (testing "a miss teaches nothing"
+          (is (empty? (knowledge-judge/uncovered-learned
+                       world (mapv #(assoc-in % [:data :outcome] :missed) rolled))))))
       (finally (e/stop-run run)))))

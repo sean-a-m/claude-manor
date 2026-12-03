@@ -8,8 +8,8 @@
     clojure -M:dev -e \"(require 'knowledge-eval) (knowledge-eval/evaluate {})\"
     ;; {:ids #{:alias-wine-pantry :palace-real-run-wardrobe}} for a subset
 
-  A :disclosed or :noticed case's questions are made by the engine's own
-  manor.judging.knowledge/disclosed-question or noticed-question, so the
+  A case's questions are made by the engine's own
+  manor.judging.knowledge/disclosed-question, uncovered-question or noticed-question, so the
   harness asks what a run asks; its states are written by hand. Every template is read with
   the shared manor.prompts/score-template.
 
@@ -31,22 +31,15 @@
 (defn- check-key [idx] (keyword (str "q-" idx)))
 
 (defn- build-question [kind {:keys [subject-idx listener worker bystander bystander-idx partial-hearing?]}]
-  (let [path (str "hidden_things[" subject-idx "]")]
-    (case kind
-      :disclosed
-      (knowledge-judge/disclosed-question {} subject-idx listener partial-hearing?)
+  (case kind
+    :disclosed
+    (knowledge-judge/disclosed-question {} subject-idx listener partial-hearing?)
 
-      :uncovered
-      (let [{:keys [question criteria]}
-            (prompts/score-template {} "decisions/knowledge/uncovered.md" {:worker worker})]
-        {:type :score
-         :instructions {:hidden_thing (str "`" path "`")
-                        :worker worker
-                        :question question}
-         :criteria criteria})
+    :uncovered
+    (knowledge-judge/uncovered-question {} subject-idx worker)
 
-      :noticed
-      (knowledge-judge/noticed-question {} subject-idx bystander-idx bystander))))
+    :noticed
+    (knowledge-judge/noticed-question {} subject-idx bystander-idx bystander)))
 
 (defn build-request [m {:keys [kind state checks]}]
   {:model m

@@ -10,6 +10,7 @@
             [manor.core.worldfile :as worldfile]
             [manor.core.physical :as physical]
             [manor.io.transcript :as transcript]
+            [manor.knowledge :as knowledge]
             [manor.world :as w]))
 
 (defn world [run] @(:world run))
@@ -35,21 +36,35 @@
   (when-let [start (store/read-world-start (:dir run))]
     (store/write-text! (:dir run) "map.edn" (worldfile/->edn-string (worldfile/export @(:world run) start)))))
 
+(defn- commit!
+  "Stamp, apply, persist and broadcast one event. Its audience first loses
+  those who can't perceive it (manor.core.physical/perceivable), so the
+  stored audience is what replay and prompts see. Call it holding the
+  world's lock."
+  [run e]
+  (let [e (w/stamp @(:world run) (physical/perceivable @(:world run) e))]
+    (swap! (:world run) w/apply-stamped e)
+    (swap! (:events run) conj e)
+    (store/append-event! (:dir run) e)
+    (notify! run {:kind :event :event e})))
+
 (defn emit!
   "Stamp, apply, persist and broadcast events. The only way the world changes.
-  Each event's audience first loses those who can't perceive it
-  (manor.core.physical/perceivable), so the stored audience is what
-  replay and prompts see."
+  After each one, the :knowledge/learned events it made due (whoever is now
+  in a hidden place or holds a hidden thing, see manor.knowledge/due-learned)
+  follow it the same way, so reducers stay pure and replay reads them from
+  the log. A world with nothing hidden asks nothing."
   [run events]
   (locking (:world run)
-    (doseq [e events]
-      (let [e (w/stamp @(:world run) (physical/perceivable @(:world run) e))]
-        (swap! (:world run) w/apply-stamped e)
-        (swap! (:events run) conj e)
-        (store/append-event! (:dir run) e)
-        (notify! run {:kind :event :event e})))
-    (when (some #(#{"space" "between" "item" "items" "person" "calendar"} (namespace (:type %))) events)
-      (export-map! run))))
+    (let [learned (reduce (fn [learned e]
+                            (commit! run e)
+                            (if (seq (:hidden @(:world run)))
+                              (into learned (map #(do (commit! run %) %)) (knowledge/due-learned @(:world run)))
+                              learned))
+                          [] events)]
+      (when (some #(#{"space" "between" "item" "items" "person" "calendar" "knowledge"} (namespace (:type %)))
+                  (concat events learned))
+        (export-map! run)))))
 
 (defn write-transcript!
   "Write <run-dir>/transcript.md if events were added since it was last

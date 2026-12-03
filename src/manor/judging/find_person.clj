@@ -16,6 +16,7 @@
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.rng :as rng]
@@ -39,10 +40,13 @@
 (defn- title [world id] (:title (positions/position world id)))
 
 (defn about
-  "Everyone in `actor`'s walking area but them, the dead included, in id order."
+  "Everyone in `actor`'s walking area but them, the dead included, in id
+  order, as the seeker knows the world (manor.knowledge/world-for): someone
+  in a place they don't know is nowhere to them, so never found."
   [world actor]
-  (let [area (space/area world (space/location-of world actor))]
-    (sort (disj (into #{} (mapcat #(concat (space/present world %) (physical/dead-at world %))) area) actor))))
+  (let [known (knowledge/world-for world actor)
+        area (space/area known (space/location-of known actor))]
+    (sort (disj (into #{} (mapcat #(concat (space/present known %) (physical/dead-at known %))) area) actor))))
 
 (defn- entry
   "What the judge is shown of `id`: only what anyone about could see or be told."

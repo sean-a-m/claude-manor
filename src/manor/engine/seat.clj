@@ -14,15 +14,18 @@
             [manor.core.occupation :as occupation]
             [manor.core.positions :as positions]
             [manor.engine.prompt :as prompt]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
 (defn turn-actions
-  "The actions `agent-id` has on this turn. A conversation isn't offered
+  "The actions `agent-id` has on this turn, offered by what they know of
+  the world (manor.knowledge/world-for). A conversation isn't offered
   in a simultaneous group, where the others are in their own turns, nor
   is anything else they'd answer within this turn (:ask)."
   [run world agent-id {:keys [role simultaneous?]}]
-  (cond->> (a/available (a/for-role (:actions run) role (positions/capabilities world agent-id)) world agent-id)
+  (cond->> (a/available (a/for-role (:actions run) role (positions/capabilities world agent-id))
+                        (knowledge/world-for world agent-id) agent-id)
     simultaneous? (remove #(#{:converse :ask} (a/kind %)))))
 
 (defn- goals-opts
@@ -50,8 +53,9 @@
         actions (turn-actions run snapshot agent-id turn)
         agent (w/agent snapshot agent-id)
         plain? (= :plain (plain/interface opts agent))
-        ;; the world prompts are rendered from, for this agent's audience
-        for-agent #(-> (prompts/for-audience % (if plain? :plain :tools))
+        ;; the world prompts are rendered from: as they know it, for their audience
+        for-agent #(-> (knowledge/world-for % agent-id)
+                       (prompts/for-audience (if plain? :plain :tools))
                        (prompt/with-calls-mode (when plain? (plain/calls-mode opts))))
         max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))
         goals (goals-opts opts snapshot agent-id actions)

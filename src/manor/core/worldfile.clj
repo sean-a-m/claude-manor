@@ -51,6 +51,7 @@
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.relations :as relations]
+            [manor.knowledge :as knowledge]
             [manor.settings :as settings]
             [manor.world :as w]))
 
@@ -60,7 +61,8 @@
    [:name [:string {:min 1}]]
    [:desc {:optional true} :string]
    [:aspects {:optional true} :any]          ; checked by `problems`, for a readable message
-   [:connects-to {:optional true} [:vector :string]]])
+   [:connects-to {:optional true} [:vector :string]]
+   [:hidden? {:optional true} :boolean]])
 
 (def ModelSpec
   "An agent's own model calls (turns and conversation lines): a model id, or
@@ -139,31 +141,108 @@
    [:items {:optional true} [:vector :map]]
    [:between {:optional true} [:vector :map]]
    [:calendar {:optional true} [:vector :map]]
-   [:visits {:optional true} [:vector :map]]])
+   [:visits {:optional true} [:vector :map]]
+   [:knowledge {:optional true} :any]])     ; checked by `knowledge-problems`, for a readable message
 
 ;; ---------------------------------------------------------------------------
 ;; Reading and checking
 
-(defn read-file
-  "Read EDN from a file path, or else a classpath resource of that name."
+(defn- read-one
+  "The one EDN form in `readable` (a file or a URL), named `source` in errors."
+  [source readable]
+  (try
+    (with-open [reader (java.io.PushbackReader. (io/reader readable))]
+      (let [form (edn/read {:eof ::eof} reader)]
+        ;; A second form means the file has more than the one world map. Without
+        ;; this check `edn/read-string` reads the first form and silently ignores
+        ;; the rest, so a stray or missing bracket drops whole sections (:items,
+        ;; :agents) and the file still looks as though it loaded.
+        (when-not (= ::eof (edn/read {:eof ::eof} reader))
+          (throw (ex-info "there is more than one form in the file; it must hold one world map"
+                          {:source source})))
+        form))
+    (catch Exception e
+      (throw (ex-info (str "world file " source " is not valid EDN: " (ex-message e)) {:source source} e)))))
+
+(defn- jar-directory?
+  "Whether classpath resource `url` is a directory inside a jar."
+  [^java.net.URL url]
+  (let [conn (.openConnection url)]
+    (and (instance? java.net.JarURLConnection conn)
+         (boolean (some-> ^java.net.JarURLConnection conn .getJarEntry .isDirectory)))))
+
+(defn world-dir
+  "The directory `source` names, a path or a classpath resource, if it names
+  one: a world written as sub-files. Nil for a single file."
   [source]
   (let [f (io/file (str source))
         r (when-not (.exists f) (io/resource (str source)))]
-    (when-not (or (.exists f) r)
-      (throw (ex-info (str "no world file " source " (looked for a file and a classpath resource)") {:source source})))
-    (try
-      (with-open [reader (java.io.PushbackReader. (io/reader (or r f)))]
-        (let [form (edn/read {:eof ::eof} reader)]
-          ;; A second form means the file has more than the one world map. Without
-          ;; this check `edn/read-string` reads the first form and silently ignores
-          ;; the rest, so a stray or missing bracket drops whole sections (:items,
-          ;; :agents) and the file still looks as though it loaded.
-          (when-not (= ::eof (edn/read {:eof ::eof} reader))
-            (throw (ex-info "there is more than one form in the file; it must hold one world map"
-                            {:source source})))
-          form))
-      (catch Exception e
-        (throw (ex-info (str "world file " source " is not valid EDN: " (ex-message e)) {:source source} e))))))
+    (cond
+      (.isDirectory f) f
+      (nil? r) nil
+      (= "file" (.getProtocol r)) (let [d (io/file r)] (when (.isDirectory d) d))
+      ;; The project runs from its source tree (deps.edn), never from a jar, so
+      ;; listing a directory inside one isn't supported.
+      (jar-directory? r) (throw (ex-info (str "world directory " source " is inside a jar; a world written as"
+                                              " sub-files must be read from the filesystem")
+                                         {:source source})))))
+
+(defn dir-files
+  "The sub-files of a world directory: its *.edn files, sorted by name."
+  [dir]
+  (vec (sort-by #(.getName ^java.io.File %)
+                (filter #(and (.isFile ^java.io.File %) (str/ends-with? (.getName ^java.io.File %) ".edn"))
+                        (.listFiles (io/file dir))))))
+
+(defn join-problems
+  "What stops `parts`, [file-name map] pairs, from being joined into one world
+  map, as readable strings (empty if nothing): a file that isn't a map, a
+  section written in two files that isn't a list or map in each, and the same
+  key written in two files' maps."
+  [parts]
+  (let [maps (filter (comp map? second) parts)
+        files #(str/join ", " (map first %))]
+    (concat
+     (when (empty? parts) ["the directory has no .edn files"])
+     (for [[file m] parts :when (not (map? m))] (str file ": a sub-file must hold one map"))
+     (for [k (distinct (mapcat (comp keys second) maps))
+           :let [writers (filter #(contains? (second %) k) maps)
+                 vs (map #(get (second %) k) writers)]
+           :when (> (count writers) 1)
+           p (cond
+               (every? vector? vs) []
+               (every? map? vs) (for [inner (distinct (mapcat keys vs))
+                                      :let [in (filter #(contains? (get (second %) k) inner) writers)]
+                                      :when (> (count in) 1)]
+                                  (str (pr-str k) " " (pr-str inner) " is written in more than one file: " (files in)))
+               :else [(str (pr-str k) " is written in more than one file (" (files writers)
+                           "); only a list or a map can be split across files")])]
+       p))))
+
+(defn join-parts
+  "One world map from `parts`, [file-name map] pairs in order: a section that
+  is a list in each file is concatenated, a map merged. Check `join-problems` first."
+  [parts]
+  (apply merge-with (fn [a b] (if (and (vector? a) (vector? b)) (into a b) (merge a b)))
+         (map second parts)))
+
+(defn read-file
+  "Read a world map from a file path, or else a classpath resource of that
+  name. A directory (such as \"worlds/my-world/\") is a world written as
+  sub-files: each of its *.edn files holds one map, and they are joined in
+  name order (`join-parts`); what stops them joining throws, as a list."
+  [source]
+  (if-let [dir (world-dir source)]
+    (let [parts (mapv (fn [^java.io.File f] [(.getName f) (read-one (str (io/file (str source) (.getName f))) f)])
+                      (dir-files dir))]
+      (when-let [ps (seq (join-problems parts))]
+        (throw (ex-info (str "world directory " source " has problems:\n- " (str/join "\n- " ps)) {:problems (vec ps)})))
+      (join-parts parts))
+    (let [f (io/file (str source))
+          r (when-not (.exists f) (io/resource (str source)))]
+      (when-not (or (.exists f) r)
+        (throw (ex-info (str "no world file " source " (looked for a file and a classpath resource)") {:source source})))
+      (read-one source (or r f)))))
 
 (defn ->clock
   "The clock from :meta, if the file sets a :start time."
@@ -216,6 +295,45 @@
              (when (apply = places) [(str where ":places needs two different locations")])
              (some->> (items/container-aspects-problem "it" aspects) (str where) vector)))))
       records))))
+
+(def subject-kinds
+  "The kinds of hidden thing a world file may write (manor.knowledge): a
+  subject is [kind id]."
+  #{:location :item})
+
+(defn- marked-hidden
+  "The subjects `wf` marks :hidden?: its locations and its items."
+  [wf]
+  (set (concat (for [l (:locations wf) :when (:hidden? l)] [:location (:id l)])
+               (for [it (:items wf) :when (:hidden? it)] [:item (:id it)]))))
+
+(defn- knowledge-problems
+  "What's wrong with the file's :knowledge, a map from a person's name to
+  the subjects they know at the start: each name is an agent of the file,
+  and each subject a [kind id] of a known kind that the file has and marks
+  :hidden? (knowing what isn't hidden is a mistake in the file)."
+  [{:keys [knowledge agents locations items] :as wf}]
+  (when (contains? wf :knowledge)
+    (if-not (and (map? knowledge) (every? string? (keys knowledge)) (every? vector? (vals knowledge)))
+      [":knowledge must map a person's name to a vector of subjects, such as {\"Ada\" [[:location \"priest-hole\"]]}"]
+      (let [names (set (map :name agents))
+            exists {:location (set (map :id locations)) :item (set (keep :id items))}
+            hidden (marked-hidden wf)]
+        (concat
+         (for [n (keys knowledge) :when (not (names n))]
+           (str ":knowledge " (pr-str n) ": not an agent of the file"))
+         (for [[n subjects] knowledge
+               s subjects
+               :let [[kind id] (when (vector? s) s)
+                     where (str ":knowledge " (pr-str n) ": " (pr-str s) " ")
+                     p (cond
+                         (not (and (vector? s) (= 2 (count s)) (subject-kinds kind) (string? id)))
+                         (str "is not a subject: write [kind id], kind one of "
+                              (str/join " " (sort subject-kinds)))
+                         (not (contains? (exists kind) id)) (str "names an unknown " (name kind))
+                         (not (hidden s)) "is not marked :hidden?: everyone knows of it")]
+               :when p]
+           (str where p)))))))
 
 (defn problems
   "Everything wrong with a world file, as readable strings (empty if fine)."
@@ -278,7 +396,8 @@
             (when-let [blank (get-in wf [:meta :writing-blank])]
               (some->> (items/writing-blank-problem blank) (str ":meta ") vector))
             (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))})
-            (between-problems wf known))))))
+            (between-problems wf known)
+            (knowledge-problems wf))))))
 
 (defn ->space
   "The :space for a scenario's :init: locations (without :connects-to) and
@@ -305,13 +424,20 @@
               (:waiting it) (update :waiting #(-> % (update :for ids) (update :keeper ids)))))
           (:items wf))))
 
+(defn ->knowledge
+  "The file's :knowledge for a scenario's :init: each person's name as the
+  agent id it gives, {agent-id [subject ...]}."
+  [wf]
+  (into {} (map (fn [[n subjects]] [(fmt/slug n) subjects])) (:knowledge wf)))
+
 (defn load-world
   "Read and check a world file (a path, or a classpath resource such as
   \"worlds/claudeworth.edn\"). Throws with a list of problems if it is
-  wrong. Returns {:space :clock :agents :items :calendar :visits :world-file}; all but the
-  last are ready for a scenario's :init (:clock, :agents, :items, :calendar and :visits only
-  if the file has them), and :world-file is the data as read (the scenario
-  reads its own sections from it; the engine saves a copy)."
+  wrong. Returns {:space :clock :agents :items :calendar :visits :knowledge :world-file};
+  all but the last are ready for a scenario's :init (:clock, :agents, :items, :calendar,
+  :visits and :knowledge only if the file has them), and :world-file is the data as read
+  (the scenario reads its own sections from it; the engine saves a copy). Locations and
+  items keep their :hidden?, which the engine turns into events at the start."
   [source]
   (let [wf (read-file source)]
     (when-let [ps (seq (problems wf))]
@@ -321,7 +447,8 @@
       (:agents wf) (assoc :agents (:agents wf))
       (:items wf) (assoc :items (->items wf))
       (:calendar wf) (assoc :calendar (:calendar wf))
-      (:visits wf) (assoc :visits (:visits wf)))))
+      (:visits wf) (assoc :visits (:visits wf))
+      (seq (:knowledge wf)) (assoc :knowledge (->knowledge wf)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Exporting the live map
@@ -356,7 +483,8 @@
                :let [it (live id)]]
            (cond-> (dissoc it :touched :waiting)
              (:custodian it) (update :custodian #(or (agent-name %) %))
-             (agent-name (:owner it)) (update :owner agent-name))))))
+             (agent-name (:owner it)) (update :owner agent-name)
+             (knowledge/hidden? world [:item id]) (assoc :hidden? true))))))
 
 (defn- export-agents
   "`start`'s agents, each with the live :aspects, :inner, :goals, :impediments,
@@ -384,11 +512,32 @@
         live (into {} (map (juxt :id identity)) (between/all world))]
     (mapv live (concat (filter live orig) (sort (remove (set orig) (keys live)))))))
 
+(defn- export-knowledge
+  "What `start`'s people know now of the hidden subjects that are in the
+  world: {name [subject ...]}, only entries that hold the subject's current
+  revision. People who came during the run aren't exported, so neither is
+  what they know."
+  [world start]
+  (into {}
+        (for [{agent-name :name} (:agents start)
+              :let [id (fmt/slug agent-name)
+                    subjects (sort (for [[subject revision] (get-in world [:known id])
+                                         :when (and (= revision (knowledge/revision world subject))
+                                                    (case (first subject)
+                                                      :location (get-in world [:space :locations (second subject)])
+                                                      :item (items/item world (second subject))
+                                                      false))]
+                                     subject))]
+              :when (seq subjects)]
+          [agent-name (vec subjects)])))
+
 (defn export
   "The world file `start` with its :locations and :routes replaced by the
   live world's map, its :between by the live records if there are any,
   its :items by the live items if the world has items,
   and its agents' :aspects, :inner, :goals, :relations and physical state by theirs now, without :visits.
+  Hidden places and items are marked :hidden? and :knowledge is what the
+  file's people know of them now (`export-knowledge`).
   Locations, routes and items keep their original order; new ones follow.
   Closed routes are left out."
   [world start]
@@ -400,15 +549,19 @@
         two-way? (fn [a b] (and (travel a b) (= (travel a b) (travel b a))))
         connects (fn [id] (vec (sort (for [[to r] (get routes id)
                                            :when (and (= 0 (:travel r)) (two-way? id to))]
-                                       to))))]
+                                       to))))
+        known (export-knowledge world start)]
     ;; Authored :visits were made at the start and live on in [:state :visits], which isn't exported.
-    (cond-> (assoc (dissoc start :visits)
+    (cond-> (assoc (dissoc start :visits :knowledge)
                    :locations (vec (for [id order
                                          :let [c (connects id)]]
-                                     (cond-> (get locs id) (seq c) (assoc :connects-to c))))
+                                     (cond-> (get locs id)
+                                       (seq c) (assoc :connects-to c)
+                                       (knowledge/hidden? world [:location id]) (assoc :hidden? true))))
                    :routes (export-routes routes start two-way?))
       (seq (between/all world)) (assoc :between (export-between world start))
       (items/enabled? world) (assoc :items (export-items world start))
+      (seq known) (assoc :knowledge known)
       ;; Entries a mechanic manages (visits) belong to records that aren't exported.
       (:calendar world) (assoc :calendar (vec (remove :managed-by (calendar/export-entries world))))
       (:agents start) (assoc :agents (export-agents world start)))))
@@ -530,6 +683,16 @@
                         (conj present k)])
                      [s :persona (set (keys original))]
                      kvs)))))
+
+(defn edit-agent-text
+  "`texts`, a map of world file texts (a single file's, or each sub-file's of
+  a directory) with `f` applied to the one whose :agents holds the agent
+  called `agent-name`, as (f text agent-name). The others are untouched."
+  [texts agent-name f]
+  (let [holds? (fn [s] (some #(= agent-name (:name %)) (:agents (edn/read-string s))))
+        k (or (some (fn [[k s]] (when (holds? s) k)) texts)
+              (throw (ex-info (str "no agent called " agent-name " in the world file") {:agent agent-name})))]
+    (update texts k f agent-name)))
 
 (defn ->edn-string
   "Serialize a world file as EDN. Generated files have no formatting contract."

@@ -1,0 +1,12 @@
+;; The village and the farm, and the people.
+{:locations
+ [{:id "green" :name "Green" :domain :village :connects-to ["shop"]}
+  {:id "shop" :name "Shop" :domain :village}
+  {:id "farm" :name "Far farm" :domain :farm}]
+
+ :routes
+ [["green" "farm" 3]]
+
+ :agents
+ [{:name "Ada" :role :resident :location "hall" :persona "An early riser who likes things orderly."}
+  {:name "Ben" :role :resident :location "hall" :persona "A night owl who hates going to bed."}]}

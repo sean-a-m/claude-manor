@@ -267,6 +267,13 @@ Each action is a map. Each role's actions become that role's LLM tools.
                                      ; from the world after the effect; a :final's only on a sequential turn
 ```
 
+**Which world each function gets** (hidden things, see "Hidden things" under World files): `:valid?`
+is called on the actor's projection (`manor.knowledge/world-for`: the world without the hidden
+things they don't know) and then on the world as it is, the first reason winning, so it must be
+pure. `:kind-for` and `:reply` receive the actor's projection. `:effect` and `:on-result`
+receive the world as it is, so events never record a half-seen world; an effect that finds a
+way for its actor asks for the path on their projection (the ruleset's `walk` and `travel`).
+
 **Roles and capabilities:** an agent gets an action as a tool when its `:roles` admits their role
 and, if it has `:needs`, their position gives that capability (`:capabilities` in
 `[:state :positions]`, see "Positions, posts and situations"). Use `:needs` for what a holder of
@@ -2780,6 +2787,7 @@ in `:init`:
  :between [{:id "hall-door" :places ["hall" "porch"]   ; optional: what lies between two places
             :name "Front door" :desc "A stout front door."}]   ; (see Locations)
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
+ :knowledge {"Ada" [[:location "cellar"] [:item "pipe"]]}  ; optional: who knows hidden things (below)
  :shop {...}}                                       ; your own sections, from :world-file
 ```
 
@@ -2789,8 +2797,19 @@ in `:init`:
   second form after it is refused rather than ignored, because `edn/read-string` would otherwise
   silently drop whole sections (a missing `]` once left `:items` and `:agents` out of a file
   that appeared to load).
-  It returns `{:space :clock :agents :items :calendar :visits :world-file}` (each of the middle
-  ones only if the file has it). Read your own sections from `:world-file`.
+  It returns `{:space :clock :agents :items :calendar :visits :knowledge :world-file}` (each of
+  the middle ones only if the file has it; `:knowledge` by agent id). Read your own sections from `:world-file`.
+- **A world may be a directory of sub-files** instead of one file: name the directory where a
+  file would go (`:world-file "worlds/my-world/"`, a path or a classpath resource directory).
+  Each of its `*.edn` files holds one map (one form, as above; other files are ignored), and
+  they are joined in memory, in file-name order, into one world map before the checks: a section
+  that is a list in each file is concatenated (locations from two files, in that order), a
+  section that is a map in each is merged. The same key written in two files' maps (`:meta
+  :name` twice), or any other section written in two files, is a problem that names the files.
+  The run's `world-start.edn` and the exported `map.edn` are single joined files. `roll-cast!`
+  edits each agent in the sub-file that holds them and leaves the others alone. A directory
+  must be read from the filesystem: the project runs from its source tree, and a directory
+  inside a jar is refused with that message.
 - An agent with `:away? true` (a boolean, checked) is in the run but **away from the start**: the
   engine spawns them like everyone else at initialization (post, bedroom, situation, held items
   and all), then emits `:people/departed` at once, all of it `:visible-to :system`, so nobody sees
@@ -2817,6 +2836,47 @@ in `:init`:
   GM, stay on `:tools` whatever it says.
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
+- **Hidden things** (`manor.knowledge`, docs/hidden-knowledge-design.md). `:hidden? true` on a
+  location or an item (a boolean, checked) marks it as known only to some people. At the start
+  of a run the engine emits a `:knowledge/hidden` event for each, once the places, the cast
+  and the items exist; the key isn't kept on the place or item in the world, whose `:hidden`
+  (subject → revision) is the source of truth. `:knowledge` (optional) maps a person's **name**
+  to the subjects they know at the start, each `[:location id]` or `[:item id]`; each becomes a
+  `:knowledge/learned` event after the hidden ones (someone left out with `:leave-out` is
+  skipped, as is a hidden item they held). The checks refuse a name that isn't an agent of the
+  file, a subject that isn't `[kind id]` of a known kind, names nothing in the file, or isn't
+  marked `:hidden?`. Nobody needs an entry for a place they start in or a thing they hold:
+  after every event the engine teaches whoever is now in a hidden place, or directly holds a
+  hidden thing, with a `:knowledge/learned` event of its own (in `emit!`, logged and replayed
+  like any other). `map.edn` writes `:hidden?` back on what is hidden now and `:knowledge` as
+  the file's people know it now. Being in a hidden place teaches the place only, not the
+  hidden things lying in it.
+
+  **What agents are shown.** Every agent prompt (the turn request, speaking turns, answers
+  to an `:ask`, the plain interface's interpreter) is built from the world as that person
+  knows it (`knowledge/world-for`): a hidden place or thing they don't know of isn't in it,
+  nor are routes to an unknown place or what lies in it. A hidden thing they do know of is
+  shown with `hidden: true` (the place they are in, an exit, the place list, a thing here, a
+  thing they carry), and their rules gain one sentence saying what the mark means
+  (`rules/sections/things-hidden.md`; whoever knows of nothing hidden doesn't get it). In
+  narrated lines a place or thing the reader doesn't know of is named with a neutral phrase
+  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the GM, the panel,
+  the transcript and `map.edn` see the world as it is.
+
+  **What agents can do.** An action is checked first on the world as its actor knows it and
+  then on the world as it is (`a/check`), so a hidden place or thing they don't know of is
+  refused as one that doesn't exist; its reply is made from what they know (`a/reply`), and
+  so is its kind (`:kind-for`). A walk or a travel finds its way on the mover's map: a route
+  never goes through a place they don't know, so a known place reachable only through an
+  unknown one is listed and can't be walked to (accepted by design). Whoever goes along
+  (followers, people taken) goes where their leader goes and learns a hidden place by
+  arriving in it. `find-person` finds only people in places the seeker knows. The decision
+  model that judges whether a walker is stopped reads the world as it is. `find` comes on
+  a hidden thing in the room for certain only for someone who knows of it; for anyone else
+  the finder rates it, one seeded roll is recorded (`:item/search-rolled`), a hit teaches
+  the searcher (`:knowledge/learned`), and a miss is the ordinary "not found".
+
+  `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as
   `"household"`, are kept). Each item is checked: its fields and lengths, a unique id, exactly one
@@ -3232,9 +3292,10 @@ to touch every mechanic in a setting that isn't England. A new setting takes the
 
 `palace-court` (`resources/worlds/palace-court.edn`, `src/manor/scenarios/palace_court.clj`) is the
 same setting written for rivalry with content alone: two consorts' palaces sharing a store, a
-stall and the one household account, eleven people with conflicting starting `:goals`, starting
+stall and the one household account, twelve people with conflicting starting `:goals`, starting
 `:relations` holding old grudges, secrets in `:circumstances` with the things that prove them
-in closed containers, and dated calendar entries with `:gm-notes` through which the GM answers
+in closed containers, hidden things with a `:knowledge` section (a closed room behind a
+wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries with `:gm-notes` through which the GM answers
 for the off-stage Noble Consort and the Imperial Household Department. Its test
 (`test/manor/palace_court_test.clj`) checks only structure and values read from the world file
 and the mock day, so the content can be rewritten without touching it. The skeleton stays the
@@ -3403,7 +3464,9 @@ agent's post, bedroom and routine from their spawn spec, so `(spawn! {:role :foo
 Ward" :location "entrance-hall" :bedroom "maids-room"})` gets the footman's brief, a post in the
 household and a bed. Members of the household see the home area's bedrooms (`:kind :bedroom`)
 and other locations assigned to active sleepers, with who sleeps in each, under
-`household.bedrooms` in their view. The home area is `space/home-domain` (not a hard-coded
+`household.bedrooms` in their view. A hidden place is never in that list, even for someone who
+knows the place: knowing a hidden room is there doesn't tell you who sleeps in it. Whoever
+sleeps there still has it as their own `bedroom`. The home area is `space/home-domain` (not a hard-coded
 `:house`). Hiring and guest invitations may assign any existing home-area location, so a box
 room need not change its kind to become someone's bedroom. `sleep` permits any `:bedroom`-kind
 location, the actor's own assigned sleeping room, or the world's **lodging**: any location with
@@ -4329,7 +4392,8 @@ need no test edits beyond that world's own mock day. Three rules keep it so:
    `:leave-out []`: a household with staff, an appointer, spare servants' rooms and tradesmen),
    `palace-pack.edn` with its day (`manor.scenarios.palace-pack`: a
    setting pack other than England's, no architect and no post office), `hamlet.edn` (a world file
-   without the ruleset) and `burglary.edn` (physical status). Extend one of these, or add a small
+   without the ruleset), `burglary.edn` (physical status) and `hidden.edn` (hidden places and
+   things, `manor.scenarios.hidden`). Extend one of these, or add a small
    one, when a test needs something they lack; not one fixture per test. A setting pack's
    behaviour (money wording, name order, clock labels, which mechanics appear) is a mechanic.
 2. **Every shipped scenario gets the same generic checks**, from `bundled` in

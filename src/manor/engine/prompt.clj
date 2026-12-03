@@ -29,6 +29,7 @@
             [manor.core.positions :as positions]
             [manor.core.relations :as relations]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
@@ -190,7 +191,8 @@
       (str "\n\n### Your view of others\n" text))))
 
 (defn- agent-request
-  "An agent's request. The system message: the preamble, their role, who
+  "An agent's request, from `world` as they know it (the callers project
+  it, manor.knowledge/world-for). The system message: the preamble, their role, who
   they are, their situation, the reference and their special instructions
   (`special-instructions`). The user message: the recent
   events, then the time, their view, their calendar, their records (journal,
@@ -234,10 +236,13 @@
   goals, and `:journal-due?` for a journal entry. Every template is
   rendered for the world's audience (manor.prompts/for-audience): a :plain
   agent's world gives the plain interface's request (manor.engine.plain),
-  sent without tools."
+  sent without tools. Like every agent request, it is built from the
+  world as they know it (manor.knowledge/world-for): hidden things they
+  don't know of are not in it, and lines about them name them neutrally."
   [scenario world events agent-id opts]
-  (agent-request scenario world events agent-id opts
-                 (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due?]) :agent-id agent-id))))
+  (let [world (knowledge/world-for world agent-id)]
+    (agent-request scenario world events agent-id opts
+                   (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due?]) :agent-id agent-id)))))
 
 (defn- how-to-answer-speechless
   "The rules of a speaking turn for someone who can't speak
@@ -326,16 +331,18 @@
   ({:id :initiator :members}). `turn` is {:pass :final? :in :extra-actions},
   `:in` the members still in it, `:extra-actions` the scenario tools offered."
   [scenario world events agent-id opts conv turn]
-  (agent-request scenario world events agent-id opts
-                 (conversation-closing world agent-id conv turn)))
+  (let [world (knowledge/world-for world agent-id)]
+    (agent-request scenario world events agent-id opts
+                   (conversation-closing world agent-id conv turn))))
 
 (defn asked-messages
   "The request for `agent-id`'s answer to something asked of them within
   someone else's turn (an :ask action, manor.engine.ask): their usual
   request, ending with the asking's `closing`, which says what is asked and
-  how to answer. Rendered for :tools, as speaking turns are."
+  how to answer. Rendered for :tools, as speaking turns are. `closing` is
+  the caller's, made from the world as it is."
   [scenario world events agent-id opts closing]
-  (agent-request scenario world events agent-id opts closing))
+  (agent-request scenario (knowledge/world-for world agent-id) events agent-id opts closing))
 
 (defn gm-preamble
   "The system message of every GM request, before the GM brief."

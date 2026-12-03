@@ -26,6 +26,7 @@
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
@@ -339,8 +340,13 @@
         places (when (seq path) (candidates world walker from path opts))]
     (when (seq places) {:path path :places places})))
 
-(defn- walk-path-of [world walker to]
-  (space/walk-path world (space/location-of world walker) to))
+(defn- walk-path-of
+  "The way `walker` walks to `to` from where they stand, found on the map
+  they know (manor.knowledge/world-for), as the ruleset's walk finds it:
+  never through a place they don't know. The candidates on it are read
+  from the world as it is."
+  [world walker to]
+  (space/walk-path (knowledge/world-for world walker) (space/location-of world walker) to))
 
 (defn asks?
   "Does `walker`'s walk to `to` need the decision model: does the place

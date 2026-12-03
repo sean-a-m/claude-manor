@@ -51,8 +51,10 @@
                 (seq physical) (assoc :physical (physical/starting-entries world physical))
                 (seq impediments) (assoc :impediments impediments)
                 (= :dead status) (assoc :status :dead :died (assoc (or died {}) :round (:round world))))
-        ;; The GM is unseen by the characters, so its arrival is too.
-        spawned {:type :agent/spawned :data {:agent agent} :visible-to (if (= :gm role) :gm :all)}
+        ;; Nobody is told that someone has been added to the world: a
+        ;; character learns of another by meeting them, being told of them
+        ;; or what their own situation says, never from a roll of the cast.
+        spawned {:type :agent/spawned :data {:agent agent} :visible-to :gm}
         world' (w/apply-event world spawned)
         on-spawn (get-in scenario [:roles role :on-spawn])
         on-spawn-all (:on-spawn scenario)]

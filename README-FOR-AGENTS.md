@@ -39,8 +39,9 @@ stall keeper beyond the gate. Hand-written placeholder personas in `resources/wo
 a free scripted day in `palace-day.edn`. No architect and no post office.
 
 `palace-court` is the same setting written for intrigue with content only (no mechanics of its
-own): the rival Palaces of Jade Splendour and Cloud Brocade, eleven people with conflicting
-goals, old grudges, secrets and the things that prove them, a store and charcoal both palaces
+own): the rival Palaces of Jade Splendour and Cloud Brocade, twelve people with conflicting
+goals, old grudges, secrets and the things that prove them (some of them hidden: a closed
+room with a maid hiding in it, a letter, a consort's pills), a store and charcoal both palaces
 want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) that the GM decides
 for the off-stage Noble Consort from the calendar. `resources/worlds/palace-court.edn`, a free
 scripted day in `palace-court-day.edn`, a $0.50 default cost cap. Not yet run with a real model;
@@ -187,7 +188,9 @@ character descriptions as input** — only the authored `:situation`, sent as th
 so the person written fits the scenario. It keeps names, sex, jobs and situations. Each call uses a
 fresh seed, printed and recorded for reproduction; pass `{:seed 1}` for repeatable traits.
 It writes the result into the file for review with `git diff`; see "People and traits" in
-[docs/scenario-authoring.md](docs/scenario-authoring.md).
+[docs/scenario-authoring.md](docs/scenario-authoring.md). A world may also be a directory of EDN
+sub-files joined into one ("World files" there); `roll-cast!` then edits each character in the
+sub-file that holds them.
 Positions (a shared catalogue in `resources/settings/england-1904/positions.edn`), posts and situations are described
 under "Positions, posts and situations" there.
 

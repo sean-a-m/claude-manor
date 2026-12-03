@@ -18,6 +18,16 @@
 ;; - Tunggiya's letter from a guard officer: her sewing box, in a bedchamber
 ;;   nobody else sleeps in.
 ;; - Wanggiya's tie to Fuca: the letter she carries; Xiaoyun reports on her.
+;;
+;; Hidden things (docs/hidden-knowledge-design.md; who knows them is in :knowledge
+;; at the end of the file):
+;; - the closed room behind the wardrobe in Tunggiya's bedchamber, where her maid
+;;   Hongxing, given out as sent away sick, is hiding. Tunggiya knows it, Hongxing
+;;   is in it, and Sun knows the room is there but not who is in it.
+;; - the guard officer's letter in Tunggiya's sewing box, under the drawer's lining:
+;;   Tunggiya, and Hongxing, who carried it.
+;; - Fuca's pills and stained handkerchief, behind a drawer of her dressing case:
+;;   Fuca and Qiuyue.
 {:meta {:name "the Palaces of Jade Splendour and Cloud Brocade"
         :meeting-place "palace-gate" ; where people sent for, guests and deliveries arrive
         :home-domain :inner-court    ; the gate stands outside: the home area is the inner court
@@ -85,7 +95,11 @@
    :aspects {:cleanliness "a little dusty"}
    :desc "The noble lady's pavilion within Cloud Brocade: a sitting room with a lattice onto the garden and a zither on a stand."}
   {:id "tunggiya-bedchamber" :name "Noble Lady Tunggiya's bedchamber" :domain :inner-court :floor :ground :kind :bedroom
-   :desc "A narrow bedchamber off the pavilion, with a kang, a wardrobe and an empty pallet where a maid used to sleep."}
+   :connects-to ["closed-room"]
+   :desc "A narrow bedchamber off the pavilion, with a kang, a tall wardrobe against the back wall and an empty pallet where a maid used to sleep."}
+  {:id "closed-room" :name "Closed room behind the wardrobe" :domain :inner-court :floor :ground :kind :store-room :hidden? true
+   :aspects {:state "cold and dim, a quilt and a bowl on the floor"}
+   :desc "A narrow windowless room behind the back wall of the noble lady's bedchamber, shut up years ago; its low door is behind the wardrobe, which swings out from the wall on one side."}
 
   ;; ------------------------------------------------ beyond the gate
   {:id "palace-gate" :name "Palace gate" :domain :outside :floor :outside :kind :approach
@@ -207,10 +221,10 @@
   {:id "dressing-case" :name "Dressing case" :place "cloud-bedchamber" :owner "Fuca Shuying" :fixed? true :container :closed
    :aspects {:stock "combs, pins, powder and rouge"}
    :desc "A tall dressing case of rosewood with small drawers."}
-  {:id "pill-jar" :name "Jar of dark pills" :in "dressing-case" :owner "Fuca Shuying" :consumable? true
+  {:id "pill-jar" :name "Jar of dark pills" :in "dressing-case" :owner "Fuca Shuying" :consumable? true :hidden? true
    :aspects {:amount "five pills"}
    :desc "A small blue-glazed jar of dark pills in a physician's paper from a shop outside the Xuanwu Gate, without the Imperial Pharmacy's seal."}
-  {:id "stained-handkerchief" :name "Silk handkerchief" :in "dressing-case" :owner "Fuca Shuying"
+  {:id "stained-handkerchief" :name "Silk handkerchief" :in "dressing-case" :owner "Fuca Shuying" :hidden? true
    :aspects {:state "spotted with dried blood"}
    :desc "A white silk handkerchief embroidered with a plum branch."}
   {:id "cloud-seal" :name "Seal of Cloud Brocade" :custodian "Sun Fugui" :owner "household"
@@ -221,11 +235,13 @@
   {:id "sewing-box" :name "Sewing box" :place "tunggiya-bedchamber" :owner "Tunggiya Meixiang" :container :closed
    :aspects {:stock "needles, silks and a half-finished purse"}
    :desc "A small lacquered sewing box with a drawer in the bottom."}
-  {:id "guard-letter" :name "Folded letter" :in "sewing-box" :owner "Tunggiya Meixiang"
+  {:id "guard-letter" :name "Folded letter" :in "sewing-box" :owner "Tunggiya Meixiang" :hidden? true
    :desc "A letter on plain paper, folded very small, signed by a lieutenant of the palace guard, Ligiya Tingyu, speaking of a promise made before the selection."}
   {:id "zither" :name "Zither" :place "cloud-pavilion" :owner "Tunggiya Meixiang"
    :aspects {:state "one string newly replaced"}
    :desc "A seven-stringed zither of old paulownia wood on a lacquered stand."}
+  {:id "hongxing-quilt" :name "Wadded quilt" :place "closed-room" :owner "Liu Hongxing"
+   :desc "A wadded cotton quilt, folded on the floor against the wall."}
 
   ;; ------------------------------------------------ beyond the gate
   {:id "stall-counter" :name "Stall counter" :place "silk-stall" :owner "Du Wenhai" :fixed? true
@@ -326,7 +342,7 @@
    :manner "You meet strangers with a still face, a soft voice and impeccable courtesy, and you let them talk while you watch."
    :appearance "A woman of four-and-thirty, tall and slender, with a long pale face, fine-drawn brows and very still dark eyes. Her hair is dressed with plain gold pins, her robes are of grey-blue brocade of the best quality, and she holds a handkerchief in one hand."
    :temperament {:volatility :low :withdrawal :high :compassion :low :politeness :high :industriousness :high :orderliness :high :enthusiasm :low :assertiveness :medium :openness :low :intellect :high}
-   :circumstances ["Since the summer you have coughed blood at night. You take pills from a physician outside the Xuanwu Gate, not the Imperial Pharmacy, and keep them and a stained handkerchief in your dressing case; a lady known to be consumptive is kept from the Emperor, and a lady found taking outside medicine is punished." "Noble Lady Wanggiya in Jade Splendour is your mother's cousin's daughter; you write to her secretly, and you hear that Consort Niohuru has pledged an imperial gift, though you have no proof."]
+   :circumstances ["Since the summer you have coughed blood at night. You take pills from a physician outside the Xuanwu Gate, not the Imperial Pharmacy, and keep them and a stained handkerchief behind the lowest drawer of your dressing case, where someone opening it would not see them; a lady known to be consumptive is kept from the Emperor, and a lady found taking outside medicine is punished." "Noble Lady Wanggiya in Jade Splendour is your mother's cousin's daughter; you write to her secretly, and you hear that Consort Niohuru has pledged an imperial gift, though you have no proof."]
    :inner {:body "a tightness in the chest; you coughed blood before dawn"}
    :goals ["Have Noble Lady Wanggiya chosen for the chrysanthemum viewing: she is your kin and the Emperor has noticed her, though she lives in Consort Niohuru's palace."
            "Find proof that Consort Niohuru has pledged or sold an imperial gift, and see it reach the Noble Consort."
@@ -343,8 +359,9 @@
    :manner "You meet strangers with a warm smile, a deep bow and a compliment on something they are wearing, and ask after their family before they have said their name."
    :appearance "A man of four-and-forty, round and soft-handed, with a smooth plump face, bright little eyes and a ready smile. He wears the dark blue gown of a chief eunuch of good silk, a rank tassel at the hat and a jade ring on one finger."
    :temperament {:volatility :low :withdrawal :low :compassion :low :politeness :high :industriousness :medium :orderliness :low :enthusiasm :high :assertiveness :medium :openness :medium :intellect :high}
-   :circumstances ["You have paid the storekeeper Ma for good charcoal for three winters, out of the palace's allowance, and you also sell what you learn of both palaces to a clerk of the Office of Respectful Service." "You know that Consort Fuca coughs at night, from the maid's errands beyond the gate, but not yet why."]
-   :goals ["Be named supervising eunuch of the Office of Respectful Service on 25 October, not Gao Changlu."
+   :circumstances ["You have paid the storekeeper Ma for good charcoal for three winters, out of the palace's allowance, and you also sell what you learn of both palaces to a clerk of the Office of Respectful Service." "You know that Consort Fuca coughs at night, from the maid's errands beyond the gate, but not yet why." "You know every room of this palace, among them the closed room behind the wardrobe in the noble lady's bedchamber, shut up before her time; almost nobody else remembers it. Noble Lady Tunggiya has lately been carrying food to her bedchamber herself, and you mean to know why."]
+   :goals ["Go into the closed room behind Noble Lady Tunggiya's wardrobe this morning, when she is out of her bedchamber, and see what she keeps there."
+           "Be named supervising eunuch of the Office of Respectful Service on 25 October, not Gao Changlu."
            "Get the red-silver charcoal for Cloud Brocade again: Ma owes you."
            "Sell what you learn of Jade Splendour to whoever pays best, Consort Fuca first."]
    :relations {"gao-changlu" {:warmth -4.0 :trust -4.0 :respect 3.0}
@@ -358,8 +375,9 @@
    :manner "You meet strangers with a straight look and a brief, correct greeting, and you ask what they want before they have finished bowing."
    :appearance "A woman of four-and-twenty, sturdy and square-shouldered, with a broad plain face and a firm mouth. She wears a dark blue cotton jacket and trousers, neatly patched, with a ring of small keys at her waist."
    :temperament {:volatility :low :withdrawal :medium :compassion :high :politeness :medium :industriousness :high :orderliness :high :enthusiasm :medium :assertiveness :medium :openness :low :intellect :medium}
-   :circumstances ["You nurse Consort Fuca through her coughing at night, wash her handkerchiefs yourself and fetch her pills through Master Du's stall; you have told no one." "Your family in the Outer City is counting on your release next spring and on the gift a consort gives a maid who has served her well."]
+   :circumstances ["You nurse Consort Fuca through her coughing at night, wash her handkerchiefs yourself and fetch her pills through Master Du's stall; you have told no one. The pills and the handkerchief are behind the lowest drawer of her dressing case." "Noble Lady Tunggiya's meals come back emptier than one lady eats, she has stopped asking you into her bedchamber, and twice you have heard her talking in there when she was alone." "Your family in the Outer City is counting on your release next spring and on the gift a consort gives a maid who has served her well."]
    :goals ["Keep Consort Fuca's illness secret, and see she does not run out of pills."
+           "Find out what Noble Lady Tunggiya is keeping from the consort: look through her bedchamber this morning when she is out of it."
            "Be released next spring with Consort Fuca's good word and her gift."]
    :relations {"fuca-shuying" {:warmth 6.0 :trust 6.0 :respect 6.0}
                "tunggiya-meixiang" {:warmth -5.0 :trust -3.0 :respect -3.0}
@@ -372,13 +390,30 @@
    :manner "You meet strangers with a direct stare, a half-smile and a question, and you make it plain at once whether you think them worth your time."
    :appearance "A young woman of two-and-twenty, tall and full-figured, with a striking broad face, strong brows and a wide mouth. Her hair is dressed carelessly with too many pins, her robe of crimson silk is creased, and she carries a painted fan."
    :temperament {:volatility :high :withdrawal :low :compassion :low :politeness :low :industriousness :low :orderliness :low :enthusiasm :high :assertiveness :high :openness :medium :intellect :medium}
-   :circumstances ["Before the selection you were promised to a young guard officer, Ligiya Tingyu, and you have kept his last letter in the drawer of your sewing box; a letter from a man would ruin you." "Consort Fuca has twice promised to speak for your promotion and twice, as far as you can tell, said nothing."]
+   :circumstances ["Before the selection you were promised to a young guard officer, Ligiya Tingyu, and you have kept his last letter under the lining of the drawer of your sewing box; a letter from a man would ruin you." "Your maid Hongxing was never sent away. Last month she coughed for a week, and Consort Fuca ordered her out to the Department's sick-house beyond the walls, where maids are sent to die; you gave out that she had gone, and hid her in the closed room behind your wardrobe, which you found by chance. She is well again. You carry her food from your own meals; if she is found, you are both punished." "Consort Fuca has twice promised to speak for your promotion and twice, as far as you can tell, said nothing."]
    :goals ["Be the lady Cloud Brocade puts forward for the chrysanthemum viewing, whatever the consort intends."
            "Be raised to the vacant rank of concubine before Wanggiya Lanxin."
-           "Burn the letter from Ligiya Tingyu, or have it somewhere nobody will look."]
+           "Burn the letter from Ligiya Tingyu, or have it somewhere nobody will look."
+           "Keep Hongxing hidden and fed: take her something to eat this morning, and let nobody into your bedchamber."]
    :relations {"wanggiya-lanxin" {:warmth -5.0 :respect -4.0}
                "fuca-shuying" {:warmth -4.0 :trust -5.0}
-               "li-qiuyue" {:warmth -3.0 :respect -3.0}}}
+               "li-qiuyue" {:warmth -3.0 :respect -3.0}
+               "liu-hongxing" {:warmth 5.0 :trust 6.0}}}
+
+  {:name "Liu Hongxing" :sex :female :role :palace-maid :age 20 :location "closed-room" :bedroom "closed-room"
+   :purse 0
+   :situation "You are the palace maid of Noble Lady Tunggiya in the Pavilion of Quiet Snow, within Consort Fuca's Palace of Cloud Brocade. The palace believes you were sent away sick a month ago. You are hiding in the closed room behind the wardrobe in your lady's bedchamber."
+   :persona "You are quick, cheerful and stubborn, and a month in the dark has worn the cheerfulness thin. You are loyal to your lady because she is the only person who ever took a risk for you, and you put up with her temper as you would with weather. You are practical and unsentimental, you think on your feet and you lie well when you must. You hate being shut in and idle; you listen at the wall to every step in the bedchamber and count the hours. You are afraid of the sick-house, and more afraid of what your lady will do next without you to stop her."
+   :manner "You meet strangers warily, with a quick look to see how much they know, and say as little as you can until you are sure of them."
+   :appearance "A young woman of twenty, small and wiry, with a sharp pale face, quick dark eyes and hair roughly tied back. She wears a creased dark blue cotton jacket and trousers and cloth shoes, and she has not been in the sun for some time."
+   :temperament {:volatility :medium :withdrawal :medium :compassion :medium :politeness :medium :industriousness :high :orderliness :medium :enthusiasm :medium :assertiveness :medium :openness :medium :intellect :high}
+   :circumstances ["A month ago you coughed for a week, and Consort Fuca ordered you sent to the Department's sick-house beyond the walls. Your lady gave out that you had gone and hid you here instead. You are well again, but if you are seen you will be sent there after all, and she will be punished for hiding you." "Before the selection you carried your lady's letters to the guard officer Ligiya Tingyu and his to her; his last one is under the lining of the drawer of her sewing box."]
+   :inner {:body "hungry and stiff with cold" :mind "listening for steps beyond the wardrobe"}
+   :goals ["Stay hidden: let nobody but your lady find you."
+           "Get out of the palace by the gate, somehow, without being known."]
+   :relations {"tunggiya-meixiang" {:warmth 4.0 :trust 5.0}
+               "fuca-shuying" {:warmth -5.0 :trust -5.0 :fear 7.0}
+               "li-qiuyue" {:trust -4.0 :fear 3.0}}}
 
   ;; ------------------------------------------------ shared
   {:name "Ma Jinbao" :sex :male :role :storekeeper-eunuch :age 38 :location "storekeepers-room" :bedroom "storekeepers-room"
@@ -409,4 +444,13 @@
            "Have your 88 taels for the hairpins, or sell what you know of them to someone who will pay more."]
    :relations {"ma-jinbao" {:trust 3.0 :respect -3.0}
                "gao-changlu" {:trust -3.0 :respect 4.0}
-               "li-qiuyue" {:trust -3.0}}}]}
+               "li-qiuyue" {:trust -3.0}}}]
+
+ ;; who knows of the hidden things at the start (docs/hidden-knowledge-design.md);
+ ;; Hongxing knows the closed room by being in it
+ :knowledge
+ {"Tunggiya Meixiang" [[:location "closed-room"] [:item "guard-letter"]]
+  "Liu Hongxing" [[:item "guard-letter"]]
+  "Sun Fugui" [[:location "closed-room"]]
+  "Fuca Shuying" [[:item "pill-jar"] [:item "stained-handkerchief"]]
+  "Li Qiuyue" [[:item "pill-jar"] [:item "stained-handkerchief"]]}}

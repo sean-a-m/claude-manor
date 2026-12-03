@@ -51,6 +51,14 @@ the baseline it is to be compared with is `docs/investigations/palace-baseline-r
 clojure -M:run palace-court --mock --offline --test --port 8091
 ```
 
+The Claudeworth worlds, `lodge`, `palace` and `palace-court` have outdoor weather (`:meta :weather`,
+docs/weather-design.md): one line of the hour's weather from a committed analog year of real data
+(`resources/weather/northants-1950.edn` for the English worlds, `beijing-1953.edn` for the palaces),
+in the pack's units (Fahrenheit and inches in England; words only for temperature, cun and fen for
+snow, in the palace), under `# Now:` in agent and GM requests and in the scene judge's, with a
+"Lately" line a judge-model call writes once a game day (a fixed placeholder in mock runs).
+`village`, `treasure` and `quiz` have none.
+
 ## MCP bridges
 
 Agents can reach MCP servers through in-game actions: the engine is the MCP client, and each

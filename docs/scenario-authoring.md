@@ -3538,7 +3538,8 @@ mechanic. A world without it has none at all.
 - **Sources** are under `resources/weather/`, one analog year a file, written by hand with
   `clojure -M:dev -m weather-fetch <lat> <lon> <year> <out>` (`dev/weather_fetch.clj`, Open-Meteo's
   ERA5 archive): `northants-1950.edn` (rural Midlands, a snowy December) and `beijing-1953.edn`
-  (a wet autumn). Each row is one hour in UTC from 1 January 00:00, its columns named by
+  (a wet autumn); the Claudeworth worlds and `lodge` read the first, `palace` and `palace-court`
+  the second (at `"+08:00"`). Each row is one hour in UTC from 1 January 00:00, its columns named by
   `:fields` (temperature °C, precipitation mm, snowfall cm, snow depth m, cloud %, wind and
   gusts km/h, wind direction °, WMO weather code). Several worlds may share one.
 - **The hour:** the world's time at its fixed `:utc-offset`, in UTC, read on the same month, day

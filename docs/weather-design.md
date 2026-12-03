@@ -3,11 +3,12 @@
 **Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
 period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
 summary written by a model at run time, weather only, section 6a). The source data was checked by hand
-(section 3). Phases 1, 1a, 2 and 3 of the build order (section 10) are built: `manor.weather`, the
+(section 3). Phases 1, 1a, 2, 3 and 4 of the build order (section 10) are built: `manor.weather`, the
 units, the fetch script, the two sources and the world-file key; the daily summary written at
 run time (mock-tested); the line in agent requests, the GM's and the scene judge's, with the
-"Lately" line. Phases 4 onwards are not built, so no shipped world shows weather yet, and no
-summary has been written by a real model. Deviations are in section 11.
+"Lately" line; `:weather` in the six shipped household worlds (section 4's table). Phases 5
+onwards are not done: no real run has shown weather, and no summary has been written by a real
+model. Deviations are in section 11.
 
 ## 1. What it is
 
@@ -325,7 +326,7 @@ of a few days, also under `test/fixtures/`):
 2. **Built.** The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
    needed; `docs/prompts.md` and `docs/scenario-authoring.md` updated.
 3. **Built.** The scene judge.
-4. `:weather` in the six shipped worlds, and their mock days still pass.
+4. **Built.** `:weather` in the six shipped worlds, and their mock days still pass.
 5. A short real run (8 rounds, `:max-cost` 0.20) on `claudeworth` and on `palace-court`:
    read whether agents and the judge use the weather, and whether it distracts them.
 6. More judges, according to the run.
@@ -407,4 +408,17 @@ Phase 1a:
 - **The GM's world state** shows `[:state :weather]`, so the GM reads the summary there as well
   as in its "Lately" line. Left as it is, as phase 2 left the settings.
 - **The transcript** needed nothing: the call shows as agent `weather`, and the events narrate.
+
+Phase 4:
+
+- **As section 4's table says,** with no deviation: `claudeworth`, `claudeworth-medium`,
+  `claudeworth-small` and `lodge` read `weather/northants-1950.edn` at 52.3, -0.9, `"+00:00"`;
+  `palace` and `palace-court` read `weather/beijing-1953.edn` at 39.9, 116.4, `"+08:00"`. No mock
+  day needed changing: the mock policy ignores the line, and the summary's mock answer is the
+  placeholder.
+- **Checked by a mock run** of four rounds of each of `claudeworth` and `palace-court`. Claudeworth
+  at 08:00 on 21 December 1904: "Outside: 24°F (freezing), clear, a light south-easterly breeze;
+  dawn (sunrise 08:11, sunset 15:52). Snow lying about 1 inch deep." The palace at 08:00 on
+  20 October 1784: "Outside: chilly, clear, calm; daylight (sunrise 06:30, sunset 17:27)." Both
+  showed in agent and GM requests, and as "- Weather outside: ..." in the scene judge's.
 

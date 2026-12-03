@@ -2,7 +2,7 @@
 
 **Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
 period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
-summary written by a model, section 6a). Not built. The source data was checked by hand
+summary written by a model at run time, weather only, section 6a). Not built. The source data was checked by hand
 (section 3).
 
 ## 1. What it is
@@ -76,9 +76,8 @@ December 1950 at the Claudeworth location, day by day: light then moderate snow 
 17th and 18th (about 4 cm), lying under an overcast sky on the 19th and 20th (−2 to 4°C), a
 clear hard frost on the 21st (−4.7°C at night, 0.4°C by day), frost every night and barely
 above freezing by day through Christmas (Christmas Day −2 to 1.5°C, mostly clear), more snow
-from the 30th to 4 January, then a thaw on the 5th. The ERA5 data doesn't say how deep it
-lies: the line reports what is falling, and a judge infers snow on the ground from the recent
-weather (open question 7).
+from the 30th to 4 January, then a thaw on the 5th. Snow lying is in the data too
+(`snow_depth`): 3–4 cm from the 17th to the 22nd.
 
 ## 4. The world file
 
@@ -198,49 +197,53 @@ The data includes `snow_depth` (metres of snow on the ground), so snow lying is 
 number, not an inference: 3–4 cm on 17–22 December 1950. It is added to the fields, and the
 line mentions it when there is any.
 
-## 6a. Recent weather: one summary a day, written by a model
+## 6a. Recent weather: one summary a day, written by a model at run time
 
-The hour's line says what the weather is now. What the last few days have done to the world
-(frozen ground, deep mud, a swollen stream, drifts against the hedges, a dry spell) depends
-on too many combinations to write as rules, so a small model writes it, as the user asked.
+The hour's line says what the weather is now. A second line says what the weather has been
+lately. Which recent weather is worth mentioning depends on too many combinations to write as
+rules, so a small model writes it, as the user asked.
 
-**What the model reads.** For each of the last seven days, a digest of the source computed by
-code, numbers only: lowest and highest temperature, rain and snowfall totals, snow lying at
-noon, the strongest wind and gust, and the hours of each weather code. About 7 rows of 10
-values, under 1,000 tokens with the instructions, plus the season and the rough place. It
-writes one to three sentences on what the recent weather has left outdoors, and in the pack's
-units and voice (the Qing pack's template says *cun*, double-hours, no degrees). Its template
-says to write only what follows from the numbers.
+**Only the weather.** The summary describes the weather of the last few days and nothing
+else: "Three days of hard frost, with snow on Monday that hasn't thawed; the wind has
+dropped." It doesn't describe roads, ponds, crops or any other thing in the world. That is
+left to the agents and judges who read it, as with the hour's line. The template says so.
 
-**When.** One summary per day of the analog year, for the morning. Every hour of that day
-shows the same summary, so it changes once a day, in the same place as the hour's line. The
-summary for a day depends only on the source file and the pack, not on the run.
+**What the model reads.** For each of the last seven days, a digest computed by code from the
+source, numbers only: lowest and highest temperature, rain and snowfall totals, snow lying at
+noon, the strongest wind and gust, and the hours of each weather code. That's about 7 rows of
+10 values, under 1,000 tokens with the instructions, plus the date and the rough place. It
+writes one to three sentences in the pack's units (`weather.edn`, section 6), e.g. *cun* for
+snow in the Qing palace.
 
-**So it is written once, offline, and committed.** Since it doesn't depend on the run, there
-is no need to call a model during runs:
+**When.** At run time, once per game day, at the first round of the day, following the
+steward's once-a-day pattern (`manor.engine.work/run-steward!`, which emits a marker event
+and then makes its calls). A new step in `run-round!`, before the characters' turns:
 
-- A dev script (`dev/weather_summaries.clj`, run by hand like the fetch script) makes all 365
-  summaries for a source and a pack, with a cheap model (DeepSeek v4.1 Flash: about 1,000
-  tokens in and 100 out each, so roughly $0.05 for a year), and writes
-  `resources/weather/<source>.<pack>.summaries.edn`, a map from "MM-dd" to text.
-- Whoever runs it reads the result in `git diff` before committing, as cast generation is
-  reviewed. A bad day is regenerated or fixed by hand.
-- Runs read the file: no cost, no latency, no events, exact replays, and mock and offline runs
-  get the same text as real ones.
-- No summaries file means no summary line. The hour's line still shows.
+- When the world has weather and no `:weather/summarised` event exists for today's date, one
+  call to the run's judge model (a cheap model; about 1,000 tokens in and 60 out, about
+  $0.0002 a game day).
+- The text is recorded as an event, `{:type :weather/summarised :visible-to :gm :data {:date
+  "1904-12-21" :text "..."}}`, so a replay reads it and never calls out (invariant 4's rule
+  for bridges, applied here too). The reducer keeps the latest at `[:state :weather :lately]`.
+- The prompt line reads that state. A run started or loaded mid-day writes the summary on its
+  next round.
+- **Failure:** a checked answer with the usual retry. If it still fails, a
+  `:weather/summary-failed` system event, and no "Lately" line that day. The hour's line is
+  unaffected.
 
-**The alternative**, if summaries should depend on the run (for instance, to reflect what the
-GM has made happen) or if the pack or source changes often: the engine writes the summary
-during the run, on the first round of each game day, as one small checked call recorded as an
-event (`:weather/summarised`, visible to `:gm`) so replay doesn't call out. That costs about
-$0.0002 a game day. Not proposed now: with read-only weather, nothing in the run changes it.
+Nothing is precomputed or committed, so changing the template, the dates, the source or the
+pack takes effect on the next run.
+
+**Mock runs.** The mock LLM answers the summary call with a fixed placeholder ("Recent days
+have been unremarkable."), the same every day. The hour's line still reads the source file,
+since that costs nothing and is deterministic. Tests use the fixture source.
 
 In the prompt, right after the hour's line:
 
 > Outside: 35°F (cold), overcast, a light north-easterly breeze; daylight (sunrise 08:14,
 > sunset 15:53). Snow lying about an inch and a half deep.\
-> Lately: Snow fell on Sunday and Monday and hasn't thawed; the lanes are white and rutted,
-> and the ponds have a skin of ice.
+> Lately: Snow fell on Sunday and Monday and hasn't thawed, and every night since has been
+> frosty. The wind has been light.
 
 ## 7. Where it goes
 
@@ -285,6 +288,9 @@ of a few days, also under `test/fixtures/`):
 - Sun: sunrise and sunset fall in the right order and roughly where expected for a fixture
   date and place; the polar day and night case gives no times but doesn't fail.
 - Worldfile checks: a missing source, latitude out of range and a bad offset are reported.
+- The daily summary: written once a game day, on its first round and not again that day;
+  replay reproduces it without a call; a failed call gives no "Lately" line and no error; a
+  world without weather makes no call. The digest for a fixture date has the fixture's values.
 
 ## 9. Open questions
 
@@ -309,8 +315,9 @@ of a few days, also under `test/fixtures/`):
 1. `manor.weather` with the mapping and the words, the pack's `weather.edn` units, the fetch
    script, the two source files (with snow depth), suncalc in `deps.edn`, and the worldfile
    key and checks. Tests on the fixture.
-1a. The summaries script and the two summaries files (Claudeworth with england-1904, Beijing
-   with qing-palace), reviewed before committing; the "Lately" line when a file exists.
+1a. The daily summary: the digest, the template (and its pack variants), the step in
+   `run-round!`, the `:weather/summarised` event and reducer, the mock's placeholder, and the
+   "Lately" line.
 2. The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
    needed; `docs/prompts.md` and `docs/scenario-authoring.md` updated.
 3. The scene judge.

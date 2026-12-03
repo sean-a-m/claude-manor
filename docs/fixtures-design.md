@@ -270,7 +270,7 @@ All of this uses what the engine already has:
   in the home (13).
 - The household's order book (`purchases`) gets an entry for each work paid from the household
   account, so the housekeeper sees where the £15 10s went.
-- The panel's scene view and inspector list works. GM and operator tools for placing and
+- The panel's scene view and inspector list works. Operator tools for placing and
   removing works directly come in phase 3.
 
 ## 6. Settled and remaining cases
@@ -419,7 +419,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
      on or once it's finishing; the calendar entry is dated the day of acceptance (works have no
      appointed time), and a cancelled work needs no removal since only accepted works have one
      (accepted works can't be cancelled); the works section is always in the ruleset's rules,
-     since the ruleset always installs works; a work given to a GM-spawned or away agent works the
+     since the ruleset always installs works; a work given to a spawned or away agent works the
      same way.
    - **1f. Mock day and docs.** The scripted mock policy plans and carries out a move;
      `docs/scenario-authoring.md`, `docs/prompts.md`; the full suite.
@@ -511,7 +511,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
    **Phase 2 is done** (without `alter`), mock-tested only; no real-model check yet.
 
 3. **Polish: the scene view (done, mock-tested).** The user wanted only works shown in a view
-   (2026-11-08); GM and operator tools are left out. The ruleset's scene hooks
+   (2026-11-08); operator tools are left out. The ruleset's scene hooks
    (`manor.ruleset.scene`, through `works/operator-entries`, omniscient, never shown to a
    character) add: a **Works** panel under the household funds in the toolbar, open works
    listed and finished or cancelled ones folded away, each with where, who planned it and who

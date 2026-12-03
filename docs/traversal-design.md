@@ -201,7 +201,7 @@ is.
 walk doesn't happen, the walker is told to try again, and `:adjudication/failed` is recorded.*
 The server-outage rule in AGENTS.md applies: no fallback.
 
-**3.11 Other ways of moving.** `travel`, following, the hibernation move and GM moves don't go
+**3.11 Other ways of moving.** `travel`, following, the hibernation move and operator moves don't go
 through `walk`. *Recommended: `walk` only for now.* A follower goes with a leader's walk, so
 that case is covered by the party. **`travel` decided and built (2026-12-01): section 16.** It
 checks its way as a walk does, one timed leg a call, so a long journey is made a stage at a

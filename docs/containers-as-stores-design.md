@@ -215,7 +215,7 @@ conversation.
 - Every container named by an `into` must have a `stock` entry in `changes` (C9). Its value may
   equal the present one; it can't be empty. The check is the same for the scene judge and the
   steward. A `stock` entry that repeats the present value is not recorded as a change.
-- `summary`: for the GM only.
+- `summary`: for the record (the operator) only.
 
 Its instructions, in outline: for each thing, ask whether anyone would later want that
 particular one (C12). Keep as a separate thing what someone will fetch, serve, hand over or
@@ -230,7 +230,7 @@ once the thing is kept anywhere at this place; an empty answer is normal.
 The scene judge's and the steward's instructions get the same test for their own `absorbed`
 (phases 1 and 3). It is a matter of instructions only: no word lists or patterns in code.
 
-**What it emits.** `:items/tidied`, visible to the GM only, with the absorbed things, the
+**What it emits.** `:items/tidied`, visible to the operator only, with the absorbed things, the
 aspect changes and the container ids whose marks it clears. Nothing is narrated to the
 characters: they see the result in their view. This also removes one source of judge prose
 that agents take as fact ("she stood back well satisfied that the larder was in order").
@@ -464,7 +464,7 @@ What was built, and where it differs from or adds to section 5:
   2026-11-11, not yet confirmed by the user): no call is made
   and the marks are kept, since they are world state and the pass runs when the run goes on. A
   place needing no call (the skip) is still cleared. Only a failed answer, after the usual
-  attempts, clears the marks with nothing changed (`:items/tidied` with `:failure`, GM-only), so
+  attempts, clears the marks with nothing changed (`:items/tidied` with `:failure`, operator-only), so
   one bad answer can't loop. A skip is `:items/tidied` with `:skipped? true`, `:visible-to :system`.
 - The request's `containers` keep each thing's `desc` and `owner` (`judge/containers-json`
   drops desc): the instructions ask the judge to weigh a thing's name, description, aspects and
@@ -992,7 +992,7 @@ Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
 - **S3. `lacking` is cleared by room.** The tidy judge drops a `lacking` entry once the thing
   is kept anywhere at the place. Stock on the room itself (C8) would be the fuller answer.
 - **S4. The worker isn't told when things are folded into stock.** The result shows in their
-  view; `:items/tidied` is for the GM.
+  view; `:items/tidied` is for the operator.
 - **S5. The scene isn't capped.** Every job's judge gets every container at the place with all
   its contents. Measure its size with the cache report in phase 4. The existing cap of 12 on
   loose things in `also_here` is the same kind of gap and is not addressed here.

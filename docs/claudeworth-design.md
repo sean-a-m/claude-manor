@@ -92,7 +92,7 @@ consistent (section 6.4).
 | Briefs | **Rules in code, setting and flavour in the world file.** A brief is a function of the world: the setting (`:meta :setting`) and the role's `:about` (`:roles`) come from the world file, and the rules paragraph is written in code with its numbers (minutes per turn, the speech limit) taken from the clock and the actions. Tool descriptions are mechanics only. | One home per fact: if the abbey moved farther away, only the world file's route would change (section 12, decision 12). |
 | Moving inside a building | A **free** `walk` action to anywhere reachable without a journey; journeys use a separate **final** `travel` action. | Walking from the study to the drawing room shouldn't cost a 30-minute turn. |
 | Sleep and pastimes | An engine-level **occupation**: an agent who is asleep or busy skips turns until a set round, at no model cost. | Overnight rounds cost nothing, and "pass the time doing whatever" becomes one cheap action. |
-| Model | `deepseek/deepseek-v4.1-flash` for every seat, including the GM. | The user's decision. |
+| Model | `deepseek/deepseek-v4.1-flash` for every seat (then including the GM, since removed). | The user's decision. |
 
 ## 4. The world file
 
@@ -197,7 +197,7 @@ make a day. Prompts use it:
 - the header reads `# Saturday 15 October 1904, 09:30`
 - event lines are prefixed `[09:30]`, or `[Sun 07:00]` when the day differs from today
 - `:round/started` and `:round/ended` lines are left out of agent prompts. With 48 rounds a day
-  they would fill the event window. They are still shown to the GM and the operator.
+  they would fill the event window. They are still shown to the operator.
 
 **Occupation** (engine). An agent can be *occupied* until a round, which works like travel: no
 turns and no model calls.
@@ -381,7 +381,7 @@ map; places, journeys and opening hours reach agents through their view.
 
 | Action | Who | Kind | Where / when |
 |---|---|---|---|
-| `say`, `whisper`, `note`, `pray`, `pass` | all | built-in | |
+| `say`, `whisper`, `note`, `pass` | all | built-in | |
 | `walk {to}` | all | free | within an area |
 | `travel {to}` | all | final | to another area |
 | `spend-time {doing hours on?}` | all | final | anywhere; work and pastimes, judged on completion |
@@ -401,7 +401,8 @@ The briefs set up the social dynamics the rules leave out:
 - the countess's say over her house
 - the secretary reporting back
 
-The GM is hands-off and unseen by the characters: it's called only when an agent prays (`pray`), the diegetic stand-in for reaching it.
+There is no GM (it was removed on 2026-12-03, with `pray`; see decision 22): manual changes are
+operator commands.
 
 **`:observe`** (private per agent):
 
@@ -423,8 +424,8 @@ exactly as before.
 |---|---|---|
 | E1 | **Occupation** | `:agent/occupied` and `:agent/freed` events (`world.clj`); helpers `occupy`, `free` (early, naming who interrupted) and `releases` in `builtins.clj`; the engine frees due agents at round start, after arrivals, and skips busy agents in the schedule; `:people-here` shows `:doing`; narration ("Ada is asleep until Sun 07:00.") |
 | E2 | **`:exclude-actions`** | scenario key, applied in `engine/all-actions` |
-| E3 | **Clock** | `manor.clock` (labels, `round-at` for "until 07:00", `rounds-for`); `:init` may return `:clock`, stored by `:world/initialized`; prompts, notes and the GM inbox use times; agents' prompts leave out round markers; the view has `:time` and exits in `:travel-minutes`; `narrate/at` for descriptions; the panel shows the time |
-| E4 | **`:travel 0` routes** | tests; GM `open-route` accepts 0; new `space/area` (everything next door, for `walk`) and `space/distance` (journey length, for `travel`) |
+| E3 | **Clock** | `manor.clock` (labels, `round-at` for "until 07:00", `rounds-for`); `:init` may return `:clock`, stored by `:world/initialized`; prompts and notes use times; agents' prompts leave out round markers; the view has `:time` and exits in `:travel-minutes`; `narrate/at` for descriptions; the panel shows the time |
+| E4 | **`:travel 0` routes** | tests; the operator's `open-route` accepts 0; new `space/area` (everything next door, for `walk`) and `space/distance` (journey length, for `travel`) |
 | E5 | **World files** | `manor.core.worldfile`: `load-world` (path or classpath resource; malli schema plus cross-checks with readable errors), `export` and `->edn-string`; the engine saves `world-start.edn` at start (and on branch) and rewrites `map.edn` from `emit!` whenever space events are emitted; REPL `(export-map! path)` |
 | E6 | **Grouped map** | worlds whose locations have `:domain` are drawn as one labelled grid per domain, largest first; busy people show their activity; journeys are labelled in minutes |
 
@@ -634,6 +635,7 @@ These are estimates for the user's own long runs, not test plans: checks use sho
     turn-ending actions it has. Walking far in a bigger house is a separate, later question.
 16. **What the GM sees:** the default GM view leaves out `:setting` and `:roles :gm` in `:state`,
     which the GM brief already carries; it keeps the other roles' `:about` paragraphs.
+    *Moot since 2026-12-03: the GM was removed.*
 
 Decisions for phase 2 (2026-10-16), detailed in `docs/claudeworth-phase2.md`:
 
@@ -666,6 +668,9 @@ Decision after phase 2 (2026-10-16):
     never the machinery, and the GM's own narration is unchanged. This is an experiment: later,
     more interventions should be in-game. Only the GM's brief and the `:gm/called` narration still
     speak of the game master, and only the GM sees those.
+    *Superseded 2026-12-03: the GM, `pray` and announcements were removed entirely. Nothing in the
+    world stands for the operator; manual changes are operator commands (`manor.engine.commands`),
+    and a model acting as operator would use them from outside the world (roadmap B35).*
 
 Decisions for items (done):
 
@@ -680,7 +685,7 @@ Decisions for items (done):
     aspects, never names or descriptions (but it may use up consumable items and make new ones
     from them: decision 39).
 25. **A separate judge is asked when work ends.** This is a narrow engine-run model call, not
-    the GM or a bridge, and characters never hear of it. It sees the job, the worker, the items'
+    a character or a bridge, and characters never hear of it. It sees the job, the worker, the items'
     current conditions and the time actually worked, including an early stop after `rouse`.
     Nothing changes before then. The engine checks the answer and records condition changes as
     events; replay never calls the judge. Its usage counts towards the run's cost cap.
@@ -742,8 +747,8 @@ Decisions for items (done):
 36. **General store: clerk, adjudicated offers and pence.** Implemented: Mr Briggs obtains a
     checked offer from a narrow adjudicator grounded in the store's own profile; the buyer
     separately accepts it. Portable goods only, no fixed catalogue, bargaining or bulk counters.
-    Internal queries share the work judge's model-call/retry/accounting runner, not the GM seat
-    or architect MCP server. Runtime sterling is integer old pence. Old runs may be invalidated;
+    Internal queries share the work judge's model-call/retry/accounting runner, not an agent's seat
+    or the architect MCP server. Runtime sterling is integer old pence. Old runs may be invalidated;
     no compatibility path is maintained. Mechanics tests use a tiny independent store and
     exercise extra/reordered/removed unrelated agents; bundled-content smoke tests cover the
     current demonstration without a cast snapshot. See section 6 and the store brief.

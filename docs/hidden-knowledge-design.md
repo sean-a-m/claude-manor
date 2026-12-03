@@ -78,7 +78,7 @@ Three pieces of state, all changed only by events:
   so everyone who knew the old hiding stops knowing it without their tables being touched.
 - **Events:** `:knowledge/hidden {:subject s}` sets `[:hidden s]` to its own id;
   `:knowledge/learned {:agent a :subject s :revision n}` writes the table. Both are visible
-  to the GM only. The engine reads the current revision when it makes a `learned` event,
+  to the operator only. The engine reads the current revision when it makes a `learned` event,
   so the reducer reads nothing but the event.
 - **Stale and orphaned entries are left where they are.** An entry for an old revision or
   for an item that no longer exists matches nothing. Item ids are never reused
@@ -118,7 +118,7 @@ pathfinding and the place list in the system prompt come out right without being
   holding it is what teaches it (section 7), and the `learned` event is appended in the
   same locked `emit!` as the event that caused it, so no prompt or check is ever built in
   between.
-- **The GM and the operator get the world as it is.**
+- **The operator gets the world as it is.**
 - **The projection records what it removed** (under a key of its own), so anything built
   from it can tell "concealed" from "never existed" (section 6).
 - **Where it lives:** `manor.knowledge`, in the base tier beside `manor.world`. It knows of
@@ -140,7 +140,7 @@ pathfinding and the place list in the system prompt come out right without being
 | Pathfinding for the actor (`walk`, `travel`, the journeys, the way into an area) | the projection |
 | `find-person`: who is about | the seeker's projection |
 | Judges and decision models (scene, finder, tidy, steward, traversal, conversation) | the true world, hidden things marked |
-| The GM's prompt, the operator's panel and inspector, the transcript, `map.edn` | the true world |
+| The operator's panel and inspector, the transcript, `map.edn` | the true world |
 
 Notes:
 
@@ -177,7 +177,7 @@ plainly knows it now, and emits `:knowledge/learned` for those who don't yet:
 - a place: everyone whose location it is;
 - an item: whoever holds it directly.
 
-This covers a follower, someone taken along, an arrival, a placing by the GM or operator, a
+This covers a follower, someone taken along, an arrival, a placing by the operator, a
 thing handed over and a thing delivered, with no code in any of them, and the people who
 start in a hidden place or holding a hidden thing need no entry in the world file. Being in
 a hidden place teaches the place only, not the hidden things lying in it: those are learned
@@ -198,7 +198,7 @@ shown (candidates, `here`, `containers`, what people carry, `inspect`), and noth
 rest. A hidden thing the searcher knows is found for certain, as any thing here is. For one
 they don't know, the judge gives its id in `existing` with a `likelihood` (the check asks
 for it), and the engine makes one seeded roll for all such things in the answer, recorded in
-`:item/search-rolled` (the GM's only, no reducer). A hit is reported as any find and followed
+`:item/search-rolled` (the operator's only, no reducer). A hit is reported as any find and followed
 by `:knowledge/learned` for the searcher alone; a miss reads exactly as a search for a thing
 that isn't here.
 
@@ -342,8 +342,8 @@ search the bedchamber.
   bedroom (`ruleset/views.clj`).
 - **Everyone was told a hidden person exists.** The starting line "Liu Hongxing (palace-maid)
   joins." went to every agent. **Fixed, for everyone and not only the hidden:** nobody is
-  told that someone has been added to the world; `:agent/spawned` is the GM's only
-  (`core/spawn.clj`). A character learns of another by meeting them, being told of them or
+  told that someone has been added to the world; `:agent/spawned` is the operator's only
+  (`core/spawn.clj`; then called the GM's). A character learns of another by meeting them, being told of them or
   from their own situation.
 
 Not a fault: Hongxing, in the room, heard a `call` made elsewhere in the palace. Someone in

@@ -35,8 +35,8 @@ An agent has one of two interfaces:
 | `:tools` | what exists now: tool schemas and the present rules | tool calls |
 | `:plain` | no tools; rules about what a person can do, written for a character | text, read by the interpreter |
 
-`:tools` stays the default and isn't changed by any of this. The GM stays on `:tools`, and so
-do human seats: a human acts only through the panel, whose tool form stays as it is.
+`:tools` stays the default and isn't changed by any of this, and human seats stay on it
+(so did the GM, since removed): a human acts only through the panel, whose tool form stays as it is.
 
 There are three audiences for documentation: the two above, and `:interpreter`. The
 interpreter's documentation is never an agent's; it is what the interpreter needs to turn text
@@ -299,7 +299,7 @@ real-model run, the results are moved to `old-test-runs/` and kept.
 5. The interpreter's model is easy to change, with its own settings.
 6. Several actions in one message are tried, within the engine's one turn-ending action.
    *Reversed by decision 12.*
-7. The GM is out of scope.
+7. The GM is out of scope (it has since been removed).
 8. `:tools` is the original documentation, `:plain` the rewrite for agents; the interpreter has
    its own.
 9. The character is told what was done by code: each action and its arguments beside the
@@ -394,7 +394,7 @@ Where the build fills a gap or differs:
   transcript shows them as one more caller, and the cache report as one more agent and its own kind
   (`:interpreter`). Their cache key is
   `<run>/interpreter`, shared by all agents, which is what keeps the shared system message warm.
-- **The interface** is resolved by `plain/interface`: the GM and human seats are always `:tools`;
+- **The interface** is resolved by `plain/interface`: human seats are always `:tools`;
   otherwise the agent's own `:interface` (a world-file key, copied onto the agent at spawn, and
   changeable with `update-agent!`), else the run's. `:interpreter` goes through
   `models/call-settings`, so it takes an agent `:model`'s forms.

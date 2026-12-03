@@ -335,7 +335,7 @@ Existing temporal tests cover all construction boundary prefixes, fresh-load/mis
 eviction equivalence, frozen geometry and route changes. The full suite passed: 333 tests,
 6157 assertions, no failures/errors (the existing non-failing steward transcript warning remains).
 Actual Chromium checks passed for village, Claudeworth and no-space quiz, including browser
-navigation to `/panel?as=gm` and back; quiz checks away-strip selection, its inspector, zoom/fit,
+navigation to `/panel?as=gm` (the GM feed, since removed) and back; quiz checks away-strip selection, its inspector, zoom/fit,
 SSE and retained viewport/selection. Browser cleanup tolerates Chromium helper profile writes
 after parent exit. These are interaction checks, not new visual/touch/cross-browser acceptance.
 Independent review (phase 6) identified four presentation defects, corrected with no-run

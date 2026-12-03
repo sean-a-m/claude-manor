@@ -60,7 +60,7 @@
 
 (defn- fixture [id]
   (let [world (assoc (support/new-world)
-                     :agents {id {:id id :name id :role :gm :status :active :controller :human}}
+                     :agents {id {:id id :name id :role :resident :status :active :controller :human}}
                      :agent-order [id])]
     {:id "synthetic" :world (atom world) :events (atom []) :last-calls (atom {})
      :status (atom {:state :idle :mode :manual}) :input (atom nil)
@@ -86,7 +86,7 @@
         (is (= before [@(:world run) @(:events run)]))))))
 
 (deftest retained-panel-keeps-its-existing-live-feed-behaviour
-  (let [run (fixture "gm")]
+  (let [run (fixture "ada")]
     (with-redefs-fn {#'web/current-run (atom run)}
       (fn []
         (let [panel (:body (#'web/handler {:uri "/panel" :request-method :get}))

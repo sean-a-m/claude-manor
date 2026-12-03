@@ -47,9 +47,8 @@
   "A model seat's turn: its calls with tools (turn/run-calls), or on the
   plain interface its text, made into calls by the interpreter
   (manor.engine.plain/run-turn)."
-  [run snapshot agent-id {:keys [role reasons calendar-due max-finals commit] :as turn}]
+  [run snapshot agent-id {:keys [role max-finals commit] :as turn}]
   (let [{:keys [scenario opts]} run
-        gm? (= role :gm)
         actions (turn-actions run snapshot agent-id turn)
         agent (w/agent snapshot agent-id)
         plain? (= :plain (plain/interface opts agent))
@@ -57,24 +56,21 @@
         for-agent #(-> (knowledge/world-for % agent-id)
                        (prompts/for-audience (if plain? :plain :tools))
                        (prompt/with-calls-mode (when plain? (plain/calls-mode opts))))
-        max-steps (if gm? (+ 2 (:gm-max-actions opts)) (:max-steps opts))
+        max-steps (:max-steps opts)
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)
         call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
                    :converse (fn [action args] (talk/run-conversation! run agent-id action args))
                    :ask (fn [action args] (ask/run-ask! run agent-id action args))
                    :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
-        ;; the GM's turn has no forfeit, so only participants are reminded
         remind (fn [st calls-made next-actions]
-                 (when (and (not gm?) (empty? (:finals st)))
+                 (when (empty? (:finals st))
                    (let [world (for-agent @(:world run))]
                      (turn/turn-reminder world calls-made max-steps
                                          (map (comp name :name) (filter a/ends-turn? next-actions))
                                          (when-let [f (:early-reminder scenario)] (f world agent-id))))))
-        messages (if gm?
-                   (prompt/gm-messages scenario snapshot @(:events run) reasons (assoc opts :calendar-due calendar-due))
-                   (prompt/agent-messages scenario (for-agent snapshot) @(:events run) agent-id
-                                          (merge opts goals journal)))]
+        messages (prompt/agent-messages scenario (for-agent snapshot) @(:events run) agent-id
+                                        (merge opts goals journal))]
     (if plain?
       (plain/run-turn run agent-id
                       {:settings (models/call-settings opts agent)
@@ -94,7 +90,7 @@
                        :max-steps max-steps
                        :call-opts call-opts
                        :remind remind
-                       :ctx {:role role :reasons reasons}}))))
+                       :ctx {:role role}}))))
 
 (defn- activate-human
   "A human holds this seat: wait for `act!` input. Free and query actions
@@ -112,14 +108,14 @@
 (defn activate
   "One agent's turn. Never throws: failures forfeit the turn and ask the
   run to pause so the operator can look."
-  [run snapshot agent-id {:keys [role] :as turn}]
+  [run snapshot agent-id turn]
   (run/set-status! run update :acting conj agent-id)
   (try
     (let [controller (:controller (w/agent snapshot agent-id))
           st (if (= :human controller)
                (activate-human run agent-id turn)
                (activate-llm run snapshot agent-id turn))]
-      (when (and (empty? (:finals st)) (not= role :gm))
+      (when (empty? (:finals st))
         (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
                          :data {:reason "no valid action taken"}}])
         (when (:interrupted-by (w/busy @(:world run) agent-id))

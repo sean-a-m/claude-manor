@@ -68,8 +68,7 @@
   :noble-lady {:workplace ["pavilion"]}
   :chief-eunuch {:workplace ["front-hall"]}
   :palace-maid {:workplace ["pavilion"]}
-  :stall-keeper {:workplace ["silk-stall"]}
-  :gm {:about "A consort's palace in the inner court going about its day. The Emperor stays off stage: never spawn or play him."}}
+  :stall-keeper {:workplace ["silk-stall"]}}
 
  :items
  [{:id "lacquer-chest" :name "Lacquer chest" :place "consort-bedchamber" :owner "Sumuru Wanxia" :fixed? true :container :closed

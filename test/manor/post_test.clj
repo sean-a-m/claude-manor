@@ -23,7 +23,7 @@
 (use-fixtures :once support/with-runs)
 
 (defn- start []
-  (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+  (e/start-run :claudeworth {:test? true :llm :mock :offline? true :max-cost 0.20
                              :world-file "test/fixtures/visits.edn" :run-id (str (gensym "post-"))}))
 
 (defn- action [run tool] (first (filter #(= tool (:name %)) (:actions run))))
@@ -45,7 +45,7 @@
    {:id "hat" :name "Hat" :desc "Hale's hat." :custodian "hale"}])
 
 (defn- at-counter!
-  "Mrs Bell and Hale at the post office, by the GM's route tool."
+  "Mrs Bell and Hale at the post office, moved there directly."
   [run]
   (e/emit! run (for [id ["mrs-bell" "hale"]]
                  {:type :agent/moved :actor id :data {:from (get-in (e/world run) [:agents id :location]) :to "post-office"}})))
@@ -131,7 +131,7 @@
 
 (deftest no-post-without-a-post-office
   (testing "the test palace has no post office: no rules section, no tool offered"
-    (let [run (e/start-run :palace-pack {:test? true :llm :mock :offline? true :gm :off
+    (let [run (e/start-run :palace-pack {:test? true :llm :mock :offline? true
                                          :run-id (str (gensym "post-palace-"))})]
       (try
         (is (not (post/applies? (e/world run))))

@@ -89,7 +89,7 @@
 (def cook "lady-claudeworth")
 
 (defn- meat!
-  "The butcher's four lots, carried by Fenwick (only the GM sees them
+  "The butcher's four lots, carried by Fenwick (nobody sees them
   handed over). Returns their ids, the sirloin first."
   [r]
   (mapv #(cc/add! r (assoc % :custodian "mr-fenwick")) cc/butchers-meat))

@@ -918,10 +918,6 @@
                     [brief reference] (str/split system #"\n\n## Reference\n")]]
         (is (not (re-find #"\d\d:\d\d-\d\d:\d\d|09:00|18:00" brief)) id)
         (is (str/includes? reference "\"id\":\"architects-office\",\"name\":\"Architect's office\",\"open\":\"09:00-18:00\"") id)))
-    (testing "the GM brief has the setting too, and the no-income guard"
-      (is (str/includes? (:content (first (prompt/gm-messages (:scenario run) world (e/events run) ["test"] {})))
-                         (get-in world [:state :setting])))
-      (is (str/includes? (rules/gm-brief world) "no income credit action")))
     (testing "the rules quote the query limit from the world, not a literal"
       (doseq [n [37 73]]
         (is (str/includes? (rules/rules (assoc-in world [:state :max-queries] n)) (str n)))))

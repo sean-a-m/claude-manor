@@ -19,14 +19,13 @@
 (use-fixtures :once support/with-runs)
 
 (def ^:private opts
-  {:model "run/model" :gm-model "run/gm" :reasoning {:effort "none"} :tool-choice "auto" :max-tokens 16000})
+  {:model "run/model" :reasoning {:effort "none"} :tool-choice "auto" :max-tokens 16000})
 
 (def ^:private run-settings
   {:model "run/model" :reasoning {:effort "none"} :tool-choice "auto" :max-tokens 16000})
 
 (deftest call-settings-put-the-agent's-model-over-the-run's
   (is (= run-settings (models/call-settings opts {:role :maid})))
-  (is (= (assoc run-settings :model "run/gm") (models/call-settings opts {:role :gm})))
   (is (= (assoc run-settings :model "other/model") (models/call-settings opts {:role :maid :model "other/model"})))
   (testing "a map replaces only the settings it names, each whole; without :id the model is the run's"
     (is (= (assoc run-settings :reasoning {:effort "high"} :max-tokens 30000)

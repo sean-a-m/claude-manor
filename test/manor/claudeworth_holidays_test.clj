@@ -74,8 +74,7 @@
             (is (= (set (map :id (:calendar (settings/pack {})))) (set (keys (remove (comp :managed-by val) records)))))
             (is (= :historical (status world "lady-day-1904")))
             (is (= :pending (status world "lady-day-1905")))
-            (is (empty? (calendar/due-records world)))
-            (doseq [agent (w/active-agents world) :when (not= :gm (:role agent))]
+            (doseq [agent (w/active-agents world)]
               (let [section (calendar/character-section world (:id agent))
                     messages (prompt/agent-messages (:scenario run) world (e/events run) (:id agent) {})]
                 (is (str/includes? (:content (last messages)) section))
@@ -101,13 +100,12 @@
           (is (str/includes? section (:description (get (entries world) "candlemas-1905"))))
           (is (not (str/includes? section (:description (get (entries world) "christmas-1904"))))))))))
 
-(deftest a-holiday-gets-one-review-without-extra-world-effects
+(deftest a-holiday-is-marked-reviewed-once-without-extra-world-effects
   (doseq [scenario [:claudeworth :claudeworth-medium]]
     (with-run scenario {:start "1904-11-05T05:00"}
       (fn [run]
         (let [before (e/world run)]
-          (is (= :due (status before "guy-fawkes-1904")))
-          (is (= ["guy-fawkes-1904"] (map :id (calendar/due-records before))))
+          (is (= :reviewed (status before "guy-fawkes-1904")) "due at the start, so marked then")
           @(e/step! run)
           @(e/step! run)
           (let [world (e/world run)

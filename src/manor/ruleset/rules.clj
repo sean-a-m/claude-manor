@@ -2,8 +2,8 @@
   "Roles and briefs. Who's who and the setting come from the world file
   (:meta :setting and :roles, kept in :state at :init); the rules are
   templates under resources/prompts/rules/, with their numbers taken from
-  the world and the actions. Only the GM has a role of its own: everyone
-  else gets `agent-brief`, which reads their position from the world."
+  the world and the actions. Everyone gets `agent-brief`, which reads their
+  position from the world."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.core.between :as between]
@@ -120,7 +120,6 @@
                     {:setting (or (setting world) "")
                      :mechanics (apply str (map #(str "\n\n" (prompts/render world % {})) mechanics))})))
 
-(defn- about [world role] (get-in world [:state :positions role :about]))
 
 (defn- position-line
   "\"Your position: Private secretary. You live in. You work at: Study
@@ -142,14 +141,3 @@
   (let [p (positions/position world agent-id)]
     (str/join "\n\n" (remove str/blank? [(str/join "\n" (remove nil? [(position-line world p) (:about p)]))
                                          (setting world) (rules world)]))))
-
-(defn gm-brief [world]
-  (str/join "\n\n" (remove str/blank? [(setting world) (about world :gm)
-                                       "This slice has no income credit action: scheduled expectations may be recorded in a calendar when available, but never narrate money arriving without an engine-recorded credit."
-                                       "The engine keeps time and runs the world. Intervene only when asked, and lightly; otherwise call done."])))
-
-(def roles
-  "Only the GM has a role of its own: everyone else gets `agent-brief`, which
-  reads their position from the world."
-  {:gm {:brief gm-brief}})
-

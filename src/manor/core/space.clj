@@ -15,7 +15,7 @@
   house); places joined that way form an `area`.
 
   Location matters for visibility: use `here` to make an event visible to
-  everyone where it happens. The GM has no location and sees everything.
+  everyone where it happens.
 
   People remember where they last saw each other. When two people part (one
   of them moves, sets off or is placed elsewhere), the movement reducers
@@ -446,40 +446,49 @@
                   [{:type :agent/moved :data {:from from :to to}
                     :visible-to (into (here world actor) (present world to))}]
                   [{:type :agent/departed :data {:from from :to to :arrives (+ (:round world) travel)}
-                    :visible-to (here world actor)}])))}
+                    :visible-to (here world actor)}])))}])
 
-   {:name :add-location
-    :roles #{:gm}
-    :doc (prompts/doc "docs/gm/add-location.md")
-    :args [:map [:id [:re #"^[a-z0-9-]+$"]] [:name :string] [:desc {:optional true} :string]]
-    :available? (fn [world _] (enabled? world))
-    :valid? (fn [world _ {:keys [id]}] (when (or (location world id) (between/id? world id)) (str id " already exists")))
-    :effect (fn [_ _ {:keys [id name desc]}]
-              [{:type :space/location-added :data {:location {:id id :name name :desc (or desc "")}}
-                :visible-to :gm}])}
+;; ---------------------------------------------------------------------------
+;; Changing the map (the operator's, between rounds)
 
-   {:name :open-route
-    :roles #{:gm}
-    :doc (prompts/doc "docs/gm/open-route.md")
-    :args [:map [:from :string] [:to :string] [:travel {:optional true} [:int {:min 0 :max 20}]]
-           [:one-way {:optional true} :boolean]]
-    :available? (fn [world _] (enabled? world))
-    :valid? (fn [world _ {:keys [from to]}]
-              (cond (nil? (location world from)) (str "there is no location " from)
-                    (nil? (location world to)) (str "there is no location " to)
-                    (= from to) "a route needs two different locations"))
-    :effect (fn [world _ {:keys [from to travel one-way]}]
-              [{:type :space/route-opened :visible-to (endpoints-visibility world from to)
-                :data {:from from :to to :one-way? (boolean one-way)
-                       :travel (or travel (:travel (route world from to)) 1)}}])}
+(defn add-location-problem
+  "Why a place {:id :name :desc?} can't be added, or nil."
+  [world {:keys [id name]}]
+  (cond (not (enabled? world)) "this world has no map"
+        (not (and (string? id) (re-matches #"^[a-z0-9-]+$" id))) "a place id is lower-case letters, digits and hyphens"
+        (not (and (string? name) (seq name))) "a place needs a name"
+        (or (location world id) (between/id? world id)) (str id " already exists")))
 
-   {:name :close-route
-    :roles #{:gm}
-    :doc (prompts/doc "docs/gm/close-route.md")
-    :args [:map [:from :string] [:to :string] [:one-way {:optional true} :boolean]]
-    :available? (fn [world _] (enabled? world))
-    :valid? (fn [world _ {:keys [from to]}]
-              (when-not (route world from to) (str "there is no route from " from " to " to)))
-    :effect (fn [world _ {:keys [from to one-way]}]
-              [{:type :space/route-closed :visible-to (endpoints-visibility world from to)
-                :data {:from from :to to :one-way? (boolean one-way)}}])}])
+(defn location-added
+  "Event: the place {:id :name :desc?} is added to the map, seen by nobody."
+  [{:keys [id name desc]}]
+  {:type :space/location-added :data {:location {:id id :name name :desc (or desc "")}} :visible-to :gm})
+
+(defn route-problem
+  "Why a route between `from` and `to` can't be opened, or nil."
+  [world {:keys [from to]}]
+  (cond (not (enabled? world)) "this world has no map"
+        (nil? (location world from)) (str "there is no location " from)
+        (nil? (location world to)) (str "there is no location " to)
+        (= from to) "a route needs two different locations"))
+
+(defn route-opened
+  "Event: a route from `from` to `to` opens (both ways unless :one-way),
+  taking `travel` rounds (default: the route's present time, or 1). Seen by
+  those at either end."
+  [world {:keys [from to travel one-way]}]
+  {:type :space/route-opened :visible-to (endpoints-visibility world from to)
+   :data {:from from :to to :one-way? (boolean one-way)
+          :travel (or travel (:travel (route world from to)) 1)}})
+
+(defn close-route-problem
+  "Why the route from `from` to `to` can't be closed, or nil."
+  [world {:keys [from to]}]
+  (when-not (route world from to) (str "there is no route from " from " to " to)))
+
+(defn route-closed
+  "Event: the route from `from` to `to` closes (both ways unless :one-way).
+  Seen by those at either end."
+  [world {:keys [from to one-way]}]
+  {:type :space/route-closed :visible-to (endpoints-visibility world from to)
+   :data {:from from :to to :one-way? (boolean one-way)}})

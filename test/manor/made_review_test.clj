@@ -26,7 +26,7 @@
                      {:name "Note" :desc "A note of the totals." :consumable false}]})
 
 (defn- start [& [opts]]
-  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :gm :off :run-id (str (gensym "review-"))} opts))]
+  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :run-id (str (gensym "review-"))} opts))]
     (e/emit! run (items/init-events things))
     run))
 

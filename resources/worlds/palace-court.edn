@@ -141,38 +141,30 @@
 
  :roles
  {:storekeeper-eunuch {:workplace ["inner-court-store"]}
-  :stall-keeper {:workplace ["silk-stall"]}
-  :gm {:about "Two consorts' palaces in the inner court, rivals for the Emperor's notice, sharing one store and one allowance. The Emperor, Noble Consort Hitara and the officials of the Imperial Household Department stay off stage: never spawn or play them, and never let a character meet them. They act only through the calendar: when an entry falls due, decide it from what the characters have done and what could plausibly have reached the Noble Consort or the Department (a name delivered, a petition sent, a rumour spread, a fault exposed or a proof handed in), tell only the people concerned with a short announce in a messenger's or a decree's words, and record what follows in the calendar. Don't reward or punish what nobody off stage could know, and don't hand out favour nobody worked for. Otherwise call done."}}
+  :stall-keeper {:workplace ["silk-stall"]}}
 
  :calendar
  [{:id "charcoal-issue" :at "1784-10-20T10:30"
    :description "The inner court store issues the winter charcoal this morning, against each palace's sealed requisition. The Department's allotment is short: there is good red-silver charcoal for only one palace's month."
-   :visible-to :all
-   :gm-notes "Nothing to announce: who gets the charcoal is the characters' business (the store's things are in play). If both palaces quarrel openly at the store, a word of rebuke from the Noble Consort to both chief eunuchs is fair."}
+   :visible-to :all}
   {:id "viewing-names" :at "1784-10-21T12:00"
    :description "By noon each palace sends the Office of Respectful Service the name of the one lady it puts forward to attend the Emperor at the chrysanthemum viewing. Noble Consort Hitara chooses one lady of the two."
-   :visible-to :all
-   :gm-notes "Choose one lady from the names that were plainly sent (a eunuch carrying it out of the gate, a message, a letter); a palace that sent none has no lady chosen. Weigh what would have reached the Noble Consort by then: an open quarrel, a known illness, a scandal with proof. Tell the chosen lady and both consorts by announce, as a messenger from the Noble Consort's palace."}
+   :visible-to :all}
   {:id "chrysanthemum-viewing" :at "1784-10-22T14:00"
    :description "The Emperor views the chrysanthemums in the Imperial Garden, beyond the inner court's own garden. One lady from the Palaces of Jade Splendour and Cloud Brocade attends him."
-   :visible-to :all
-   :gm-notes "The Emperor is not played. If a lady was chosen, tell her privately how it went, in a line, judged from her state (an illness, a quarrel, a gift) and nothing else; she is away from her palace from 14:00 to 16:00 in the story only. If she was noticed, add an entry for a summons on a later evening, visible to her and her consort."}
+   :visible-to :all}
   {:id "store-audit" :date "1784-10-23"
    :description "Clerks of the Imperial Household Department come to check the inner court store's ledger against what is on its shelves."
-   :visible-to #{"ma-jinbao" "gao-changlu" "sun-fugui"}
-   :gm-notes "Judge the ledger and shelves as they stand. A ledger that shows scraping and shelves that don't agree mean the storekeeper is called to the Department: tell him and both chief eunuchs. Proof handed to a chief eunuch or consort before the day counts."}
+   :visible-to #{"ma-jinbao" "gao-changlu" "sun-fugui"}}
   {:id "supervising-eunuch" :date "1784-10-25"
    :description "The Imperial Household Department names the new supervising eunuch of the Office of Respectful Service. Chief Eunuch Gao and Chief Eunuch Sun are both spoken of, and a consort's good word carries weight."
-   :visible-to #{"gao-changlu" "sun-fugui" "niohuru-yuzhen" "fuca-shuying" "zhang-sanxi"}
-   :gm-notes "Name one of them, by what reached the Department: his consort's word, the store audit, any scandal of his palace with proof. Tell both of them and both consorts. He takes up the post after the run's end; his post here does not change."}
+   :visible-to #{"gao-changlu" "sun-fugui" "niohuru-yuzhen" "fuca-shuying" "zhang-sanxi"}}
   {:id "gift-count" :date "1784-10-27"
    :description "The Imperial Household Department's yearly count of the imperial gifts held at the Palace of Jade Splendour, against its gift register."
-   :visible-to #{"niohuru-yuzhen" "gao-changlu"}
-   :gm-notes "Every gift on the register must be shown. The cloisonné hairpins are pledged with Master Du unless redeemed and back in the consort's chest; if they are missing, the consort is reprimanded and her allowance stopped, and Gao answers for it too."}
+   :visible-to #{"niohuru-yuzhen" "gao-changlu"}}
   {:id "rank-decree" :date "1784-10-28"
    :description "The decree raising a noble lady of the inner court to the vacant rank of concubine (pin) is expected, on the Noble Consort's recommendation."
-   :visible-to :all
-   :gm-notes "Raise one of the two noble ladies, or neither if both are in disgrace, by the viewing and what has reached the Noble Consort: change-post her to concubine, keeping her household, and announce it to all."}]
+   :visible-to :all}]
 
  :items
  [;; ------------------------------------------------ the store

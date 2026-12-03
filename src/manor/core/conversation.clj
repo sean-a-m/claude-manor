@@ -47,7 +47,7 @@
   (let [a (w/agent world id)
         busy (w/busy world id)]
     (cond (= id actor) "you can't converse with yourself"
-          (not (and a (w/active? world id) (not= :gm (:role a)))) (str "no one has the id " id)
+          (not (and a (w/active? world id))) (str "no one has the id " id)
           (not (here? world actor id)) (str (who world id) " is not here")
           (occupation/asleep? world id) (str (who world id) " is asleep")
           (physical/unconscious? world id) (str (who world id) " is unconscious")

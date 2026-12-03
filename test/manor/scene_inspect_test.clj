@@ -207,7 +207,7 @@
     (try
       (e/auto! run 2) (e/wait-idle run 60000)
       (let [calls (inspect/read-calls run)
-            id (:agent (first (filter #(not= "gm" (:agent %)) calls)))
+            id (:agent (first calls))
             live (inspect/recently (scene/snapshot run) calls id)
             loaded (e/load-run (:id run) {:llm :mock :offline? true :test? true})]
         (try

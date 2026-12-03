@@ -277,8 +277,7 @@
   places need not be joined by a route (docs/between-design.md, 6.1)."
   [{:keys [locations items agents] :as wf} known]
   (let [records (:between wf)
-        ;; the engine spawns the GM as a person too, with the id "gm"
-        taken (merge (zipmap (cons "gm" (map (comp fmt/slug :name) agents)) (repeat "a person"))
+        taken (merge (zipmap (map (comp fmt/slug :name) agents) (repeat "a person"))
                      (zipmap (keep :id items) (repeat "an item"))
                      (zipmap (map :id locations) (repeat "a place")))]
     (concat

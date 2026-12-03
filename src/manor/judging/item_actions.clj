@@ -1,5 +1,5 @@
 (ns manor.judging.item-actions
-  "Item actions, for every role but the GM: all free but timed activities
+  "Item actions, for every role: all free but timed activities
   and `act-on`, an immediate act on other people that the work judge
   decides within the turn. `look` and `open` change nothing: they only
   reply."
@@ -165,7 +165,7 @@
 
 (defn- person-id?
   "Does `id` in `on` name a person: not an item or the place, but someone
-  taking part (never the GM)?"
+  taking part?"
   [world actor id]
   (and (nil? (items/item world id))
        (not= id (space/location-of world actor))
@@ -218,7 +218,7 @@
         :else (some #(work-reason world actor %) (distinct ids))))
 
 (defn- work-on-events
-  "The job (seen by the GM) and the occupation that carries its id (seen by
+  "The job (seen by nobody) and the occupation that carries its id (seen by
   everyone here). The people named go under :people, the things under
   :items. Job ids come from the world's event count, so they are
   deterministic."

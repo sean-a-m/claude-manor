@@ -279,7 +279,7 @@
 (defn spoken
   "The events of speech `event` by `actor` (something said, whispered or
   called out): just `event`, unless `actor`'s speech is impeded. Then its
-  words reach only the speaker, marked :muffled (the GM sees every event),
+  words reach only the speaker, marked :muffled (the operator sees every event),
   and the rest of its audience gets a :person/muffled event instead, whose
   :sound (:speech, :whisper or :call) says what it sounded like."
   [world actor sound event]

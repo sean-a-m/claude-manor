@@ -50,7 +50,7 @@
   ([] (start housemaid-day {} {}))
   ([day changes opts]
    (with-redefs [e/load-scenario (constantly (merge (assoc cw/scenario :mock-policy #(mock/scripted-policy day %)) changes))]
-     (e/start-run :claudeworth (merge {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+     (e/start-run :claudeworth (merge {:test? true :llm :mock :offline? true :max-cost 0.20
                                        :world-file "test/fixtures/visits.edn" :run-id (str (gensym "hiring-"))}
                                       opts)))))
 
@@ -208,7 +208,6 @@
         (is (some? (check run accepted id :accept-place {})))
         (is (some? (check run accepted earl :send-away {:who id})))
         (is (= "use a position id from the catalogue" (check run world earl :engage {:who id :position "nonexistent"})))
-        (is (= "use a position id from the catalogue" (check run world earl :engage {:who id :position "gm"})))
         (is (str/starts-with? (check run world earl :engage {:who id :position "housemaid" :bedroom "post-office"}) "bedroom must")))
       (finally (e/stop-run run)))))
 

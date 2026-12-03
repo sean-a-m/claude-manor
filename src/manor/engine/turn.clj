@@ -38,7 +38,7 @@
 
 (defn handle-call
   "Process one tool call within a turn. `commit` either applies a turn-ending
-  action now (sequential turns, GM) or only checks it and defers it
+  action now (sequential turns) or only checks it and defers it
   (simultaneous groups). `converse` (fn [action args]) runs a conversation
   (manor.engine.talk/run-conversation!); it's needed only where a
   conversation is offered. `ask` (fn [action args]) puts an :ask action to

@@ -94,7 +94,7 @@
   :start, people moved by :place {agent location}, then each [agent tool
   args] of :setup carried out in order."
   [scenario {:keys [start place setup]} run-id]
-  (let [run (e/start-run scenario (cond-> {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run scenario (cond-> {:llm :mock :offline? true :test? true
                                            :interface :plain :run-id run-id}
                                     start (assoc :start start)))]
     (doseq [[id loc] place] @(e/place! run id loc))

@@ -57,16 +57,14 @@
 
 ;; --- Mock policy (free offline runs) ----------------------------------------------
 
-(defn mock-policy [{:keys [world agent-id role]}]
-  (if (= role :gm)
-    {:tool :done}
-    (let [here (space/location-of world agent-id)
-          dug (get-in world [:state :dug-by agent-id] #{})]
-      (if (contains? dug here)
-        (if-let [{:keys [to]} (first (remove #(dug (:to %)) (space/exits world here)))]
-          {:tool :move :args {:to to}}
-          {:tool :pass})
-        {:tool :dig}))))
+(defn mock-policy [{:keys [world agent-id]}]
+  (let [here (space/location-of world agent-id)
+        dug (get-in world [:state :dug-by agent-id] #{})]
+    (if (contains? dug here)
+      (if-let [{:keys [to]} (first (remove #(dug (:to %)) (space/exits world here)))]
+        {:tool :move :args {:to to}}
+        {:tool :pass})
+      {:tool :dig})))
 
 ;; --- The scenario ------------------------------------------------------------------
 
@@ -82,9 +80,7 @@
             :agents [{:name "Iris" :role :explorer :persona "Methodical."}
                      {:name "Omar" :role :explorer :persona "Impatient."}]})
    :roles {:explorer {:brief "You are an explorer. One treasure is buried somewhere nearby. Search for it by moving between places and digging. Digging in the right place may still take more than one attempt... but you can only dig once per place."
-                      :spawnable? true
-                      :start-location "camp"}
-           :gm {:brief "A small treasure hunt. Intervene only if asked."}}
+                      :start-location "camp"}}
    :actions actions
    :systems [night-system]
    :observe observe

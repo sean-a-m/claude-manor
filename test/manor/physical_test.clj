@@ -38,7 +38,7 @@
 
 (defn- scripted
   "A mock: `script` maps agent id -> round -> the calls of that turn, in
-  order; other turns carry on if interrupted, else pass (the GM is done).
+  order; other turns carry on if interrupted, else pass.
   The judge and steward are the default mocks."
   [script]
   (llm/mock (fn [{:keys [world agent-id role step] :as ctx}]
@@ -46,7 +46,6 @@
                 :adjudicator {:tool :check-activity :args {:allowed true}}
                 :judge (item-judge/mock-judge ctx)
                 :steward (item-steward/mock-steward ctx)
-                :gm {:tool :done}
                 (or (get-in script [agent-id (:round world) step])
                     (when (:interrupted-by (w/busy world agent-id)) {:tool :carry-on})
                     {:tool :pass})))))
@@ -271,8 +270,7 @@
                 (person "dead" :dead 4 1)
                 (person "retired" :retired 5 1)
                 (person "not-due" :away 6 3)
-                (person "untimed" :away 7 nil)
-                (assoc (person "gm" :active 8 1) :role :gm)]
+                (person "untimed" :away 7 nil)]
         world (assoc (w/new-world) :round 2 :agents (into {} (map (juxt :id identity)) (reverse agents)))
         events (changes/comings-to world)
         after (reduce w/apply-event world events)]
@@ -280,7 +278,7 @@
     (is (= #{"away"} (:visible-to (second events))))
     (is (= (dissoc (w/agent world "away") :physical) (w/agent after "away"))
         "coming to neither moves nor reactivates an away person")
-    (doseq [id ["dead" "retired" "not-due" "untimed" "gm"]]
+    (doseq [id ["dead" "retired" "not-due" "untimed"]]
       (is (= (w/agent world id) (w/agent after id))))))
 
 (deftest the-unconscious-get-no-turns-and-come-to-on-time
@@ -471,7 +469,6 @@
                                                  :made [{:name "Folded cloth" :desc "A neatly folded cloth."
                                                          :consumable false :held false}]}}
                                   :steward (item-steward/mock-steward ctx)
-                                  :gm {:tool :done}
                                   {:tool :pass})))})]
     (try
       (doseq [id ["will" "crane" "mrs-bell" "tom"]]
@@ -577,9 +574,8 @@
       (finally (e/stop-run run)))))
 
 (deftest a-gagged-member-of-a-conversation-is-muffled
-  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id role step conversation]}]
-                                          (cond (= role :gm) {:tool :done}
-                                                conversation (if (= "crane" agent-id)
+  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id step conversation]}]
+                                          (cond conversation (if (= "crane" agent-id)
                                                                {:tool :reply :args {:text "It was Slade, the cook's cousin!"}}
                                                                {:tool :end-conversation})
                                                 (and (= "will" agent-id) (= 1 (:round world)) (zero? step))

@@ -205,8 +205,7 @@
   :blacksmith {:workplace ["forge"]}
   :chimney-sweep {:workplace ["sweeps-cottage"]}
   :barber {:workplace ["barbers-cottage"]}
-  :laundress {:workplace ["laundress-cottage"]}
-  :gm {:about "A quiet period household: the family, their secretary and servants, and the village tradespeople going about their days."}}
+  :laundress {:workplace ["laundress-cottage"]}}
 
  ;; things in the world; :custodian and an agent :owner are agent names (see manor.core.items).
  ;; A :container holds things :in it: :open shows them to the room, :closed only to `open`.

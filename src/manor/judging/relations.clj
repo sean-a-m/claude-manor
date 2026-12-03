@@ -118,13 +118,10 @@
 (defn- perceiver? [world id]
   (let [a (w/agent world id)]
     (and (some? a)
-         (w/active? world id)
-         (not= :gm (:role a)))))
+         (w/active? world id))))
 
 (defn- target? [world id]
-  (let [a (w/agent world id)]
-    (and (some? a)
-         (not= :gm (:role a)))))
+  (some? (w/agent world id)))
 
 (defn- participant-entry [world id]
   (let [a (w/agent world id)

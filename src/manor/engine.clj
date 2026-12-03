@@ -13,10 +13,10 @@
        the scenario's :hibernate puts agents out of play or wakes
        them; work on items that ends now is judged and its results applied
        (manor.core.items); run act-bridges the operator approved
-    3. run world systems (ticks, possibly fed by bridges), then batched calendar GM review
+    3. run world systems (ticks, possibly fed by bridges), then mark calendar
+       entries that have fallen due as reviewed
     4. for each schedule group: activate its agents, resolve their actions
-    5. call the GM if anything triggers it
-    6. :round/ended, then check pause conditions
+    5. :round/ended, then check pause conditions
 
   Whenever the run stops running rounds (a pause, the end of `auto!`'s
   rounds, a manual step, `pause!`, `stop-run`) it writes
@@ -79,7 +79,6 @@
    :model "deepseek/deepseek-v4.1-flash-1017"
    :provider nil                    ; OpenRouter's provider routing object, sent as is, e.g.
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
-   :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
    :decision-model "~typesafe/jev-latest" ; typed answers to closed questions (manor.io.decisions); required:
                                     ; nil makes the first decision call throw. Always on OpenRouter, even with
@@ -88,15 +87,12 @@
    :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
    :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :plain-calls :first              ; on :plain, the calls of one interpreter response carried out: :first, or :chain (experimental)
-   :gm :llm                         ; who fills the GM seat: :llm, :human or :off
    :reasoning {:effort "low"}
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
    :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
    :max-queries 20                  ; bridge/adjudication queries per agent turn (a guard, like :max-steps)
-   :gm-max-actions 4
    :event-window 90                 ; recent events shown to each agent
-   :gm-check-in-every 0             ; 0 = only when triggered
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
    :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.core.journal); [] = never
    :max-cost 5.0                    ; USD; pauses the run when reached
@@ -158,8 +154,7 @@
      (remove #(excluded (:name %))
              (a/merge-actions (b/agent-actions) (goals/actions) (journal/actions (:journal-at opts)) [conversation/converse] (custody/with-move-along (space/actions))
                               (when (:items scenario) (item-actions/actions (:items scenario)))
-                              (when (place-review/enabled? scenario) [place-review/action])
-                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario))))))
+                              (:actions scenario))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Making a run
@@ -373,7 +368,7 @@
   ([run id position] (change-post! run id position {}))
   ([run id position opts]
    (let [world @(:world run)]
-     (when-not (and (w/active? world id) (not= :gm (:role (w/agent world id))))
+     (when-not (w/active? world id)
        (throw (ex-info (str "no active participant with id " id) {:id id})))
      (when-not (contains? (get-in world [:state :positions]) position)
        (throw (ex-info (str "no position " position " in this run") {:position position})))
@@ -407,12 +402,6 @@
     (when-let [p (physical-changes/problem @(:world run) id c)]
       (throw (ex-info (str "afflict!: " p) {:id id :change change})))
     (operator! run #(physical-changes/change-events % id c (or (:by change) id)))))
-
-(defn announce!
-  "Operator announcement to everyone, or to a set of agent ids."
-  ([run text] (announce! run text :all))
-  ([run text to]
-   (operator! run (fn [_] [{:type :gm/announced :data {:text text} :visible-to to}]))))
 
 (defn add-calendar-entry!
   "Record an occasion (see manor.core.calendar/Entry). IDs stay reserved."
@@ -590,7 +579,7 @@
                    (let [evs (spawn-at-start scenario @(:world run) (into {} (remove (comp nil? val)) spec))]
                      (run/emit! run evs)
                      [(:name spec) (get-in (first evs) [:data :agent :id]) (:relations spec)]))
-          spawned (mapv spawn! (cons {:name "GM" :role :gm :model (:gm-model opts) :controller (:gm opts)} agents))
+          spawned (mapv spawn! agents)
           holders (filterv #(seq (nth % 2)) spawned)]
       (when (seq holders)
         (check-relations! scenario @(:world run) holders)

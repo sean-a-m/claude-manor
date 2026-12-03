@@ -26,7 +26,7 @@
   ([day] (start-with household/scenario day))
   ([scenario day]
    (with-redefs [e/load-scenario (constantly (assoc scenario :mock-policy #(mock/scripted-policy day %)))]
-     (e/start-run :household {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+     (e/start-run :household {:test? true :llm :mock :offline? true :max-cost 0.20
                               :run-id (str (gensym "payments-"))}))))
 
 (defn- until! [run r]

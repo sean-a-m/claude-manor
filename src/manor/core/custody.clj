@@ -123,7 +123,7 @@
   "Ids of the people in `id`'s custody, in spawn order: the active ones,
   and the dead who are taken."
   [world id]
-  (keep #(when (and (= id (:custodian %)) (not= :gm (:role %)) (in-play? world (:id %))) (:id %))
+  (keep #(when (and (= id (:custodian %)) (in-play? world (:id %))) (:id %))
         (w/agents-in-order world)))
 
 (defn taken-by
@@ -405,7 +405,7 @@
   [world actor {:keys [who]}]
   (let [a (w/agent world who)]
     (cond (= who actor) "you can't follow yourself"
-          (not (and a (w/active? world who) (not= :gm (:role a)))) (str "no one has the id " who)
+          (not (and a (w/active? world who))) (str "no one has the id " who)
           (nil? (space/location-of world actor)) "you can't follow anyone while travelling"
           (not (space/together? world actor who)) (str (name-of world who) " is not here")
           (going-reason world actor) (going-reason world actor)

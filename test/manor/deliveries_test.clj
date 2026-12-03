@@ -62,7 +62,7 @@
 (defn scenario [shop-extra]
   (deliveries/install
    {:name :delivery-fixture
-    :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy :gm]] [role {:brief (fn [_ _] "Test role.")}]))
+    :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy]] [role {:brief (fn [_ _] "Test role.")}]))
     :init (fn [_]
             {:agents agents
              :clock {:start "1904-10-15T10:00" :minutes-per-round 30}
@@ -87,7 +87,7 @@
   ([shop-extra] (start shop-extra {}))
   ([shop-extra overrides]
    (with-redefs [e/load-scenario (constantly (deliveries/install (merge (scenario shop-extra) overrides)))]
-     (e/start-run :delivery-fixture {:test? true :llm :mock :offline? true :gm :off
+     (e/start-run :delivery-fixture {:test? true :llm :mock :offline? true
                                      :run-id (str (gensym "deliveries-"))}))))
 
 (defn rounds! [run n]

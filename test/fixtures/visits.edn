@@ -36,8 +36,7 @@
   :secretary {:title "Private secretary" :standing :upper-servant :sleeps :in-house :about "You are the earl's secretary."}
   :postmistress {:title "Postmistress" :standing :villager :sleeps :out :about "You keep the post office."}
   :blacksmith {:title "Blacksmith" :standing :villager :sleeps :out :about "You keep the forge."}
-  :none {:title "None" :about "You hold no position."}
-  :gm {:about "A quiet house and village."}}
+  :none {:title "None" :about "You hold no position."}}
 
  :agents
  [{:name "Lord Claudeworth" :role :earl :location "post-office" :bedroom "earls-bedroom"}

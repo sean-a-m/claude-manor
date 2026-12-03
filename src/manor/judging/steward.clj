@@ -324,7 +324,7 @@
 
 (defn eased-events
   "The steward's checked changes to bodies ([[id change] ...]) as their
-  events, GM-only as the rest of its night is, and interrupting nobody: the
+  events, seen by nobody as the rest of its night is, and interrupting nobody: the
   night passing doesn't wake anyone."
   [world changes]
   (second (reduce (fn [[world evs] [id {:keys [physical impediments]}]]
@@ -336,7 +336,7 @@
                   [world []] changes)))
 
 (defn stewarded
-  "A checked nightly result, GM-only; no character sees it happen. It holds
+  "A checked nightly result, seen by nobody; no character sees it happen. It holds
   only item and aspect changes: inner and physical ones are their own events."
   [world place verdict]
   {:type :items/stewarded :visible-to :gm

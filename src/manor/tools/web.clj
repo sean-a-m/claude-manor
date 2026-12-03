@@ -412,7 +412,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
         {:keys [state mode remaining acting pause-reasons error last-human-feedback]} (e/status run)
         input @(:input run)
         ;; the scenario's roles, and the world's positions (manor.core.positions)
-        roles (sort (map name (keys (dissoc (merge (:roles (:scenario run)) (get-in world [:state :positions])) :gm))))]
+        roles (sort (map name (keys (merge (:roles (:scenario run)) (get-in world [:state :positions])))))]
     (html
      [:section
       [:h2 "Run"]
@@ -471,9 +471,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
        [:select {:name "controller"} [:option "llm"] [:option "human"]] " "
        [:button "Spawn"]
        [:div [:input {:name "persona" :size 40 :placeholder "persona (optional)"}]]
-       [:div [:input {:name "model" :size 40 :placeholder "model (optional)"}]]]
-      [:form {:method "post" :action "/cmd/announce" :onsubmit "return send(this)" :style "margin-top:6px"}
-       [:input {:name "text" :size 36 :placeholder "announcement to everyone"}] " " [:button "Announce"]]])))
+       [:div [:input {:name "model" :size 40 :placeholder "model (optional)"}]]]])))
 
 ;; ---------------------------------------------------------------------------
 ;; Pages
@@ -496,7 +494,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
             [:select {:name "as" :onchange "this.form.submit()"}
              [:option {:value ""} "operator (everything)"]
              [:option {:value "gm" :selected (= v "gm")} "gm"]
-             (for [ag (w/agents-in-order world) :when (not= :gm (:role ag))]
+             (for [ag (w/agents-in-order world)]
                [:option {:value (:id ag) :selected (= v (:id ag))} (:id ag)])]]]
           [:main
            [:div [:div#panel-client-error {:role "alert"}]
@@ -575,22 +573,18 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
                 (when (seq (:aspects ag)) [:tr [:th "aspects"] [:td (keyed-phrases (:aspects ag))]])
                 (when (seq (:inner ag)) [:tr [:th "inner"] [:td (keyed-phrases (:inner ag))]])]
                [:div.vis "A switch lands between rounds; a seat waiting for your input stays yours until you end its turn."]]
-              (when-let [cfg (and (not= :gm (:role ag))
-                                  (relations/config world (:relations (:scenario run))))]
+              (when-let [cfg (relations/config world (:relations (:scenario run)))]
                 (feelings-section cfg world id))
               [:section [:h2 "Their view of the world"]
-               [:pre (if (= :gm (:role ag))
-                       "The GM sees the full world state."
-                       (fmt/->pretty-json (prompt/agent-view (:scenario run) world id)))]]
+               [:pre (fmt/->pretty-json (prompt/agent-view (:scenario run) world id))]]
               (when (seq (:goals ag))
                 [:section [:h2 "Goals"]
                  [:pre (str "reviewed r" (:goals-reviewed ag) "\n"
                             (str/join "\n" (map #(str "- " % (when-let [r (get-in ag [:goals-since %])] (str " (set r" r ")"))) (:goals ag))))]])
-              (when (not= :gm (:role ag))
-                [:section [:h2 "Journal"]
-                 [:pre (if (seq (:journal ag))
-                         (str/join "\n" (map #(str "[r" (:round %) "] " (str/join " / " (:lines %))) (:journal ag)))
-                         "(no entries yet)")]])
+              [:section [:h2 "Journal"]
+               [:pre (if (seq (:journal ag))
+                       (str/join "\n" (map #(str "[r" (:round %) "] " (str/join " / " (:lines %))) (:journal ag)))
+                       "(no entries yet)")]]
               [:section [:h2 "Notes"]
                [:pre (str/join "\n" (map #(str "[r" (:round %) "] " (:text %)) (:notes ag)))]]
               [:section [:h2 "Tools"]
@@ -649,7 +643,6 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
         "deny" (e/deny! run (:req p))
         "controller" (when (#{"llm" "human"} (:to p))
                        (e/update-agent! run (:agent p) {:controller (keyword (:to p))}))
-        "announce" (when-not (str/blank? (:text p)) (e/announce! run (:text p)))
         "spawn" (when-not (str/blank? (:name p))
                   (e/spawn! run (cond-> {:role (keyword (:role p)) :name (:name p)
                                         :controller (keyword (or (:controller p) "llm"))}

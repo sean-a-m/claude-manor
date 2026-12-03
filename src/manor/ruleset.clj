@@ -149,7 +149,6 @@
        :defaults defaults
        :scene scene/hooks
        :init (if calendar? (comp init/add-holidays init/init) init/init)
-       :roles rules/roles
        :agent-brief rules/agent-brief
        :rules rules/rules
        :on-spawn positions/starting-events
@@ -164,8 +163,7 @@
        :items items
        :inner inner
        :relations {}
-       ;; :pray is the characters' only way to the GM, which these worlds don't use.
-       :exclude-actions #{:move :work-on :pray}
+       :exclude-actions #{:move :work-on}
        :hibernate hibernation/hibernate
        :reference views/reference
        :observe views/observe

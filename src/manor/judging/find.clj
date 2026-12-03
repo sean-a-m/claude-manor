@@ -441,7 +441,7 @@
 (defn- search-roll
   "The seeded roll for the `concealed` things an `existing` answer named,
   hidden here and unknown to `actor`: one roll for them together, against
-  the finder's `likelihood`, recorded (seen by the GM only) so replay never
+  the finder's `likelihood`, recorded (seen by nobody) so replay never
   re-rolls, and on a hit a :knowledge/learned event for the searcher for
   each. Its outcome is :found or :not-found."
   [world actor what concealed likelihood]

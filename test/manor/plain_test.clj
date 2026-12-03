@@ -40,15 +40,14 @@
   "A model for a household run with the earl on :plain. The earl's own
   requests (no tools) answer with `say` (fn [step] text); the interpreter's
   for him follow `interpret` (fn [step] [[tool args] ...] or {:calls :text}),
-  its step counting its calls this turn. Everyone else, and the GM, passes
-  or is done. Every request goes into `seen`."
+  its step counting its calls this turn. Everyone else passes. Every
+  request goes into `seen`."
   [seen say interpret]
   (reify llm/LLM
     (complete [_ {:keys [ctx tools] :as request}]
       (swap! seen conj (assoc (dissoc request :ctx)
                               :agent (:agent-id ctx) :interpreter? (:interpreter? ctx) :step (:step ctx)))
       (cond
-        (= :gm (:role ctx)) (tool-calls 0 [["done" {}]] nil)
         (not= earl (:agent-id ctx)) (tool-calls 0 [["pass" {}]] nil)
         (empty? tools) (let [text (say (:step ctx))] (assoc (tool-calls 0 [] text) :finish-reason "stop"))
         :else (let [r (interpret (:step ctx))
@@ -56,7 +55,7 @@
                 (tool-calls (:step ctx) calls text))))))
 
 (defn- household [llm-impl & [opts]]
-  (let [run (e/start-run :household (merge {:llm-impl llm-impl :offline? true :test? true :gm :off
+  (let [run (e/start-run :household (merge {:llm-impl llm-impl :offline? true :test? true
                                             :run-id (str (gensym "plain-"))}
                                            opts))]
     @(e/update-agent! run earl {:interface :plain})
@@ -276,12 +275,11 @@
     (e/stop-run run)))
 
 (deftest choosing-the-interface-and-the-interpreter
-  (testing "an agent's own :interface over the run's; the GM and human seats stay on :tools"
+  (testing "an agent's own :interface over the run's; human seats stay on :tools"
     (is (= :tools (plain/interface {} {:role :earl})))
     (is (= :plain (plain/interface {:interface :plain} {:role :earl})))
     (is (= :tools (plain/interface {:interface :plain} {:role :earl :interface :tools})))
     (is (= :plain (plain/interface {} {:role :earl :interface :plain})))
-    (is (= :tools (plain/interface {:interface :plain} {:role :gm})))
     (is (= :tools (plain/interface {:interface :plain} {:role :earl :controller :human}))))
   (testing "a world-file agent's :interface is checked and kept on the agent"
     (is (m/validate worldfile/Agent {:name "Ada" :role :maid :interface :plain}))
@@ -296,7 +294,7 @@
                                                     :interpreter {:reasoning {:effort "high"}}})
                         [:model :reasoning]))))
   (testing "load-run and branch-run take both as options"
-    (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off :run-id (str (gensym "plain-load-"))})]
+    (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str (gensym "plain-load-"))})]
       (e/auto! run 1)
       (e/wait-idle run 60000)
       (e/stop-run run)
@@ -312,8 +310,6 @@
     (is (empty? (of-type run :action/forfeited)) "the scripted day plays as on :tools")
     (is (empty? (of-type run :run/pause-requested)))
     (is (pos? (get-in (e/world run) [:usage "interpreter" :calls])))
-    (is (empty? (filter #(and (= "gm" (:agent %)) (empty? (:tools %))) (store/read-llm (:dir run))))
-        "the GM stays on tools")
     (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
     (e/stop-run run)))
 
@@ -364,7 +360,7 @@
       (is (str/includes? (:content i-user)
                          (rendered run :interpreter "interpreter/goals.md" {:name "Lord Claudeworth" :goals "(none yet)"}))))
     (testing "an agent on :tools still reads the present templates"
-      (let [other (first (filter #(and (not= earl (:agent %)) (seq (:tools %)) (not= "gm" (:agent %))) @seen))]
+      (let [other (first (filter #(and (not= earl (:agent %)) (seq (:tools %))) @seen))]
         (is (str/starts-with? (get-in other [:messages 0 :content]) (rendered run :tools "agent/preamble.md" {})))
         (is (str/ends-with? (get-in other [:messages 1 :content])
                             (rendered run :tools "agent/turn-closing.md"

@@ -182,7 +182,7 @@
       (let [ben (prompt/agent-view (:scenario run) after "ben")]
         (is (not-any? #(= "beef" (:id %)) (get-in ben [:location :here :items])))
         (is (some #(= [{:id "beef-stock" :name "Beef stock"}] (:contents %)) (get-in ben [:location :here :items])))
-        (is (not-any? #(= "beef" (:id %)) (:items (prompt/default-gm-view after))))))
+        (is (nil? (items/item after "beef")))))
     (testing "made from something the worker carried: the worker holds it"
       (let [d (item-work/work-done world (assoc job :items ["apple"]) {:minutes 30 :luck 50}
                                    (verdict-of {:gone (used "apple") :made [{:consumable true :name "Apple core" :desc "A core." :aspects {:state "brown"}}]

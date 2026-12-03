@@ -135,7 +135,6 @@
 (defn spawn! [spec] @(e/spawn! (run) spec))
 (defn retire! [id reason] @(e/retire! (run) id reason))
 (defn update-agent! [id changes] @(e/update-agent! (run) id changes))
-(defn announce! [text] @(e/announce! (run) text))
 (defn place! [id loc-id] @(e/place! (run) id loc-id))
 (defn change-post!
   ([id position] @(e/change-post! (run) id position))

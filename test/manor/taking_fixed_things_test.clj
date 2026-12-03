@@ -44,12 +44,11 @@
 
 (defn- with-judge
   "A mock policy: `judge-fn` for the judge (falling back to the burglary
-  mock), the GM done, everyone else passing."
+  mock), everyone else passing."
   [judge-fn]
   (llm/mock (fn [{:keys [role] :as ctx}]
               (case role
                 :judge (or (judge-fn ctx) (burglary/mock-judge ctx))
-                :gm {:tool :done}
                 {:tool :pass}))))
 
 (defn- start [& [opts]]

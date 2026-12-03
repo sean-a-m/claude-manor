@@ -40,7 +40,7 @@
 
 (defn- start-with [scenario day]
   (with-redefs [e/load-scenario (constantly (assoc scenario :mock-policy #(mock/scripted-policy day %)))]
-    (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+    (e/start-run :claudeworth {:test? true :llm :mock :offline? true :max-cost 0.20
                                :world-file world-file :run-id (str (gensym "contacts-"))})))
 
 (defn- until! [run r]
@@ -216,7 +216,7 @@
 
 (deftest one-rules-section-on-sending-for-in-every-household-world
   (doseq [scenario [:claudeworth-small :lodge :palace]]
-    (let [run (e/start-run scenario {:llm :mock :offline? true :test? true :gm :off
+    (let [run (e/start-run scenario {:llm :mock :offline? true :test? true
                                      :run-id (str (gensym (str "sending-for-rules-" (name scenario) "-")))})]
       (try
         (let [world (e/world run)

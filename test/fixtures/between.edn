@@ -44,9 +44,6 @@
    :desc "A leaded casement looking onto the garden."
    :aspects {:state "shuttered"}}]
 
- :roles
- {:gm {:about "A small walled house."}}
-
  :agents
  [{:name "Wren" :role :footman :location "passage" :bedroom "chamber"}
   {:name "Moss" :role :housemaid :location "hall" :bedroom "chamber"

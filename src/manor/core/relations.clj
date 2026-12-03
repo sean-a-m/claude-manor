@@ -11,7 +11,7 @@
 
   Only non-neutral bands are rendered into the holder's prompt as belief notes
   (`prompt-section`), via templates under `resources/prompts/relations/<axis>/<band>.md`.
-  Its event, `:person/relations-changed`, is GM-only and self-contained for pure
+  Its event, `:person/relations-changed`, is seen by nobody and self-contained for pure
   replay (no config lookup in the reducer)."
   (:require [clojure.string :as str]
             [malli.core :as m]
@@ -246,7 +246,7 @@
   other people of the cast, every axis exists in `cfg`, and every score is
   within the axis's `[:min :max]` bounds."
   [cfg world id relations]
-  (let [other? #(and (not= id %) (w/agent world %) (not= :gm (:role (w/agent world %))))]
+  (let [other? #(and (not= id %) (w/agent world %))]
     (or (when (nil? cfg) "this scenario has no relations")
         (shape-problem relations)
         (when-let [strays (seq (remove other? (keys relations)))]
@@ -268,7 +268,7 @@
 ;; Events & reducer
 
 (defn changed-events
-  "One GM-only `:person/relations-changed` event per person with non-empty
+  "One `:person/relations-changed` event, seen by nobody, per person with non-empty
   `:updates` in `updates-by-person` (`[{:person id :updates {toward {:scores :bands :deltas}}}]`).
   `source` names what caused them (`{:conversation id}`, `{:job id}`, `{:act id}`,
   or `{:start true}`)."
@@ -387,8 +387,7 @@
                             :let [other (w/agent world toward)
                                   nn (when (and other
                                                 (not= toward agent-id)
-                                                (w/active? world toward)
-                                                (not= :gm (:role other)))
+                                                (w/active? world toward))
                                        (non-neutral-axes cfg entry))]
                             :when (seq nn)]
                         [toward {:other other :entry entry :non-neutral nn}]))]
@@ -401,8 +400,3 @@
               ordered (concat here-ordered rest-ordered)]
           (str/join "\n\n" (map #(render-person world %) ordered)))))))
 
-(defn gm-view
-  "Compact GM view of an agent's `relations`: `{toward {:axis score}}`, or nil
-  when empty."
-  [relations]
-  (not-empty (exported relations)))

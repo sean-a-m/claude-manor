@@ -67,7 +67,7 @@
       (try
         (let [world (e/world run)]
           (is (= (empty? (:leave-out opts)) (some? (w/agent world "nellie"))))
-          (doseq [agent (w/active-agents world) :when (not= :gm (:role agent))]
+          (doseq [agent (w/active-agents world)]
             (is (= :bedroom (:kind (space/location world (get-in world [:state :bedrooms (:id agent)]))))
                 (:id agent))
             (is (contains? (views/observe world (:id agent)) :household) (:id agent))
@@ -142,7 +142,7 @@
       (finally (e/stop-run run)))))
 
 (deftest every-action-becomes-a-tool
-  ;; The mock GM never builds its tools, so a bad schema (e.g. an empty
+  ;; A mock run never builds the tools, so a bad schema (e.g. an empty
   ;; :enum) would otherwise only show up in a real run.
   (doseq [k bundled]
     (testing (name k)
@@ -161,7 +161,7 @@
             stores (items/items-where world #(and (:container %) (get-in % [:aspects :stock])))
             sleep (first (filter #(= :sleep (:name %)) (:actions run)))]
         (testing "every resident has a reachable sleeping place, including makeshift bedrooms"
-          (doseq [agent (w/active-agents world) :when (not= :gm (:role agent))
+          (doseq [agent (w/active-agents world)
                   :let [id (:id agent)
                         bed (get-in world [:state :bedrooms id])
                         at-bed (w/apply-event world {:type :agent/placed :data {:id id :to bed}})]]

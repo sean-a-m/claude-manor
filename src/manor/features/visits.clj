@@ -1,8 +1,7 @@
 (ns manor.features.visits
   "Visits: a guest expected at the house at a date and time (see
   docs/archived/visits-design.md). A visit is one engine-owned record in
-  [:state :visits]. Every source (the `invite` action, the GM's
-  `schedule-visit`, the operator's `(engine/command! run :schedule-visit spec)`, a world file's
+  [:state :visits]. Every source (the `invite` action, the operator's `(engine/command! run :schedule-visit spec)`, a world file's
   authored :visits at the start) makes the same record, and a system tick
   moves it on before turns. Whether the guest is in the world or away is
   decided when it falls due. A guest in the world
@@ -13,8 +12,8 @@
   judge (manor.features.visits.judge), and someone new is made an away
   agent in the same query.
   Their calendar entries, the host's and the guest's, are written from the
-  record and owned by it (:managed-by :visits), so they're never GM-reviewed
-  and only visits change them. A scenario with :hibernate keeps an expected
+  record and owned by it (:managed-by :visits), so they're never marked
+  reviewed and only visits change them. A scenario with :hibernate keeps an expected
   guest in play by asking `keeps-awake?`."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
@@ -126,7 +125,7 @@
                                (if away? (long (* 60 (:from-away-hours (config world)))) 0))))
 
 (defn- next-round-time
-  "The time of the next round: the GM's and operator's only lead time."
+  "The time of the next round: the operator's only lead time."
   ^LocalDateTime [world]
   (clock/time-of (:clock world) (inc (:round world))))
 
@@ -160,7 +159,7 @@
 (defn- with-reason [s v] (str s (when (:reason v) (str " " (:reason v)))))
 
 (defn- host-audience
-  "Who the host side's entry is for: the inviter, or a GM visit's known-to."
+  "Who the host side's entry is for: the inviter, or an arranged visit's known-to."
   [v]
   (if (:host v) #{(:host v)} (set (:known-to v))))
 
@@ -207,7 +206,7 @@
 (defn- apply-all [world events] (reduce w/apply-event world events))
 
 (defn- scheduled-events
-  "The new visit's record, as a GM-only event, and the calendar entries due
+  "The new visit's record, as an event seen by nobody, and the calendar entries due
   now: the host's at once, and the guest's if they're told now (`:deliver`
   is this round)."
   [world {:keys [guest at deliver known-to by via] :as spec}]
@@ -426,7 +425,7 @@
   elsewhere. Someone of the household can't while they're at home."
   [world guest]
   (let [a (w/agent world guest)]
-    (cond (or (nil? a) (= :gm (:role a))) (str "no one has the id " guest)
+    (cond (nil? a) (str "no one has the id " guest)
           (#{:retired :dead} (:status a)) (str (:name a) " cannot come")
           (and (= :active (:status a)) (positions/household-member? world guest)) (str (:name a) " lives here"))))
 
@@ -468,8 +467,7 @@
                   (when-let [p (first (post-offices world))] (str ": " (:name p) " (" (:id p) ")"))))
     "messenger" (cond (str/blank? via) "name who carries the message with via: the id of someone here"
                       (= via actor) "you can't be your own messenger; invite them in person, by post, or give the message to someone here"
-                      (not (and (w/active? world via) (not= :gm (:role (w/agent world via)))
-                                (space/together? world actor via)))
+                      (not (and (w/active? world via) (space/together? world actor via)))
                       (str via " is not here to carry it"))))
 
 (def ^:private channel-names {"in-person" "in person, " "post" "by post, " "messenger" "by messenger, "})
@@ -514,42 +512,20 @@
                            (when (name-taken? world (get-in verdict [:new :name]))
                              (str "someone called " (get-in verdict [:new :name]) " is in the world already; say more exactly whom you mean")))))
 
-(def new-person-keys
-  "The fields of someone new from elsewhere: name, sex (\"male\" or
-  \"female\"), age, from (where they live), known-as (a public description)
-  and situation (who they are, in the second person)."
-  (mapv first judge/new-person-fields))
-
-(defn- new-person? [spec] (some #(contains? spec %) new-person-keys))
-
-(defn- new-person-reason
-  "Why someone new can't be made from `spec`'s fields, or nil."
-  [world spec]
-  (let [missing (remove #(contains? spec %) new-person-keys)
-        same (first (filter #(= (:name spec) (:name %)) (w/agents-in-order world)))]
-    (cond (seq missing) (str "for someone new, give " (str/join ", " (map name new-person-keys))
-                             "; missing: " (str/join ", " (map name missing)))
-          (not (get-in world [:state :positions :guest])) "this world has no :guest position for someone new"
-          same (str "someone called " (:name same) " is in the world already (" (:id same) "): use who"))))
-
 (defn- arranged-reason-from
   "Shared checks with a chosen lower time bound; authored visits allow past times."
   [world {:keys [who bedroom known-to] :as spec} earliest]
   (or (when-not (config world) "visits are not enabled in this run")
-      (cond (and who (new-person? spec)) "give who for someone in the world, or a new person's fields, not both"
-            who (guest-reason world who)
-            (new-person? spec) (new-person-reason world spec)
-            :else "give who (their id), or a new person's name, sex, age, from, known-as and situation")
+      (if who (guest-reason world who) "give who: the id of someone in the world")
       (text-reason spec)
       (time-reason world earliest "" spec)
       (bedroom-reason world bedroom)
-      (when-let [bad (seq (remove #(let [a (w/agent world %)] (and a (not= :gm (:role a)))) known-to))]
+      (when-let [bad (seq (remove #(w/agent world %) known-to))]
         (str "known-to must be character ids; unknown: " (str/join ", " bad)))))
 
 (defn arranged-reason
-  "Why the GM or operator can't arrange this visit, or nil: for `who`, an
-  existing person, or for someone new (the GM only), `new-person-keys`. Its
-  only lead time is the next round."
+  "Why the operator can't arrange this visit for `who`, an existing person,
+  or nil. Its only lead time is the next round."
   [world spec]
   (arranged-reason-from world spec (next-round-time world)))
 
@@ -595,7 +571,7 @@
                             situation (assoc :situation situation))))
 
 (defn arranged-events
-  "A visit the GM or operator (`source`) arranges for an existing person: if
+  "A visit the operator or the world file (`source`) arranges for an existing person: if
   they're about, told at once with their calendar entry, so they come;
   guests already here from elsewhere and away guests are told nothing.
   The host's entry goes to `known-to` only (default nobody)."
@@ -611,9 +587,7 @@
   "The operator's :schedule-visit command, for an existing person (`who`).
   Throws with the reason if it can't be arranged."
   [world spec]
-  (when-let [r (or (when (and (nil? (:who spec)) (new-person? spec))
-                     "the operator names an existing person with :who; the GM's schedule-visit can write someone new")
-                   (arranged-reason world spec))]
+  (when-let [r (arranged-reason world spec)]
     (throw (ex-info r {:spec spec})))
   (arranged-events world :operator spec))
 
@@ -628,7 +602,7 @@
 (defn- authored-reason
   "Why the world file's visit `spec` can't be made at the start, or nil: an
   existing character's id in :who, no other keys than an arranged visit's,
-  known-to a vector of ids; then the GM's and operator's checks, without
+  known-to a vector of ids; then the operator's checks, without
   their lead time (valid past visits are skipped after validation)."
   [world {:keys [who date time known-to] :as spec}]
   (let [at (parse-time date time)]
@@ -642,7 +616,7 @@
 (defn authored-events
   "The world file's :visits, made at a fresh run's start (after the cast,
   away characters included, and the calendar): each the same record and
-  events as the GM's and operator's (`arranged-events`), with no host and
+  events as the operator's (`arranged-events`), with no host and
   :by :authored, on the world the one before left. Throws with every
   problem, each naming its visit, if any is invalid. Valid visits before
   the final start time are skipped, with no catch-up. Load and branch
@@ -666,8 +640,8 @@
 ;; Someone new from elsewhere, made in advance as an away agent
 
 (defn write-new-person
-  "Someone new from elsewhere, written to order from `fields` (see
-  `new-person-keys`) by the people writer: the people server's record for
+  "Someone new from elsewhere, written to order from `fields` (the
+  invitation judge's `new` answer, judge/new-person-fields) by the people writer: the people server's record for
   their sex and exact age, with their name kept and :lives set to `from`,
   then the appearance and polish, with `situation` as the polish's notes.
   I/O, through the composed-query `services`: call it from a :query-fn or a
@@ -863,44 +837,10 @@
    :on-result (partial described-invite-events scenario)
    :reply invite-reply})
 
-(defn- gm-arranged-events
-  "The GM's visit, on the world as it is when the query's done: for someone
-  new, their away agent first (from the query's written person)."
-  [scenario world args {:keys [person]}]
-  (when-not (arranged-reason world args)
-    (if person
-      (let [{:keys [id events]} (away-guest-events scenario world person (select-keys args new-person-keys))]
-        (into events (arranged-events (apply-all world events) :gm (-> (apply dissoc args new-person-keys) (assoc :who id)))))
-      (arranged-events world :gm args))))
-
-(defn- gm-actions
-  "The GM's `schedule-visit` (a query: someone new is written first) and `cancel-visit`."
-  [scenario]
-  [{:name :schedule-visit :roles #{:gm} :kind :query
-    :doc (prompts/doc "docs/visits/schedule-visit.md")
-    :args (-> [:map [:who {:optional true} :string]]
-              (into (map (fn [[k schema]] [k {:optional true} schema])) judge/new-person-fields)
-              (conj [:known-to {:optional true} [:vector :string]])
-              (into visit-args))
-    :valid? (fn [world _ args] (arranged-reason world args))
-    :query-fn (fn [world _ args services]
-                (if (:who args) {} {:person (write-new-person world services (select-keys args new-person-keys))}))
-    :on-result (fn [world _ args result] (gm-arranged-events scenario world args result))
-    :reply (fn [world _ args {:keys [events]}]
-             (if-let [v (:data (first (filter #(= :visits/scheduled (:type %)) events)))]
-               (str (:id v) ": " (agent-name world (:guest v)) " (" (:guest v) ") is expected at " (house world)
-                    " on " (when-label world v) ".")
-               (str "Nothing was arranged: " (or (arranged-reason world args) "try again"))))}
-   {:name :cancel-visit :roles #{:gm} :kind :final
-    :doc (prompts/doc "docs/visits/cancel-visit.md")
-    :args [:map [:id :string]]
-    :valid? (fn [world _ {:keys [id]}] (cancel-reason world id))
-    :effect (fn [world _ {:keys [id]}] (cancel-events world id))}])
-
 (defn actions
-  "`invite`, the shared `take-leave` and the GM's tools, for `scenario`."
+  "`invite` and the shared `take-leave`, for `scenario`."
   [scenario]
-  (into [(invite-action scenario) take-leave] (gm-actions scenario)))
+  [(invite-action scenario) take-leave])
 
 (defn rules
   "The rules paragraph, from the design's section 9: with the post only
@@ -924,8 +864,8 @@
 
 (defn install
   "Add visits to a scenario: `invite`, `take-leave` for anyone from
-  elsewhere, the GM's `schedule-visit` and
-  `cancel-visit`, the operator's commands of the same names (:commands, run
+  elsewhere, the operator's commands `schedule-visit` and
+  `cancel-visit` (:commands, run
   with `engine/command!`), the world file's authored :visits at the start
   (:on-start), the invitation judge (`:visits/invitee` in :adjudicators;
   it needs the people writer), the tick, and the config in [:state :visit-config]: the

@@ -249,8 +249,7 @@
       (when (= for clerk)
         (str "you can't sell to yourself; give for: the customer's id. "
              "If you meant to buy, ask whoever is selling here to quote, then use buy"))
-      (when-not (and (w/active? world for) (space/together? world clerk for)
-                     (not= :gm (:role (w/agent world for))))
+      (when-not (and (w/active? world for) (space/together? world clerk for))
         "the customer must be an active character present with you")))
 
 (defmethod w/apply-event :shop/goods-quoted [world {:keys [data]}]
@@ -374,7 +373,7 @@
   (let [quotes (map #(get-in world [:state :quotes %]) quote-ids)
         total (reduce + (keep :price quotes))]
     (cond
-      (not (and (w/active? world buyer) (not= :gm (:role (w/agent world buyer))))) "the buyer must be an active character"
+      (not (w/active? world buyer)) "the buyer must be an active character"
       (not (apply distinct? quote-ids)) "give each quote-id once"
       :else (or (first (keep (fn [[id quote]] (some->> (quote-problem world buyer quote) (str id ": ")))
                              (map vector quote-ids quotes)))
@@ -494,7 +493,7 @@
         (when (some (comp str/blank? :amount) goods) "give the amount of each line of goods")
         (when (seq goods)
           (cond (str/blank? for) "with goods, give for: the id of the person they're for"
-                (not (and (w/active? world for) (not= :gm (:role (w/agent world for))))) (str "no one has the id " for))))))
+                (not (w/active? world for)) (str "no one has the id " for))))))
 
 (defn send-up-request
   "The appraisal of new goods to send up from the clerk's shop, open or

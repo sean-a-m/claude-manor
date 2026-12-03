@@ -49,8 +49,7 @@
 
  :roles
  {:burglar {:title "Burglar" :standing :villager :sleeps :out
-            :about "You make your living by burglary. You came for the silver and the jewels, and you mean to get away with them."}
-  :gm {:about "A house at night after a burglary has gone wrong."}}
+            :about "You make your living by burglary. You came for the silver and the jewels, and you mean to get away with them."}}
 
  :items
  [{:id "sideboard" :name "Sideboard" :place "dining-room" :fixed? true :container :closed :desc "A mahogany sideboard with two cupboards."}

@@ -179,9 +179,8 @@
         world (assoc (e/world run) :round 1)
         open (action run :open)
         reply #((:reply open) %1 "ada" {:container %2})]
-    (testing "free, for everyone but the GM, and changing nothing"
+    (testing "free, for everyone, and changing nothing"
       (is (= :free (a/kind open)))
-      (is (not (a/allowed? open :gm)))
       (is (empty? (a/effect-events open world "ada" {:container "cupboard"}))))
     (testing "the contents in detail; an inner closed container stays closed"
       (is (= {:name "Cupboard" :aspects {:state "shut tight"}
@@ -559,7 +558,7 @@
       (finally (e/stop-run run)))))
 
 (deftest ordinary-container-put-in-needs-no-judge
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :world-file "test/fixtures/household-staff.edn" :leave-out []
                                      :run-id (str (gensym "sideboard-no-judge-"))})]
     (try

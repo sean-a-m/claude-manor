@@ -50,7 +50,7 @@
   to react answers `answer` (let pass, by default)."
   [& [{:keys [stoppers places doing answer]}]]
   (let [run (e/start-run :household {:llm :mock :llm-impl (llm/mock (reacting (or answer {:tool :let-pass})))
-                                     :offline? true :test? true :gm :off
+                                     :offline? true :test? true
                                      :world-file world-file :leave-out []
                                      :decider-impl (decisions/mock (stops-policy stoppers))
                                      :run-id (str (gensym "between-walk-"))})]
@@ -246,7 +246,7 @@
                    ;; while the model is asked, the walker is moved elsewhere
                    (e/emit! @run-ref [{:type :agent/placed :data {:id "tull" :to "garden"} :visible-to #{"tull"}}])
                    (decisions/decide (decisions/mock (stops-policy [[:between "yard-gate"]])) request)))
-        run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+        run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :world-file world-file :leave-out [] :decider-impl moving
                                      :run-id (str (gensym "between-walk-stale-"))})]
     (deliver run-ref run)

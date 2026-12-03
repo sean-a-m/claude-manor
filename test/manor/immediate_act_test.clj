@@ -54,7 +54,6 @@
                 :adjudicator {:tool :check-activity :args {:allowed true}}
                 :judge (judge-fn ctx)
                 :steward (steward/mock-steward ctx)
-                :gm {:tool :done}
                 (or (get-in script [agent-id (:round world) step]) {:tool :pass})))))
 
 (defn- answer [world job args]
@@ -68,7 +67,6 @@
         args {:on ["ivy"] :doing "helping her up"}]
     (try
       (is (= :final (a/kind act)))
-      (is (not (a/allowed? act :gm)))
       (is (not-any? #(= :act-on (:name %)) (item-actions/actions)))
       (is (some #(= :act-on (:name %)) (item-actions/actions {:act-on? true})))
       (doseq [bad [{:doing "helping Ivy up"} (assoc args :on []) (assoc args :on (repeat 4 "ivy"))

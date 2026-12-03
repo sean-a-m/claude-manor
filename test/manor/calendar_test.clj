@@ -1,10 +1,8 @@
 (ns manor.calendar-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is use-fixtures]]
-            [manor.actions :as a]
             [manor.engine :as e]
             [manor.test-support :as support]
-            [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.core.worldfile :as worldfile]
             [manor.core.calendar :as c]
@@ -31,21 +29,11 @@
   [text]
   (first (str/split text #"\n# Now:")))
 
-(defn- review-llm
-  "A scripted GM; nil really means no tool calls, unlike Mock's default pass."
-  [policy]
-  (reify llm/LLM
-    (complete [_ {:keys [ctx] :as request}]
-      (if-let [decision (if (= :gm (:role ctx)) (policy ctx) {:tool :pass})]
-        (llm/complete (llm/mock (constantly decision)) request)
-        {:message {:role "assistant" :content ""} :content "" :tool-calls []
-         :usage {:prompt-tokens 0 :completion-tokens 0 :cached-tokens 0 :cost 0}}))))
-
 (deftest projections-and-prefix
   (with-run [run {:start "1904-10-15T04:00"
                  :entries [day
-                           {:id "visit" :at "1904-10-15T14:00" :description "Expected visitor." :visible-to #{"ada"} :gm-notes "SECRET-NOTE"}
-                           {:id "private" :date "1904-10-15" :description "GM-SECRET"}
+                           {:id "visit" :at "1904-10-15T14:00" :description "Expected visitor." :visible-to #{"ada"}}
+                           {:id "private" :date "1904-10-15" :description "PRIVATE-ENTRY"}
                            {:id "edge" :date "1904-11-14" :description "Horizon edge." :visible-to :all}
                            {:id "outside" :date "1904-11-15" :description "Outside horizon." :visible-to :all}]}]
     (let [world (e/world run) scenario (:scenario run)
@@ -60,7 +48,7 @@
       (is (str/includes? ada "15 October 1904 — A holiday."))
       (is (str/includes? ada "15 October 1904, 14:00 — Expected visitor."))
       (is (str/includes? ada "Horizon edge."))
-      (doseq [hidden ["SECRET-NOTE" "GM-SECRET" "Outside horizon." "05:00" "visible-to" "lifecycle"]]
+      (doseq [hidden ["PRIVATE-ENTRY" "Outside horizon." "05:00" "visible-to" "lifecycle"]]
         (is (not (str/includes? ada hidden)))
         (is (not (str/includes? conv hidden))))
       (is (not (str/includes? ben "Expected visitor.")))
@@ -76,10 +64,7 @@
              (first (p/agent-messages scenario (assoc world :round 2) [] "ada" {}))))
       (doseq [event (filter #(= "calendar" (namespace (:type %))) (e/events run))]
         (is (= :gm (:visible-to event)))
-        (is (not (w/visible-to? event "ada"))))
-      (let [gm-text (user (p/gm-messages scenario world [] ["calendar"] {:event-window 0 :calendar-due (c/export-entries world)}))]
-        (is (str/includes? gm-text "SECRET-NOTE"))
-        (is (str/includes? gm-text "GM-SECRET"))))))
+        (is (not (w/visible-to? event "ada")))))))
 
 (deftest validation-and-mutation
   (with-run [run {:entries [day]}]
@@ -87,29 +72,22 @@
       (doseq [entry [(assoc day :id "bad" :date "1904-02-30")
                      (assoc day :id "bad" :at "1904-10-15T15:00")
                      (assoc day :id "bad" :visible-to #{"missing"})
-                     (assoc day :id "bad" :visible-to #{"gm"})
+                     (assoc day :id "bad" :notes "unknown field")
                      (assoc day :id "bad" :description (apply str (repeat 601 "x")))
                      (assoc day :id "bad" :date "1904-10-14")
                      {:id "bad" :at "1904-10-15T04:00" :description "Past"}]]
         (is (thrown? Exception (c/command-events world :add entry))))
       (is (thrown? Exception (c/command-events world :add day)))
       (is (thrown? Exception (c/command-events world :add (assoc day :id "bad" :lifecycle {:status :reviewed :revision 1})))))
-    @(e/update-calendar-entry! run "holiday" {:visible-to #{"ben"} :gm-notes "private"})
+    @(e/update-calendar-entry! run "holiday" {:visible-to #{"ben"}})
     (is (not (str/includes? (c/character-section (e/world run) "ada") "A holiday.")))
     (is (str/includes? (c/character-section (e/world run) "ben") "A holiday."))
     @(e/cancel-calendar-entry! run "holiday")
     (is (= :cancelled (status (e/world run) "holiday")))
-    (is (thrown? Exception @(e/add-calendar-entry! run day)))
-    (is (empty? (c/due-records (e/world run))))
-    (doseq [action (c/actions)] (is (= #{:gm} (:roles action))))
-    (let [add (first (c/actions))
-          decoded (a/decode-args add {:id "snake" :date "1904-10-15" :description "Snake fields" :visible_to ["ada"] :gm_notes "secret" :junk true})]
-      (is (= #{"ada"} (get-in decoded [:args :visible-to])))
-      (is (= "secret" (get-in decoded [:args :gm-notes])))
-      (is (nil? (a/check add (e/world run) "gm" (:args decoded)))))))
+    (is (thrown? Exception @(e/add-calendar-entry! run day)))))
 
 (deftest startup-clock-override-and-history
-  (doseq [[time expected] [["04:59" :pending] ["05:00" :due] ["08:00" :due]]]
+  (doseq [[time expected] [["04:59" :pending] ["05:00" :reviewed] ["08:00" :reviewed]]]
     (with-run [run {:start (str "1904-10-15T" time)
                    :entries [day (assoc day :id "old" :date "1904-10-14")
                              {:id "past" :at "1904-10-15T04:00" :description "Past appointment." :visible-to :all}]}]
@@ -119,116 +97,60 @@
       (is (str/includes? (c/character-section (e/world run) "ada") "15 October 1904, 04:00 — Past appointment."))
       (is (empty? (store/read-llm (:dir run))))
       (step run)
-      (is (= (if (= expected :pending) :pending :reviewed) (status (e/world run) "holiday")))
+      (is (= expected (status (e/world run) "holiday")) "the first round is at the start time")
+      (step run)
+      (is (= :reviewed (status (e/world run) "holiday")))
       (is (= :historical (status (e/world run) "past")))
-      (when (= expected :pending)
-        (step run)
-        (is (= :reviewed (status (e/world run) "holiday")))))))
+      (is (= 1 (count (of-type run :calendar/reviewed)))))))
 
-(deftest crossed-times-batching-and-after-turn-requests
+(deftest crossed-times-are-marked-in-one-event-with-no-model-call
   (with-run [run {:minutes-per-round 60 :event-window 0
                  :entries [day {:id "visit" :at "1904-10-15T05:20" :description "A visit." :visible-to :all}]}]
-    (step run) ; first 04:30 round: Ada prays, ordinary GM after turns
+    (step run) ; the first round, at 04:30
     (is (= :pending (status (e/world run) "holiday")))
     (step run) ; crosses both due times at 05:30
     (is (= :reviewed (status (e/world run) "holiday")))
     (is (= :reviewed (status (e/world run) "visit")))
-    (let [calls (store/read-llm (:dir run))
-          second-round (filter #(= 2 (:round %)) calls)]
-      (is (= ["gm" "ada" "ben"] (mapv :agent second-round)))
-      (is (= 1 (count (of-type run :calendar/reviewed))))
-      (is (str/includes? (user (:messages (first second-round))) "A visit.")))
+    (is (= 1 (count (of-type run :calendar/reviewed))))
+    (is (= {"holiday" 1 "visit" 1} (get-in (first (of-type run :calendar/reviewed)) [:data :revisions])))
+    (is (= #{"ada" "ben"} (set (map :agent (store/read-llm (:dir run))))) "only the characters call a model")
     (step run)
     (is (= 1 (count (of-type run :calendar/reviewed))))
     (is (= 100 (get-in (e/world run) [:state :money])))
-    (is (= #{"gm" "ada" "ben"} (set (keys (:agents (e/world run)))))))
-  (with-run [run {:start "1904-10-15T05:00" :entries [day]}]
-    ;; A request already in the inbox is not consumed by the calendar intervention.
-    (e/emit! run [{:type :gm/requested :actor "ben" :data {:text "Earlier prayer"} :visible-to :gm}])
+    (is (= #{"ada" "ben"} (set (keys (:agents (e/world run)))))))
+  (with-run [run {:entries [day] :max-cost 0}]
     (step run)
-    (is (= ["gm" "ada" "ben" "gm"]
-           (mapv first (partition-by identity (map :agent (store/read-llm (:dir run)))))))
-    (is (= 1 (count (of-type run :calendar/reviewed))))))
+    (step run)
+    (is (= :reviewed (status (e/world run) "holiday")) "marking costs nothing, so the cost limit doesn't stop it")))
 
-(deftest disabled-failed-and-cost-guarded-reviews
-  (with-run [run {:start "1904-10-15T05:00" :entries [day] :gm :off}]
-    (step run)
-    (is (= :due (status (e/world run) "holiday")))
-    @(e/update-agent! run "gm" {:controller :llm})
-    (step run)
-    (is (= :reviewed (status (e/world run) "holiday"))))
-  (with-run [run {:start "1904-10-15T05:00" :entries [day] :max-cost 0
-                 :llm-impl (llm/mock (fn [{:keys [role]}] (if (= role :gm) {:tool :done} {:tool :pass})))}]
-    (step run)
-    (is (= :due (status (e/world run) "holiday")))
-    (is (empty? (filter #(= "gm" (:agent %)) (store/read-llm (:dir run))))))
-  (doseq [policy [(fn [_] (throw (ex-info "failed review" {})))
-                  (fn [{:keys [step]}]
-                    (if (zero? step) {:tool :announce :args {:text "Review started"}}
-                        (throw (ex-info "failed after an action" {}))))
-                  (fn [{:keys [step]}]
-                    (when (zero? step) {:tool :announce :args {:text "Review started"}}))
-                  (constantly nil)]]
-    (with-run [run {:start "1904-10-15T05:00" :entries [day]
-                   :llm-impl (review-llm policy)}]
-      (step run)
-      (is (= :due (status (e/world run) "holiday")))
-      (is (empty? (of-type run :calendar/reviewed)))
-      (is (seq (of-type run :run/pause-requested))))))
-
-(deftest successful-review-after-nudge-or-action-limit
-  (doseq [policy [(fn [{:keys [step]}]
-                   (case step
-                     0 nil
-                     1 {:tool :announce :args {:text "Review resumed"}}
-                     {:tool :done}))
-                 (constantly {:tool :announce :args {:text "Review action"}})]]
-    (with-run [run {:start "1904-10-15T05:00" :entries [day]
-                   :llm-impl (review-llm policy)}]
-      (step run)
-      (is (= :reviewed (status (e/world run) "holiday")))
-      (is (= 1 (count (of-type run :calendar/reviewed))))
-      (is (empty? (of-type run :run/pause-requested))))))
-
-(deftest revision-safe-batch-acknowledgement
-  (with-run [run {:start "1904-10-15T05:00" :entries [day]}]
-    (let [world (e/world run) batch (c/due-records world) ack (c/reviewed-event batch)]
-      (doseq [[edit expected] [[:cancel :cancelled] [:reschedule :pending] [:describe :due]]]
+(deftest revision-safe-acknowledgement
+  (with-run [run {:entries [day]}]
+    (let [world (e/world run)
+          due (assoc world :round 2) ; 05:00
+          [ack] (c/reviewed-events due)]
+      (is (= :pending (status world "holiday")))
+      (is (= {"holiday" 1} (get-in ack [:data :revisions])))
+      (doseq [[edit expected] [[:cancel :cancelled] [:reschedule :pending] [:describe :pending]]]
         (let [changed (case edit
-                        :cancel (command world :cancel {:id "holiday"})
-                        :reschedule (command world :update {:id "holiday" :at "1904-10-16T10:00"})
-                        :describe (command world :update {:id "holiday" :description "Corrected"}))
+                        :cancel (command due :cancel {:id "holiday"})
+                        :reschedule (command due :update {:id "holiday" :at "1904-10-16T10:00"})
+                        :describe (command due :update {:id "holiday" :description "Corrected"}))
               acknowledged (w/apply-event changed ack)]
           (is (= expected (status acknowledged "holiday")))
           (is (= (:calendar changed) (:calendar acknowledged)))))
-      (let [reviewed (w/apply-event world ack)
-            edited (command reviewed :update {:id "holiday" :gm-notes "Not another review"})
+      (let [reviewed (w/apply-event due ack)
+            edited (command reviewed :update {:id "holiday" :description "Not another review"})
             moved (command edited :update {:id "holiday" :date "1904-10-16"})]
         (is (= :reviewed (status edited "holiday")))
+        (is (nil? (c/reviewed-events edited)))
         (is (= :pending (status moved "holiday")))))))
-
-(deftest gm-tools-mutate-during-review-without-recursion
-  (doseq [[tool args expected] [[:cancel-calendar-entry {:id "holiday"} :cancelled]
-                               [:update-calendar-entry {:id "holiday" :date "1904-10-16"} :pending]
-                               [:update-calendar-entry {:id "holiday" :description "New wording"} :due]
-                               [:add-calendar-entry {:id "new" :date "1904-10-15" :description "New due work"} :reviewed]]]
-    (with-run [run {:start "1904-10-15T05:00" :entries [day] :gm-max-actions 1
-                   :llm-impl (llm/mock (fn [{:keys [role world]}]
-                                        (if (= role :gm)
-                                          (if (zero? (:round world)) {:tool :done} {:tool tool :args args})
-                                          {:tool :pass})))}]
-      (step run)
-      (is (= expected (status (e/world run) "holiday")))
-      (is (= 1 (count (filter #(= "gm" (:agent %)) (store/read-llm (:dir run))))))
-      (when (= tool :add-calendar-entry)
-        (is (= :pending (status (e/world run) "new")))))))
 
 (deftest replay-load-branch-and-export
   (with-run [run {:start "1904-10-15T05:00"
                  :entries [day (assoc day :id "historical" :date "1904-10-14")
                            (assoc day :id "pending" :date "1904-10-20")]}]
     (step run)
-    @(e/add-calendar-entry! run {:id "future" :date "1904-10-17" :description "Future" :visible-to #{"ada"} :gm-notes "Private"})
+    @(e/add-calendar-entry! run {:id "future" :date "1904-10-17" :description "Future" :visible-to #{"ada"}})
     @(e/cancel-calendar-entry! run "future")
     (step run)
     (let [world (e/world run)
@@ -252,18 +174,8 @@
             (is (empty? (of-type imported :calendar/reviewed)))))
         (finally (e/stop-run loaded) (e/stop-run branch))))))
 
-(deftest persisted-due-and-new-audience-export-limitation
-  (with-run [run {:start "1904-10-15T05:00" :entries [day] :gm :off}]
-    (step run)
-    (let [loaded (e/load-run (:id run) {:test? true}) branch (e/branch-run run 1)]
-      (try
-        (is (= :due (status (e/world loaded) "holiday")))
-        (is (= :due (status (e/world branch) "holiday")))
-        ;; Do not advance a second writer on the original run directory.
-        @(e/update-agent! branch "gm" {:controller :llm})
-        (step branch)
-        (is (= :reviewed (status (e/world branch) "holiday")))
-        (finally (e/stop-run loaded) (e/stop-run branch))))
+(deftest new-audience-export-limitation
+  (with-run [run {:start "1904-10-15T05:00" :entries [day]}]
     @(e/spawn! run {:name "Newcomer" :role :resident})
     @(e/add-calendar-entry! run {:id "new-person" :date "1904-10-16" :description "Private arrangement" :visible-to #{"newcomer"}})
     (let [world (e/world run)
@@ -284,7 +196,6 @@
   (let [run (e/start-run :treasure {:llm :mock :offline? true :test? true :run-id (str "calendar-optout-" (random-uuid))})]
     (try
       (is (nil? (:calendar (e/world run))))
-      (is (not-any? #(#{:add-calendar-entry :update-calendar-entry :cancel-calendar-entry} (:name %)) (:actions run)))
       (is (nil? (c/character-section (e/world run) "anyone")))
       (finally (e/stop-run run)))))
 
@@ -298,8 +209,6 @@
     (step run)
     (is (= :reviewed (status (e/world run) "exact")))
     (is (= :reviewed (status (e/world run) "holiday")))
-    (let [calls (filter #(= 2 (:round %)) (store/read-llm (:dir run)))]
-      (is (= "gm" (:agent (first calls)))))
     (is (str/includes? (c/character-section (e/world run) "ada") "Exact appointment"))))
 
 (deftest calendar-live-map-refresh-and-audience-does-not-follow-post
@@ -309,16 +218,15 @@
                   {:meta {:start "1904-10-15T05:00" :minutes-per-round 30}
                    :locations [{:id "hall" :name "Hall"}]
                    :agents [{:name "Ada" :role :resident} {:name "Ben" :role :resident}]
-                   :calendar [(assoc day :visible-to #{"ada"} :gm-notes "Operator-only notes")]}))
+                   :calendar [(assoc day :visible-to #{"ada"})]}))
       (with-run [run {:world-file path}]
         @(e/update-calendar-entry! run "holiday" {:description "Changed arrangement"})
         (let [live (worldfile/read-file (str (:dir run) "/map.edn"))]
-          (is (= "Changed arrangement" (:description (first (:calendar live)))))
-          (is (= "Operator-only notes" (:gm-notes (first (:calendar live))))))
+          (is (= "Changed arrangement" (:description (first (:calendar live))))))
         @(e/spawn! run {:name "Replacement" :role :resident})
         (is (not (str/includes? (c/character-section (e/world run) "replacement") "Changed arrangement")))
         (let [messages (p/agent-messages (:scenario run) (e/world run) (e/events run) "ben" {})]
-          (doseq [secret ["Changed arrangement" "Operator-only notes" "calendar/updated" "visible-to"]]
+          (doseq [secret ["Changed arrangement" "calendar/updated" "visible-to"]]
             (is (not (str/includes? (pr-str messages) secret))))))
       (finally (.delete (java.io.File. path))))))
 
@@ -333,9 +241,9 @@
     @(e/add-calendar-entry! run (assoc day :id "a"))
     @(e/add-calendar-entry! run {:id "a-time" :at "1904-10-15T05:00:00" :description "Timed A" :visible-to :all})
     @(e/add-calendar-entry! run {:id "b-time" :at "1904-10-15T05:00" :description "Timed B" :visible-to :all})
-    (let [world (apply-events (assoc (e/world run) :round 2) (c/due-events (assoc (e/world run) :round 2)))
-          batch (c/due-records world)
+    (let [world (assoc (e/world run) :round 2)
+          marked (c/reviewed-events world)
           section (c/character-section world "ada")]
-      (is (= ["a" "b" "a-time" "b-time"] (mapv :id batch)))
+      (is (= ["a" "a-time" "b" "b-time"] (keys (get-in (first marked) [:data :revisions]))))
       (is (< (.indexOf section "Timed A") (.indexOf section "Timed B")))
-      (is (= section (c/character-section (w/apply-event world (c/reviewed-event batch)) "ada"))))))
+      (is (= section (c/character-section (apply-events world marked) "ada"))))))

@@ -100,7 +100,7 @@
   create new work: one call per place with candidates, sleepers or other
   hindered people. With inner state, every sleeper is seen. Inner-state
   changes and physical recovery follow the place's :items/stewarded as
-  their own GM-only events, without interrupting sleepers. The marker is
+  their own events seen by nobody, without interrupting sleepers. The marker is
   emitted even with none."
   [run]
   (let [world @(:world run)
@@ -122,7 +122,7 @@
                                             :data {:place place :reason failure}})))))))))
 
 (defn run-place-reviews!
-  "Review each place a work changed, or the GM asked about, since the last
+  "Review each place a work changed, or a review was asked for, since the last
   review (place-review/due), once each: one call per place, in turn. Then a
   marker records how far events were reviewed, so a place isn't reviewed
   twice for the same work, even when its review failed (a failure isn't

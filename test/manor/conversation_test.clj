@@ -62,9 +62,8 @@
   "A policy: the earl starts a conversation with `args` and then passes;
   speaking turns follow `speak` (fn [ctx] => tool call); other turns pass."
   [args speak]
-  (fn [{:keys [agent-id role step conversation] :as ctx}]
-    (cond (= role :gm) {:tool :done}
-          conversation (speak ctx)
+  (fn [{:keys [agent-id step conversation] :as ctx}]
+    (cond conversation (speak ctx)
           (and (= agent-id "lord-claudeworth") (zero? step))
           {:tool :converse :args (merge {:text "Shall we build?"} args)}
           (:interrupted-by (w/busy (:world ctx) agent-id)) {:tool :carry-on}
@@ -330,7 +329,6 @@
       (is (nil? (check world ["lady-claudeworth" "hale"])))
       (is (= "you can't converse with yourself" (check world ["lord-claudeworth"])))
       (is (= "no one has the id nobody" (check world ["nobody"])))
-      (is (= "no one has the id gm" (check world ["gm"])))
       (is (= "Nellie is not here" (check world ["nellie"])))
       (is (= "name each person in with only once" (check world ["hale" "hale"])))
       (is (= "at most 3 people can join you; name up to 3 in with"
@@ -426,9 +424,8 @@
       (is (str/starts-with? (:error (a/decode-args reply {:text (apply str (repeat 1501 "x"))}))
                             "invalid arguments: text is 1501 characters; the limit is 400 - shorten it by at least 1101"))))
   (testing "a second converse in the same turn is refused"
-    (let [run (household (fn [{:keys [agent-id role step conversation]}]
-                           (cond (= role :gm) {:tool :done}
-                                 conversation {:tool :end-conversation}
+    (let [run (household (fn [{:keys [agent-id step conversation]}]
+                           (cond conversation {:tool :end-conversation}
                                  (and (= agent-id "lord-claudeworth") (< step 2)) {:tool :converse :args {:text "Well?"}}
                                  :else {:tool :pass})))
           run (round! run)
@@ -440,7 +437,7 @@
 (deftest not-offered-in-a-simultaneous-group
   (let [run (e/start-run :prize {:llm :mock :test? true :run-id (test-id "prize")})]
     (round! run)
-    (let [calls (remove #(= "gm" (:agent %)) (store/read-llm (:dir run)))]
+    (let [calls (store/read-llm (:dir run))]
       (is (seq calls))
       (is (not-any? #(some #{"converse"} (:tools %)) calls)))
     (e/stop-run run)))

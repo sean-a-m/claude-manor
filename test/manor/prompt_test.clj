@@ -115,9 +115,3 @@
       (is (str/ends-with? (:content (first (prompt/agent-messages (:scenario run) (e/world run) (e/events run) "iris" {})))
                           "## Special Instructions\nSay little."))
       (e/stop-run run))))
-
-(deftest the-gm-view-leaves-out-the-setting-pack
-  (let [world {:state {:setting "A house." :setting-pack {:id "test" :positions {:cook {}}}
-                       :quotes {}}
-               :agents {}}]
-    (is (= {:quotes {}} (:state (prompt/default-gm-view world))))))

@@ -25,10 +25,10 @@
 
 (defn- recorded-run
   "The hidden fixture with every model call recorded in the run's
-  :recorded (an atom of requests); everyone passes, no GM."
+  :recorded (an atom of requests); everyone passes."
   []
   (let [requests (atom [])
-        run (e/start-run :hidden {:llm :mock :offline? true :test? true :gm :off
+        run (e/start-run :hidden {:llm :mock :offline? true :test? true
                                   :llm-impl (->Recording requests (llm/mock (constantly {:tool :pass})))
                                   :run-id (str (gensym "hidden-prompt-"))})]
     (assoc run :recorded requests)))
@@ -131,7 +131,7 @@
   (let [run (recorded-run)]
     (try
       (round! run)
-      (doseq [[id a] (:agents (e/world run)) :when (not= :gm (:role a))]
+      (doseq [id (keys (:agents (e/world run)))]
         (is (some? (request-text run id)) id))
       (is (empty? (filter #(= :action/forfeited (:type %)) (e/events run))))
       (finally (e/stop-run run)))))

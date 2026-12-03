@@ -63,8 +63,8 @@
         (into (when on-spawn-all (on-spawn-all world' id spec))))))
 
 (def default-max-agents
-  "How many active participants the GM's `spawn-agent` may bring the world
-  to, unless a scenario sets :limits :max-agents. Retired agents don't
-  count. It only stops a GM spawning without bound: :max-cost is the real
-  guard."
+  "How many active participants hiring may bring the world to (see
+  manor.core.arrivals), unless a scenario sets :limits :max-agents. Retired
+  agents don't count. It only stops spawning without bound: :max-cost is
+  the real guard."
   50)

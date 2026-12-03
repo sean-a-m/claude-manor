@@ -37,7 +37,7 @@
   print what became of the letter."
   [{:keys [rounds max-cost] :or {rounds 3 max-cost 0.20}}]
   (let [f (doto (java.io.File/createTempFile "post-check" ".edn") (spit (worldfile/->edn-string (world))))
-        run (e/start-run :claudeworth {:test? true :max-cost max-cost :max-rounds rounds :gm :off
+        run (e/start-run :claudeworth {:test? true :max-cost max-cost :max-rounds rounds
                                        :world-file (str f) :run-id (str "post-check-" (System/currentTimeMillis))})]
     (try
       (e/auto! run rounds)

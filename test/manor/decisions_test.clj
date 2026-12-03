@@ -103,7 +103,7 @@
 
 (deftest a-run's-decisions-are-counted-and-logged
   (testing "a run has a decision model by default, and a mock run answers from the free mock"
-    (let [run (e/start-run :prize {:llm :mock :test? true :gm :off :run-id (str "default-decisions-" (random-uuid))})]
+    (let [run (e/start-run :prize {:llm :mock :test? true :run-id (str "default-decisions-" (random-uuid))})]
       (is (= (:decision-model e/default-opts) (get-in run [:opts :decision-model])))
       (is (some? (get-in run [:opts :decision-model])))
       (is (instance? manor.io.decisions.Mock (:decider run)))
@@ -111,7 +111,7 @@
                          [:answers :safe :noul])))
       (e/stop-run run)))
   (testing "a run with :decision-model nil can't decide: one is required"
-    (let [run (e/start-run :prize {:llm :mock :test? true :gm :off :decision-model nil
+    (let [run (e/start-run :prize {:llm :mock :test? true :decision-model nil
                                    :run-id (str "no-decisions-" (random-uuid))})]
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"decision model is required"
                             (models/decide! run "decision/test" "A state." questions)))
@@ -125,7 +125,7 @@
                     (reset! seen req)
                     {:answers {:safe {:type :noul :noul 0.9}} :usage {:prompt-tokens 10 :completion-tokens 2 :cost 0.25}
                      :model "typesafe/jev-1.14-20261014"}))
-        run (e/start-run :prize {:llm :mock :test? true :gm :off :decision-model "~typesafe/jev-latest"
+        run (e/start-run :prize {:llm :mock :test? true :decision-model "~typesafe/jev-latest"
                                  :decider-impl decider
                                  :run-id (str "decisions-" (random-uuid))})
         qs (select-keys questions [:safe])

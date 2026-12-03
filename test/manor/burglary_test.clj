@@ -60,7 +60,7 @@
               events (e/events run)
               calls (store/read-llm (:dir run))
               seized (second (events-of run :person/acted-on))
-              ;; The setup's affliction is first; recovery is the GM-only one.
+              ;; The setup's affliction is first; recovery is the one seen by nobody.
               eased (first (filter #(and (= "will" (get-in % [:data :person])) (= :gm (:visible-to %)))
                                    (events-of run :person/physical-changed)))]
           (testing "the steward eases the ankle, not the ropes, before the footman's turn"

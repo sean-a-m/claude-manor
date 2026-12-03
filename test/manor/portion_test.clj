@@ -45,7 +45,7 @@
   "A hamlet run with `things` added, on the mock (the portion judge's own
   mock) unless `opts` give an :llm-impl."
   [things & [opts]]
-  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :gm :off :run-id (str (gensym "portion-"))} opts))]
+  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :run-id (str (gensym "portion-"))} opts))]
     (e/emit! run (items/init-events things))
     run))
 
@@ -85,7 +85,7 @@
                  (select-keys (items/item world part) [:custodian :aspects :owner])))
           (is (= {:custodian "ada" :aspects {:amount "2 × one" :state "fresh"}}
                  (select-keys (items/item world (:id geese)) [:custodian :aspects]))))
-        (testing "one split seen by the GM only, then the give with the part's amount"
+        (testing "one split seen by nobody, then the give with the part's amount"
           (is (= :gm (:visible-to split)))
           (is (= {:item part :to "ben" :amount "one"} (:data given)))
           (is (< (:id split) (:id given))))
@@ -416,7 +416,7 @@
       (let [world (e/world run)
             names (n/names world)
             line #(n/describe (first (of-type run %)) names)]
-        (testing "the move's line shows the amount moved; the GM's lines the part's id and what is left"
+        (testing "the move's line shows the amount moved; the operator's lines the part's id and what is left"
           (is (str/includes? (line :item/given) "(one)"))
           (is (str/includes? (line :item/taken) "(12 eggs)"))
           (is (str/includes? (line :item/split) "fat-goose-plucked-and-trussed-2"))

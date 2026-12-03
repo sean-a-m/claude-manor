@@ -1,6 +1,6 @@
 (ns manor.core.items.views
   "What can be seen of items: the replies of `look` and `open`, and the
-  item parts of each agent's view and the GM's."
+  item parts of each agent's view."
   (:require [manor.core.custody :as custody]
             [manor.core.items :as items]
             [manor.core.physical :as physical]
@@ -147,8 +147,3 @@
                  (fn [people]
                    (mapv #(let [c (carrying-seen world (:id %))] (cond-> % (seq c) (assoc :carrying c)))
                          people))))))
-
-(defn gm-view
-  "Every item, for the GM."
-  [world]
-  (vec (items/all world)))

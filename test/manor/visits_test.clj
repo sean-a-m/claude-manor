@@ -1,6 +1,6 @@
 (ns manor.visits-test
   "Visits (docs/archived/visits-design.md): guests in the world, invited by post,
-  messenger or in person, or arranged by the GM or operator (phase 1); and
+  messenger or in person, or arranged by the operator (phase 1); and
   guests from elsewhere, away agents who arrive at the meeting place (phase
   2, part A); and people described in `invite`'s `person`, settled by the
   invitation judge (phase 2, part B). Runs use the production Claudeworth mechanics on the
@@ -46,7 +46,7 @@
 
 (defn- start-policy [scenario policy opts]
   (with-redefs [e/load-scenario (constantly (assoc scenario :mock-policy policy))]
-    (e/start-run :claudeworth (merge {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+    (e/start-run :claudeworth (merge {:test? true :llm :mock :offline? true :max-cost 0.20
                                       :world-file world-file :run-id (str (gensym "visits-"))}
                                      opts))))
 
@@ -165,11 +165,9 @@
         (testing "free, once a turn, and offered to every character"
           (is (= :free (a/kind (action run :invite))))
           (is (= 1 (:per-turn (action run :invite))))
-          (is (= #{:gm} (:roles (action run :schedule-visit))))
           (is (str/includes? (rules/agent-brief world "hale") (visits/rules world))))
         (testing "structural checks, with reasons that say what to do"
           (is (= "you can't invite yourself" (check run world "lord-claudeworth" :invite (invite "post" "lord-claudeworth" "10:00"))))
-          (is (= "no one has the id gm" (check run world "lord-claudeworth" :invite (invite "post" "gm" "10:00"))))
           (is (= "no one has the id nobody" (check run world "lord-claudeworth" :invite (invite "post" "nobody" "10:00"))))
           (is (= "Hale lives here" (check run world "lord-claudeworth" :invite (invite "post" "hale" "10:00"))))
           (is (= "go to a post office to send it by post: Post office (post-office)"
@@ -218,7 +216,7 @@
       (finally (e/stop-run run)))))
 
 (deftest arranged-visits-wakes-lapses-and-managed-entries
-  (let [run (start {} {:gm :llm})]
+  (let [run (start {} {})]
     (try
       (testing "the operator's time must be at least the next round's"
         (is (thrown-with-msg? Exception #"the earliest they can be here is Saturday 15 October, 20:00"
@@ -237,13 +235,11 @@
           (is (not (str/includes? (calendar-of run "lord-claudeworth") "Mrs Bell"))))
         (testing "a 01:00 visit keeps its guest in play from 06:00 the day before"
           (is (= (round-at world "1904-10-16T06:00") (:wake (visits/visit world "visit-2")))))
-        (testing "the GM and operator can't edit managed entries"
-          (is (= "that entry is managed by visits; use cancel-visit"
-                 (check run world "gm" :update-calendar-entry {:id "visit-1-host" :description "Changed."})))
-          (is (= "that entry is managed by visits; use cancel-visit"
-                 (check run world "gm" :cancel-calendar-entry {:id "visit-1-guest"})))
+        (testing "the operator can't edit managed entries"
           (is (thrown-with-msg? Exception #"use cancel-visit"
                                 @(e/update-calendar-entry! run "visit-1-host" {:description "Changed."})))
+          (is (thrown-with-msg? Exception #"use cancel-visit"
+                                @(e/cancel-calendar-entry! run "visit-1-guest")))
           (is (thrown? Exception (calendar/command-events world :add {:id "x" :date "1904-10-16" :description "x"
                                                                      :managed-by :visits})))))
       (until! run 1)
@@ -255,7 +251,7 @@
       (is (= :scheduled (status (e/world run) "visit-1")))
       (is (not (hibernating? run "carter")))
       (until! run 9)
-      (testing "a guest who doesn't come lapses, seen by the GM only"
+      (testing "a guest who doesn't come lapses, seen by nobody"
         (is (= :lapsed (status (e/world run) "visit-1")))
         (is (= [:gm] (map :visible-to (of-type run :visits/lapsed)))))
       (until! run 10)
@@ -266,27 +262,19 @@
       (testing "the day before a 01:00 visit, she's woken at 06:00"
         (is (not (hibernating? run "mrs-bell")))
         (is (= #{"visit-1" "visit-2"} (set (map #(get-in % [:data :visit]) (of-type run :visits/reminded))))))
-      (testing "managed entries are never queued for GM review"
+      (testing "managed entries are never marked reviewed"
         (let [managed (set (keep #(when (:managed-by %) (:id %)) (calendar/export-entries (e/world run))))
-              queued (set (mapcat #(keys (get-in % [:data :revisions]))
-                                  (concat (of-type run :calendar/due) (of-type run :calendar/reviewed))))]
+              queued (set (mapcat #(keys (get-in % [:data :revisions])) (of-type run :calendar/reviewed)))]
           (is (= #{"visit-1-host" "visit-1-guest" "visit-2-guest" "visit-3-host" "visit-3-guest"} managed))
           (is (empty? (filter managed queued)))
           (is (every? #(= :pending (get-in (e/world run) [:calendar :entries % :lifecycle :status])) managed))))
       (testing "cancelling a visit not yet begun cancels its entries"
-        (is (= "visit-1 is lapsed; only a visit not yet begun can be cancelled"
-               (check run (e/world run) "gm" :cancel-visit {:id "visit-1"})))
+        (is (thrown-with-msg? Exception #"visit-1 is lapsed; only a visit not yet begun can be cancelled"
+                              @(e/command! run :cancel-visit "visit-1")))
         @(e/command! run :cancel-visit "visit-3")
         (is (= :cancelled (status (e/world run) "visit-3")))
         (is (not (str/includes? (calendar-of run "hale") "Mrs Bell")))
         (is (not (str/includes? (calendar-of run "mrs-bell") "18 October"))))
-      (testing "the GM's schedule-visit makes the same record"
-        (let [args {:who "carter" :date "1904-10-16" :time "15:00" :stay "to see the earl"}
-              _ (is (nil? (check run (e/world run) "gm" :schedule-visit args)))
-              evs ((:on-result (action run :schedule-visit)) (e/world run) "gm" args {})
-              after (reduce w/apply-event (e/world run) evs)]
-          (is (= :gm (:by (visits/visit after "visit-4"))))
-          (is (:told? (visits/visit after "visit-4")))))
       (replay! run)
       (finally (e/stop-run run)))))
 
@@ -298,15 +286,13 @@
         "after hiring's and deliveries' systems; works' returns after it, to see its arrivals")))
 
 (deftest visit-calendar-ids-are-reserved
-  (let [run (start {} {:gm :llm})]
+  (let [run (start {} {})]
     (try
       (let [world (e/world run)]
         (testing "nobody else may add an entry with a visit's id, so a visit never clashes"
-          (is (= "calendar IDs starting \"visit-\" are kept for visits; choose another ID"
-                 (check run world "gm" :add-calendar-entry {:id "visit-1-host" :date "1904-10-16" :description "Mine."})))
           (is (thrown-with-msg? Exception #"are kept for visits"
                                 @(e/add-calendar-entry! run {:id "visit-1-guest" :date "1904-10-16" :description "Mine."})))
-          (is (nil? (check run world "gm" :add-calendar-entry {:id "visiting-day" :date "1904-10-16" :description "Fine."})))))
+          (is (seq (calendar/command-events world :add {:id "visiting-day" :date "1904-10-16" :description "Fine."})))))
       @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay "to see the earl" :known-to ["hale"]})
       (is (= #{"visit-1-host" "visit-1-guest"}
              (set (keep #(when (:managed-by %) (:id %)) (calendar/export-entries (e/world run))))))
@@ -373,20 +359,15 @@
 ;; Phase 2, part A: guests from elsewhere
 
 (def arden
-  "Someone new, as the GM gives them."
+  "Someone new from elsewhere: their fields, as the invitation judge's `new`
+  answer gives them."
   {:name "Mr Arden" :sex "male" :age 34 :from "Ely" :known-as "a curate from Ely"
    :situation "You are Mr Arden, curate of Ely, and you have never met the earl; SECRET-SITUATION."})
 
-(defn- gm-then
-  "A policy: the GM calls `tool` with `args` once, in round `round`;
-  everyone else follows `day`."
-  [round tool args day]
-  (fn [{:keys [role used world] :as ctx}]
-    (if (= :gm role)
-      (if (and (= round (:round world)) (not (some #{(name tool)} used)))
-        {:tool tool :args args}
-        {:tool :done})
-      (mock/scripted-policy day ctx))))
+(def arden-person
+  "Mr Arden as the people writer would make him (visits/write-new-person)."
+  {:name "Mr Arden" :lives "Ely" :persona "A mild, bookish young clergyman."
+   :record {:name "Mr Arden" :age 34 :sex "male" :lives "Ely" :temperament [] :circumstances []}})
 
 (def arden-day
   "The earl waits at the carriage sweep. Mr Arden notes something when he
@@ -403,14 +384,16 @@
 (defn- visible-before [run id round]
   (filter #(and (w/visible-to? % id) (< (:round %) round)) (e/events run)))
 
-(deftest gm-secret-visit-by-someone-new
-  (let [run (start-policy cw/scenario
-                          (gm-then 1 :schedule-visit (merge arden {:date "1904-10-15" :time "22:00" :stay "to call"}) arden-day)
-                          {:gm :llm :gm-check-in-every 1 :visits {:from-away-hours 1}})]
+(deftest secret-visit-by-someone-new
+  (let [run (start-policy cw/scenario #(mock/scripted-policy arden-day %) {:visits {:from-away-hours 1}})]
     (try
+      (let [{:keys [id events]} (visits/away-guest-events (:scenario run) (e/world run) arden-person arden)]
+        (is (= "mr-arden" id))
+        (e/emit! run events))
+      @(e/command! run :schedule-visit {:who "mr-arden" :date "1904-10-15" :time "22:00" :stay "to call"})
       (until! run 1)
       (let [world (e/world run) a (w/agent world "mr-arden")]
-        (testing "the GM's new person is written in the query, spawned and away at once, all :system"
+        (testing "someone new is spawned and away at once, all :system"
           (is (= :away (:status a)))
           (is (= {:name "Mr Arden" :role :guest :lives "Ely" :known-as "a curate from Ely" :sex :male}
                  (select-keys a [:name :role :lives :known-as :sex])))
@@ -419,12 +402,8 @@
           (is (= {:position :guest :household nil} (select-keys (positions/post world "mr-arden") [:position :household])))
           (is (= :system (:visible-to (first (filter #(and (= :agent/spawned (:type %)) (= "mr-arden" (get-in % [:data :agent :id])))
                                                      (e/events run)))))))
-        (testing "nothing called out: the people server's stub and the mock writers"
-          (is (seq (of-type run :bridge/called)))
-          (is (every? #(nil? (get-in % [:data :error])) (of-type run :bridge/called)))
-          (is (empty? (of-type run :adjudication/failed))))
         (let [v (visits/visit world "visit-1")]
-          (is (= {:guest "mr-arden" :by :gm :status :scheduled :told? false}
+          (is (= {:guest "mr-arden" :by :operator :status :scheduled :told? false}
                  (select-keys v [:guest :by :status :told?])))))
       (until! run 4)
       (testing "nobody is told in advance"
@@ -767,7 +746,7 @@
       (is (contains? (get-in world [:state :positions]) :guest) "the catalogue has it")
       (is (= "guest is not a post; use the id of a position to fill"
              (hiring/offer-terms-reason world "lord-claudeworth" {:who "hale" :position "guest"})))
-      (is (not-any? #{:guest :none :gm :caller} (map :id (:positions (hiring/reference world)))))
+      (is (not-any? #{:guest :none :caller} (map :id (:positions (hiring/reference world)))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -913,7 +892,7 @@
       (finally (e/stop-run run)))))
 
 (deftest pugh-the-architect-is-pugh
-  (let [run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :gm :off :start "1904-10-15T08:00"
+  (let [run (e/start-run :claudeworth {:llm :mock :offline? true :test? true :start "1904-10-15T08:00"
                                        :run-id (str (gensym "visits-pugh-"))})]
     (try
       (let [agents (count (:agents (e/world run)))

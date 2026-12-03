@@ -20,7 +20,7 @@
 (defn- says [agent text] {:agent agent :round 1 :tools [] :response {:role "assistant" :content text} :usage {:cost 0.001}})
 
 (deftest metrics-from-a-written-log
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off :run-id (str "rr-" (random-uuid))})
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str "rr-" (random-uuid))})
         _ (e/stop-run run)
         _ (support/replace-llm-log! (:dir run)
                                     [(interp "a" ["walk" "say"] ["ok" "not done: one action at a time"] nil)

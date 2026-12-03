@@ -44,7 +44,7 @@
   (let [run (e/start-run :household (cond-> {:llm :mock
                                              :llm-impl (or llm-impl (llm/mock (fn [{:keys [asked]}]
                                                                                 (if asked (or answer {:tool :let-pass}) {:tool :pass}))))
-                                             :offline? true :test? true :gm :off
+                                             :offline? true :test? true
                                              :world-file world-file :leave-out []
                                              :decider-impl (decisions/mock (stops-policy stoppers))
                                              :run-id (str (gensym "journey-"))}

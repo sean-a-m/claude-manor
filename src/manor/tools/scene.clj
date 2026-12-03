@@ -238,9 +238,8 @@
 (defn away-strip [snap result]
   [:div.away-strip
    (for [ag (w/agents-in-order (:world snap))
-         :when (and (not= :gm (:role ag))
-                    (or (not= :active (:status ag))
-                        (not (contains? (:rooms result) (or (:location ag) (get-in ag [:travel :from]))))))]
+         :when (or (not= :active (:status ag))
+                   (not (contains? (:rooms result) (or (:location ag) (get-in ag [:travel :from])))))]
      [:button.alt (merge (selection "agent" (:id ag)) {:title (agent-tooltip (:world snap) ag)})
       (:name ag) " · " (if (= :active (:status ag))
                          (if (:travel ag) "travelling · location unavailable" "unplaced")

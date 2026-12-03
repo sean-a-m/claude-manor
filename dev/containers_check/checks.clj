@@ -44,7 +44,7 @@
                       opts)))
 
 (defn add!
-  "Add a thing as the GM would; returns its new id."
+  "Add a thing as the operator would; returns its new id."
   [r fields]
   (let [ev (items/added (e/world r) fields :gm)]
     (e/emit! r [ev])

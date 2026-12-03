@@ -14,4 +14,4 @@ Rewrite only what has become plainly false, or what repeats a listed thing:
 - `desc` is at most {{max-desc}} characters, `detail` at most {{max-detail}}; give "" as `detail` to remove it.
 - Never rename the place, and never invent changes nobody made. If everything still holds, give only a short summary: that is the usual answer.
 
-The summary (one sentence, for the GM only) says what you changed, or that nothing needed changing.
+The summary (one sentence, for the record) says what you changed, or that nothing needed changing.

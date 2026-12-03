@@ -63,7 +63,7 @@
 
 (defn main [mode & [suffix]]
   (let [r (e/start-run :claudeworth
-                       (merge {:test? true :max-cost max-cost :max-rounds rounds :gm :off
+                       (merge {:test? true :max-cost max-cost :max-rounds rounds
                                :start "1904-12-21T09:00"
                                :run-id (str "written-check-" (when (= :mock mode) "mock-")
                                             (or suffix (System/currentTimeMillis)))}

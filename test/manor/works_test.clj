@@ -44,7 +44,7 @@
 
 (defn- start-with [scenario day]
   (with-redefs [e/load-scenario (constantly (assoc scenario :mock-policy #(mock/scripted-policy day %)))]
-    (e/start-run :household {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+    (e/start-run :household {:test? true :llm :mock :offline? true :max-cost 0.20
                              :run-id (str (gensym "works-"))})))
 
 (defn- until! [run r]
@@ -996,7 +996,7 @@
   "The trades test world (test/fixtures/visits.edn), Claudeworth's scenario, `day` scripted."
   [day]
   (with-redefs [e/load-scenario (constantly (assoc cw/scenario :mock-policy #(mock/scripted-policy day %)))]
-    (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+    (e/start-run :claudeworth {:test? true :llm :mock :offline? true :max-cost 0.20
                                :world-file "test/fixtures/visits.edn" :run-id (str (gensym "works-trades-"))})))
 
 (deftest a-tradesperson-with-open-work-may-still-take-leave
@@ -1195,7 +1195,7 @@
 (deftest a-gas-fitter-is-sent-for-and-fits-the-gasolier
   (let [scenario (with-scene-judge cw/scenario (constantly {:outcome "as-planned"}))
         run (with-redefs [e/load-scenario (constantly (assoc scenario :mock-policy (tradesman-policy gas-fitter-day)))]
-              (e/start-run :claudeworth {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20 :start "1904-10-15T08:00"
+              (e/start-run :claudeworth {:test? true :llm :mock :offline? true :max-cost 0.20 :start "1904-10-15T08:00"
                                          :world-file "test/fixtures/visits.edn" :run-id (str (gensym "works-gas-"))}))]
     (try
       (until! run 5)

@@ -106,7 +106,7 @@
   (let [run (start)
         world (e/world run)
         added (filter #(= :item/added (:type %)) (e/events run))]
-    (testing "the starting items are added after the agents, visible to the GM only"
+    (testing "the starting items are added after the agents, seen by nobody"
       (is (= 4 (count added)))
       (is (every? #(= :gm (:visible-to %)) added))
       (is (< (apply max (map :id (filter #(= :agent/spawned (:type %)) (e/events run))))
@@ -116,8 +116,6 @@
       (is (= ["clock" "umbrella"] (map :id (items/items-at world "hall"))))
       (is (= ["pipe"] (map :id (items/held-by world "ben"))))
       (is (= ["clock"] (map :id (items/items-where world :fixed?)))))
-    (testing "the GM sees every item"
-      (is (= (items/all world) (:items (prompt/default-gm-view world)))))
     (testing "the item actions are offered, and only with :items"
       (is (every? #(action run %) [:take :put-down :give]))
       (is (not-any? #(#{:take :put-down :give} (:name %)) (e/all-actions (dissoc hamlet/scenario :items))))
@@ -215,7 +213,6 @@
             v (prompt/agent-view (:scenario village) (e/world village) "ana")]
         (is (not (items/enabled? (e/world village))))
         (is (not (str/includes? (pr-str v) "carrying")))
-        (is (not (contains? (prompt/default-gm-view (e/world village)) :items)))
         (e/stop-run village)))
     (e/stop-run run)))
 
@@ -341,9 +338,8 @@
   (let [run (start)
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall
         look (action run :look)]
-    (testing "free, for everyone but the GM, with no arguments and no effect"
+    (testing "free, for everyone, with no arguments and no effect"
       (is (= :free (a/kind look)))
-      (is (not (a/allowed? look :gm)))
       (is (= {} (:args (a/decode-args look "{\"at\": \"clock\"}"))))
       (is (empty? (a/effect-events look world "ada" {}))))
     (testing "the place with its aspects and detail, the items here in detail, owners by name, and what people carry"
@@ -488,9 +484,8 @@
         world (assoc (e/world run) :round 1)          ; Ada and Ben in the hall, 21:00
         work-on (action run :work-on)
         check (fn [world actor args] (a/check work-on world actor args))]
-    (testing "turn-ending, for everyone but the GM"
+    (testing "turn-ending, for everyone"
       (is (= :final (a/kind work-on)))
-      (is (not (a/allowed? work-on :gm)))
       (is (= [work-on] (a/available [work-on] world "ada")))
       (is (not-any? #(= :work-on (:name %)) (e/all-actions (e/load-scenario :village)))))
     (testing "the arguments: 1-6 items, doing 3-400 characters, hours 0.5-4"
@@ -513,7 +508,7 @@
       (is (str/starts-with? (check world "ada" {:items ["teapot"] :doing "mending"}) "teapot is neither here nor carried by you"))
       (let [[travelling] (perform run (at world "ada" "green") "ada" :move {:to "farm"})]
         (is (= "you can't work on things while travelling" (check travelling "ada" {:items ["clock"] :doing "dusting"})))))
-    (testing "the job (seen by the GM) and the occupation that carries its id (seen by the room)"
+    (testing "the job (seen by nobody) and the occupation that carries its id (seen by the room)"
       (let [[after [begun occupied]] (perform run world "ben" :work-on {:items ["clock" "pipe" "clock"] :doing "polishing the clock" :hours 1.5})
             id (str "job-" (inc (:seq world)))]
         (is (= {:id id :actor "ben" :items ["clock" "pipe"] :doing "polishing the clock" :place "hall" :started 1 :due 4}
@@ -522,8 +517,6 @@
         (is (= #{"ada" "ben"} (:visible-to occupied)))
         (is (= {:activity "polishing the clock" :until 4 :job id} (w/busy after "ben")))
         (is (= "Ben is polishing the clock until 22:30." (n/describe occupied (n/names after))))
-        (is (= [(items/job after id)] (:item-jobs (prompt/default-gm-view after))))
-        (is (not (contains? (prompt/default-gm-view world) :item-jobs)))
         (testing "nothing changes while the work goes on"
           (is (= (items/all world) (items/all after))))))
     (testing "half an hour by default"
@@ -977,7 +970,6 @@
         alias (action run :work-on)
         args {:doing "taking stock" :hours 1 :on ["pantry" "pantry"]}]
     (is (= :final (a/kind spend)))
-    (is (not (a/allowed? spend :gm)))
     (is (nil? (a/check spend world "ben" args)))
     (is (= (a/effect-events spend world "ben" args)
            (a/effect-events alias world "ben" {:doing "taking stock" :hours 1 :items ["pantry" "pantry"]})))
@@ -1044,20 +1036,20 @@
   (let [run (start)
         world (assoc (e/world run) :round 3)
         job {:id "job-9" :actor "ben"}
-        announcement (fn [text audience] {:type :gm/announced :round 2 :visible-to audience :data {:text text}})
+        said (fn [text audience] {:type :agent/said :actor "carl" :round 2 :visible-to audience :data {:text text}})
         begun {:type :item/work-begun :round 1 :visible-to :gm :data {:id "job-9"}}
-        events [(announcement "before the job" :all) begun
-                (announcement "the range ran too hot" #{"ben" "ada"})
-                (announcement "for Ada only" #{"ada"})
-                (announcement "for Ben only" #{"ben"})
+        events [(said "before the job" :all) begun
+                (said "the range ran too hot" #{"ben" "ada"})
+                (said "for Ada only" #{"ada"})
+                (said "for Ben only" #{"ben"})
                 {:type :agent/noted :actor "ben" :round 2 :visible-to #{"ben"} :data {:text "private note"}}
                 {:type :llm/usage :round 2 :visible-to :all}
                 {:type :round/ended :round 2 :visible-to :all}
-                (announcement "operator only" :system)
-                (announcement "shared whisper" #{"ben" "ada"})]]
-    (is (= ["[21:30] Announcement: the range ran too hot" "[21:30] Announcement: shared whisper"]
+                (said "operator only" :system)
+                (said "shared whisper" #{"ben" "ada"})]]
+    (is (= (mapv #(str "[21:30] " (n/describe (said % #{}) (n/names world))) ["the range ran too hot" "shared whisper"])
            (recent/scene-lines world events job)))
-    (let [events (into events (map #(announcement (str "line " %) :all) (range 14)))
+    (let [events (into events (map #(said (str "line " %) :all) (range 14)))
           recent (recent/scene-lines world events job)]
       (is (= 10 (count recent))))
     (is (empty? (recent/scene-lines world events (assoc job :id "missing"))))

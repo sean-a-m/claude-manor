@@ -402,8 +402,7 @@
   living participant here, or the actor. Never their fitness (decision 5)."
   [world actor worker]
   (when-not (or (= worker actor)
-                (and (w/active? world worker) (not= :gm (:role (w/agent world worker)))
-                     (space/together? world actor worker)))
+                (and (w/active? world worker) (space/together? world actor worker)))
     (str "no one with id " worker " is here with you; offer work to someone present, or to yourself")))
 
 (defn price-of
@@ -875,7 +874,7 @@
                "then use do-work again to go on")))))
 
 (defn do-work-events
-  "The job for the current phase (seen by the GM), with a :work-order
+  "The job for the current phase (seen by nobody), with a :work-order
   reference {:id :phase}, its :doing the phase's text and its length the
   phase's minutes not yet worked, and the occupation that carries the job
   id (seen by everyone here). The target is the job's item; an install, a

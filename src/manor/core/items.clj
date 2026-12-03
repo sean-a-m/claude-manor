@@ -470,8 +470,8 @@
 ;; Events
 
 (defn init-events
-  "Events adding the starting items (from a scenario's :init), visible to the
-  GM. Marked :start?, so a starting item in a container doesn't make it dirty."
+  "Events adding the starting items (from a scenario's :init), seen by
+  nobody. Marked :start?, so a starting item in a container doesn't make it dirty."
   [items]
   (for [it items]
     {:type :item/added :data {:item it :start? true} :visible-to :gm}))
@@ -537,7 +537,7 @@
                  (catch clojure.lang.ExceptionInfo e {:problem (ex-message e)})))))
 
 (defn split
-  "The `:item/split` event for a `split-part` result: seen by the GM only,
+  "The `:item/split` event for a `split-part` result: seen by nobody,
   since only the move that follows is narrated to anyone."
   [id {:keys [part remainder]}]
   {:type :item/split :visible-to :gm :data {:item id :part part :remainder remainder}})
@@ -546,7 +546,7 @@
   "The `:item/drawn` event: `it` (made with `drawn-item`, in the container
   `from`) is drawn from that container's stock, with `changes` (the stock's
   change, in the finder's shape: {:item from :aspect :stock :from old :to
-  new-or-nil}) if any. Seen by the GM only."
+  new-or-nil}) if any. Seen by nobody."
   [it from changes]
   {:type :item/drawn :visible-to :gm :data (cond-> {:item it :from from} (seq changes) (assoc :changes (vec changes)))})
 

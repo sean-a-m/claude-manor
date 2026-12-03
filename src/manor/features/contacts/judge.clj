@@ -61,9 +61,9 @@
 ;; Whom the recommender could mean
 
 (def ^:private not-work
-  "Roles that are no work on the map: no post, the GM, guests, and callers
+  "Roles that are no work on the map: no post, guests, and callers
   sent for (who are listed as contacts)."
-  #{:none :gm :guest :caller})
+  #{:none :guest :caller})
 
 (defn- title [world role]
   (get-in world [:state :positions role :title] (name role)))

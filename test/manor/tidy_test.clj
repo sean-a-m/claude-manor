@@ -166,7 +166,7 @@
           (is (= "stewing meat" (get-in (items/item world "safe") [:aspects :stock])))
           (is (= "salt" (get-in (items/item world "shelves") [:aspects :lacking])))
           (is (= "put away in the Meat safe" (get-in world [:items-gone "joint" :fate]))))
-        (testing "the marks are cleared, and the event is the GM's alone"
+        (testing "the marks are cleared, and the event is seen by nobody"
           (is (empty? (items/dirty world)))
           (is (= :gm (:visible-to tidied)))
           (is (= ["safe"] (get-in tidied [:data :clears])))
@@ -252,7 +252,7 @@
         (is (= ["box" "safe"] (items/dirty (e/world run))))
         (is (= [{:place "bedroom" :clears ["crate"] :skipped? true}] (map :data (of-type run :items/tidied))))
         (finally (e/stop-run run)))))
-  (testing "a failed answer clears the marks with nothing changed, in a GM event"
+  (testing "a failed answer clears the marks with nothing changed, in an event seen by nobody"
     (let [run (start {:llm-impl (llm/mock (fn [ctx] (if (= :tidy (:role ctx))
                                                        {:tool :tidy :args {:summary "x" :absorbed [{:thing "letter" :into "safe"}]}}
                                                        {:tool :pass})))})]

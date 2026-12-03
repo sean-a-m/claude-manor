@@ -1,1 +1,1 @@
- A place or thing marked `hidden: true` in your view is one that not everyone knows of.
+ A place or thing marked `hidden: true` in your view is one that not everyone knows of. Others come to know of it by being there, by holding it, by finding it, or by being told plainly enough what it is and where; telling someone that clearly is giving the secret away.

@@ -47,7 +47,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/hidden-knowledge-design.md` | hidden places and items that only some people know of (a `:hidden?` tag, a knowledge table per person, each agent's world projected before any view is built); design agreed, phases 1 to 7 built and mock-tested (`manor.knowledge`, the world file's `:hidden?` and `:knowledge` on the fixture `test/fixtures/hidden.edn`, learning from state in `emit!`, sub-files, every agent prompt built from what that person knows, with the `hidden: true` mark and its rules sentence, actions checked and answered on the actor's projection, routes and `find-person` on the mover's or seeker's projection, `find` rolling for a hidden thing the searcher doesn't know); `palace-court` has hidden things and two real runs are reviewed (its sections 13 and 14: two faults found and fixed, a knower finding the person in a hidden room seen; a `find` that comes on a hidden thing and learning from talk not yet); the build order is its section 12; roadmap B32 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
 | `docs/relations-jev-design.md` | Jev-scored numeric-axis relations and belief-framed notes (`manor.core.relations`, `manor.judging.relations`), replacing prose relations and `conversation-judge`; built and real-run verified (`old-test-runs/palace-court-relations-jev-haiku-8r`, section 12), deferred follow-ups in section 11 (revisiting `:inner`, extra triggers, witness updates, temperament tuning); roadmap B33 |
-| `docs/knowledge-jev-design.md` | Jev-scored hidden-knowledge learning from talk, written text, activity discovery (`spend-time`/`act-on`), and bystander witnessing (`walk`/acts); Phase 0 calibrated (`dev/knowledge_eval.clj`, 40/40 checks at $0.0010), Phases 1–4 specced for progressive handoff implementation; extends B32 |
+| `docs/knowledge-jev-design.md` | Jev-scored hidden-knowledge learning from talk, written text, activity discovery (`spend-time`/`act-on`), and bystander witnessing (`walk`/acts); Phase 0 calibrated (`dev/knowledge_eval.clj`, 40/40 checks at $0.0010), Phase 1 (learning from talk, `manor.judging.knowledge`) built and mock-tested; Phases 2–3 and the real run (Phase 5) remain, section 3.6 overriding the phase lists; extends B32 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 
@@ -197,7 +197,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
                    mover takes its party), follow and follow-stop, ask-along (answered at once), the refusals of the taken, leaving, the phrases
                    (resources/prompts/custody/); take-hold and the judged put-down are in judging/item_actions
-    conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events)
+    conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events, its lines as a
+                   decision model reads them, with who heard each: `lines`, `line-entry`)
     goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
     journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
     inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
@@ -235,6 +236,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    the reaction's events and request (`let-pass`, `kept`, `reaction-closing`; `stoppers`, everyone who would stop them);
                    the ruleset's `walk` asks it; dev/traversal_eval.clj tries the questions on the written cases in
                    dev/traversal_cases.edn
+    knowledge.clj  learning of hidden things from what is heard (docs/knowledge-jev-design.md): words heard (`speech`),
+                   the pruned `disclosed-request` (asked only when a speaker knows a hidden subject a hearer doesn't),
+                   `apply-disclosed-answers`, `mock-answers`, `:knowledge/failed`; the engine's
+                   judges/check-conversation-knowledge! and check-events-knowledge! make the call
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
   -- features: what a household can do; each keeps its own judge beside it --
@@ -258,9 +263,9 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
   engine/        its parts, lowest first: prompt (builds agent/GM requests; agent-view = observe + identity +
                  location), run (the run's state, emit!), models (making and recording
-                 model calls), judges (checked narrow calls: work judge, Jev relations updates, steward,
+                 model calls), judges (checked narrow calls: work judge, Jev relations updates, learning hidden things from talk, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations and their relations update), seat (one seat's turn), plain (the plain
+                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations, and their relations and knowledge checks), seat (one seat's turn), plain (the plain
                  interface: a character's text, made into tool calls by the interpreter), work (the tidy
                  pass, jobs ending, the steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc

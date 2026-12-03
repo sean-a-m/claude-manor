@@ -2888,6 +2888,29 @@ in `:init`:
   the finder rates it, one seeded roll is recorded (`:item/search-rolled`), a hit teaches
   the searcher (`:knowledge/learned`), and a miss is the ordinary "not found".
 
+  **Learning from talk** (`manor.judging.knowledge`, docs/knowledge-jev-design.md, Phase 1).
+  Words heard (any event perceived by hearing that carries its words as `:text`, not
+  muffled: something said, whispered or called, including the words said with `ask-along`,
+  its answers, and the answers to someone stopped on a walk) can teach a hidden place or
+  thing. Who heard them is the event's recorded `:visible-to` (the perception filter has
+  already left out whoever couldn't hear), less anyone asleep or hibernating. The run's
+  decision model (`decision/knowledge`, `decisions/knowledge/disclosed.md`, a 3-level score)
+  is asked only when a hidden subject is known to someone who spoke and unknown to someone
+  who heard them: two people who don't know, two who both know, or a world with nothing
+  hidden ask nothing. Listeners who heard the same lines are asked about together, one
+  question a subject; at a score of 1.4 or more each of them learns it
+  (`:knowledge/learned`, re-checked on the live world after the call, so nobody learns twice
+  and a thing hidden again since isn't learned). A conversation's lines are judged once, at
+  its end, all together (`judges/check-conversation-knowledge!`, beside the relations
+  update), and not one by one; other words after the action, query or asking that made
+  them (`judges/check-events-knowledge!`), outside the world's lock. Nothing is asked once
+  the run's cost limit is reached or when a conversation was cut short; a failed call
+  records `:knowledge/failed` (`:system`) and teaches nothing. The mock decider answers 0
+  to every question (`knowledge-judge/mock-answers`), so mock runs learn nothing from talk
+  unless a scenario's `:mock-decide` says otherwise. The rules sentence for knowers
+  (`rules/sections/things-hidden.md`) says that telling someone plainly what and where a
+  hidden thing is gives it away.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as

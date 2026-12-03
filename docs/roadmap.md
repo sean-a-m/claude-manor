@@ -1275,7 +1275,10 @@ hidden aspects, hiding and revealing during a run, and learning from talk come a
 section 10). Learning from talk, written text, activity discovery (`spend-time`/`act-on`), and
 bystander witnessing via Jev is now specced and Phase 0 calibrated (40/40 checks, $0.0010) in
 `docs/knowledge-jev-design.md` (branch/worktree `knowledge-jev`), with Phases 1–4 broken down for
-progressive implementation.
+progressive implementation. Phase 1 (learning from talk: said, whispered, called, a conversation's
+lines, words with `ask-along` and its answers) is built and mock-tested (its "Phase 1 as built");
+written text and witnessing (Phase 2) and uncovering during work (Phase 3) are next, and the
+real run (Phase 5) after them.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 

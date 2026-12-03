@@ -1,6 +1,6 @@
 # Hidden Knowledge Judging via Jev: Learning from Talk, Text, Work, and Witnessing
 
-**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phases 1–4 specced below for progressive handoff implementation. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
+**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk) built and mock-tested; see "Phase 1 as built" after its spec for where it differs. Phases 2–3 next, then the real run (Phase 5); section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
 
 ---
 
@@ -250,6 +250,49 @@ Each phase is self-contained, builds cleanly on the previous one, and must pass 
       - Conversation `:reply` lines do NOT trigger double calls via `resolve.clj` (only 1 batched call at conversation end).
       - Replay reproduces `:known` identically.
       - Existing `hidden_*_test.clj` and full suite remain green (default mock returns `0`).
+
+#### Phase 1 as built
+
+Mock-tested only (`test/manor/knowledge_jev_test.clj`, on `test/fixtures/hidden.edn`); no real
+model has made a `decision/knowledge` call in a run yet.
+
+- **Where.** `manor.knowledge`: `describe-subject`, `local-to?` (methods in `core/space`,
+  `core/items`). `manor.prompts/score-template`: the one score-template parser (find-person,
+  relations, the knowledge judge, the harness). `manor.core.conversation`: `lines`, `heard-by`,
+  `line-entry`, moved down from `judging/relations` so both judges read lines the same way.
+  `manor.judging.knowledge`: `words?`, `speech`, `disclosed-question`, `disclosed-request`,
+  `apply-disclosed-answers`, `mock-answers`, `failed`. `engine/judges`: `check-disclosed!`,
+  `check-conversation-knowledge!`, `check-events-knowledge!`.
+- **Which events are words.** One rule, not a list: an event perceived by hearing
+  (`w/perceived-by`) that carries its words as `:text` and isn't muffled. Today that is
+  `:agent/said` (say, a conversation's line, the words with `ask-along`, `come-along`,
+  `stay-behind`, `let-pass`, `stop-them`), `:agent/whispered` and `:agent/called`. An
+  invitation in person (`:visits/invited`) is heard but carries no `:text`, so it isn't words.
+- **A fourth call site.** The design names three choke points; speech also comes from an
+  `:ask` action's own effect (the words said with `ask-along`), which `engine/ask/run-ask!`
+  applies itself, outside `resolve`. It is checked there, before anyone answers. Answers to an
+  asking, and reactions to a walk stopped, are applied through `resolve!`, so `apply-action!`
+  checks them; `run-query!` therefore checks only its `:on-result`'s events, not everything
+  after `before`, or a reaction's words would be judged twice.
+- **A conversation's lines.** Verified: a line's `:agent/said` (and a gagged speaker's
+  `:person/muffled`) carry `:conversation`; `speech` leaves those to the end-of-conversation
+  check. Words said with an action taken on a line (`ask-along` on a line) don't carry it and
+  are checked when that action is applied. `talk/judge!` no longer gates on the scenario's
+  `:relations`: the relations update keeps that gate, the knowledge check runs regardless.
+- **Answers are applied at the revision asked about.** `disclosed-request`'s `:asked` records
+  each subject's revision; a subject hidden again during the call is not learned (the draft
+  checked only that it was still hidden).
+- **Who heard.** Recorded `:visible-to`, less people asleep or hibernating, the GM and anyone
+  not active (3.6 item 3; the extra check is `listening?` in `judging/knowledge`).
+- **`:knowledge/failed` is `:system`**, as `:relations/failed` is and section 3.4 says; it is an
+  operator's record, not an audit event the GM reads.
+- **The rules.** `rules/sections/things-hidden.md` (and its `plain/` copy), shown only to
+  knowers, now says how others come to know of a hidden thing, so telling it plainly gives it
+  away (3.6 item 9).
+- **The harness.** `dev/knowledge_eval.clj`'s `:disclosed` questions come from
+  `disclosed-question`; its states stay hand-written (the cases are written as decision
+  states, not as worlds), so the request builder's pruning and grouping are tested by the
+  unit tests, not by the harness. Not re-run after the change.
 
 ---
 

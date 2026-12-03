@@ -34,6 +34,7 @@
             [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
+            [manor.engine.judges :as judges]
             [manor.engine.round :as round]
             [manor.engine.run :as run]
             [manor.io.llm :as llm]
@@ -340,11 +341,19 @@
 ;; ---------------------------------------------------------------------------
 ;; Operator commands (applied between rounds)
 
-(defn- operator! [run events-fn]
-  (submit! run #(locking (:world run)
-                  (let [evs (events-fn @(:world run))]
-                    (run/emit! run (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator"))) evs))
-                    evs))))
+(defn- operator!
+  "Emit what `events-fn` makes of the world, between rounds; then, outside
+  the lock, whether someone who saw it noticed a hidden thing it names
+  (judges/check-events-knowledge!)."
+  [run events-fn]
+  (submit! run #(let [[evs emitted]
+                      (locking (:world run)
+                        (let [before (count @(:events run))
+                              evs (events-fn @(:world run))]
+                          (run/emit! run (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator"))) evs))
+                          [evs (subvec @(:events run) before)]))]
+                  (judges/check-events-knowledge! run "operator" emitted)
+                  evs)))
 
 (defn spawn!
   "Add an agent. spec: {:role :farmer :name \"Eva\" :persona \"...\" :model \"...\" :controller :human}"

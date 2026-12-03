@@ -11,6 +11,7 @@
             [manor.core.occupation :as occupation]
             [manor.engine :as e]
             [manor.engine.ask :as ask]
+            [manor.engine.round :as round]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.io.decisions :as decisions]
@@ -545,4 +546,135 @@
                (set (for [{:keys [state asked]} requests]
                       [(:place state) (vec (distinct (mapcat :listeners asked)))]))))
         (is (every? #(= 1 (count (get-in % [:state :bystanders]))) requests)))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Witnessing in the engine (Phase 2c): judges/check-events-knowledge! on an
+;; action's events, the round's sweep and an operator's command
+
+(deftest seeing-a-knower-walk-into-the-priest-hole-teaches-the-onlooker
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      @(e/place! run "tom" "library")
+      (reset! seen [])
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+        (is (= 1 (count @seen)))
+        (is (= :noticed (get-in (first @seen) [:ctx :mode])))
+        (is (= #{["tom" hole]} (learned run from)))
+        (testing "replay gives the same knowledge"
+          (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run))))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-sight-scored-low-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 0.9)})]
+    (try
+      @(e/place! run "tom" "library")
+      (reset! seen [])
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+        (is (= 1 (count @seen)))
+        (is (empty? (learned run from)))
+        (is (not (knows? run "tom" hole))))
+      (finally (e/stop-run run)))))
+
+(deftest no-sight-call-when-nobody-could-notice
+  (letfn [(walk-calls [prepare!]
+            (let [seen (atom [])
+                  run (start {:decider-impl (scoring seen 2.0)})]
+              (try
+                (prepare! run)
+                (reset! seen [])
+                (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+                (count @seen)
+                (finally (e/stop-run run)))))]
+    (testing "Tom elsewhere"
+      (is (zero? (walk-calls (fn [_])))))
+    (testing "Tom asleep in the library"
+      (is (zero? (walk-calls #(do @(e/place! % "tom" "library")
+                                  (e/emit! % [(occupation/occupy (e/world %) "tom" "asleep" 99 {:asleep? true})]))))))
+    (testing "Tom blind in the library"
+      (is (zero? (walk-calls #(do @(e/place! % "tom" "library")
+                                  @(e/afflict! % "tom" {:faculty :sight :level :disabled}))))))
+    (testing "Tom already knowing of the hole"
+      (is (zero? (walk-calls #(do @(e/place! % "tom" "library")
+                                  (e/emit! % [(knowledge/learned (e/world %) "tom" hole)]))))))))
+
+(deftest a-hidden-thing-put-down-in-front-of-someone-is-checked
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      ;; taken before Tom comes, so the taking teaches him nothing
+      (is (:ok (try! run "mrs-ashe" :take {:item "dagger"})))
+      @(e/place! run "tom" "library")
+      (reset! seen [])
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :put-down {:item "dagger"})))
+        (is (= 1 (count @seen)))
+        (is (= #{["tom" dagger]} (learned run from))))
+      (finally (e/stop-run run)))))
+
+(deftest what-an-operator-command-emits-is-checked
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      @(e/place! run "tom" "library")
+      (testing "a placing is seen only where it lands: Tom doesn't see Mrs Ashe put into the priest hole"
+        (reset! seen [])
+        @(e/place! run "mrs-ashe" "priest-hole")
+        (is (empty? @seen))
+        (is (not (knows? run "tom" hole))))
+      (testing "a command whose events name a hidden thing in front of Tom"
+        @(e/place! run "mrs-ashe" "library")
+        (reset! seen [])
+        (let [from (count (e/events run))
+              with-command (assoc-in run [:scenario :commands :drop-dagger]
+                                     (fn [_] [(assoc (dagger-down ["tom"]) :actor "mrs-ashe")]))]
+          @(e/command! with-command :drop-dagger)
+          (is (= 1 (count @seen)))
+          (is (= #{["tom" dagger]} (learned run from)))))
+      (finally (e/stop-run run)))))
+
+(deftest what-the-round-itself-changes-is-checked
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)
+                    :llm-impl (llm/mock (constantly {:tool :pass}))})
+        dropped (atom false)
+        ;; a system whose tick puts the dagger down in front of Tom once, as a
+        ;; delivery or a job's end emits a thing with no agent's action behind it
+        with-system (update-in run [:scenario :systems] (fnil conj [])
+                               {:name :drop-dagger
+                                :tick (fn [_ _] (when (compare-and-set! dropped false true)
+                                                  [(dagger-down ["tom"])]))})]
+    (try
+      @(e/place! run "tom" "library")
+      (reset! seen [])
+      (let [from (count (e/events run))]
+        (round/run-round! with-system)
+        (is (= 1 (count @seen)))
+        (is (= #{["tom" dagger]} (learned run from)))
+        (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run)))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-sight-call-records-a-failure-and-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen :throw)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+        (is (empty? (learned run from)))
+        (is (= 1 (count (filter #(= :knowledge/failed (:type %)) (subvec (e/events run) from))))))
+      (finally (e/stop-run run)))))
+
+(deftest the-default-mock-teaches-nothing-by-sight
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :walk {:to "priest-hole"})))
+        (is (pos? (count (filter #(= "decision/knowledge" (:agent %)) (store/read-llm (:dir run))))))
+        (is (empty? (learned run from))))
       (finally (e/stop-run run)))))

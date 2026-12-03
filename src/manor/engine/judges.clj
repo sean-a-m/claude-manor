@@ -171,19 +171,21 @@
 (defn- check-knowledge!
   "Ask the run's decision model (\"decision/knowledge\", manor.judging.knowledge)
   the request `request-for` makes of the world (nil: nothing to ask), and
-  emit a :knowledge/learned for each person it teaches. Asks nothing when
-  the run's cost limit is reached. The call is made outside the world's
-  lock, on a snapshot; the answers are applied on the live world, so a
-  subject hidden again or learned meanwhile isn't learned twice. A failed
+  emit a :knowledge/learned for each person it teaches, by `apply-answers`
+  (knowledge-judge/apply-disclosed-answers or apply-noticed-answers); `mode`
+  (:disclosed or :noticed) names the question for the call's record. Asks
+  nothing when the run's cost limit is reached. The call is made outside the
+  world's lock, on a snapshot; the answers are applied on the live world, so
+  a subject hidden again or learned meanwhile isn't learned twice. A failed
   call records :knowledge/failed and changes nothing."
-  [run source request-for]
+  [run source mode apply-answers request-for]
   (when-not (run/cost-reached? run)
     (try
       (when-let [{:keys [state questions asked]} (request-for @(:world run))]
         (let [resp (models/decide! run "decision/knowledge" state questions
-                                   {:kind :knowledge :mode :disclosed :source source :asked asked})]
+                                   {:kind :knowledge :mode mode :source source :asked asked})]
           (locking (:world run)
-            (let [evs (knowledge-judge/apply-disclosed-answers @(:world run) asked (:answers resp))]
+            (let [evs (apply-answers @(:world run) asked (:answers resp))]
               (when (seq evs) (run/emit! run evs))))))
       (catch Throwable t
         (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
@@ -193,7 +195,8 @@
   one) disclosed a hidden thing to someone who heard them and didn't know
   of it (`disclosed-request`), by `check-knowledge!`."
   [run source lines]
-  (check-knowledge! run source #(knowledge-judge/disclosed-request % lines)))
+  (check-knowledge! run source :disclosed knowledge-judge/apply-disclosed-answers
+                    #(knowledge-judge/disclosed-request % lines)))
 
 (defn check-conversation-knowledge!
   "After conversation `conv`, whether its lines (among `events`, the
@@ -203,21 +206,38 @@
   (when (seq (:hidden @(:world run)))
     (check-disclosed! run {:conversation (:id conv)} (conversation/lines events (:id conv)))))
 
+(defn- check-noticed!
+  "Whether bystanders who saw `event` (a sight, knowledge-judge/witnessed)
+  noticed a hidden thing it names: one call for each place they stand in
+  (knowledge-judge/noticed-request, on the world as it is now, after the
+  event), each by `check-knowledge!`."
+  [run event]
+  (let [source {:sight (:actor event) :events [(:id event)]}]
+    (doseq [request (or (knowledge-judge/noticed-request @(:world run) event) [])]
+      (check-knowledge! run source :noticed knowledge-judge/apply-noticed-answers
+                        (constantly request)))))
+
 (defn check-events-knowledge!
-  "After an action or a query emitted `events`, whether the words heard among
-  them outside a conversation (knowledge-judge/speech: something said,
-  whispered or called) disclosed a hidden thing to someone who heard them,
-  and whether what each reader among them was shown (an :item/read,
-  knowledge-judge/read-request) disclosed one to them. A conversation's
-  lines are left to `check-conversation-knowledge!`."
+  "After `events` were emitted (by an action or a query of `actor`, or with
+  no agent behind them: the round's own changes, an operator's command,
+  `actor` then naming that source), whether the words heard among them
+  outside a conversation (knowledge-judge/speech: something said, whispered
+  or called) disclosed a hidden thing to someone who heard them, whether
+  what each reader among them was shown (an :item/read,
+  knowledge-judge/read-request) disclosed one to them, and whether someone
+  who saw one of them (knowledge-judge/witnessed) noticed a hidden thing it
+  names. A conversation's lines are left to `check-conversation-knowledge!`."
   [run actor events]
   (when (seq (:hidden @(:world run)))
     (let [heard (knowledge-judge/speech events)]
       (when (seq heard)
         (check-disclosed! run {:speech actor :events (mapv :id heard)} heard))
       (doseq [ev (filter knowledge-judge/reading? events)]
-        (check-knowledge! run {:read (:actor ev) :events [(:id ev)]}
-                          #(knowledge-judge/read-request % ev))))))
+        (check-knowledge! run {:read (:actor ev) :events [(:id ev)]} :disclosed
+                          knowledge-judge/apply-disclosed-answers
+                          #(knowledge-judge/read-request % ev)))
+      (doseq [ev (knowledge-judge/witnessed @(:world run) events)]
+        (check-noticed! run ev)))))
 
 (defn adjudicate
   "Ask the scenario's adjudicator for `task` about `args`, on `world`:

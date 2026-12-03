@@ -1,4 +1,6 @@
 ;; How the Qing court writes the weather (merged over resources/weather.edn): no
 ;; temperature scale, so the temperature is in words only; snow lying in cun and fen,
-;; as the Yu-xue fen-cun reports gave it (docs/weather-design.md, section 6).
-{:units {:temperature :none :depth :cun}}
+;; as the Yu-xue fen-cun reports gave it, and rain in words, since the court gave it as
+;; how deep it soaked the soil (docs/weather-design.md, section 6).
+{:units {:temperature :none :depth :cun}
+ :summary {:units "Give temperatures in words only, never a number: there is no thermometer scale. Give snow in {{depth}}, and rain in words only."}}

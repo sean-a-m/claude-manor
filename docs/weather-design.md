@@ -3,11 +3,11 @@
 **Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
 period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
 summary written by a model at run time, weather only, section 6a). The source data was checked by hand
-(section 3). Phases 1, 2 and 3 of the build order (section 10) are built: `manor.weather`, the
-units, the fetch script, the two sources and the world-file key; the line in agent requests,
-the GM's and the scene judge's, with the slot for the "Lately" line. Phase 1a (the daily summary)
-and phases 4 onwards are not built, so no shipped world shows weather yet. Deviations are in
-section 11.
+(section 3). Phases 1, 1a, 2 and 3 of the build order (section 10) are built: `manor.weather`, the
+units, the fetch script, the two sources and the world-file key; the daily summary written at
+run time (mock-tested); the line in agent requests, the GM's and the scene judge's, with the
+"Lately" line. Phases 4 onwards are not built, so no shipped world shows weather yet, and no
+summary has been written by a real model. Deviations are in section 11.
 
 ## 1. What it is
 
@@ -319,7 +319,7 @@ of a few days, also under `test/fixtures/`):
 1. **Built.** `manor.weather` with the mapping and the words, the pack's `weather.edn` units, the fetch
    script, the two source files (with snow depth), suncalc in `deps.edn`, and the worldfile
    key and checks. Tests on the fixture (`test/manor/weather_test.clj`).
-1a. The daily summary: the digest, the template (and its pack variants), the step in
+1a. **Built.** The daily summary: the digest, the template (and its pack variants), the step in
    `run-round!`, the `:weather/summarised` event and reducer, the mock's placeholder, and the
    "Lately" line.
 2. **Built.** The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
@@ -378,3 +378,33 @@ Phases 2 and 3:
   from the fixture world and from the same world without `:weather`, and checks that the one
   without equals the one with its lines taken out (and, for the GM, the settings in its world
   state), so nothing else differs.
+
+Phase 1a:
+
+- **Where it lives.** The digest, the request, its check, the mock's placeholder, the two events
+  and their reducers are in `manor.weather` (base: it knows no mechanic). The engine's part is
+  `judges/ask-weather-summary` (the checked call, `ask-structured!`, on `:judge-model` or the
+  run's model, logged as agent `"weather"`, role `:weather-summary` for the mock) and
+  `run-weather-summary!` in `manor.engine.round`, right after the steward and before bridges,
+  systems, the calendar and the turns.
+- **Once a day, either way.** Both `:weather/summarised` (`:visible-to :gm`) and
+  `:weather/summary-failed` (`:system`, with the reason) mark the day done, at the world's
+  top-level `:weather-summary-day` as the steward's marker is kept: a failed day is not asked
+  again, and has no "Lately" line (the failure also takes the previous day's text away, so a
+  stale summary never stands for today). The text is at `[:state :weather :lately]` as section 6a
+  says. Not skipped at the cost cap: like the steward, it is one small call a day.
+- **The digest** (`weather/digest`) is metric, as the source is, and JSON in the user message:
+  `today` and each day's `date` in the pack's prose date pattern (`clock/date-pattern`, so with
+  the weekday in England), `lat`, `lon`, then per day `temp_min_c`, `temp_max_c`,
+  `precipitation_mm`, `snowfall_cm`, `snow_lying_noon_cm`, `wind_max_kmh`, `gust_max_kmh` and
+  `hours` (each kind of precipitation, or else the sky, in the pack's words, with its hours). Days
+  the source lacks are left out (a test source has only some).
+- **The units** are said by the words: `resources/weather.edn`'s `:summary :units`, filled with
+  the temperature and depth units' `:called` names (`weather/summary-units`); the Qing pack writes
+  its own (temperature and rain in words only, snow in cun and fen). The model converts. The
+  template is `judges/weather-summary.md` with its tool `judges/tools/weather-summary.md`; one
+  text for every audience, since only the judge model reads it.
+- **The GM's world state** shows `[:state :weather]`, so the GM reads the summary there as well
+  as in its "Lately" line. Left as it is, as phase 2 left the settings.
+- **The transcript** needed nothing: the call shows as agent `weather`, and the events narrate.
+

@@ -19,15 +19,28 @@
   the pack's weather.edn merged over it, see manor.settings/load-weather):
   the bands, the units numbers are written in, and the line's templates.
   Prompts show it with `lines`, rendered from templates for their audience,
-  with the recent weather (`lately`) when the state has it."
+  with the recent weather (`lately`) when the state has it.
+
+  The recent weather is written once a game day by a model at run time
+  (section 6a): `summary-due` says whether today's is still to write,
+  `summary-request` and `summary-check` are the checked call the engine
+  makes from a seven-day `digest`, and the :weather/summarised and
+  :weather/summary-failed events keep it (or its absence) for the day."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [malli.json-schema :as mjs]
+            [manor.actions :as a]
+            [manor.adjudication :as adjudication]
             [manor.clock :as clock]
+            [manor.format :as fmt]
+            [manor.narrate :as n]
             [manor.prompts :as prompts]
-            [manor.settings :as settings])
+            [manor.settings :as settings]
+            [manor.world :as w])
   (:import (java.time LocalDate LocalDateTime ZoneOffset)
            (java.time.format DateTimeFormatter)
+           (java.util Locale)
            (org.shredzone.commons.suncalc SunPosition SunTimes)))
 
 ;; ---------------------------------------------------------------------------
@@ -260,3 +273,161 @@
   (when-let [now (line world)]
     (cond-> [(prompts/render world now-path {:weather now})]
       (lately world) (conj (prompts/render world lately-path {:lately (lately world)})))))
+
+;; ---------------------------------------------------------------------------
+;; The recent weather: one summary a game day (docs/weather-design.md, 6a)
+
+(def summary-days
+  "How many whole days before today the recent weather looks back over."
+  7)
+
+(def max-summary
+  "The longest summary, in characters: one to three sentences."
+  400)
+
+(defn- today ^LocalDate [world] (.toLocalDate (clock/now world)))
+
+(defn summary-due
+  "Today's date (\"1904-12-21\") when the world has weather and today's
+  recent weather is still to write, else nil. A day is written once,
+  whether the call succeeded (:weather/summarised) or not
+  (:weather/summary-failed), so it is due on a run's first round and on
+  the first round of each new day."
+  [world]
+  (when (settings world)
+    (let [date (str (today world))]
+      (when-not (= date (:weather-summary-day world))
+        date))))
+
+(defn- row-at
+  "The source's hour covering the local time `t`, {field value}, or nil."
+  [w {:keys [year fields hours]} ^LocalDateTime t]
+  (some->> (get hours (hour-index year (:utc-offset w) t)) (zipmap fields)))
+
+(defn- round1 [x] (/ (Math/round (* 10.0 x)) 10.0))
+
+(defn- what-fell-or-sky
+  "An hour's weather in a word: the kind of what fell, else the sky."
+  [words {:keys [code] :as hour}]
+  (or (:word (first (filter (fn [{[from to] :codes}] (and code (<= from code to)))
+                            (get-in words [:precipitation :kinds]))))
+      (sky words hour)))
+
+(defn- day-digest
+  "One local day's numbers, from the hours the source has of it, or nil
+  when it has none. Metric, as the source is: the model writes them in the
+  pack's units."
+  [world w source words ^LocalDate date]
+  (let [rows (keep #(row-at w source (.atTime date (int %) 0)) (range 24))
+        noon (row-at w source (.atTime date 12 0))
+        most (fn [k] (apply max (map #(or (k %) 0) rows)))
+        total (fn [k] (round1 (reduce + 0.0 (map #(or (k %) 0) rows))))]
+    (when (seq rows)
+      ;; an array map keeps the keys in this order in the JSON the model reads
+      (apply array-map
+             (concat [:date (.format date (DateTimeFormatter/ofPattern (clock/date-pattern world) Locale/ENGLISH))
+                      :temp_min_c (apply min (map :temp rows))
+                      :temp_max_c (apply max (map :temp rows))
+                      :precipitation_mm (total :precip)
+                      :snowfall_cm (total :snow)]
+                     (when noon [:snow_lying_noon_cm (Math/round (* 100.0 (or (:snow-depth noon) 0)))])
+                     [:wind_max_kmh (most :wind)
+                      :gust_max_kmh (most :gust)
+                      :hours (into (sorted-map) (frequencies (map #(what-fell-or-sky words %) rows)))])))))
+
+(defn digest
+  "The numbers the recent weather is written from: today's date, the rough
+  place and, oldest first, each of the `summary-days` whole days before
+  today that the source has, with its lowest and highest temperature,
+  precipitation and snowfall, the snow lying at noon, the strongest wind
+  and gust, and how many hours each kind of weather lasted. Nil when the
+  world has no weather."
+  [world]
+  (when-let [w (settings world)]
+    (let [source (load-source (:source w))
+          words (words world)
+          day (today world)]
+      (array-map
+       :today (.format day (DateTimeFormatter/ofPattern (clock/date-pattern world) Locale/ENGLISH))
+       :lat (:lat w) :lon (:lon w)
+       :days (vec (keep #(day-digest world w source words (.minusDays day (long %)))
+                        (range summary-days 0 -1)))))))
+
+(defn summary-units
+  "How the recent weather's writer is told to write numbers: the words'
+  :summary :units, filled with the names of their temperature and depth
+  units (:summary :temperature-none when the temperature is in words only)."
+  [words]
+  (let [{:keys [temperature depth]} (:units words)]
+    (fill (get-in words [:summary :units])
+          {:temperature (or (get-in words [:temperature-units temperature :called])
+                            (get-in words [:summary :temperature-none]))
+           :depth (get-in words [:depth-units depth :called])})))
+
+(def ^:private summary-schema
+  [:map [:text [:string {:min 1 :max max-summary}]]])
+
+(def ^:private summary-tool-name "summarise_weather")
+
+(defn summary-request
+  "The checked call that writes today's recent weather from the `digest`:
+  {:messages :tools}. Weather only, in the pack's units (`summary-units`),
+  from judges/weather-summary.md."
+  [world digest]
+  {:tools [{:type "function"
+            :function {:name summary-tool-name
+                       :description (prompts/render world "judges/tools/weather-summary.md" {})
+                       :parameters (mjs/transform summary-schema)}}]
+   :messages [{:role "system"
+               :content (prompts/render world "judges/weather-summary.md"
+                                        {:units (summary-units (words world))
+                                         :max-summary max-summary})}
+              {:role "user"
+               :content (str "## The weather\n```json\n" (fmt/->json digest) "\n```\n\n"
+                             "Call `" summary-tool-name "` now.")}]})
+
+(defn summary-check
+  "Check a `summarise_weather` response: {:text} or {:error reason}."
+  [response]
+  (adjudication/answer summary-tool-name response
+                       (fn [raw]
+                         (let [{:keys [args error]} (a/decode-args {:args summary-schema} raw)]
+                           (cond error {:error error}
+                                 (str/blank? (:text args)) {:error "text is blank"}
+                                 :else {:text (str/trim (:text args))})))))
+
+(def mock-summary-text
+  "What the mock writes for the recent weather, the same every day."
+  "Recent days have been unremarkable.")
+
+(defn mock-summary
+  "For mock runs: the fixed placeholder."
+  [_ctx]
+  {:tool (keyword summary-tool-name) :args {:text mock-summary-text}})
+
+(defn summarised
+  "The GM-only event that keeps today's recent weather."
+  [date text]
+  {:type :weather/summarised :visible-to :gm :data {:date date :text text}})
+
+(defn summary-failed
+  "The system event for a day whose recent weather wasn't written: that day
+  has no \"Lately\" line."
+  [date reason]
+  {:type :weather/summary-failed :visible-to :system :data {:date date :reason reason}})
+
+(defmethod w/apply-event :weather/summarised [world {{:keys [date text]} :data}]
+  (-> world
+      (assoc-in [:state :weather :lately] text)
+      (assoc :weather-summary-day date)))
+
+(defmethod w/apply-event :weather/summary-failed [world {{:keys [date]} :data}]
+  (-> world
+      (update-in [:state :weather] dissoc :lately)
+      (assoc :weather-summary-day date)))
+
+(defmethod n/describe :weather/summarised [{{:keys [date text]} :data} _]
+  (str "The recent weather, written for " date ": " text))
+
+(defmethod n/describe :weather/summary-failed [{{:keys [date reason]} :data} _]
+  (str "The recent weather for " date " was not written: " reason))

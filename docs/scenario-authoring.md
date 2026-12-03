@@ -3563,6 +3563,20 @@ mechanic. A world without it has none at all.
   (`weather/lately.md`, `judges/scene-weather-lately.md`). A world without `:weather` shows
   nothing: its requests are what they were before weather existed. Weather is public: everyone
   gets the same line, indoors or out, and reads it as the weather outside.
+- **The recent weather** (the "Lately" line): once a game day, on the run's first round and the
+  first round of each new day, after the steward and before anyone acts, one checked call to the
+  judge model (`:judge-model`, else `:model`; logged as agent `weather`) writes one to three
+  sentences of the last days' weather from a digest of the source (`weather/digest`: each of the
+  seven days before today the source has, its lowest and highest temperature, rain and snowfall,
+  snow lying at noon, strongest wind and gust, and the hours of each kind of weather). Weather
+  only: never what it did to roads, ponds or anything else. It is written in the pack's units,
+  which the pack's `weather.edn` `:summary :units` tells it (with the units' `:called` names);
+  the template is `judges/weather-summary.md`. The text is kept as `{:type :weather/summarised
+  :visible-to :gm :data {:date :text}}`, its reducer puts it at `[:state :weather :lately]`, and
+  replay reads it from the log without a call. A call that still fails after the usual retries
+  is a `:weather/summary-failed` system event: no "Lately" line that day, and the day isn't asked
+  again. Mock runs answer with a fixed placeholder (`weather/mock-summary-text`). A world without
+  weather makes no call.
 - **What counts as weather:** a `[:state :weather]` map with a string `:source`. A scenario of its
   own may keep something else there (the village keeps its daily weather there); that is not
   read as this weather.

@@ -1,10 +1,10 @@
 (ns manor.engine.round
   "One round, in order: arrivals, releases, coming to and hibernation; the tidy
-  judge; work that ends;
-  the steward; approved act-bridges; world systems; each schedule group's
-  turns; the GM if anything triggers it. Calendar review runs before turns.
+  judge; work that ends; the steward; the recent weather, once a game day;
+  approved act-bridges; world systems; each schedule group's turns; the GM if anything triggers it. Calendar review runs before turns.
   See manor.engine for the outline."
-  (:require [manor.engine.resolve :as resolve]
+  (:require [manor.engine.judges :as judges]
+            [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.engine.seat :as seat]
             [manor.engine.work :as work]
@@ -15,6 +15,7 @@
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as physical-changes]
             [manor.core.space :as space]
+            [manor.weather :as weather]
             [manor.world :as w]))
 
 (defn- schedule
@@ -73,6 +74,21 @@
             (run/emit! run [{:type :action/rejected :actor agent-id :visible-to #{agent-id}
                              :data {:action (name (:name action)) :reason reason}}])))))
     results))
+
+(defn- run-weather-summary!
+  "Write the recent weather once a game day, on its first round, before
+  anyone acts (docs/weather-design.md, section 6a): one checked call from
+  the seven-day digest, kept as :weather/summarised. A failed call is a
+  :weather/summary-failed system event, and the day has no \"Lately\" line.
+  Either marks the day done, so it isn't asked again. A world without
+  weather asks nothing."
+  [run]
+  (let [world @(:world run)]
+    (when-let [date (weather/summary-due world)]
+      (let [{:keys [verdict failure]} (judges/ask-weather-summary run world (weather/digest world))]
+        (run/emit! run [(if verdict
+                          (weather/summarised date (:text verdict))
+                          (weather/summary-failed date failure))])))))
 
 (defn- run-approved-bridges! [run]
   (doseq [[req-id {:keys [bridge bridge-args action args requester status]}] (:pending-bridges @(:world run))
@@ -189,6 +205,7 @@
       (work/run-tidy! run)
       (work/finish-jobs! run ending))
     (work/run-steward! run)
+    (run-weather-summary! run)
     (run-approved-bridges! run)
     (run-systems! run)
     (work/run-place-reviews! run)

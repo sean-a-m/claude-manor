@@ -1,7 +1,8 @@
 (ns manor.weather-test
-  "The outdoor weather (manor.weather, docs/weather-design.md, phase 1): the
-  hour for a time, the sun, the words in each pack's units, and the world
-  file's :meta :weather. On test/fixtures/weather-source.edn and
+  "The outdoor weather (manor.weather, docs/weather-design.md): the hour for
+  a time, the sun, the words in each pack's units, the world file's
+  :meta :weather, the line in requests, and the recent weather written once
+  a game day. On test/fixtures/weather-source.edn and
   test/fixtures/weather.edn; the words are read from the packs' data, never
   written here."
   (:require [clojure.string :as str]
@@ -9,13 +10,17 @@
             [manor.core.items.work :as item-work]
             [manor.core.worldfile :as worldfile]
             [manor.engine :as e]
+            [manor.engine.judges :as judges]
             [manor.engine.prompt :as prompt]
             [manor.format :as fmt]
+            [manor.io.llm :as llm]
+            [manor.io.store :as store]
             [manor.judging.scene :as item-judge]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
             [manor.test-support :as support]
-            [manor.weather :as weather])
+            [manor.weather :as weather]
+            [manor.world :as w])
   (:import (java.time LocalDateTime)))
 
 (use-fixtures :once support/with-runs)
@@ -276,3 +281,107 @@
             (is (nil? (weather/line other)))
             (is (= (:content (second (agent bare))) (:content (second (agent other))))))))
       (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; The recent weather, once a game day (phase 1a)
+
+(defn- weather-run
+  "A mock run on the fixture world, its model `llm` if given, starting at
+  `start` if given."
+  [prefix & [{:keys [llm start]}]]
+  (e/start-run :household (cond-> {:llm :mock :offline? true :test? true :gm :off
+                                    :world-file "test/fixtures/weather.edn" :leave-out []
+                                    :run-id (str (gensym prefix))}
+                            llm (assoc :llm-impl llm)
+                            start (assoc :start start))))
+
+(defn- rounds! [run n]
+  (e/auto! run n)
+  (is (= :idle (e/wait-idle run 60000)))
+  run)
+
+(defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
+
+(defn- weather-calls [run] (filter #(= "weather" (:agent %)) (store/read-llm (:dir run))))
+
+(deftest the-digest-is-read-from-the-source
+  (let [d (weather/digest (world "1904-12-19T08:00"))
+        hours (map #(first (get-in (weather/load-source source) [:hours %])) (range 8424 8448))]
+    (testing "only the days before today the source has: here 18 December"
+      (is (= 1 (count (:days d))))
+      (is (= 52.3 (:lat d))))
+    (let [day (first (:days d))]
+      (testing "the day's numbers come from its hours"
+        (is (= (apply min hours) (:temp_min_c day)))
+        (is (= (apply max hours) (:temp_max_c day)))
+        (is (= 3.0 (:precipitation_mm day)))
+        (is (= 2.2 (:snowfall_cm day)))
+        (is (= 2 (:snow_lying_noon_cm day)))
+        (is (= 30 (:wind_max_kmh day)))
+        (is (= 55 (:gust_max_kmh day))))
+      (testing "the hours of each kind of weather add up to the day"
+        (is (= 24 (reduce + (vals (:hours day)))))
+        (let [snow (:word (first (filter #(= [71 77] (:codes %))
+                                         (get-in (weather/words (world "1904-12-19T08:00")) [:precipitation :kinds]))))]
+          (is (= 4 (get (:hours day) snow)) "the snowy afternoon, by the kind that fell")))))
+  (testing "no weather, no digest"
+    (is (nil? (weather/digest {:clock {:start "1904-12-19T08:00" :minutes-per-round 30} :round 1 :state {}})))))
+
+(deftest the-recent-weather-is-written-once-a-game-day
+  ;; 23:00 on the 19th: rounds 1-2 that day, rounds 3-4 on the 20th
+  (let [run (rounds! (weather-run "weather-lately-" {:start "1904-12-19T23:00"}) 4)
+        summaries (of-type run :weather/summarised)]
+    (try
+      (testing "on the first round of each day, before anyone acts, and not again that day"
+        (is (= ["1904-12-19" "1904-12-20"] (map #(get-in % [:data :date]) summaries)))
+        (is (= [1 3] (map :round summaries)))
+        (is (= 2 (count (weather-calls run))))
+        (is (every? #(= :gm (:visible-to %)) summaries)))
+      (testing "the mock's placeholder is kept and shown as the Lately line"
+        (is (= weather/mock-summary-text (weather/lately (e/world run))))
+        ;; the source has no hours of the 20th, so the lines are read on the 19th
+        (is (some #{(prompts/render (e/world run) "weather/lately.md" {:lately weather/mock-summary-text})}
+                  (weather/lines (assoc (e/world run) :round 2) "weather/now.md" "weather/lately.md"))))
+      (testing "the call is given the digest, weather only, in the pack's units"
+        (let [user (:content (second (:messages (first (weather-calls run)))))]
+          (is (str/includes? user (fmt/->json (weather/digest (assoc (e/world run) :round 1)))))))
+      (testing "replay reproduces it without a call"
+        (let [loaded (e/load-run (:id run) {:test? true :llm :mock :offline? true})]
+          (is (= (e/world run) (e/world loaded)))
+          (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
+          (is (= weather/mock-summary-text (weather/lately (e/world loaded))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-summary-gives-no-lately-line
+  (let [calls (atom 0)
+        llm (llm/mock (fn [{:keys [role]}]
+                        (if (= role :weather-summary)
+                          (do (swap! calls inc) {:tool :summarise_weather :args {:text ""}})
+                          {:tool :pass})))
+        run (rounds! (weather-run "weather-failed-" {:llm llm}) 2)]
+    (try
+      (is (= 1 (count (of-type run :weather/summary-failed))) "one failure for the day, not asked again")
+      (is (= judges/max-attempts @calls) "the usual checked-answer retries")
+      (is (empty? (of-type run :weather/summarised)))
+      (is (nil? (weather/lately (e/world run))))
+      (is (= 1 (count (weather/lines (e/world run) "weather/now.md" "weather/lately.md"))) "the hour's line stays")
+      (is (= :system (:visible-to (first (of-type run :weather/summary-failed)))))
+      (finally (e/stop-run run)))))
+
+(deftest no-weather-no-summary
+  (let [calls (atom 0)
+        llm (llm/mock (fn [{:keys [role]}] (when (= role :weather-summary) (swap! calls inc)) {:tool :pass}))
+        run (rounds! (e/start-run :household {:llm :mock :llm-impl llm :offline? true :test? true :gm :off
+                                              :run-id (str (gensym "weather-none-"))})
+                     2)]
+    (try
+      (is (zero? @calls))
+      (is (empty? (filter #(= "weather" (namespace (:type %))) (e/events run))))
+      (finally (e/stop-run run)))))
+
+(deftest the-summary-request-in-each-packs-units
+  (doseq [pack ["settings/test" "settings/england-1904" "settings/qing-palace"]
+          :let [wd (world "1904-12-19T08:00" {:pack-path pack})
+                system (:content (first (:messages (weather/summary-request wd (weather/digest wd)))))]]
+    (testing pack
+      (is (str/includes? system (weather/summary-units (weather/words wd)))))))

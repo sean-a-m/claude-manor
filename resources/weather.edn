@@ -8,15 +8,17 @@
  ;; band's words only) and of :depth-units
  :units {:temperature :celsius :depth :cm}
 
- :temperature-units {:celsius {:scale 1 :offset 0 :text "{{n}}°C"}
-                     :fahrenheit {:scale 1.8 :offset 32 :text "{{n}}°F"}}
+ ;; :called is how the recent weather's writer is told the unit (:summary below)
+ :temperature-units {:celsius {:scale 1 :offset 0 :text "{{n}}°C" :called "degrees Celsius"}
+                     :fahrenheit {:scale 1.8 :offset 32 :text "{{n}}°F" :called "degrees Fahrenheit"}}
 
  ;; depth, from centimetres: :per-cm is how many of the unit (with :step) or of the
  ;; smallest component (with :components) make a centimetre; rounded to the :step or
  ;; to whole components, at least one of them when there is any snow at all
- :depth-units {:cm {:per-cm 1 :step 1 :singular "centimetre" :plural "centimetres"}
-               :inch {:per-cm 0.3937 :step 0.5 :singular "inch" :plural "inches"}
-               :cun {:per-cm 3.125 :components [{:value 10 :name "cun"} {:value 1 :name "fen"}]}}
+ :depth-units {:cm {:per-cm 1 :step 1 :singular "centimetre" :plural "centimetres" :called "centimetres"}
+               :inch {:per-cm 0.3937 :step 0.5 :singular "inch" :plural "inches" :called "inches"}
+               :cun {:per-cm 3.125 :components [{:value 10 :name "cun"} {:value 1 :name "fen"}]
+                     :called "cun and fen (a cun is about 3.2 cm, ten fen to the cun)"}}
 
  :temperature [{:below -5 :word "bitter frost"}
                {:below 0 :word "freezing"}
@@ -69,4 +71,11 @@
 
  :text {:temperature "{{number}} ({{band}})"
         :line "{{conditions}}; {{light}}."
-        :snow-lying "Snow lying about {{depth}} deep."}}
+        :snow-lying "Snow lying about {{depth}} deep."}
+
+ ;; the recent weather, written once a game day by a model from metric numbers
+ ;; (judges/weather-summary.md): how it is told to write them. {{temperature}} is the
+ ;; temperature unit's :called, or :temperature-none when the units are :none;
+ ;; {{depth}} is the depth unit's :called
+ :summary {:units "Write temperatures in {{temperature}}, and amounts of rain and snow in {{depth}}."
+           :temperature-none "words only, never a number (there is no thermometer scale)"}}

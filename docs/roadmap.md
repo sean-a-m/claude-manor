@@ -1299,14 +1299,15 @@ Left (design section 11):
 - **Tuning:** populate the `:temperament` multiplier matrix and tune deadzone/band thresholds from
   multi-day runs.
 
-### B34. Weather: phases 1 to 3 built (2026-12-03)
+### B34. Weather: phases 1 to 3 and the daily summary built (2026-12-03)
 
 The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
 world's rough location, shown as one line beside the time in agent, GM and scene-judge prompts;
 nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
 build order: [weather-design.md](weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
-the sources and the world-file key; the line in agent, GM and scene-judge requests) are built;
-the daily summary (1a) and the shipped worlds' `:weather` are next.
+the sources and the world-file key; the line in agent, GM and scene-judge requests) and the daily
+summary written at run time (1a, mock-tested) are built; the shipped worlds' `:weather` and a real
+run are next.
 
 ## C. Known issues and small fixes
 

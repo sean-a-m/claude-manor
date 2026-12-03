@@ -216,6 +216,8 @@ must call.
 | `judges/scene-between.md` | The scene judge, in a world with between records only: the `between` on its `place` (a door, a gate, a window between the place and another, `to`), seen from both places; its `desc` doesn't change, its aspects change as the place's do, through `changes` with its id | `items.judge/judge-instructions`, as `scene.md`'s `between` | |
 | `judges/scene-weather.md` | The scene judge, in a world with weather only: the weather outside now, under `# The activity` after `- Time:` | `weather/lines` (from `items.judge/judge-request`) | `weather` (`weather/line`) |
 | `judges/scene-weather-lately.md` | The scene judge: the recent weather after `scene-weather.md`, when `[:state :weather :lately]` holds it | ″ | `lately` |
+| `judges/weather-summary.md` | The recent weather's writer, once a game day in a world with weather (docs/weather-design.md, 6a): the weather of the last days only, never what it did to anything; the user message is the seven-day digest as JSON (in code, `weather/summary-request`) | `weather/summary-request` (from `judges/ask-weather-summary`) | `units` (`weather/summary-units`: the pack's `weather.edn` `:summary :units`, filled with its units' names), `max-summary` |
+| `judges/tools/weather-summary.md` | Its `summarise_weather` tool | ″ | |
 | `judges/scene-work.md` | The scene judge on a work's job: weigh the worker's fitness (position or trade against the plan's `who`) with the luck, the outcomes, `work.item` for any flawed work (an alter's the whole thing as it now is; a name only for a new thing, no renames), `work.place-aspects` and optionally `work.place-desc`/`work.place-detail` for a flawed alter of the place (never the same aspects through `changes`), the work happening only through `work` (never `made`, `gone`, `absorbed` or `moved` for it), side effects in the ordinary fields | `works/work-brief` (the scenario's `:items :work-brief`, joined by `items.judge/judge-request`) | |
 | `judges/brief.md` | The scene judge's "## The setting": the household's brief | `ruleset.rules/judge-brief` | `setting`, `mechanics` (`brief-architect.md`, `brief-deliveries.md` when those exist) |
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
@@ -383,7 +385,7 @@ The outdoor weather, in a world with `:meta :weather` only (`manor.weather/lines
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
 | `weather/now.md` | The weather outside now | `weather/lines` (from `prompt/agent-request`, `prompt/gm-messages`) | `weather` (`weather/line`: temperature, sky, what falls, wind, light, snow lying) |
-| `weather/lately.md` | The recent weather, the line after `now.md`, when `[:state :weather :lately]` holds it (written once a game day, section 6a) | ″ | `lately` |
+| `weather/lately.md` | The recent weather, the line after `now.md`, when `[:state :weather :lately]` holds it (written once a game day by `judges/weather-summary.md`, section 6a) | ″ | `lately` |
 
 ## The GM (`gm/`)
 

@@ -2562,8 +2562,8 @@ reads it. Opt in with a scenario `:inner` entry:
   and the GM (the default GM view's agents), the operator (each person's panel page, `/agent/<id>`) and the judges.
   Never `people-here`, `look`, or any other agent's request. Privacy comes from where it's put,
   not from checking text.
-- **What changes it:** the work judge, the conversation judge and the nightly steward (below,
-  and The nightly steward, which updates sleepers' inner state for the night that passes). The work judge sees
+- **What changes it:** the work judge and the nightly steward (below,
+  and The nightly steward, which updates sleepers' inner state for the night that passes). Conversations do not update `:inner` (the `conversation-judge` was retired in favour of Jev-scored relations; see Relations below). The work judge sees
   everyone present's inner state and may change the judged people's (the worker, and the
   people named in `on` who are still there), never a bystander's. Its answer's `inner: [{person, key, value}]` list is checked in
   `item-judge/judgement` (given the scenario's `:inner`): the person is judged ("you may change
@@ -2577,43 +2577,13 @@ reads it. Opt in with a scenario `:inner` entry:
   about the world, and how they took what happened is judged as someone who holds those
   beliefs, not as a neutral or kindly observer would; the summary is read by everyone present, so it says only what they could see or
   hear, never anyone's inner state.
-- **The conversation judge** (`manor.judging.conversation`): when a conversation ends
-  in a scenario with `:inner`, one narrow call (`judges/ask-conversation-judge`, recorded in
-  the llm log as agent `"conversation-judge"`, model `:judge-model` or else `:model`) judges how
-  it left its members, before the initiator's summary is returned, so their next step and
-  everyone's later turns see the result. It's skipped when the conversation was cut short (at
-  the cost limit or by an error) or the run's cost limit is reached; one where nobody answered
-  is still judged. Its request has the place and time; each member, including those who left
-  part-way, with id, name, persona, situation, outlook, appearance, aspects and inner state
-  (every fixed key, with when each entry was set); and the conversation's lines in order
-  (`:agent/said`, `:conversation/silent`, `:conversation/left`), each as `{person, says}` or
-  `{person, does}`, with `heard_by` (the members who heard it, from the event's `:visible-to`)
-  when not every member did. Nothing about anyone else: no other rooms, no bystander. Its tool
-  is `react {inner: [{person, key, value}], summary}`, the summary at most 300 characters; the
-  `inner` list is checked as the work judge's, with the members as the judged people (a
-  bystander who overheard can't be changed), and a bad answer is sent back once. It's told, in
-  this sense: an empty answer is normal; judge each member from what they said and heard and
-  how they were before, as someone who holds the beliefs in their outlook, not as a neutral or
-  kindly observer would (two members can come away quite differently); change only what the conversation would, and
-  only the members'; the summary is for the record, read by nobody in the simulation. Its
-  verdict is a GM-only `:conversation/judged {:about id :summary}` (narrated `The conversation
-  judge on conv-12: ...`), then the members' changes; a failure leaves everything as it was,
-  with an operator-only `:conversation/judge-failed {:about id :reason}`. These hold the id
-  as `:about`, not `:conversation`, so they aren't among the conversation's own events. No
-  member is told.
 - **The event:** the changes go in GM-only `:person/inner-changed` events, one per changed
-  person, emitted right after the job's `:item/work-done` (which holds no inner state), the
-  `:conversation/judged`, or the place's `:items/stewarded` (which holds none either):
-  `{:person id :source {:job id} :changes [{:key k :from v :to v'}]}`, or `:source
-  {:conversation id}` or `{:steward "1904-10-16"}` (`:to` nil when cleared). Its reducer sets `:inner` and `:inner-at` (the event's round). The person gets no
+  person, emitted right after the job's `:item/work-done` (which holds no inner state) or the place's `:items/stewarded` (which holds none either):
+  `{:person id :source {:job id} :changes [{:key k :from v :to v'}]}`, or `:source {:act id}` or `{:steward "1904-10-16"}` (`:to` nil when cleared). Its reducer sets `:inner` and `:inner-at` (the event's round). The person gets no
   line in their event window; the transcript reads `Lady Ashby, inside (job job-12): mood
   "pleased with Dawson's work"; body cleared.`
 - **Mock runs:** `item-judge/mock-judge` leaves inner state alone. A scenario's `:mock-judge`
-  may return `:inner` in its args (the dressing fixture's does). The conversation judge
-  (`role :conversation-judge`, with `:conversation {:id :initiator :members}` and `:lines`, the
-  line events, in its context) goes to the scenario's `:mock-conversation-judge`, or else
-  `conversation-judge/mock-judge`, which changes nothing; `conversation-judge/heard-by` gives
-  the members who heard a line. The default mock steward changes no inner state either (see
+  may return `:inner` in its args (the dressing fixture's does). The default mock steward changes no inner state either (see
   The nightly steward).
 - **What to tell agents,** in the brief or rules, in this sense (Claudeworth's `rules` has
   it): *Under `you`, `inner` says how you are inside now: your spirits, how your body is, what's
@@ -2621,63 +2591,66 @@ reads it. Opt in with a scenario `:inner` entry:
   what's said to you and how you sleep. Let it colour what you do and say, as anyone's would.*
   Don't invite them to manage or improve it.
 
-### Relations (`manor.core.relations`)
+### Relations (`manor.core.relations`, `manor.judging.relations`)
 
-A person's relations are how they have felt toward each other person, and why: for each other
-person, a queue of judged entries, oldest first, the last being how they feel now. Only judges add
-entries, never the person; nobody edits or removes one, and the oldest goes when the queue is
-full. Opt in with a scenario `:relations` entry beside `:inner` (the engine refuses `:relations`
-without `:inner`, since the same judges change both):
+A person's relations track directional numeric scores along fixed axes toward each other person,
+updated by the run's decision model (`:decision-model`, `~typesafe/jev-latest`) and rendered to the
+holder as belief-framed notes (`docs/relations-jev-design.md`). Opt in with a scenario `:relations`
+entry (independent of `:inner`; `true` or `{}` uses the setting pack's axes and tuning, or a map
+overrides `:axes`, `:axis-order` and `:tuning`):
 
 ```clojure
-:relations {:keep 20}     ; entries kept toward each other person (default 20)
+:relations {}     ; or {:tuning {:deadzone 0.5 ...} :axes {...}}
 ```
 
-- **Shape:** `[:agents id :relations]` is `{other-id [{:feeling :because :round :source}]}`.
-  `feeling` is the holder's own feeling, a word or a short phrase (at most 40 characters);
-  `because` says why, written to the holder: "you" is them and the other person is named
-  ("Mrs Thorne scolded you for spilling the sugar", in a world with a Mrs Thorne), at most 160 characters. A queue starts
-  the first time an entry names someone, so people who come during the run need nothing set up.
-  Any agent but the holder and the GM can be named, whatever their status. Code checks only
-  structure, never the wording.
-- **How much is shown** is two constants in `manor.core.relations`: `view-entries` (3),
-  the latest entries the holder's view shows toward each person, and `judge-entries` (5), the
-  latest a judge sees toward each other judged person.
-- **Where it comes from:** a world-file agent or an `:init` agent spec may give starting
-  `:relations`, by character id: `{"cal" [{:feeling "wary" :because "Cal read your letters"}]}`,
-  oldest first. `worldfile/problems` checks the shape; the engine refuses them in a scenario
-  without `:relations`, and once the cast is spawned checks that they name other people of the
-  cast and hold at most `:keep` entries toward each. They're given after the whole cast is
-  spawned, at round 0 with the source `{:start true}`. The ruleset drops starting relations
-  toward people left out with `:leave-out`. The exported `map.edn` writes the live relations
-  back to the file's agents, feelings and reasons only, toward people of the starting cast.
-- **Who sees it:** the holder, under `:you :feelings-toward` in their view, only for the people
-  in their `people-here` (so not for people elsewhere, and nobody's when they can't see), keyed
-  `"Mrs Thorne (mrs-thorne)"`, each `{at, feeling, because}`. Also the GM (the default GM view's
-  agents have `:feelings-toward`, the latest entry toward each person), the operator (the panel's
-  agent page and the scene inspector) and the judges. Never anyone else's request.
-- **What adds to it:** the work judge (for `spend-time` and `act-on`) and the conversation
-  judge, only among the people they already judge: `person` and `toward` are both judged people
-  (the worker and the people named who are still there, or the conversation's members). Each
-  judged person's entry in their requests has `feelings_toward` (`{other-id [{at, feeling,
-  because}]}`, only toward the other judged people), the tool has `relations: [{person, toward,
-  feeling, because}]`, and the instructions a "Relations" section
-  (`resources/prompts/judges/relations.md`). Checks (`relations/checked-entries`): both ids are
-  judged and differ, the holder isn't dead, at most one entry per pair, and the lengths; a bad
-  answer is sent back once. The nightly steward never touches relations, and nothing adds them
-  for overheard talk or people only talked about.
-- **The event:** GM-only `:person/relations-changed {:person id :source src :keep k :entries
-  [{:toward :feeling :because}]}`, one per holder per verdict, after the inner-state changes;
-  `src` is `{:job id}`, `{:act id}`, `{:conversation id}` or `{:start true}`. It carries `:keep`
-  so the reducer, which appends with the event's round and trims, needs no configuration. The
-  holder gets no line in their event window; the transcript reads `Lady Ashby, toward others
-  (job job-21): Dawson: pleased, because Dawson dressed your hair.`
-- **Mock runs:** the default mock judges add none. A scenario's `:mock-judge` and
-  `:mock-conversation-judge` may return `:relations` in their args (the dressing fixture's do).
-- **What to tell agents,** in this sense (the ruleset's `rules/sections/people.md` has it):
-  *Also under `you`, `feelings-toward` says how you have felt lately toward people here with
-  you, and why, oldest first; the last is how you feel now. They're your own feelings toward
-  them, not theirs toward you, and nobody else knows them unless you show it.*
+- **Axes and setting packs:** `resources/relations.edn` defines the three default bipolar axes
+  (`:warmth`, `:trust`, `:respect`, range `-10.0..+10.0`, default `0.0`) with five bands
+  (`:very-low`, `:low`, `:neutral`, `:high`, `:very-high`), hysteresis entry/exit thresholds,
+  directional asymmetry (`:trust` harder to gain `0.7` and easier to lose `1.3`), and `:tuning`
+  (`:deadzone 0.45`, `:step-scale 1.6`, `:temperament {}`). A setting pack may add an optional
+  `relations.edn` merged over the base (e.g. `resources/settings/qing-palace/relations.edn` adds
+  unipolar `:fear`, range `0.0..10.0`, bands `:neutral`/`:low`/`:high`/`:very-high`).
+- **Shape:** `[:agents id :relations]` is `{other-id {:scores {axis float} :bands {axis band-kw}}}`.
+  An entry starts when a score first changes or is given at start. Pure score math (`step-score`,
+  `resolve-band`, `apply-pair-scores`) applies deadzone, scale, directional asymmetry, temperament
+  multipliers, clamping and hysteresis. There is no automatic overnight decay.
+- **Where it comes from:** a world-file agent or `:init` spec may give starting `:relations` as
+  `{other-id {axis score}}` (e.g. `{"gao-changlu" {:warmth -5 :fear 7}}`). `worldfile/problems`
+  checks the shape; the engine checks targets, axis names and bounds against `(relations/config world (:relations scenario))`
+  once the cast is spawned, and emits round-0 `:person/relations-changed` events with `:source {:start true}`.
+  The ruleset drops starting entries for people excluded via `:leave-out`. The exported `map.edn`
+  writes live scores (`{other-id {axis score}}`) back to the cast.
+- **Who sees it:** the holder, as belief notes under `### Your view of others` in `## Your records`
+  (`relations/prompt-section`, rendered through `resources/prompts/relations/<axis>/<band>.md` with
+  `{{name}}` and `{{id}}`). Neutral axes emit nothing, and neutral/dead/away/unknown people are
+  omitted. Non-neutral people appear in order: people currently in `people-here` first, then
+  everyone else sorted by max `|score|` descending. Because it lives under `## Your records` (after
+  `# Now:`), `:feelings-toward` is not in `agent-view` and never enters `:plain`'s `interpreter-view`.
+  The GM sees compact scores under `:relations` (`relations/gm-view`), and the operator sees the
+  sticky-header `/relations` matrix, `/agent/<id>` and the scene inspector.
+- **What updates it:** `judges/update-relations!` calls `models/decide!` as `"decision/relations"`
+  with one batched Jev request covering all directed pairs `(perceiver, target)` (living perceivers
+  only) across every configured axis, using structured `{:perceiver :target :question}` prompts from
+  `resources/prompts/decisions/relations/<axis>.md`. Two triggers fire it:
+  1. **After `converse`** (`engine/talk.clj`): all conversation members (capped at 4 = 12 pairs),
+     with lines in order and `:heard_by` when only some members heard a line (adding
+     `decisions/relations/heard-only.md`). Skipped on `:cost-limit`/`:error`.
+  2. **After multi-person `scene-judge` work or immediate acts** (`engine/work.clj`,
+     `engine/resolve.clj`): when a judged job or `act-on` has at least two judged people and a
+     non-empty summary; the decision call runs outside the world lock.
+  The nightly steward never touches relations, and bystanders/witnesses are not updated.
+- **The event:** GM-only `:person/relations-changed {:person id :source src :updates {other-id
+  {:scores {axis float} :bands {axis kw} :deltas {axis float}}}}`, one per changed perceiver
+  (`src` is `{:conversation id}`, `{:job id}`, `{:act id}` or `{:start true}`). A failed decision
+  call leaves scores unchanged and emits a `:system` `:relations/failed` event. The reducer merges
+  `:scores` and `:bands` purely so replay needs no config.
+- **Mock runs:** `engine/make-run` defaults `"decision/relations"` mock answers to neutral `2.0`
+  (`relations-judge/mock-answers`, emitting zero events) and merges any `:mock-decide` overrides on
+  top.
+- **What to tell agents,** in `rules/sections/people.md` (and `plain/rules/sections/people.md`):
+  *Under `Your records`, `Your view of others` says how you see the people you have strong feelings
+  about: trust, warmth, respect and the like. They are your own view of them, not theirs of you,
+  and nobody else knows them unless you show it.*
 
 ### Physical status (`manor.core.physical`)
 
@@ -2721,7 +2694,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
   `:person/muffled {:sound :at? :to? :conversation?}` instead (`:sound` `:speech`, `:whisper` or
   `:call`: "Crane makes muffled noises, as if trying to speak"). A muffled whisper's noise reaches
   only its target, and a muffled `call` is heard only in the room. In a conversation the
-  conversation judge sees the muffled line, not the words. Use `spoken` for any new speech
+  relations evaluator sees the muffled line, not the words. Use `spoken` for any new speech
   action. Disabled: `say`, `whisper`, `call` and `converse` aren't offered (`:available?`) and
   refuse ("your speech is disabled (gagged), so you can't speak"); they can still be drawn into
   a conversation, but their speaking turns offer only `stay-silent` and `leave`, and the

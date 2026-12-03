@@ -1,6 +1,6 @@
 # Relations via Jev: Numeric Axes and Belief Notes
 
-**Status:** Design proposal ready for review (in worktree `relations-jev`). Calibration and behavioral experiments are complete (`dev/relations_eval.clj`, `dev/relations_cases.edn`, `dev/relations_behavior_eval.clj`). Not yet wired into the engine. Follows up on `docs/investigations/jev-cost-audit.md` and replaces the prose relations design (`docs/archived/relations-design.md`).
+**Status:** Phases 1–5 built, mock-tested (`870` tests, `14,818` assertions), calibrated (`dev/relations_eval.clj`, `75/88` checks at `$0.0013`), and verified in an 8-round Haiku real run (`old-test-runs/palace-court-relations-jev-haiku-8r`, section 12). Deferred follow-ups (section 11) remain. Follows up on `docs/investigations/jev-cost-audit.md` and replaces the prose relations design (`docs/archived/relations-design.md`).
 
 ---
 
@@ -280,3 +280,14 @@ Moving relations out of `:you :feelings-toward` JSON and adding **`### Your view
 - **Additional triggers (Phase 2):** Hook `update-relations!` into `traversal/stopped` (`stop-them`), `appoint`/`dismiss`, `engage`/`send-away`, and `ask-along` refusals.
 - **Witness reactions:** Optionally update `(witness -> actor)` on dramatic public acts (e.g. `act-on` violence).
 - **Tuning:** Populate the `:temperament` multiplier matrix and tune deadzone/band thresholds based on multi-day run trajectories (watching for terminal score attractors).
+
+---
+
+## 12. Phase 5 real-model verification run (`2026-12-02`)
+
+Run preserved at `old-test-runs/palace-court-relations-jev-haiku-8r` (`:palace-court`, `anthropic-direct/claude-haiku-5-5`, `:reasoning {:effort "low"}`, 8 rounds, `:max-cost 1.00`, stopped at `max rounds reached`, `:error nil`, 0 forfeits).
+
+- **Cost & reliability:** Total run cost **$0.7682** across 320 model calls. `decision/relations` ran **24 times** (8–48 questions/call across 2-, 3-, and 4-person conversations plus one `act-on`) for **$0.005473 total (0.712% of run cost, $0.000228/call avg, 5,430 prompt tokens avg)** — roughly an order of magnitude below `conversation-judge`'s 7.6% share in the audit run. Zero `conversation-judge` calls, zero `:relations/failed` events, clean replay.
+- **Both triggers fired:** 52 live `:person/relations-changed` events from `:conversation`, 1 from `:act` (`act-588`, where Xiaoyun quietly slipped Consort Fuca's secret note to Noble Lady Wanggiya; `scene-judge` updated `:inner` for both women while `decision/relations` updated `wanggiya-lanxin -> chen-xiaoyun` to `warmth 7.47, trust 7.15, respect 1.22` outside the world lock).
+- **Trajectories & orthogonality:** 27 organic band crossings over 8 rounds, including unipolar `:fear` (`ma-jinbao -> gao-changlu` fear `high -> very-high` at 7.86 and 10.0 as Gao pressed him on the scraped ledger; `wanggiya-lanxin -> niohuru-yuzhen` fear `high -> very-high` at 7.92, trust `low -> very-low` at -7.56). Axes stayed orthogonal in live play (e.g. `ma-jinbao -> gao-changlu` ended at `warmth -7.4 (very-low), fear 10.0 (very-high), respect 5.2 (high)`; `fuca-shuying -> niohuru-yuzhen` at `warmth -7.0, trust -6.0, respect 3.0`).
+- **Prompt size & behavioral influence:** `### Your view of others` appeared in all 260 agent calls at **838–2,036 chars (avg 1,456 chars)**. Agent reasoning explicitly reflected the rendered belief notes (e.g. Niohuru noting Gao is capable yet not fully trusted; Ma Jinbao keeping his replies brief and cautious under Gao's pressure).

@@ -85,7 +85,11 @@
   [run]
   (let [world @(:world run)]
     (when-let [date (weather/summary-due world)]
-      (let [{:keys [verdict failure]} (judges/ask-weather-summary run world (weather/digest world))]
+      (let [digest (weather/digest world)
+            ;; the source has none of the past week: nothing to summarise, so no call
+            {:keys [verdict failure]} (if (seq (:days digest))
+                                        (judges/ask-weather-summary run world digest)
+                                        {:failure "the source has no recent days"})]
         (run/emit! run [(if verdict
                           (weather/summarised date (:text verdict))
                           (weather/summary-failed date failure))])))))

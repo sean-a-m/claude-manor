@@ -367,13 +367,17 @@
   already carries: a :setting, and the GM's own entry in :roles (and
   :roles, if nothing else is left in it). Of :positions, only those someone
   holds are shown. The :setting-pack (manor.settings) is prompt material,
-  not world state, so it's left out."
+  not world state, so it's left out, and so is the world's weather (a
+  :weather that manor.weather/settings reads; a scenario's own stays):
+  the GM reads it as the request's weather lines, and its source path
+  would name the analog year."
   [world]
   (let [state (:state world)
         roles (dissoc (:roles state) :gm)
         held (set (map :role (w/active-agents world)))
         positions (select-keys (:positions state) held)]
     (cond-> (dissoc state :setting :setting-pack :roles :positions)
+      (weather/settings world) (dissoc :weather)
       (seq roles) (assoc :roles roles)
       (seq positions) (assoc :positions positions))))
 

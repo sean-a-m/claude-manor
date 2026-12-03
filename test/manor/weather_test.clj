@@ -262,10 +262,7 @@
             (is (< (str/index-of (:content user) "- Time: ") (str/index-of (:content user) judge-now)))))
         (testing "a world without weather: the requests are those with the line taken out, nothing else"
           (is (= (agent bare) (update-in (agent world) [1 :content] without [(str "\n" now)])))
-          (is (= (gm bare) (update-in (gm world) [1 :content] without
-                                      [(str "\n\n" now)
-                                       ;; the GM's world state shows the state, :weather too
-                                       (str "\"weather\":" (fmt/->json (weather/settings world)) ",")])))
+          (is (= (gm bare) (update-in (gm world) [1 :content] without [(str "\n\n" now)])))
           (is (= (judge bare) (update-in (judge world) [1 :content] without [(str judge-now "\n")]))))
         (testing "the recent weather follows the line when the state has it, and nowhere without weather"
           (let [text "LATELY-TEXT"
@@ -366,6 +363,17 @@
       (is (nil? (weather/lately (e/world run))))
       (is (= 1 (count (weather/lines (e/world run) "weather/now.md" "weather/lately.md"))) "the hour's line stays")
       (is (= :system (:visible-to (first (of-type run :weather/summary-failed)))))
+      (finally (e/stop-run run)))))
+
+(deftest no-recent-days-no-call
+  ;; 10 March: the fixture source has none of the week before
+  (let [calls (atom 0)
+        llm (llm/mock (fn [{:keys [role]}] (when (= role :weather-summary) (swap! calls inc)) {:tool :pass}))
+        run (rounds! (weather-run "weather-nodays-" {:llm llm :start "1904-03-10T08:00"}) 1)]
+    (try
+      (is (zero? @calls))
+      (is (= 1 (count (of-type run :weather/summary-failed))))
+      (is (nil? (weather/lately (e/world run))))
       (finally (e/stop-run run)))))
 
 (deftest no-weather-no-summary

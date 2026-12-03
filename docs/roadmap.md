@@ -1272,7 +1272,10 @@ doesn't know. Left: a `find` that comes on a hidden thing is unseen with a real 
 searcher declined to search), and someone told of a hidden place in talk still can't go to it
 (learning from talk, the design's section 7). It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
 hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
-section 10).
+section 10). Learning from talk, written text, activity discovery (`spend-time`/`act-on`), and
+bystander witnessing via Jev is now specced and Phase 0 calibrated (40/40 checks, $0.0010) in
+`docs/knowledge-jev-design.md` (branch/worktree `knowledge-jev`), with Phases 1–4 broken down for
+progressive implementation.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 

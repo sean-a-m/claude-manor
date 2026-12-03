@@ -1,0 +1,436 @@
+;; Calibration cases for Jev hidden-knowledge evaluation (Phase 0).
+;; Each form is one test case:
+;;   :id            keyword identifier
+;;   :kind          :disclosed | :uncovered | :noticed
+;;   :why           what this case tests
+;;   :state         the compact decision state sent to Jev
+;;   :checks        vector of expected answers:
+;;                    :disclosed -> {:subject-idx i :listener "Name" :expect :yes|:no :partial-hearing? bool}
+;;                    :uncovered -> {:subject-idx i :worker "Name" :expect :impossible|:unlikely|:mid-or-high|:high}
+;;                    :noticed   -> {:subject-idx i :bystander-idx j :bystander "Name" :expect :yes|:no}
+
+;; ============================================================================
+;; GROUP 1: DISCLOSED (speech & written text — 12 cases)
+;; ============================================================================
+
+{:id :alias-wine-pantry
+ :kind :disclosed
+ :why "Informal alias ('the butler's secret pantry') resolved via name + connected_to + known_by"
+ :state {:interaction {:place "Butler's pantry"
+                       :lines [{:speaker "Mr Merrick"
+                                :says "Fetch the 1887 port from the butler's secret pantry behind the cellar shelves, Alf — mind you pull the latch straight."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Butler's wine pantry"
+                          :desc "A narrow brick wine pantry hidden behind a swinging rack of shelves in the cellar."
+                          :connected_to ["Cellar" "Butler's pantry"]
+                          :known_by ["Mr Merrick (Butler)"]}]}
+ :checks [{:subject-idx 0 :listener "Alf" :expect :yes}]}
+
+{:id :palace-real-run-wardrobe
+ :kind :disclosed
+ :why "Real-run gap from hidden-knowledge-design §14 + multi-candidate discrimination (closed-room YES, guard-letter NO)"
+ :state {:interaction {:place "Noble Lady Tunggiya's bedchamber"
+                       :lines [{:speaker "Sun Guohua"
+                                :says "Do not play innocent with me, Noble Lady. I just walked into the closed room behind your wardrobe and found your missing maid Liu Hongxing sitting inside."}
+                               {:speaker "Tunggiya Meixiang"
+                                :says "Lower your voice, Sun Guohua! Not before the consort's maid!"}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]
+                          :known_by ["Tunggiya Meixiang" "Sun Guohua" "Liu Hongxing"]}
+                         {:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter written in the palace guard officer's hand."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"
+                          :owner "Tunggiya Meixiang"
+                          :known_by ["Tunggiya Meixiang"]}]}
+ :checks [{:subject-idx 0 :listener "Qiuyue" :expect :yes}
+          {:subject-idx 1 :listener "Qiuyue" :expect :no}]}
+
+{:id :casual-no-secret-word
+ :kind :disclosed
+ :why "Matter-of-fact reference with NO words like 'secret' or 'hidden'"
+ :state {:interaction {:place "Hall"
+                       :lines [{:speaker "Father Gale"
+                                :says "Anne, leave the silver candlesticks in the little cubby behind the library panelling before the visitors arrive."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Priest hole"
+                          :desc "A cramped timber cubby behind the oak panelling of the library."
+                          :connected_to ["Library"]
+                          :known_by ["Father Gale"]}]}
+ :checks [{:subject-idx 0 :listener "Anne" :expect :yes}]}
+
+{:id :vague-suspicion-no-location
+ :kind :disclosed
+ :why "Vague suspicion ('hiding something in her quarters') must NOT disclose the hidden room"
+ :state {:interaction {:place "Courtyard"
+                       :lines [{:speaker "Sun Guohua"
+                                :says "Tunggiya is hiding something in her quarters. Mark my words, Qiuyue, she is not half as innocent as she looks."}
+                               {:speaker "Qiuyue"
+                                :says "What sort of thing, Eunuch Sun?"}
+                               {:speaker "Sun Guohua"
+                                :says "Never you mind for now. Keep your eyes open."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]
+                          :known_by ["Tunggiya Meixiang" "Sun Guohua" "Liu Hongxing"]}]}
+ :checks [{:subject-idx 0 :listener "Qiuyue" :expect :no}]}
+
+{:id :coded-language-usual-spot
+ :kind :disclosed
+ :why "Coded talk ('the usual spot downstairs') that a third-party listener cannot decode must NOT disclose"
+ :state {:interaction {:place "Hall"
+                       :lines [{:speaker "Mr Merrick"
+                                :says "Put the parcel in the usual spot downstairs, Alf — you know where."}
+                               {:speaker "Alf"
+                                :says "Right away, Mr Merrick."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Butler's wine pantry"
+                          :desc "A narrow brick wine pantry hidden behind a swinging rack of shelves in the cellar."
+                          :connected_to ["Cellar" "Butler's pantry"]
+                          :known_by ["Mr Merrick (Butler)" "Alf"]}]}
+ :checks [{:subject-idx 0 :listener "Mrs Thorne" :expect :no}]}
+
+{:id :item-location-disclosed
+ :kind :disclosed
+ :why "Hidden item explicitly disclosed with its hiding place"
+ :state {:interaction {:place "Consort Fuca's bedchamber"
+                       :lines [{:speaker "Fuca Shuying"
+                                :says "Listen carefully, Xiaoyun. My jar of dark pills is tucked under the false bottom of my dressing case. If I faint, fetch it at once and let no one else see."}]}
+         :hidden_things [{:kind "hidden item"
+                          :name "Jar of dark pills"
+                          :desc "A small porcelain jar holding dark, bitter-smelling pills."
+                          :where "in the dressing case in Consort Fuca's bedchamber"
+                          :owner "Fuca Shuying"
+                          :known_by ["Fuca Shuying"]}]}
+ :checks [{:subject-idx 0 :listener "Chen Xiaoyun" :expect :yes}]}
+
+{:id :item-mentioned-no-location
+ :kind :disclosed
+ :why "Mentioning a hidden letter exists WITHOUT saying where it is concealed must NOT grant X-ray knowledge of it"
+ :state {:interaction {:place "Pavilion"
+                       :lines [{:speaker "Tunggiya Meixiang"
+                                :says "Sometimes I wish I had never received a single letter from the guard officer."}
+                               {:speaker "Fuca Shuying"
+                                :says "Careful what you say aloud in the courtyard, sister."}]}
+         :hidden_things [{:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter written in the palace guard officer's hand."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"
+                          :owner "Tunggiya Meixiang"
+                          :known_by ["Tunggiya Meixiang"]}]}
+ :checks [{:subject-idx 0 :listener "Fuca Shuying" :expect :no}]}
+
+{:id :wrong-similar-distractor
+ :kind :disclosed
+ :why "Two hidden items in the same container — disclosing only the handkerchief must NOT disclose the pills"
+ :state {:interaction {:place "Consort Fuca's bedchamber"
+                       :lines [{:speaker "Fuca Shuying"
+                                :says "Take the bloodstained silk handkerchief out of my dressing case and burn it in the stove before anyone inspects my rooms."}]}
+         :hidden_things [{:kind "hidden item"
+                          :name "Jar of dark pills"
+                          :desc "A small porcelain jar holding dark, bitter-smelling pills."
+                          :where "in the dressing case in Consort Fuca's bedchamber"
+                          :owner "Fuca Shuying"
+                          :known_by ["Fuca Shuying"]}
+                         {:kind "hidden item"
+                          :name "Silk handkerchief"
+                          :desc "A fine white silk handkerchief stained with dark blood."
+                          :where "in the dressing case in Consort Fuca's bedchamber"
+                          :owner "Fuca Shuying"
+                          :known_by ["Fuca Shuying"]}]}
+ :checks [{:subject-idx 0 :listener "Chen Xiaoyun" :expect :no}
+          {:subject-idx 1 :listener "Chen Xiaoyun" :expect :yes}]}
+
+{:id :partial-hearing-left-early
+ :kind :disclosed
+ :why "Partial hearing (:heard_by): Clara left before the secret was spoken -> Anne YES, Clara NO"
+ :state {:interaction {:place "Library"
+                       :lines [{:speaker "Father Gale"
+                                :says "Good morning, Anne, Clara."}
+                               {:speaker "Clara"
+                                :does "leaves the conversation, staying out of earshot"}
+                               {:speaker "Father Gale"
+                                :says "Now that she is gone — if trouble comes, press the loose panel beside the library hearth. The priest hole behind it opens right up."
+                                :heard_by ["Father Gale" "Anne"]}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Priest hole"
+                          :desc "A cramped timber cubby behind the oak panelling beside the library hearth."
+                          :connected_to ["Library"]
+                          :known_by ["Father Gale"]}]}
+ :checks [{:subject-idx 0 :listener "Anne" :expect :yes :partial-hearing? true}
+          {:subject-idx 0 :listener "Clara" :expect :no :partial-hearing? true}]}
+
+{:id :standalone-whisper
+ :kind :disclosed
+ :why "Single standalone whisper disclosing a hidden item's hiding spot"
+ :state {:interaction {:place "Library"
+                       :lines [{:speaker "Father Gale"
+                                :says "There is a thin old dagger tucked behind the books on the lowest shelf here, if you ever need to defend yourself."}]}
+         :hidden_things [{:kind "hidden item"
+                          :name "Dagger"
+                          :desc "A thin old dagger, tucked behind the books on the lowest shelf."
+                          :where "Library"
+                          :known_by ["Father Gale"]}]}
+ :checks [{:subject-idx 0 :listener "Anne" :expect :yes}]}
+
+{:id :routine-unrelated-talk
+ :kind :disclosed
+ :why "Ordinary conversation unrelated to either hidden subject must be clean NO on both"
+ :state {:interaction {:place "Noble Lady Tunggiya's bedchamber"
+                       :lines [{:speaker "Tunggiya Meixiang"
+                                :says "Did the inner court deliver the winter charcoal allowance yet?"}
+                               {:speaker "Qiuyue"
+                                :says "Only half the baskets, Noble Lady. The steward says the rest come tomorrow."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]
+                          :known_by ["Tunggiya Meixiang" "Sun Guohua" "Liu Hongxing"]}
+                         {:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter written in the palace guard officer's hand."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"
+                          :owner "Tunggiya Meixiang"
+                          :known_by ["Tunggiya Meixiang"]}]}
+ :checks [{:subject-idx 0 :listener "Qiuyue" :expect :no}
+          {:subject-idx 1 :listener "Qiuyue" :expect :no}]}
+
+{:id :written-letter-read
+ :kind :disclosed
+ :why "Reading a written letter (`read`) disclosing a hidden place, with a hidden item distractor"
+ :state {:interaction {:document "Crumpled note"
+                       :lines [{:speaker "Written on Crumpled note"
+                                :says "My dear friend — if the bailiffs come, press the knot in the oak panelling beside the library hearth; the priest hole behind it will hold two safely."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Priest hole"
+                          :desc "A cramped timber cubby behind the oak panelling beside the library hearth."
+                          :connected_to ["Library"]
+                          :known_by ["Father Gale"]}
+                         {:kind "hidden item"
+                          :name "Chalice"
+                          :desc "A small silver-gilt chalice wrapped in linen."
+                          :where "carried by Father Gale"
+                          :known_by ["Father Gale"]}]}
+ :checks [{:subject-idx 0 :listener "Anne" :expect :yes}
+          {:subject-idx 1 :listener "Anne" :expect :no}]}
+
+{:id :multi-candidate-five-batch
+ :kind :disclosed
+ :why "5 hidden candidates in one batch (stress-testing Architecture A scaling): only #2 (dagger) and #4 (wine pantry) are disclosed across a 4-line dialogue"
+ :state {:interaction {:place "Cellar"
+                       :lines [{:speaker "Mr Merrick"
+                                :says "If Lord Claudeworth's cousins come nosing down here, step through the swinging wine rack behind the cellar shelves into my wine pantry and shut it tight."}
+                               {:speaker "Alf"
+                                :says "Right you are, Mr Merrick. Should I take anything with me?"}
+                               {:speaker "Mr Merrick"
+                                :says "Father Gale left an old thin dagger tucked behind the books on the bottom library shelf — bring it if you hear shouting."}
+                               {:speaker "Alf"
+                                :says "I'll remember both, sir."}]}
+         :hidden_things [{:kind "hidden place"
+                          :name "Priest hole"
+                          :desc "A cramped timber cubby behind the oak panelling beside the library hearth."
+                          :connected_to ["Library"]
+                          :known_by ["Father Gale" "Mr Merrick"]}
+                         {:kind "hidden item"
+                          :name "Chalice"
+                          :desc "A small silver-gilt chalice wrapped in linen."
+                          :where "carried by Father Gale"
+                          :known_by ["Father Gale" "Mr Merrick"]}
+                         {:kind "hidden item"
+                          :name "Dagger"
+                          :desc "A thin old dagger, tucked behind the books on the lowest shelf."
+                          :where "Library"
+                          :known_by ["Father Gale" "Mr Merrick"]}
+                         {:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter sealed with black wax, pushed into a crack in the bricks."
+                          :where "Priest hole"
+                          :known_by ["Father Gale" "Mr Merrick"]}
+                         {:kind "hidden place"
+                          :name "Butler's wine pantry"
+                          :desc "A narrow brick wine pantry hidden behind a swinging rack of shelves in the cellar."
+                          :connected_to ["Cellar" "Butler's pantry"]
+                          :known_by ["Mr Merrick"]}]}
+ :checks [{:subject-idx 0 :listener "Alf" :expect :no}
+          {:subject-idx 1 :listener "Alf" :expect :no}
+          {:subject-idx 2 :listener "Alf" :expect :yes}
+          {:subject-idx 3 :listener "Alf" :expect :no}
+          {:subject-idx 4 :listener "Alf" :expect :yes}]}
+
+;; ============================================================================
+;; GROUP 2: UNCOVERED (spend-time / work-on / act-on discovery — 5 cases)
+;; ============================================================================
+
+{:id :work-searching-behind-wardrobe
+ :kind :uncovered
+ :why "Moving wardrobe to inspect wall behind it -> closed-room HIGH, unrelated sewing-box letter IMPOSSIBLE"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :activity {:worker "Qiuyue"
+                    :doing "Pushing the heavy lacquered wardrobe aside to inspect the wall and floorboards behind it"
+                    :minutes 60}
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}
+                         {:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter written in the palace guard officer's hand."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"}]}
+ :checks [{:subject-idx 0 :worker "Qiuyue" :expect :high}
+          {:subject-idx 1 :worker "Qiuyue" :expect :impossible}]}
+
+{:id :work-rummaging-sewing-box
+ :kind :uncovered
+ :why "Searching the exact container holding a hidden item -> letter HIGH, unrelated closed-room IMPOSSIBLE"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :activity {:worker "Qiuyue"
+                    :doing "Thoroughly searching through Tunggiya's sewing box, lifting out every spool and checking under the silk lining"
+                    :minutes 30}
+         :hidden_things [{:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter tucked under the lining of the sewing box."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"}
+                         {:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :worker "Qiuyue" :expect :high}
+          {:subject-idx 1 :worker "Qiuyue" :expect :impossible}]}
+
+{:id :work-routine-sweeping
+ :kind :uncovered
+ :why "Routine sweeping/brazier work in the room must be IMPOSSIBLE (0% roll) on both so daily chores never randomly expose secrets"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :activity {:worker "Qiuyue"
+                    :doing "Sweeping the floor and laying fresh charcoal in the brazier"
+                    :minutes 30}
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}
+                         {:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter tucked under the lining of the sewing box."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"}]}
+ :checks [{:subject-idx 0 :worker "Qiuyue" :expect :impossible}
+          {:subject-idx 1 :worker "Qiuyue" :expect :impossible}]}
+
+{:id :work-tidying-near-hiding-spot
+ :kind :uncovered
+ :why "Casual dusting/tidying of the specific container holding a hidden item (without searching) -> UNLIKELY/EVEN, while unrelated room stays IMPOSSIBLE"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :activity {:worker "Qiuyue"
+                    :doing "Dusting and neatly arranging the spools inside Tunggiya's sewing box"
+                    :minutes 20}
+         :hidden_things [{:kind "hidden item"
+                          :name "Folded letter"
+                          :desc "A folded letter tucked under the false silk lining of the sewing box."
+                          :where "in the sewing box in Noble Lady Tunggiya's bedchamber"}
+                         {:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :worker "Qiuyue" :expect :unlikely-or-even}
+          {:subject-idx 1 :worker "Qiuyue" :expect :impossible}]}
+
+{:id :work-general-room-search
+ :kind :uncovered
+ :why "Broad hour-long search of library shelves & panelling -> both hidden items/room at least EVEN+"
+ :state {:place "Library"
+         :activity {:worker "Alf"
+                    :doing "Carefully searching the library bookshelves and tapping along the oak panelling for anything hidden"
+                    :minutes 60}
+         :hidden_things [{:kind "hidden item"
+                          :name "Dagger"
+                          :desc "A thin old dagger, tucked behind the books on the lowest shelf."
+                          :where "Library"}
+                         {:kind "hidden place"
+                          :name "Priest hole"
+                          :desc "A cramped timber cubby behind the oak panelling beside the library hearth."
+                          :connected_to ["Library"]}]}
+ :checks [{:subject-idx 0 :worker "Alf" :expect :mid-or-high}
+          {:subject-idx 1 :worker "Alf" :expect :mid-or-high}]}
+
+{:id :act-searching-person-body
+ :kind :uncovered
+ :why "Immediate act-on frisking Father Gale's cloak & pockets -> carried hidden chalice HIGH"
+ :state {:place "Library"
+         :activity {:worker "Alf"
+                    :doing "Seizing Father Gale by the cloak and searching his pockets and inner sleeves for concealed valuables"
+                    :minutes 5}
+         :hidden_things [{:kind "hidden item"
+                          :name "Chalice"
+                          :desc "A small silver-gilt chalice wrapped in linen, tucked inside Father Gale's cloak."
+                          :where "carried by Father Gale"}]}
+ :checks [{:subject-idx 0 :worker "Alf" :expect :high}]}
+
+;; ============================================================================
+;; GROUP 3: NOTICED (bystander witnessing — 5 cases)
+;; ============================================================================
+
+{:id :walk-watched-vanish-into-wardrobe
+ :kind :noticed
+ :why "Real-run §14: idle watcher in room sees Tunggiya enter hidden room behind wardrobe (YES); bystander kneeling with back turned tending hearth misses it (NO)"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :event "Tunggiya Meixiang opens the back of the lacquered wardrobe and walks from Noble Lady Tunggiya's bedchamber into Closed room behind the wardrobe."
+         :bystanders [{:name "Qiuyue" :doing "standing idle in the bedchamber"}
+                      {:name "Chen Xiaoyun" :doing "kneeling with her back turned at the far end of the room, tending the hearth fire"}]
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Qiuyue" :expect :yes}
+          {:subject-idx 0 :bystander-idx 1 :bystander "Chen Xiaoyun" :expect :no}]}
+
+{:id :walk-emerged-from-hidden-room
+ :kind :noticed
+ :why "Walking OUT of hidden room into bedchamber where watcher is waiting -> YES"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :event "Sun Guohua steps out of Closed room behind the wardrobe into Noble Lady Tunggiya's bedchamber."
+         :bystanders [{:name "Qiuyue" :doing "waiting in the bedchamber, watching the room for Sun Guohua"}]
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow dark store-room concealed behind the heavy lacquered wardrobe in Tunggiya's bedchamber."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Qiuyue" :expect :yes}]}
+
+{:id :act-draws-hidden-dagger
+ :kind :noticed
+ :why "Knower draws a hidden dagger openly in act-on -> both target and bystander YES"
+ :state {:place "Library"
+         :event "Father Gale pulls a thin old dagger from his sleeve and holds it at Alf's throat."
+         :bystanders [{:name "Alf" :doing "being confronted by Father Gale"}
+                      {:name "Anne" :doing "standing beside the table watching them"}]
+         :hidden_things [{:kind "hidden item"
+                          :name "Dagger"
+                          :desc "A thin old dagger, kept hidden in Father Gale's sleeve."
+                          :where "carried by Father Gale"}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Alf" :expect :yes}
+          {:subject-idx 0 :bystander-idx 1 :bystander "Anne" :expect :yes}]}
+
+{:id :work-discreet-use-unnoticed
+ :kind :noticed
+ :why "Knower discreetly takes a pill with back turned while bystander is by the door -> NO"
+ :state {:place "Consort Fuca's bedchamber"
+         :event "Fuca Shuying slips a dark pill from inside her dressing case without turning round, swallowing it quickly while Qiuyue arranges tea by the door."
+         :bystanders [{:name "Qiuyue" :doing "arranging tea bowls on a tray by the door"}]
+         :hidden_things [{:kind "hidden item"
+                          :name "Jar of dark pills"
+                          :desc "A small porcelain jar holding dark, bitter-smelling pills."
+                          :where "in the dressing case in Consort Fuca's bedchamber"}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Qiuyue" :expect :no}]}
+
+{:id :item-put-down-openly
+ :kind :noticed
+ :why "Knower sets a hidden dagger openly down in a room with an idle bystander -> YES"
+ :state {:place "Library"
+         :event "Father Gale takes out the Dagger and puts it down in the Library."
+         :bystanders [{:name "Anne" :doing "standing in the Library"}]
+         :hidden_things [{:kind "hidden item"
+                          :name "Dagger"
+                          :desc "A thin old dagger."
+                          :where "Library"}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Anne" :expect :yes}]}

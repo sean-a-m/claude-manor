@@ -8,11 +8,17 @@
     clojure -M:dev -e \"(require 'knowledge-eval) (knowledge-eval/evaluate {})\"
     ;; {:ids #{:alias-wine-pantry :palace-real-run-wardrobe}} for a subset
 
+  A :disclosed case's questions are made by the engine's own
+  manor.judging.knowledge/disclosed-question, so the harness asks what a
+  run asks; its states are written by hand. Every template is read with
+  the shared manor.prompts/score-template.
+
   Costs money: one Jev call per case, ~$0.00005 each (~$0.0012 for all 22)."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.io.decisions :as decisions]
+            [manor.judging.knowledge :as knowledge-judge]
             [manor.prompts :as prompts]))
 
 (def cases-file "dev/knowledge_cases.edn")
@@ -24,41 +30,17 @@
   (with-open [r (java.io.PushbackReader. (io/reader cases-file))]
     (vec (take-while #(not= % ::eof) (repeatedly #(edn/read {:eof ::eof} r))))))
 
-(defn- parse-score-template
-  "Split a rendered score template into {:question :criteria} from lines starting with '- '."
-  [path text]
-  (let [lines (str/split-lines text)
-        criteria-lines (filter #(str/starts-with? (str/triml %) "- ") lines)
-        question-lines (remove #(str/starts-with? (str/triml %) "- ") lines)
-        question (str/trim (str/join "\n" (remove str/blank? question-lines)))
-        criteria (mapv #(str/trim (subs (str/triml %) 2)) criteria-lines)]
-    (when (or (str/blank? question) (< (count criteria) 2))
-      (throw (ex-info (str "Bad knowledge decision template " path) {:path path})))
-    {:question question :criteria criteria}))
-
 (defn- check-key [idx] (keyword (str "q-" idx)))
 
 (defn- build-question [kind {:keys [subject-idx listener worker bystander bystander-idx partial-hearing?]}]
   (let [path (str "hidden_things[" subject-idx "]")]
     (case kind
       :disclosed
-      (let [{:keys [question criteria]}
-            (parse-score-template "decisions/knowledge/disclosed.md"
-                                  (prompts/render {} "decisions/knowledge/disclosed.md" {:listener listener}))
-            full-q (if partial-hearing?
-                     (str question "\n\n"
-                          (prompts/render {} "decisions/knowledge/heard-only.md" {:listener listener}))
-                     question)]
-        {:type :score
-         :instructions {:hidden_thing (str "`" path "`")
-                        :listener listener
-                        :question full-q}
-         :criteria criteria})
+      (knowledge-judge/disclosed-question {} subject-idx listener partial-hearing?)
 
       :uncovered
       (let [{:keys [question criteria]}
-            (parse-score-template "decisions/knowledge/uncovered.md"
-                                  (prompts/render {} "decisions/knowledge/uncovered.md" {:worker worker}))]
+            (prompts/score-template {} "decisions/knowledge/uncovered.md" {:worker worker})]
         {:type :score
          :instructions {:hidden_thing (str "`" path "`")
                         :worker worker
@@ -67,8 +49,7 @@
 
       :noticed
       (let [{:keys [question criteria]}
-            (parse-score-template "decisions/knowledge/noticed.md"
-                                  (prompts/render {} "decisions/knowledge/noticed.md" {:bystander bystander}))]
+            (prompts/score-template {} "decisions/knowledge/noticed.md" {:bystander bystander})]
         {:type :score
          :instructions {:hidden_thing (str "`" path "`")
                         :bystander (str "`bystanders[" bystander-idx "]`")

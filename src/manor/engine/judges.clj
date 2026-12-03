@@ -17,7 +17,8 @@
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
             [manor.knowledge :as knowledge]
-            [manor.recent :as recent]))
+            [manor.recent :as recent]
+            [manor.world :as w]))
 
 (def max-attempts
   "Total attempts for a checked model answer: the initial call plus corrections."
@@ -192,6 +193,50 @@
               (when (seq evs) (run/emit! run evs))))))
       (catch Throwable t
         (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
+
+(defn ask-uncovered
+  "Whether the worker on `job` came on a hidden thing in its course
+  (knowledge-judge/uncovered-request, `work` its outcome), on the snapshot
+  `world`, asked as \"decision/knowledge\" and rolled
+  (knowledge-judge/uncovered-rolls). Never emits, so a job's future may
+  call it: {:records [thunks] :events [rolled] :failed event-or-nil :world
+  world' :uncovered [names]}, where `world'` is `world` with what was
+  uncovered learned (applied with w/apply-event, so :seq is unchanged and
+  ids made from it stay the same) and :uncovered the names of those
+  things. The caller runs the records, emits the rolled events and the
+  :knowledge/learned events rebuilt on the live world
+  (knowledge-judge/uncovered-learned), and any failure. Nothing is asked
+  at the run's cost limit; a failed call gives :failed and leaves the world
+  as it was."
+  [run world job work]
+  (let [nothing {:records [] :events [] :failed nil :world world :uncovered []}]
+    (if (run/cost-reached? run)
+      nothing
+      (if-let [{:keys [state questions asked]} (knowledge-judge/uncovered-request world job work)]
+        (try
+          (let [{:keys [response records]}
+                (models/decide-deferred! run "decision/knowledge" state questions
+                                         {:kind :knowledge :mode :uncovered :source {:job (:id job)} :asked asked})
+                rolled (knowledge-judge/uncovered-rolls world job asked (:answers response))
+                learned (knowledge-judge/uncovered-learned world rolled)]
+            {:records records :events rolled :failed nil
+             :world (reduce w/apply-event world learned)
+             :uncovered (mapv #(:name (knowledge/describe-subject world (get-in % [:data :subject]))) learned)})
+          (catch Throwable t
+            (assoc nothing :failed (knowledge-judge/failed {:job (:id job)} (or (ex-message t) (str t))))))
+        nothing))))
+
+(defn emit-uncovered!
+  "Apply `uncovered` (from `ask-uncovered`) to the live run: its records,
+  then its rolled events, the :knowledge/learned events they give on the
+  live world, and any failure, in that order."
+  [run {:keys [records events failed]}]
+  (doseq [record! records] (record!))
+  (when (seq events)
+    (run/emit! run events)
+    (let [learned (knowledge-judge/uncovered-learned @(:world run) events)]
+      (when (seq learned) (run/emit! run learned))))
+  (when failed (run/emit! run [failed])))
 
 (defn check-disclosed!
   "Whether `lines` (events: a conversation's lines, or words heard outside

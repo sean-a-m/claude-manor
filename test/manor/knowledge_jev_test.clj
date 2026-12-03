@@ -6,11 +6,13 @@
   priest hole, the dagger and the letter; Father Gale, in the priest hole,
   knows it and the chalice he holds; Tom knows nothing hidden. Calls to the
   decision model are counted through the decider the run is given."
-  (:require [clojure.test :refer [deftest is testing use-fixtures]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]
             [manor.core.occupation :as occupation]
             [manor.engine :as e]
             [manor.engine.ask :as ask]
+            [manor.engine.judges :as judges]
             [manor.engine.round :as round]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
@@ -787,4 +789,100 @@
         (testing "a miss teaches nothing"
           (is (empty? (knowledge-judge/uncovered-learned
                        world (mapv #(assoc-in % [:data :outcome] :missed) rolled))))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Uncovering in the engine (Phase 3c): a job's end and an immediate act
+
+(defn- judging
+  "A model whose judge reports nothing changed and whose activity check
+  allows; everyone else passes."
+  []
+  (llm/mock (fn [ctx]
+              (case (:role ctx)
+                :judge {:tool :judge :args {:summary "Done." :changes []}}
+                :adjudicator {:tool :check-activity :args {:allowed true}}
+                {:tool :pass}))))
+
+(def certain "The score of the highest likelihood level." (dec (count prompts/likelihood-levels)))
+
+(defn- judge-content
+  "The user message of the run's first call to the scene judge."
+  [run]
+  (get-in (first (filter #(= "judge" (:agent %)) (store/read-llm (:dir run)))) [:messages 1 :content]))
+
+(defn- types-from [run from]
+  (mapv :type (subvec (e/events run) from)))
+
+(defn- index-of [xs x] (.indexOf ^java.util.List xs x))
+
+(defn- tom-dusts!
+  "Tom spends half an hour dusting in the library, and the round runs to
+  its end. The event count before."
+  [run]
+  @(e/place! run "tom" "library")
+  (let [from (count (e/events run))]
+    (is (:ok (try! run "tom" :spend-time {:doing "dusting the shelves" :hours 0.5})))
+    (e/auto! run 1)
+    (is (= :idle (e/wait-idle run 60000)))
+    from))
+
+(deftest a-job-that-uncovers-a-hidden-thing-teaches-the-worker
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen certain) :llm-impl (judging)})]
+    (try
+      (let [from (tom-dusts! run)
+            types (types-from run from)
+            world (e/world run)
+            names (mapv #(:name (knowledge/describe-subject world %)) [dagger hole])]
+        (is (= 1 (count @seen)))
+        (is (= :uncovered (get-in (first @seen) [:ctx :mode])))
+        (is (= #{["tom" dagger] ["tom" hole]} (learned run from)))
+        (testing "rolled, then learned, before the job's end"
+          (is (< (index-of types :knowledge/uncovered-rolled) (index-of types :knowledge/learned)
+                 (index-of types :item/work-done))))
+        (testing "the judge is told what was come on, and the scene now holds it"
+          (let [content (judge-content run)]
+            (is (str/includes? content (prompts/render world "judges/scene-uncovered.md"
+                                                       {:things (str/join ", " names)})))
+            (is (str/includes? content "\"dagger\""))))
+        (testing "Tom now sees the dagger"
+          (is (contains? (:items (knowledge/world-for world "tom")) "dagger")))
+        (testing "replay gives the same knowledge"
+          (is (= (:known world) (:known (w/replay (store/read-events (:dir run))))))))
+      (finally (e/stop-run run)))))
+
+(deftest the-default-mock-uncovers-nothing
+  (let [run (start {:llm-impl (judging)})]
+    (try
+      (let [from (tom-dusts! run)]
+        (is (some #(= :item/work-done %) (types-from run from)))
+        (is (= 1 (count (filter #(= "decision/knowledge" (:agent %)) (store/read-llm (:dir run))))))
+        (is (empty? (learned run from)))
+        (is (not (str/includes? (judge-content run) "\"dagger\"")))
+        (is (not (contains? (:items (knowledge/world-for (e/world run) "tom")) "dagger"))))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-uncovered-call-records-a-failure-and-the-job-still-ends
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen :throw) :llm-impl (judging)})]
+    (try
+      (let [from (tom-dusts! run)
+            types (types-from run from)]
+        (is (= 1 (count @seen)))
+        (is (empty? (learned run from)))
+        (is (= 1 (count (filter #{:knowledge/failed} types))))
+        (is (some #{:item/work-done} types)))
+      (finally (e/stop-run run)))))
+
+(deftest nothing-is-uncovered-at-the-cost-limit
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen certain) :llm-impl (judging) :max-cost 0})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [world (e/world run)
+            job {:id "job-1" :actor "tom" :place "library" :doing "dusting" :items [] :started 1}]
+        (is (= {:records [] :events [] :failed nil :world world :uncovered []}
+               (judges/ask-uncovered run world job {:minutes 30})))
+        (is (empty? @seen)))
       (finally (e/stop-run run)))))

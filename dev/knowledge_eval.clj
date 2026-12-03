@@ -24,8 +24,6 @@
 (def cases-file "dev/knowledge_cases.edn")
 (def model "~typesafe/jev-latest")
 
-(def uncovered-levels ["impossible" "unlikely" "even" "likely" "certain"])
-
 (defn cases []
   (with-open [r (java.io.PushbackReader. (io/reader cases-file))]
     (vec (take-while #(not= % ::eof) (repeatedly #(edn/read {:eof ::eof} r))))))
@@ -56,12 +54,6 @@
    :questions (into (sorted-map)
                     (map-indexed (fn [idx ch] [(check-key idx) (build-question kind ch)]) checks))})
 
-(defn- most-probable-level [levels {:keys [probabilities score]}]
-  (let [idx (if (seq probabilities)
-              (parse-long (name (key (apply max-key val (sort-by key probabilities)))))
-              (Math/round (double score)))]
-    (nth levels (-> idx (max 0) (min (dec (count levels)))))))
-
 (defn- score-agrees? [kind expect {:keys [score] :as ans}]
   (case kind
     (:disclosed :noticed)
@@ -70,7 +62,7 @@
       :no  (< score 1.4))
 
     :uncovered
-    (let [lvl (most-probable-level uncovered-levels ans)]
+    (let [lvl (prompts/most-probable-level prompts/likelihood-levels ans)]
       (case expect
         :high            (boolean (#{"likely" "certain"} lvl))
         :mid-or-high     (boolean (#{"even" "likely" "certain"} lvl))
@@ -111,7 +103,7 @@
                       thing-name (get-in state [:hidden_things subject-idx :name])
                       who (or listener worker bystander)
                       extra (if (= :uncovered kind)
-                              (str " lvl=" (most-probable-level uncovered-levels ans))
+                              (str " lvl=" (prompts/most-probable-level prompts/likelihood-levels ans))
                               "")]]
           (swap! counts (fn [st]
                           (-> st

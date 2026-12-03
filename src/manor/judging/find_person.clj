@@ -21,13 +21,6 @@
 
 (def max-who 80)
 
-(def levels
-  "The likelihood levels, lowest first: the score question's levels, in its
-  template's order."
-  ["impossible" "unlikely" "even" "likely" "certain"])
-
-(def odds {"certain" 100 "likely" 75 "even" 50 "unlikely" 25 "impossible" 0})
-
 (defn means?
   "Does `who` mean someone listed, given the probability `p` (0 to 1) the
   decision model gave that it does and `picked`, the probability its choice
@@ -83,9 +76,9 @@
   "The questions about a `state` listing `people` (`entry`s): whether `who`
   means one of them (`:means`, a noul), which (`:person`, a choice over
   their ids, asked only when there are two or more), and how likely they
-  are to be found (`:likelihood`, a score over `levels`)."
+  are to be found (`:likelihood`, a score over `prompts/likelihood-levels`)."
   [world people]
-  (let [{:keys [question criteria]} (prompts/score-template world "decisions/find-person-likelihood.md" {} (count levels))]
+  (let [{:keys [question criteria]} (prompts/score-template world "decisions/find-person-likelihood.md" {} (count prompts/likelihood-levels))]
     (cond-> {:means {:type :noul
                      :instructions (prompts/render world "decisions/find-person-means.md" {})
                      :criteria {:true (prompts/render world "decisions/find-person-means-true.md" {})
@@ -110,17 +103,6 @@
        :questions (questions world people)
        :people people})))
 
-(defn level
-  "The likelihood level the decision model's `score` answer gives most
-  probability to (its :probabilities, keyed by level index). The most
-  probable level, not the mean score rounded: a confident \"certain\" still
-  spreads a little probability lower, which would otherwise pull it down."
-  [{:keys [probabilities score]}]
-  (let [index (if (seq probabilities)
-                (parse-long (name (key (apply max-key val (sort-by key probabilities)))))
-                (Math/round (double score)))]
-    (nth levels (-> index (max 0) (min (dec (count levels)))))))
-
 (defn verdict
   "What the checked `answers` mean, for the `people` asked about:
   {:person id :likelihood level :means p :picked q :score s} when `who`
@@ -131,7 +113,7 @@
         id (if (= 1 (count people)) (:id (first people)) (some-> choice name))
         picked (if (= 1 (count people)) 1.0 (double (or (get probabilities choice) 0)))]
     (if (and (means? p picked) (some #{id} (map :id people)))
-      {:person id :likelihood (level (:likelihood answers)) :means p :picked picked
+      {:person id :likelihood (prompts/most-probable-level prompts/likelihood-levels (:likelihood answers)) :means p :picked picked
        :score (get-in answers [:likelihood :score])}
       {:nobody true :means p})))
 
@@ -148,8 +130,8 @@
         surname #(last (str/split (str/trim (str %)) #"\s+"))
         match (first (filter #(or (mentions? (:id %)) (mentions? (:name %)) (mentions? (surname (:name %)))) people))]
     (cond-> {:means {:type :noul :noul (if match 1.0 0.0)}
-             :likelihood {:type :score :score (if match (dec (count levels)) 0) :confidence 1.0
-                          :probabilities {(keyword (str (if match (dec (count levels)) 0))) 1.0}}}
+             :likelihood {:type :score :score (if match (dec (count prompts/likelihood-levels)) 0) :confidence 1.0
+                          :probabilities {(keyword (str (if match (dec (count prompts/likelihood-levels)) 0))) 1.0}}}
       (and match (< 1 (count people)))
       (assoc :person {:type :choice :choice (keyword (:id match)) :confidence 1.0
                       :probabilities {(keyword (:id match)) 1.0}}))))
@@ -174,7 +156,7 @@
   [world actor {:keys [who]} {:keys [person likelihood means picked score]}]
   (let [seq (inc (:seq world))
         roll (rng/roll world [:find-person seq] 100)
-        found? (and person (some #{person} (about world actor)) (< roll (odds likelihood)))]
+        found? (and person (some #{person} (about world actor)) (< roll (prompts/likelihood-odds likelihood)))]
     [{:type :people/sought :actor actor :visible-to #{actor}
       :data (cond-> {:who who :outcome (if found? :found :not-found)}
               (number? means) (assoc :means means)

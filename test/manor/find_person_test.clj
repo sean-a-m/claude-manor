@@ -13,6 +13,7 @@
             [manor.io.store :as store]
             [manor.judging.find-person :as fp]
             [manor.narrate :as n]
+            [manor.prompts :as prompts]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -49,7 +50,7 @@
         (testing "whether someone is meant, who among the people listed, and the odds: a request the decision model takes"
           (is (= #{:means :person :likelihood} (set (keys questions))))
           (is (= #{:hale :lady-claudeworth} (set (keys (get-in questions [:person :criteria])))))
-          (is (= (count fp/levels) (count (get-in questions [:likelihood :criteria]))))
+          (is (= (count prompts/likelihood-levels) (count (get-in questions [:likelihood :criteria]))))
           (is (nil? (decisions/check-request {:model "m" :state state :questions questions})))))
       (testing "one person about: no choice to make"
         (is (= #{:means :likelihood} (set (keys (fp/questions world [{:id "hale" :name "Hale"}]))))))
@@ -72,8 +73,8 @@
     (testing "one person about: the noul alone says"
       (is (= "hale" (:person (fp/verdict [{:id "hale"}] (dissoc (answers 0.9 {:hale 1.0} certain) :person))))))
     (testing "levels"
-      (is (= "likely" (fp/level {:score 3.4 :probabilities {:3 0.6 :4 0.4}})))
-      (is (= "impossible" (fp/level {:score 0.2}))))))
+      (is (= "likely" (prompts/most-probable-level prompts/likelihood-levels {:score 3.4 :probabilities {:3 0.6 :4 0.4}})))
+      (is (= "impossible" (prompts/most-probable-level prompts/likelihood-levels {:score 0.2}))))))
 
 (deftest finding-someone-says-where-they-are
   (let [run (start)]

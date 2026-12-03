@@ -152,6 +152,28 @@
                        {:template path :question question :criteria criteria})))
      {:question question :criteria criteria})))
 
+(def likelihood-levels
+  "The likelihood levels of a 5-level likelihood score question, lowest
+  first, in its template's order: `find`, `find-person` and uncovering."
+  ["impossible" "unlikely" "even" "likely" "certain"])
+
+(def likelihood-odds
+  "The chance in 100 of each of `likelihood-levels`, for a seeded roll."
+  (zipmap likelihood-levels [0 25 50 75 100]))
+
+(defn most-probable-level
+  "The level of `levels` (lowest first) that a decision model's `score`
+  answer gives most probability to (its :probabilities, keyed by level
+  index), or its score rounded when it has none, clamped to the levels. The
+  most probable level, not the mean score rounded: a confident \"certain\"
+  still spreads a little probability lower, which would otherwise pull it
+  down."
+  [levels {:keys [probabilities score]}]
+  (let [index (if (seq probabilities)
+                (parse-long (name (key (apply max-key val (sort-by key probabilities)))))
+                (Math/round (double score)))]
+    (nth levels (-> index (max 0) (min (dec (count levels)))))))
+
 (defn doc
   "An action's per-world description, optionally with explicit parameters."
   ([path] (doc path {}))

@@ -1,6 +1,9 @@
 # Weather: the outdoor conditions, hour by hour
 
-**Status:** proposal, 2026-12-03. Not built. The source data was checked by hand (section 3).
+**Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
+period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
+summary written by a model, section 6a). Not built. The source data was checked by hand
+(section 3).
 
 ## 1. What it is
 
@@ -110,8 +113,8 @@ The proposed sources for the shipped worlds:
 ```clojure
 {:source "Open-Meteo Historical Weather API (ERA5), CC BY 4.0"
  :lat 52.3 :lon -0.9 :year 1956 :fetched "2026-12-03"
- :fields [:temp :precip :snow :cloud :wind :gust :wind-dir :code]
- :hours [[1.2 0.0 0.0 100 14 27 230 3] ...]} ; 8,760 or 8,784 rows, hour 0 = 1 January 00:00 UTC
+ :fields [:temp :precip :snow :snow-depth :cloud :wind :gust :wind-dir :code]
+ :hours [[1.2 0.0 0.0 0.03 100 14 27 230 3] ...]} ; 8,760 or 8,784 rows, hour 0 = 1 January 00:00 UTC
 ```
 
 Values are rounded: temperature to 0.1, precipitation and snow to 0.1, the rest to whole
@@ -160,9 +163,84 @@ For example:
 > Outside: 2°C (cold), overcast, light snow, a fresh north-easterly breeze; daylight
 > (sunrise 08:14, sunset 15:53).
 
-Whether the numbers are shown as well as the words is open (section 9): a model reads "2°C"
-easily, but a character in 1904 doesn't think in Celsius. Showing both and letting the agent
-use the words is the default proposed.
+Numbers and words both, as the user agreed: the model reads the number exactly and the
+character speaks in the words.
+
+### Units of the period
+
+The setting pack says how the numbers are written (`weather.edn` in the pack, beside
+`money.edn`). The engine converts; the pack names the units and their wording. Proposed:
+
+- **england-1904: Fahrenheit and inches.** English thermometers of 1904 read Fahrenheit, and
+  rain and snow were measured in inches. "35°F (cold), snow lying an inch and a half deep."
+  Wind stays in words: Beaufort's scale was already in use at sea, and nobody on land quoted
+  miles per hour.
+- **qing-palace: no temperature number; *cun* and *fen* for snow and rain.** There was no
+  Chinese temperature scale. Verbiest gave the Kangxi Emperor an air thermometer in 1669 and
+  later ones reached the court, but they were curiosities, not something anyone read the
+  weather by. So the Qing line gives the temperature band in words only. The court did
+  measure precipitation, though: the *Yu-xue fen-cun* (雨雪分寸) reports sent to the
+  Emperor gave snow lying as its depth in *cun* (寸, about 3.2 cm) and *fen* (分, a tenth
+  of a *cun*). Rain was given as how deep it soaked into the soil, which the data can't give,
+  so rain stays in words. The Imperial Observatory also kept the *Qingyu lu* (晴雨录), a
+  daily record of clear, overcast, rain and snow by the twelve double-hours. The pack may
+  also name today's solar term (节气, e.g. Frost's Descent, 霜降, about 23 October), which
+  is computed from the sun's longitude and needs no data. That's a pack prompt fragment, a
+  later addition.
+
+The judges get the same line as the agents, so a judge in the palace reasons from "cold, a
+few clouds" without a number. If that proves too vague, the judges' line can add Celsius
+while the agents' doesn't (open question 1).
+
+### Snow lying
+
+The data includes `snow_depth` (metres of snow on the ground), so snow lying is a plain
+number, not an inference: 3–4 cm on 17–22 December 1950. It is added to the fields, and the
+line mentions it when there is any.
+
+## 6a. Recent weather: one summary a day, written by a model
+
+The hour's line says what the weather is now. What the last few days have done to the world
+(frozen ground, deep mud, a swollen stream, drifts against the hedges, a dry spell) depends
+on too many combinations to write as rules, so a small model writes it, as the user asked.
+
+**What the model reads.** For each of the last seven days, a digest of the source computed by
+code, numbers only: lowest and highest temperature, rain and snowfall totals, snow lying at
+noon, the strongest wind and gust, and the hours of each weather code. About 7 rows of 10
+values, under 1,000 tokens with the instructions, plus the season and the rough place. It
+writes one to three sentences on what the recent weather has left outdoors, and in the pack's
+units and voice (the Qing pack's template says *cun*, double-hours, no degrees). Its template
+says to write only what follows from the numbers.
+
+**When.** One summary per day of the analog year, for the morning. Every hour of that day
+shows the same summary, so it changes once a day, in the same place as the hour's line. The
+summary for a day depends only on the source file and the pack, not on the run.
+
+**So it is written once, offline, and committed.** Since it doesn't depend on the run, there
+is no need to call a model during runs:
+
+- A dev script (`dev/weather_summaries.clj`, run by hand like the fetch script) makes all 365
+  summaries for a source and a pack, with a cheap model (DeepSeek v4.1 Flash: about 1,000
+  tokens in and 100 out each, so roughly $0.05 for a year), and writes
+  `resources/weather/<source>.<pack>.summaries.edn`, a map from "MM-dd" to text.
+- Whoever runs it reads the result in `git diff` before committing, as cast generation is
+  reviewed. A bad day is regenerated or fixed by hand.
+- Runs read the file: no cost, no latency, no events, exact replays, and mock and offline runs
+  get the same text as real ones.
+- No summaries file means no summary line. The hour's line still shows.
+
+**The alternative**, if summaries should depend on the run (for instance, to reflect what the
+GM has made happen) or if the pack or source changes often: the engine writes the summary
+during the run, on the first round of each game day, as one small checked call recorded as an
+event (`:weather/summarised`, visible to `:gm`) so replay doesn't call out. That costs about
+$0.0002 a game day. Not proposed now: with read-only weather, nothing in the run changes it.
+
+In the prompt, right after the hour's line:
+
+> Outside: 35°F (cold), overcast, a light north-easterly breeze; daylight (sunrise 08:14,
+> sunset 15:53). Snow lying about an inch and a half deep.\
+> Lately: Snow fell on Sunday and Monday and hasn't thawed; the lanes are white and rutted,
+> and the ponds have a skin of ice.
 
 ## 7. Where it goes
 
@@ -210,7 +288,8 @@ of a few days, also under `test/fixtures/`):
 
 ## 9. Open questions
 
-1. **Numbers or words only?** Proposed: both (section 6).
+1. **Numbers in the Qing palace.** Words only for temperature (section 6). Whether judges
+   there also get Celsius is decided after a real run.
 2. **Which judges besides the scene judge.** Proposed: the scene judge first, then the
    steward and the works judges after a real run shows it helps.
 3. **Change only.** Show the line every turn (proposed, simple and short), or only when it
@@ -223,16 +302,15 @@ of a few days, also under `test/fixtures/`):
    curve. Not built until needed.
 6. **Forecasts.** A character could guess tomorrow's weather. A judge-given or engine-given
    forecast is a later idea; the data is there.
-7. **Snow on the ground.** The hour's line says what falls, not what lies. A judge given
-   only "overcast, −1°C" the day after a snowfall doesn't know about the snow. One option:
-   a second phrase from the last few days of data ("snow has fallen in the last two days";
-   "hard frost for a week"), still computed from the file and still outdoor weather only.
-   Proposed for phase 1, since the snowy year is chosen for it.
+7. **Recent weather.** Settled: section 6a.
 
 ## 10. Build order
 
-1. `manor.weather` with the mapping and the words, the fetch script, the two source files,
-   suncalc in `deps.edn`, and the worldfile key and checks. Tests on the fixture.
+1. `manor.weather` with the mapping and the words, the pack's `weather.edn` units, the fetch
+   script, the two source files (with snow depth), suncalc in `deps.edn`, and the worldfile
+   key and checks. Tests on the fixture.
+1a. The summaries script and the two summaries files (Claudeworth with england-1904, Beijing
+   with qing-palace), reviewed before committing; the "Lately" line when a file exists.
 2. The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
    needed; `docs/prompts.md` and `docs/scenario-authoring.md` updated.
 3. The scene judge.

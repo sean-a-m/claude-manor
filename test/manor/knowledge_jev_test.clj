@@ -886,3 +886,23 @@
                (judges/ask-uncovered run world job {:minutes 30})))
         (is (empty? @seen)))
       (finally (e/stop-run run)))))
+
+(deftest an-act-that-uncovers-a-hidden-thing-teaches-the-actor
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen certain) :llm-impl (judging)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))
+            result (try! run "tom" :act-on {:on ["mrs-ashe"] :doing "helping Mrs Ashe lift down the heavy books"})
+            types (types-from run from)
+            world (e/world run)]
+        (is (:ok result))
+        (is (= [:uncovered] (map #(get-in % [:ctx :mode]) @seen)) "no sight check: the rolls are the GM's")
+        (is (= #{["tom" dagger] ["tom" hole]} (learned run from)))
+        (is (< (index-of types :knowledge/uncovered-rolled) (index-of types :knowledge/learned)
+               (index-of types :person/acted-on)))
+        (is (str/includes? (judge-content run)
+                           (prompts/render world "judges/scene-uncovered.md"
+                                           {:things (str/join ", " (map #(:name (knowledge/describe-subject world %)) [dagger hole]))})))
+        (is (= (:known world) (:known (w/replay (store/read-events (:dir run)))))))
+      (finally (e/stop-run run)))))

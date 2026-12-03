@@ -62,16 +62,23 @@
 (defn- resolve-judged!
   "Check a turn-ending action with :judge-job, have the work judge decide
   it at once, outside the lock, and apply its :on-result. Its :reply is
-  the tool result. A failed judgement still applies, with no verdict."
+  the tool result. A failed judgement still applies, with no verdict.
+  First whether the actor came on a hidden thing in doing it
+  (judges/ask-uncovered), emitted before the act's own events, so it is
+  neither in the reply nor checked as what the act showed others."
   [run actor action args keep-occupation?]
   (if-let [reason (a/check action @(:world run) actor args)]
     {:rejected reason}
     (let [_ (when-not keep-occupation? (stop-interrupted! run actor action))
           world @(:world run)
           {:keys [job work]} ((:judge-job action) world actor args)
-          result (select-keys (judges/ask-judge run world job work (item-work/judged-things world job))
+          uncovered (judges/ask-uncovered run world job work)
+          world (:world uncovered)
+          result (select-keys (judges/ask-judge run world job (assoc work :uncovered (:uncovered uncovered))
+                                                (item-work/judged-things world job))
                               [:verdict :failure :records])
           [reply emitted] (locking (:world run)
+                            (judges/emit-uncovered! run uncovered)
                             (doseq [record! (:records result)] (record!))
                             (let [result (assoc (dissoc result :records) :job job :work work)
                                   before (count @(:events run))]

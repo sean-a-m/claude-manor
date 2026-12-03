@@ -1,0 +1,1 @@
+You have deep confidence in {{name}}'s loyalty and discretion; you can confide in them openly and entrust them with important matters without second-guessing.

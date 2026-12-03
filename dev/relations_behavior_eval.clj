@@ -114,7 +114,7 @@
   (let [client (openrouter/openrouter)
         total-cost (atom 0.0)]
     (doseq [sc scenarios]
-      (println (str "\n================================================================"))
+      (println "\n================================================================")
       (println "SCENARIO:" (:id sc) "(" (:agent-name sc) "<-" (:other-name sc) ")")
       (println "================================================================")
       (doseq [c (:conditions sc)]

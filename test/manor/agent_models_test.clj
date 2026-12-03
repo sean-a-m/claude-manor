@@ -121,8 +121,8 @@
                           (= (merge run-defaults lady-settings) (:settings %)))
                     (of "lady-claudeworth")))
         (testing "everyone else, and the judges, keep the run's model and settings"
-          (let [others (remove (comp #{"lord-claudeworth" "lady-claudeworth"} :agent) calls)]
-            (is (some #(= "conversation-judge" (:agent %)) others))
+          (let [others (remove #(or (:decision? %) (#{"lord-claudeworth" "lady-claudeworth"} (:agent %))) calls)]
+            (is (seq others))
             (is (every? #(and (= "run/model" (:model %)) (= run-defaults (:settings %))) others))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))

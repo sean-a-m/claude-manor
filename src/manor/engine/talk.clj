@@ -1,7 +1,7 @@
 (ns manor.engine.talk
   "Running a conversation (manor.core.conversation has its rules): the speaking
-  turns, each a short model call by the speaker, the conversation judge
-  (with inner state), and the summary the initiator gets back as the reply
+  turns, each a short model call by the speaker, the relations update
+  (manor.engine.judges), and the summary the initiator gets back as the reply
   to `converse`."
   (:require [clojure.string :as str]
             [manor.actions :as a]
@@ -12,7 +12,6 @@
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
             [manor.core.conversation :as conversation]
-            [manor.judging.conversation :as conversation-judge]
             [manor.core.items :as items]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
@@ -216,19 +215,16 @@
             (recur pass (subvec queue 1) in' (or answered? (and (not= speaker initiator) (= :spoke outcome))))))))))
 
 (defn- judge!
-  "With inner state in the scenario, ask the conversation judge how `conv`
-  left its members and record its verdict; a failure changes nothing. Not
-  when it was cut short (`ending` :cost-limit or :error) or the run's cost
-  limit is reached. It runs before the initiator's summary, so their next
-  step and everyone's later turns see the result."
+  "With relations in the scenario, update interpersonal relations from
+  `conv`'s lines; a failure changes nothing. Not when it was cut short
+  (`ending` :cost-limit or :error) or the run's cost limit is reached.
+  Runs before the initiator's summary, so their next step and everyone's
+  later turns see the result."
   [run conv ending]
-  (when (and (get-in run [:scenario :inner])
+  (when (and (get-in run [:scenario :relations])
              (not (#{:cost-limit :error} ending))
              (not (run/cost-reached? run)))
-    (let [{:keys [verdict failure]} (judges/ask-conversation-judge run @(:world run) conv (during run (:id conv)))]
-      (run/emit! run (if verdict
-                       (conversation-judge/judged-events (:id conv) verdict)
-                       [(conversation-judge/judge-failed (:id conv) failure)])))))
+    (judges/update-conversation-relations! run @(:world run) conv (during run (:id conv)))))
 
 (defn- conversation-summary
   "The initiator's tool reply: visible events during the conversation and

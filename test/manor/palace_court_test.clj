@@ -48,8 +48,8 @@
         (testing "starting goals, relations and inner state are the world file's"
           (doseq [{:keys [name] :as a} (:agents wf) :let [id (fmt/slug name)]]
             (is (= (vec (:goals a)) (goals/goals world id)) name)
-            (is (= (update-vals (:relations a {}) #(mapv :feeling %))
-                   (update-vals (get-in world [:agents id :relations] {}) #(mapv :feeling %))) name)
+            (is (= (update-vals (:relations a {}) #(update-vals % double))
+                   (update-vals (get-in world [:agents id :relations] {}) :scores)) name)
             (is (= (:inner a) (get-in world [:agents id :inner])) name)))
         (testing "the world file's calendar entries are in the run, their audiences people of the cast"
           (doseq [{:keys [id visible-to]} (:calendar wf)]

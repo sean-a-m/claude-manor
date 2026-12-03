@@ -6,6 +6,7 @@
             [manor.engine.models :as models]
             [manor.core.items :as items]
             [manor.core.positions :as positions]
+            [manor.core.relations :as relations]
             [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.money :as money]
@@ -177,15 +178,30 @@
                "item" (or (:name (items/item world id)) (get-in world [:items-gone id :name])) nil)
          (str id))]))
 (defn- feelings-view
-  "An agent's relations (manor.core.relations): each person they feel
-  something toward, with every entry kept, latest first."
+  "An agent's relations (manor.core.relations): each target with axis scores
+  and non-neutral bands."
   [world relations]
-  (if (seq relations)
-    [:dl (for [[id entries] (sort-by #(:name (w/agent world (key %))) relations)]
-           (list [:dt (link world "agent" id)]
-                 [:dd (for [{:keys [round feeling because]} (reverse entries)]
-                        [:div (at world round) ": " feeling ", because " because])]))]
-    [:p "None recorded."]))
+  (let [entries (sort-by #(:name (w/agent world (key %)))
+                         (filter (comp seq :scores val) relations))]
+    (if (seq entries)
+      (let [cfg (relations/config world true)
+            axis-order (when cfg (relations/axis-order cfg))]
+        [:dl (for [[id {:keys [scores bands]}] entries
+                   :let [axes (distinct (concat (filter #(contains? scores %) axis-order)
+                                                (sort (keys scores))))]]
+               (list [:dt (link world "agent" id)]
+                     [:dd (str/join ", "
+                                    (for [axis axes
+                                          :let [spec (when cfg (relations/axis-spec cfg axis))
+                                                s (double (get scores axis))
+                                                band (get bands axis :neutral)
+                                                s-str (if (or (= :unipolar (:kind spec)) (zero? s))
+                                                        (format "%.2f" s)
+                                                        (format "%+.2f" s))]]
+                                      (if (not= :neutral band)
+                                        (str (name axis) " " s-str " (" (name band) ")")
+                                        (str (name axis) " " s-str))))]))])
+      [:p "None recorded."])))
 (defn- events-view [world events]
   (if (seq events)
     [:ul (for [event events]
@@ -285,7 +301,7 @@
      [:h3 "Recently"] (recent-view world recently)
      [:h3 "Appearance and aspects"] (field "Appearance" (:appearance agent)) (fields (:aspects agent))
      [:h3 "Current inner state · private"] (fields (:inner agent))
-     (folded "Feelings toward others · private" (feelings-view world (:relations agent)))
+     (folded "Relations · private" (feelings-view world (:relations agent)))
      (folded "Carrying" (trees world carrying))
      (folded "Post, bedroom, routine and purse"
              [:div (fields post) [:div "Bedroom: " (or (link world "place" bedroom) "none")]

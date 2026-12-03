@@ -246,24 +246,33 @@
     (e/emit! run [{:type :person/inner-changed :visible-to :gm
                    :data {:person earl :source {:job "job-x"} :changes [{:key :mind :from nil :to "the unpaid bills"}]}}
                   {:type :person/relations-changed :visible-to :gm
-                   :data {:person earl :source {:start true} :keep 20
-                          :entries [{:toward lady :feeling "fond" :because "she laughed at breakfast"}]}}])
+                   :data {:person earl :source {:start true}
+                          :updates {lady {:scores {:warmth 7.0}
+                                          :bands {:warmth :very-high}
+                                          :deltas {:warmth 7.0}}}}}])
     (let [world (e/world run)
           scenario (:scenario run)
           agent-view (prompt/agent-view scenario world earl)
+          agent-user (:content (second (prompt/agent-messages scenario world (e/events run) earl {})))
+          belief-note (prompts/render world "relations/warmth/very-high.md"
+                                      {:name (:name (w/agent world lady)) :id lady})
           view (plain/interpreter-view scenario world earl)]
-      (testing "the agent's own view has both"
+      (testing "the agent's view has inner state, and their prompt carries their view of others"
         (is (contains? (:you agent-view) :inner))
-        (is (contains? (:you agent-view) :feelings-toward)))
-      (testing "the interpreter's view has neither, and the rest is the agent's view"
+        (is (not (contains? (:you agent-view) :feelings-toward)))
+        (is (str/includes? agent-user "### Your view of others"))
+        (is (str/includes? agent-user belief-note)))
+      (testing "the interpreter's view has no inner state, and the rest is the agent's view"
         (is (not (contains? (:you view) :inner)))
-        (is (not (contains? (:you view) :feelings-toward)))
-        (is (= (update agent-view :you dissoc :inner :feelings-toward) view))))
+        (is (= (update agent-view :you dissoc :inner) view))))
     (round! run)
-    (testing "and the view in the interpreter's context is that one"
-      (let [c (:content (second (:messages (first (interpreter-calls seen)))))]
+    (testing "and the interpreter's prompt carries neither inner state nor any relational belief note"
+      (let [c (:content (second (:messages (first (interpreter-calls seen)))))
+            belief-note (prompts/render (e/world run) "relations/warmth/very-high.md"
+                                        {:name (:name (w/agent (e/world run) lady)) :id lady})]
         (is (not (str/includes? c "the unpaid bills")))
-        (is (not (str/includes? c "she laughed at breakfast")))))
+        (is (not (str/includes? c "Your view of others")))
+        (is (not (str/includes? c belief-note)))))
     (e/stop-run run)))
 
 (deftest choosing-the-interface-and-the-interpreter

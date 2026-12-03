@@ -16,7 +16,6 @@
             [manor.core.people :as people]
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as physical-changes]
-            [manor.core.relations :as relations]
             [manor.core.space :as space]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -123,25 +122,21 @@
 (defn answer-schema
   "The judge's answer: `judge-schema` with `physical-entries` before the
   summary, and with inner state (the scenario's :inner, see
-  manor.core.inner) an `inner` list beside `changes`, and with
-  relations (the scenario's :relations, see manor.core.relations) a
-  `relations` list after it. For an immediate act (`act?`), nothing used
-  up, absorbed or made, and `moved` instead. For a work's job (`work?`),
-  `work-entry` before the summary, and no `redescribed`: what a work
-  changes comes through `work`, and the place reviewer
-  (manor.judging.place-review) sees the place once it's done. The steward's schema comes from it,
-  without relations."
+  manor.core.inner) an `inner` list beside `changes`. For an immediate act
+  (`act?`), nothing used up, absorbed or made, and `moved` instead. For a
+  work's job (`work?`), `work-entry` before the summary, and no
+  `redescribed`: what a work changes comes through `work`, and the place
+  reviewer (manor.judging.place-review) sees the place once it's done. The
+  steward's schema comes from it."
   ([inner-config] (answer-schema inner-config false))
-  ([inner-config act?] (answer-schema inner-config act? nil))
-  ([inner-config act? relations-config] (answer-schema inner-config act? relations-config false))
-  ([inner-config act? relations-config work?]
+  ([inner-config act?] (answer-schema inner-config act? false))
+  ([inner-config act? work?]
    (let [[m changes & more] judge-schema
          summary (last more)
          more (cond->> (butlast more)
                 act? (remove #(not-in-acts (first %)))
                 work? (remove #(= :redescribed (first %))))]
      (into [m changes] (concat (when inner-config [inner/answer-entry])
-                               (when relations-config [relations/answer-entry])
                                more physical-entries
                                (when act? [moved-entry])
                                (when work? [work-entry]) [summary])))))
@@ -151,19 +146,18 @@
   [job]
   (boolean (:work-order job)))
 
-(defn- judge-tool [world inner-config act? relations-config work?]
+(defn- judge-tool [world inner-config act? work?]
   {:type "function"
    :function {:name "judge"
               :description (prompts/render world "judges/tools/judge.md"
                                            {:activity (if act? "act" "work")
                                             :advised-aspect items/advised-aspect :max-summary items/max-summary
                                             :inner (if inner-config (str (prompts/render world "judges/tools/judge-inner.md" {}) " ") "")
-                                            :relations (relations/tool-text world relations-config)
                                             :effects (if act?
                                                        (prompts/render world "judges/tools/judge-act.md" {})
                                                        (str (prompts/render world "judges/tools/judge-work.md" {:max-made items/max-made})
                                                             (when work? (prompts/render world "judges/tools/judge-work-order.md" {}))))})
-              :parameters (mjs/transform (answer-schema inner-config act? relations-config work?))}})
+              :parameters (mjs/transform (answer-schema inner-config act? work?))}})
 
 (defn judge-instructions
   "The scene judge's instructions, before the suggested aspect keys, inner
@@ -212,24 +206,20 @@
   others by name only; everyone with their physical statuses, impediments
   and whether they're dead. With inner state (`inner-config`), everyone's is
   shown, and the judged people's persona, situation and outlook
-  (people/outlook) too.
-  With relations (`relations-config`), each judged person's feelings toward
-  the other judged people. Custody links are shown as others see them
+  (people/outlook) too. Custody links are shown as others see them
   (:with, :charge; manor.core.custody/shown-to-others)."
-  [world inner-config relations-config people]
-  (let [judged (map :id (filter :person? people))]
-    (mapv (fn [{:keys [id person?] :as p}]
-            (cond-> (select-keys p (if person?
-                                     [:id :name :appearance :aspects :physical :impediments :dead :doing :carrying]
-                                     [:name :physical :impediments :dead :doing]))
-              (:physical p) (assoc :physical (physical/judge-view world id))
-              (and inner-config person?) (-> (merge (select-keys (w/agent world id) [:persona :situation]))
-                                             (people/with-outlook world id))
-              inner-config (assoc :inner (inner/judge-view inner-config world id))
-              (and relations-config person?) (assoc :feelings_toward (relations/judge-view world id judged))
-              true (merge (custody/shown-to-others world nil id))
-              person? (assoc :person true)))
-          people)))
+  [world inner-config people]
+  (mapv (fn [{:keys [id person?] :as p}]
+          (cond-> (select-keys p (if person?
+                                   [:id :name :appearance :aspects :physical :impediments :dead :doing :carrying]
+                                   [:name :physical :impediments :dead :doing]))
+            (:physical p) (assoc :physical (physical/judge-view world id))
+            (and inner-config person?) (-> (merge (select-keys (w/agent world id) [:persona :situation]))
+                                           (people/with-outlook world id))
+            inner-config (assoc :inner (inner/judge-view inner-config world id))
+            true (merge (custody/shown-to-others world nil id))
+            person? (assoc :person true)))
+        people))
 
 (defn- custody-named
   "The people and fixed things a custody act (take-hold, a judged
@@ -256,7 +246,6 @@
         brief (when-let [f (get-in scenario [:items :judge-brief])] (f world))
         suggested (get-in scenario [:items :aspect-keys])
         inner-config (:inner scenario)
-        relations-config (:relations scenario)
         {:keys [place focus carried also-here containers people]} (item-work/scene world job)
         loc (space/location world (:place job))
         place (cond-> place
@@ -269,12 +258,12 @@
         scene-json (assoc scene-json
                           :also_here (judged-json also-here)
                           :containers (containers-json (:place job) containers)
-                          :people (people-json world inner-config relations-config people) :recent (vec (take-last 10 recent)))
+                          :people (people-json world inner-config people) :recent (vec (take-last 10 recent)))
         orders (when-let [f (get-in scenario [:items :orders])] (f world (:actor job)))
         scene-json (cond-> scene-json
                      (:reference job) (assoc :reference (:reference job))
                      (seq orders) (merge orders))]
-    {:tools [(judge-tool world inner-config act? relations-config work?)]
+    {:tools [(judge-tool world inner-config act? work?)]
      :messages
      [{:role "system"
        :content (str (judge-instructions world)
@@ -282,7 +271,6 @@
                        (str "\n\n## Suggested aspect keys\n"
                             (str/join "\n" (for [[k gloss] (sort-by key suggested)] (str "- " (name k) ": " gloss)))))
                      (when inner-config (str "\n\n" (inner/instructions world inner-config)))
-                     (when relations-config (str "\n\n" (relations/instructions world)))
                      (when-not (str/blank? (:instructions work-brief)) (str "\n\n" (:instructions work-brief)))
                      (when-not (str/blank? brief) (str "\n\n## The setting\n" brief)))}
       {:role "user"
@@ -781,14 +769,6 @@
       {:error p}
       (cond-> v (seq changes) (assoc :physical changes) (seq moved) (assoc :moved moved)))))
 
-(defn- with-relations
-  "`v` (a checked verdict) with the checked relations entries among the
-  people in `things` (marked :person?) under :relations, or the reason they
-  won't do."
-  [v relations-config world things answers]
-  (let [checked (relations/checked-entries relations-config world (map :id (filter :person? things)) answers)]
-    (if (:error checked) checked (merge v checked))))
-
 (defn work-problem
   "Why a work's job's `work` entry won't do, or nil: it must be there, its
   item's aspects and its place-aspects well formed, and neither giving
@@ -873,18 +853,17 @@
                          true (assoc :was (cond-> {} desc (assoc :desc (:desc old)) detail (assoc :detail (:detail old)))))))]
         (cond-> v (seq out) (assoc :redescribed out))))))
 
-(defn- verdict [world arguments things inner-config job relations-config]
+(defn- verdict [world arguments things inner-config job]
   (let [act? (:act? job)
         work? (work-job? job)
-        {:keys [args error]} (a/decode-args {:args (answer-schema inner-config act? relations-config work?)} arguments)
+        {:keys [args error]} (a/decode-args {:args (answer-schema inner-config act? work?)} arguments)
         v (when-not error (checked-verdict world args things (filter :container things) false job))
         v (if (or error (:error v)) v (with-physical v world job things args act?))
         v (if (or error (:error v) act?) v (with-redescribed v world job things args))
-        v (if (or error (:error v) (not work?)) v (with-work v args))
-        v (if (or error (:error v) (nil? inner-config)) v (with-inner v inner-config world things (:inner args)))]
+        v (if (or error (:error v) (not work?)) v (with-work v args))]
     (cond error {:error error}
-          (or (:error v) (nil? relations-config)) v
-          :else (with-relations v relations-config world things (:relations args)))))
+          (or (:error v) (nil? inner-config)) v
+          :else (with-inner v inner-config world things (:inner args)))))
 
 (defn judgement
   "Read a judge response: {:verdict v :replies [...]} or {:error reason
@@ -892,16 +871,13 @@
   each tool call, or a reminder if it made none). Only the first `judge`
   call counts. `things` are the judged things (see `judged-things`). With
   the scenario's :inner as `inner-config`, the verdict's :inner holds the
-  checked changes to the judged people's inner state, and with the
-  scenario's :relations as `relations-config` its :relations the entries
-  added among them ({:keep :entries}, see relations/checked-entries). The
-  verdict's :physical holds the changes to bodies (see `physical-changes`),
-  and for an immediate act (a `job` with :act?) :moved the things it moved."
+  checked changes to the judged people's inner state. The verdict's
+  :physical holds the changes to bodies (see `physical-changes`), and for
+  an immediate act (a `job` with :act?) :moved the things it moved."
   ([response world things] (judgement response world things nil nil))
   ([response world things inner-config] (judgement response world things inner-config nil))
-  ([response world things inner-config job] (judgement response world things inner-config job nil))
-  ([response world things inner-config job relations-config]
-   (adjudication/answer "judge" response #(verdict world % things inner-config job relations-config))))
+  ([response world things inner-config job]
+   (adjudication/answer "judge" response #(verdict world % things inner-config job))))
 
 (defn mock-judge
   "Focused things get cleanliness just seen to, and the people named who are

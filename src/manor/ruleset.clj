@@ -163,7 +163,7 @@
        :systems [building/construction]
        :items items
        :inner inner
-       :relations {:keep 20}
+       :relations {}
        ;; :pray is the characters' only way to the GM, which these worlds don't use.
        :exclude-actions #{:move :work-on :pray}
        :hibernate hibernation/hibernate

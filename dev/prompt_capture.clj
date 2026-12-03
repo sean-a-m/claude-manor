@@ -41,7 +41,6 @@
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
             [manor.judging.find :as item-find]
-            [manor.judging.conversation :as conversation-judge]
             [manor.engine.turn :as turn]))
 
 (def scenarios [:claudeworth :lodge :claudeworth-medium :palace])
@@ -220,8 +219,6 @@
      "steward-inner.md" (request-text "steward" (item-steward/steward-request world "kitchen" [] [] inner []))
      "tidy.md" (request-text "tidy" (tidy/request world [] "pantry" ["pantry-shelves"]))
      "finder.md" (request-text "finder" (item-find/finder-request world "mrs-finch" {:what "a blue umbrella"}))
-     "conversation-judge.md" (request-text "react" (conversation-judge/judge-request
-                                                    inner world {:initiator "mrs-finch" :members ["mrs-finch" "bert"]} []))
      "gm-request.md" (request-text "gm" {:messages (prompt/gm-messages scenario world [] ["a test"] (:opts run))
                                          :tools (mapv #(a/->tool % world) (a/for-role (:actions run) :gm))})
      "turn-reminders.md" (str/join "\n\n" [(turn/turn-reminder world 2 8 ["pass" "walk"])

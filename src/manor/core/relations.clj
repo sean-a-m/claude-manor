@@ -1,56 +1,237 @@
 (ns manor.core.relations
-  "Relations: how a person has felt toward each other person, and why. For
-  each other person, a queue of judged entries, oldest first; the last is
-  how they feel now. Only judges add entries (the conversation judge and the
-  work judge, among the people they judge), never the person, and nobody
-  edits or removes one: the oldest goes when the queue is full. Opt-in with
-  a scenario :relations entry, beside :inner (it needs it):
+  "Relations: numeric interpersonal axes and belief notes (docs/relations-jev-design.md).
 
-    :relations {:keep 20}     ; entries kept toward each other person (default 20)
+  Opt-in with a scenario `:relations` entry (`true`, `{}`, or a map overriding
+  `:axes`, `:axis-order`, or `:tuning` on top of the setting pack's
+  `relations.edn` / `resources/relations.edn`).
 
   World shape, on the holder:
-    :relations {\"mrs-thorne\" [{:feeling \"stung\"
-                                :because \"Mrs Thorne scolded you for spilling the sugar\"
-                                :round 14 :source {:conversation \"conv-7\"}}]}
+    :relations {\"fuca-shuying\" {:scores {:warmth -5.0 :trust -6.5 :respect 3.0}
+                                  :bands  {:warmth :low  :trust :very-low :respect :high}}}
 
-  `because` is written to the holder: \"you\" is them, and the other person is
-  named. Only the holder (`prompt/agent-view`'s :you :feelings-toward, for
-  the people they can see here), the GM, the operator and the judges see it.
-  Its event, :person/relations-changed, is GM-only and carries :keep, so the
-  reducer needs no configuration and replay is unaffected."
+  Only non-neutral bands are rendered into the holder's prompt as belief notes
+  (`prompt-section`), via templates under `resources/prompts/relations/<axis>/<band>.md`.
+  Its event, `:person/relations-changed`, is GM-only and self-contained for pure
+  replay (no config lookup in the reducer)."
   (:require [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
-            [manor.clock :as clock]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
+            [manor.settings :as settings]
             [manor.world :as w]))
 
-(def default-keep 20)
+;; ---------------------------------------------------------------------------
+;; Configuration & axis accessors
 
-(def view-entries
-  "How many of the latest entries toward each person the holder's view shows."
-  3)
+(defn config
+  "Effective relations configuration for `world` given the scenario's
+  `:relations` value (`scenario-relations`). Returns nil when relations are
+  disabled (nil or false). Merges the setting pack's `:relations` with any
+  map overrides (`:axes`, `:axis-order`, `:tuning`) from `scenario-relations`."
+  [world scenario-relations]
+  (when scenario-relations
+    (let [base (:relations (settings/pack world))]
+      (if (map? scenario-relations)
+        (let [merged (cond-> base
+                       (:axes scenario-relations)
+                       (update :axes #(merge-with merge % (:axes scenario-relations)))
+                       (:axis-order scenario-relations)
+                       (assoc :axis-order (vec (:axis-order scenario-relations)))
+                       (:tuning scenario-relations)
+                       (update :tuning merge (:tuning scenario-relations)))]
+          (if (:axis-order scenario-relations)
+            merged
+            (let [base-order (vec (:axis-order merged))
+                  extra (remove (set base-order) (keys (:axes merged)))]
+              (assoc merged :axis-order (into base-order extra)))))
+        base))))
 
-(def judge-entries
-  "How many of the latest entries toward each other judged person a judge sees."
-  5)
+(defn axes
+  "Map of axis keyword -> axis spec in `cfg`."
+  [cfg]
+  (:axes cfg))
 
-(def max-feeling 40)
+(defn axis-order
+  "Ordered vector of axis keywords in `cfg`."
+  [cfg]
+  (or (:axis-order cfg) (vec (keys (:axes cfg)))))
 
-(def max-because 160)
+(defn axis-spec
+  "Axis spec map for `axis` in `cfg`, or nil."
+  [cfg axis]
+  (get-in cfg [:axes axis]))
 
-(defn keep-cap [config] (:keep config default-keep))
+(defn default-score
+  "Default numeric score for an axis `spec` (0.0 if unspecified)."
+  [spec]
+  (double (or (:default spec) 0.0)))
 
-(def Entry
-  "A starting entry, as world files and :init give them."
-  [:map {:closed true}
-   [:feeling [:string {:min 1 :max max-feeling}]]
-   [:because [:string {:min 1 :max max-because}]]])
+(defn default-band
+  "Default band keyword for an axis `spec` (`:neutral` if unspecified)."
+  [spec]
+  (or (:default-band spec) :neutral))
+
+;; ---------------------------------------------------------------------------
+;; Pure modular score math
+
+(defn- round2 [x]
+  (let [r (/ (Math/round (* (double x) 100.0)) 100.0)]
+    (if (zero? r) 0.0 r)))
+
+(defn raw-delta
+  "Center a Jev 5-level `:score` (`0.0..4.0`) at `0.0` (range `-2.0..+2.0`)."
+  [jev-score]
+  (- (double jev-score) 2.0))
+
+(defn temperament-multiplier
+  "Product of matching temperament multipliers for `temperament`
+  (`{aspect level}`) on `axis` in direction `dir` (`:pos` or `:neg`), from
+  `(get-in cfg [:tuning :temperament])`. Defaults to 1.0."
+  [cfg temperament axis dir]
+  (let [table (get-in cfg [:tuning :temperament])]
+    (if (and (seq table) (seq temperament))
+      (reduce (fn [acc [aspect level]]
+                (* acc (double (get-in table [aspect level axis dir] 1.0))))
+              1.0
+              temperament)
+      1.0)))
+
+(defn- partition-bands
+  "Split `spec`'s ordered `:bands` around `:neutral` into closest-first `:neg`
+  and `:pos` vectors, plus signed rank lookup maps (`:neutral` = 0)."
+  [{:keys [bands]}]
+  (let [bs (vec bands)
+        neutral-idx (or (first (keep-indexed (fn [i b] (when (= :neutral (:id b)) i)) bs)) 0)
+        neg-bands (vec (reverse (subvec bs 0 neutral-idx)))
+        pos-bands (vec (subvec bs (inc neutral-idx)))
+        neutral-band (nth bs neutral-idx {:id :neutral})
+        rank-pairs (concat [[0 neutral-band]]
+                           (map-indexed (fn [i b] [(- (inc i)) b]) neg-bands)
+                           (map-indexed (fn [i b] [(inc i) b]) pos-bands))]
+    {:neg neg-bands
+     :pos pos-bands
+     :rank (into {} (map (fn [[r b]] [(:id b) r]) rank-pairs))
+     :by-rank (into {} rank-pairs)}))
+
+(defn- enter-rank-of
+  "Signed band rank that `score` enters starting from `:neutral`."
+  [{:keys [neg pos]} score]
+  (let [s (double score)]
+    (cond
+      (pos? s)
+      (or (last (for [[i b] (map-indexed vector pos)
+                      :when (>= s (double (:enter b)))]
+                  (inc i)))
+          0)
+      (neg? s)
+      (or (last (for [[i b] (map-indexed vector neg)
+                      :when (<= s (double (:enter b)))]
+                  (- (inc i))))
+          0)
+      :else 0)))
+
+(defn resolve-band
+  "Resolve the band id for `score` on axis `spec` given `prev-band`, applying
+  hysteresis (`:enter` moving away from `:neutral`, `:exit` retreating toward
+  `:neutral`) and multi-band jumps on both `:bipolar` and `:unipolar` axes."
+  [spec prev-band score]
+  (let [s (double score)
+        {:keys [neg pos rank by-rank] :as parts} (partition-bands spec)
+        r-prev (get rank (or prev-band :neutral) 0)
+        r-enter (enter-rank-of parts s)
+        r-next
+        (cond
+          (zero? r-prev) r-enter
+          (pos? r-prev)
+          (cond
+            (neg? s) r-enter
+            (>= r-enter r-prev) r-enter
+            :else (or (last (for [k (range 1 (inc r-prev))
+                                  :let [b (nth pos (dec k))]
+                                  :when (> s (double (:exit b)))]
+                              k))
+                      0))
+          :else
+          (cond
+            (pos? s) r-enter
+            (<= r-enter r-prev) r-enter
+            :else (or (last (for [k (range 1 (inc (- r-prev)))
+                                  :let [b (nth neg (dec k))]
+                                  :when (< s (double (:exit b)))]
+                              (- k)))
+                      0)))]
+    (:id (get by-rank r-next {:id :neutral}))))
+
+(defn band-for
+  "The band id for `score` on axis `spec` starting from `:neutral` (used for
+  starting relations)."
+  [spec score]
+  (resolve-band spec :neutral score))
+
+(defn step-score
+  "Step a single `axis` score from `prev-score` / `prev-band` given `jev-score`
+  (`0.0..4.0`) and `temperament`. Returns `{:score :band :delta :changed?}`."
+  [cfg temperament axis prev-score prev-band jev-score]
+  (let [spec (axis-spec cfg axis)
+        prev (round2 (if (some? prev-score) prev-score (default-score spec)))
+        p-band (or prev-band (default-band spec))
+        raw (raw-delta jev-score)
+        deadzone (double (get-in cfg [:tuning :deadzone] 0.45))]
+    (if (< (abs raw) deadzone)
+      {:score prev :band p-band :delta 0.0 :changed? false}
+      (let [dir (if (neg? raw) :neg :pos)
+            scale (double (get-in cfg [:tuning :step-scale] 1.6))
+            asym (double (get-in spec [:asymmetry dir] 1.0))
+            t-mult (temperament-multiplier cfg temperament axis dir)
+            step (* raw scale asym t-mult)
+            clamped (-> (+ prev step)
+                        (max (double (:min spec)))
+                        (min (double (:max spec))))
+            next-score (round2 clamped)
+            applied (round2 (- next-score prev))
+            next-band (resolve-band spec p-band next-score)]
+        {:score next-score
+         :band next-band
+         :delta applied
+         :changed? (not= next-score prev)}))))
+
+(defn apply-pair-scores
+  "Compute `{:scores :bands :deltas :changed?}` for `perceiver` toward `target`
+  in `world` from `axis->jev-score` (`{axis jev-score}`). Preserves existing
+  scores and bands for untouched axes; `:deltas` contains only axes whose score
+  changed."
+  [cfg world perceiver target axis->jev-score]
+  (let [agent (w/agent world perceiver)
+        temperament (:temperament agent)
+        existing (get-in agent [:relations target])
+        ordered (filter #(and (axis-spec cfg %) (contains? axis->jev-score %))
+                        (distinct (concat (axis-order cfg) (keys axis->jev-score))))]
+    (reduce (fn [{:keys [scores bands deltas] :as acc} axis]
+              (let [spec (axis-spec cfg axis)
+                    prev-score (get scores axis (default-score spec))
+                    prev-band (get bands axis (default-band spec))
+                    {:keys [score band delta changed?]}
+                    (step-score cfg temperament axis prev-score prev-band (get axis->jev-score axis))]
+                (if changed?
+                  {:scores (assoc scores axis score)
+                   :bands (assoc bands axis band)
+                   :deltas (assoc deltas axis delta)
+                   :changed? true}
+                  acc)))
+            {:scores (or (:scores existing) {})
+             :bands (or (:bands existing) {})
+             :deltas {}
+             :changed? false}
+            ordered)))
+
+;; ---------------------------------------------------------------------------
+;; Validation & starting events
 
 (def Starting
-  "A starting :relations: the other person's id to their entries, oldest first."
-  [:map-of :string [:vector {:min 1} Entry]])
+  "Starting `:relations` in a world file or `:init`: target id -> non-empty map
+  of axis keyword -> numeric score."
+  [:map-of :string [:map-of {:min 1} :keyword number?]])
 
 (defn shape-problem
   "Why a starting `relations` isn't well formed (see `Starting`), readably,
@@ -61,144 +242,167 @@
 
 (defn problem
   "Why `id`'s starting `relations` won't do in `world` (the cast spawned)
-  for a scenario's `config`, or nil: it's well formed, names other people
-  of the cast, and has no more entries toward anyone than `:keep`."
-  [config world id relations]
+  for effective config `cfg`, or nil: `cfg` present, well formed, targets are
+  other people of the cast, every axis exists in `cfg`, and every score is
+  within the axis's `[:min :max]` bounds."
+  [cfg world id relations]
   (let [other? #(and (not= id %) (w/agent world %) (not= :gm (:role (w/agent world %))))]
-    (or (when (nil? config) "this scenario has no relations")
+    (or (when (nil? cfg) "this scenario has no relations")
         (shape-problem relations)
         (when-let [strays (seq (remove other? (keys relations)))]
           (str "its relations name " (str/join ", " (map pr-str strays))
                ", who aren't other people of the cast (use their ids)"))
-        (when-let [[toward entries] (first (filter #(> (count (val %)) (keep-cap config)) relations))]
-          (str "its relations have " (count entries) " entries toward " toward "; at most " (keep-cap config))))))
+        (first
+         (for [[toward score-map] relations
+               [axis v] score-map
+               :let [spec (axis-spec cfg axis)]
+               :when (or (nil? spec)
+                         (not (<= (double (:min spec)) (double v) (double (:max spec)))))]
+           (if (nil? spec)
+             (str "its relations toward " toward " use unknown axis " axis
+                  "; allowed: " (str/join ", " (map pr-str (axis-order cfg))))
+             (str "its relations toward " toward " has " axis " " v
+                  "; must be between " (:min spec) " and " (:max spec))))))))
 
 ;; ---------------------------------------------------------------------------
-;; What people and judges see
-
-(defn- when-set [world round] (clock/short-time world round))
-
-(defn- shown
-  "The latest `n` of `entries` as a prompt shows them: when, the feeling and why."
-  [world n entries]
-  (mapv (fn [{:keys [round feeling because]}]
-          (array-map :at (when-set world round) :feeling feeling :because because))
-        (take-last n entries)))
-
-(defn view
-  "`holder`'s feelings toward the people `others` (ids), for their own view:
-  {\"Mrs Thorne (mrs-thorne)\" [{:at :feeling :because}]}, the latest
-  `view-entries` toward each, only for those they have entries about, or nil."
-  [world holder others]
-  (let [relations (:relations (w/agent world holder))]
-    (not-empty (into (array-map)
-                     (for [id others
-                           :let [entries (get relations id)]
-                           :when (seq entries)]
-                       [(str (:name (w/agent world id)) " (" id ")") (shown world view-entries entries)])))))
-
-(defn judge-view
-  "`holder`'s feelings toward the people `others` (ids), as a judge sees
-  them: {id [{:at :feeling :because}]}, the latest `judge-entries` toward
-  each, or {} when they have none."
-  [world holder others]
-  (let [relations (:relations (w/agent world holder))]
-    (into (array-map)
-          (for [id others
-                :when (and (not= id holder) (seq (get relations id)))]
-            [id (shown world judge-entries (get relations id))]))))
-
-(def answer-entry
-  "The judges' `relations` field."
-  [:relations {:optional true}
-   [:vector [:map [:person :string] [:toward :string]
-             [:feeling [:string {:min 1 :max max-feeling}]]
-             [:because [:string {:min 1 :max max-because}]]]]])
-
-(defn instructions
-  "The judges' lines about relations."
-  [world]
-  (prompts/render world "judges/relations.md" {:max-feeling max-feeling :max-because max-because}))
-
-(defn checked-entries
-  "Check a judge's `relations` answers: each names two different `judged`
-  people (ids), the first alive, and no pair comes twice.
-  {:relations {:keep k :entries [{:person :toward :feeling :because}]}}
-  (no :relations when there are none) or {:error reason}."
-  [config world judged answers]
-  (let [ids (set judged)
-        strays (distinct (remove ids (mapcat (juxt :person :toward) answers)))
-        self (first (filter #(= (:person %) (:toward %)) answers))
-        dead (first (filter #(w/dead? world (:person %)) answers))
-        pairs (map (juxt :person :toward) answers)]
-    (cond
-      (seq strays) {:error (str "relations may name only these people: " (str/join ", " judged)
-                                "; not " (str/join ", " strays))}
-      self {:error (str "a relations entry is toward someone else; not " (:person self) " toward themselves")}
-      dead {:error (str (:person dead) " is dead and feels nothing now")}
-      (not= (count pairs) (count (distinct pairs)))
-      {:error "give at most one relations entry for each person toward each other person"}
-      (empty? answers) {}
-      :else {:relations {:keep (keep-cap config)
-                         :entries (mapv #(select-keys % [:person :toward :feeling :because]) answers)}})))
-
-;; ---------------------------------------------------------------------------
-;; The event
+;; Events & reducer
 
 (defn changed-events
-  "One GM-only :person/relations-changed per holder, in the order they first
-  come in `relations` ({:keep :entries}, see `checked-entries`). `source`
-  says what added them: {:job id}, {:act id}, {:conversation id} or
-  {:start true}."
-  [source {:keys [keep entries]}]
-  (for [id (distinct (map :person entries))]
-    {:type :person/relations-changed :visible-to :gm
-     :data {:person id :source source :keep keep
-            :entries (mapv #(dissoc % :person) (filter #(= id (:person %)) entries))}}))
+  "One GM-only `:person/relations-changed` event per person with non-empty
+  `:updates` in `updates-by-person` (`[{:person id :updates {toward {:scores :bands :deltas}}}]`).
+  `source` names what caused them (`{:conversation id}`, `{:job id}`, `{:act id}`,
+  or `{:start true}`)."
+  [source updates-by-person]
+  (vec (for [{:keys [person updates]} updates-by-person
+             :when (seq updates)]
+         {:type :person/relations-changed
+          :visible-to :gm
+          :data {:person person
+                 :source source
+                 :updates updates}})))
 
 (defn starting-events
-  "The events that give the cast their starting relations, once they're all
-  spawned: `holders` are [[id relations] ...], each a starting :relations."
-  [config holders]
-  (changed-events {:start true}
-                  {:keep (keep-cap config)
-                   :entries (vec (for [[id relations] holders
-                                       [toward entries] relations
-                                       entry entries]
-                                   (assoc entry :person id :toward toward)))}))
+  "The `:person/relations-changed` events that give the cast their starting
+  relations once spawned. `holders` is `[[id relations-map] ...]`; initial
+  `:bands` are derived via `band-for`."
+  [cfg holders]
+  (changed-events
+   {:start true}
+   (for [[id relations-map] holders
+         :when (seq relations-map)]
+     {:person id
+      :updates (into {}
+                     (for [[toward score-map] relations-map
+                           :let [scores (update-vals score-map round2)
+                                 bands (into {} (for [[axis s] scores]
+                                                  [axis (band-for (axis-spec cfg axis) s)]))
+                                 deltas (into {} (for [[axis s] scores
+                                                       :let [d (round2 (- s (default-score (axis-spec cfg axis))))]
+                                                       :when (not (zero? d))]
+                                                   [axis d]))]]
+                       [toward {:scores scores :bands bands :deltas deltas}]))})))
 
-(defn- add-entry [keep round source]
-  (fn [entries {:keys [feeling because]}]
-    (vec (take-last keep (conj (or entries []) {:feeling feeling :because because :round round :source source})))))
-
-(defmethod w/apply-event :person/relations-changed [world {:keys [round data]}]
-  (let [{:keys [person source keep entries]} data]
-    (reduce (fn [world {:keys [toward] :as entry}]
-              (update-in world [:agents person :relations toward] (add-entry keep round source) entry))
-            world entries)))
+(defmethod w/apply-event :person/relations-changed [world {:keys [data]}]
+  (let [{:keys [person updates]} data]
+    (reduce-kv (fn [w toward {:keys [scores bands]}]
+                 (update-in w [:agents person :relations toward]
+                            (fn [prev]
+                              {:scores (merge (:scores prev) scores)
+                               :bands (merge (:bands prev) bands)})))
+               world updates)))
 
 (defn exported
-  "`relations` (an agent's) as a world file gives them: without rounds or sources."
+  "`relations` (an agent's) as a world file gives them: `{toward {:axis score}}`,
+  omitting empty entries."
   [relations]
-  (update-vals relations #(mapv (fn [e] (select-keys e [:feeling :because])) %)))
+  (into {} (for [[toward {:keys [scores]}] relations
+                 :when (seq scores)]
+             [toward scores])))
 
 (defn- source-text [source]
   (str/join ", " (for [[k v] source] (if (true? v) (name k) (str (name k) " " v)))))
 
+(defn- fmt-signed [x]
+  (format "%+.2f" (double x)))
+
 (defmethod n/describe :person/relations-changed [{:keys [data]} names]
-  (str (n/who names (:person data)) ", toward others (" (source-text (:source data)) "): "
-       (str/join "; " (for [{:keys [toward feeling because]} (:entries data)]
-                        (str (n/who names toward) ": " feeling ", because " because)))
-       "."))
+  (let [start? (true? (get-in data [:source :start]))]
+    (str (n/who names (:person data)) ", toward others (" (source-text (:source data)) "): "
+         (str/join "; "
+                   (for [[toward {:keys [scores bands deltas]}] (:updates data)
+                         :let [shown (if (and (not start?) (seq deltas)) deltas scores)]]
+                     (str (n/who names toward) ": "
+                          (str/join ", "
+                                    (for [[axis v] shown
+                                          :let [band (get bands axis :neutral)
+                                                score (get scores axis v)]]
+                                      (if (and (not start?) (contains? deltas axis))
+                                        (str (name axis) " " (fmt-signed v) " -> "
+                                             (format "%.2f" (double score)) " (" (name band) ")")
+                                        (str (name axis) " " (format "%.2f" (double score))
+                                             " (" (name band) ")")))))))
+         ".")))
 
-(defn tool-text
-  "The judge tools' words on the `relations` field, with a space after, or
-  \"\" without relations (`config` nil)."
-  [world config]
-  (if config (str (prompts/render world "judges/tools/relations.md" {}) " ") ""))
+(defmethod n/describe :relations/failed [{:keys [data]} _]
+  (str "Relations update (" (source-text (:source data)) ") failed: " (:reason data)))
 
-(defn latest
-  "`relations` (an agent's) with only the latest entry toward each person,
-  as {id {:feeling :because}}: the GM's view."
+;; ---------------------------------------------------------------------------
+;; Views
+
+(defn non-neutral-axes
+  "Ordered vector of `[axis band score]` for each axis in `cfg` whose band in
+  `entry` (`{:scores :bands}`) is not `:neutral`."
+  [cfg {:keys [scores bands]}]
+  (vec (for [axis (axis-order cfg)
+             :let [spec (axis-spec cfg axis)
+                   band (get bands axis (default-band spec))]
+             :when (and spec (not= :neutral band))]
+         [axis band (get scores axis (default-score spec))])))
+
+(defn intensity
+  "Strongest absolute axis score in `entry` (`{:scores :bands}`), for sorting."
+  [{:keys [scores]}]
+  (apply max 0.0 (map #(abs (double %)) (vals scores))))
+
+(defn- render-person [world {:keys [other non-neutral]}]
+  (let [toward (:id other)
+        other-name (:name other)
+        bullets (for [[axis band _] non-neutral]
+                  (str "- " (prompts/render world
+                                            (str "relations/" (name axis) "/" (name band) ".md")
+                                            {:name other-name :id toward})))]
+    (str "**" other-name " (" toward "):**\n" (str/join "\n" bullets))))
+
+(defn prompt-section
+  "Render the markdown body for `### Your view of others` for `agent-id` in
+  `world` (already projected to what `agent-id` knows), or nil when no active,
+  living, known agent has any non-neutral band. Orders `here-ids` first (in
+  order), then remaining non-neutral people by strongest `intensity` descending
+  and name ascending."
+  [cfg world agent-id here-ids]
+  (when cfg
+    (let [relations (:relations (w/agent world agent-id))
+          valid (into {}
+                      (for [[toward entry] relations
+                            :let [other (w/agent world toward)
+                                  nn (when (and other
+                                                (not= toward agent-id)
+                                                (w/active? world toward)
+                                                (not= :gm (:role other)))
+                                       (non-neutral-axes cfg entry))]
+                            :when (seq nn)]
+                        [toward {:other other :entry entry :non-neutral nn}]))]
+      (when (seq valid)
+        (let [here-ordered (vec (keep valid (distinct here-ids)))
+              here-set (set (map #(get-in % [:other :id]) here-ordered))
+              rest-ordered (sort-by (fn [{:keys [entry other]}]
+                                      [(- (intensity entry)) (:name other) (:id other)])
+                                    (remove #(here-set (get-in % [:other :id])) (vals valid)))
+              ordered (concat here-ordered rest-ordered)]
+          (str/join "\n\n" (map #(render-person world %) ordered)))))))
+
+(defn gm-view
+  "Compact GM view of an agent's `relations`: `{toward {:axis score}}`, or nil
+  when empty."
   [relations]
-  (update-vals relations #(select-keys (peek %) [:feeling :because])))
+  (not-empty (exported relations)))

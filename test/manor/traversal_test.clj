@@ -153,7 +153,7 @@
               (assoc-in [:agents "hale" :inner] {:mood "anxious"})
               (assoc-in [:agents "hale" :temperament] {:boldness 2})
               (assoc-in [:agents "hale" :notes] [{:round 0 :text "jotted"}])
-              (assoc-in [:agents "hale" :relations] {"lord-claudeworth" [{:round 0 :feeling "wary" :because "a sharp word"}]})
+              (assoc-in [:agents "hale" :relations] {"lord-claudeworth" {:scores {:warmth -4.0} :bands {:warmth :low}}})
               (assoc-in [:agents "lady-claudeworth" :situation] "hers alone")
               (assoc-in [:agents "hale" :aspects] {:dress "ink on his cuff"}))
         {:keys [state questions places candidates path]} (traversal/ask w [] "hale" "study")]
@@ -192,14 +192,13 @@
             st (:state (traversal/ask w2 [] "hale" "study"))]
         (is (= ["Lady Claudeworth"] (map :name (get-in st [:moving-agent :with_them]))))
         (is (not-any? #{"Lady Claudeworth"} (mapcat #(map :name (:people %)) (:places st))))))
-    (testing "the walker in full: what the engine holds about them, their feelings by name"
+    (testing "the walker in full: what the engine holds about them, without private feelings"
       (let [me (:moving-agent state)]
         (is (= "secretly owes the bookmaker" (:situation me)))
         (is (= {:mood "anxious"} (:inner me)))
         (is (= {:boldness 2} (:temperament me)))
         (is (= (:persona (w/agent w "hale")) (:persona me)))
-        (is (= ["Lord Claudeworth"] (keys (:feelings me))))
-        (is (= "wary" (get-in me [:feelings "Lord Claudeworth" 0 :feeling])))))
+        (is (not (contains? me :feelings)))))
     (testing "the candidates only as others see them, no notes, and no ids"
       (is (every? #(empty? (select-keys % [:persona :situation :inner :goals :temperament :relations :feelings]))
                   (mapcat :people (:places state))))

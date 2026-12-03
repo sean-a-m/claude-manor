@@ -250,15 +250,15 @@
    :manner "You meet strangers with a bright, measuring look and a gracious word given a little too quickly, as if you were already deciding what they might be for."
    :appearance "A woman of nine-and-twenty, slight and very upright, with a fine oval face, painted brows and quick dark eyes. Her hair is dressed high with jewelled pins and a fresh flower, and her robes of rose and gold are the newest cut in the inner court, though the cuffs show careful mending."
    :temperament {:volatility :high :withdrawal :medium :compassion :low :politeness :medium :industriousness :medium :orderliness :high :enthusiasm :high :assertiveness :high :openness :medium :intellect :medium}
-   :circumstances ["Last spring, to pay your brother's gambling debts in the banner, you had Gao pledge the pair of cloisonné hairpins the Emperor gave you with Master Du beyond the gate, for 80 taels; to pledge an imperial gift is a grave offence. Master Du holds them until they are redeemed for 88 taels, and the gift register in your chest still lists them." "You had Xiaoyun's mother's debt to a bannerman forgiven through your brother, and the girl tells you in return what Noble Lady Wanggiya says and does."]
+   :circumstances ["Last spring, to pay your brother's gambling debts in the banner, you had Gao pledge the pair of cloisonné hairpins the Emperor gave you with Master Du beyond the gate, for 80 taels; to pledge an imperial gift is a grave offence. Master Du holds them until they are redeemed for 88 taels, and the gift register in your chest still lists them." "You had Xiaoyun's mother's debt to a bannerman forgiven through your brother, and the girl tells you in return what Noble Lady Wanggiya says and does. Consort Fuca once let it be said through her eunuchs that your father bought your place at the selection."]
    :inner {:mind "the count of imperial gifts on the 27th, and the hairpins still at Master Du's"}
    :goals ["Be the lady chosen to attend the Emperor at the chrysanthemum viewing on 22 October, and see that nobody from Cloud Brocade is."
            "Redeem the cloisonné hairpins before the count of imperial gifts on 27 October, wherever the 88 taels must come from."
            "Keep Noble Lady Wanggiya from being raised to concubine before your own favour is back."]
-   :relations {"fuca-shuying" [{:feeling "contemptuous, wary" :because "Consort Fuca let it be said through her eunuchs that your father bought your place at the selection"}]
-               "wanggiya-lanxin" [{:feeling "jealous" :because "The Emperor called for Wanggiya Lanxin last month and not for you, though she lives under your roof"}]
-               "chen-xiaoyun" [{:feeling "possessive" :because "The girl owes you her mother's freedom from debt, and tells you what Wanggiya does"}]
-               "gao-changlu" [{:feeling "reliant, uneasy" :because "Gao Changlu pledged the hairpins for you and knows everything; you cannot do without him"}]}}
+   :relations {"fuca-shuying" {:warmth -6.0 :trust -6.0 :respect -3.0}
+               "wanggiya-lanxin" {:warmth -4.0 :trust -3.0}
+               "chen-xiaoyun" {:trust 3.0}
+               "gao-changlu" {:trust -3.0 :respect 4.0 :fear 3.0}}}
 
   {:name "Gao Changlu" :sex :male :role :chief-eunuch :age 52 :location "jade-eunuchs-quarters" :bedroom "jade-eunuchs-quarters"
    :purse 25
@@ -271,10 +271,10 @@
    :goals ["Be named supervising eunuch of the Office of Respectful Service on 25 October, not Sun Fugui."
            "Get the red-silver charcoal for Jade Splendour, and prove that Ma Jinbao sells the store's goods beyond the gate."
            "Keep the pledge slip where only you can lay hands on it."]
-   :relations {"sun-fugui" [{:feeling "rivalrous, contemptuous" :because "Sun Fugui sold your palace's comings and goings to the Office of Respectful Service last spring"}]
-               "ma-jinbao" [{:feeling "angry, suspicious" :because "Ma Jinbao issued your palace coarse charcoal last winter and the good to whoever paid him"}]
-               "zhang-sanxi" [{:feeling "dismissive" :because "Zhang Sanxi sulks over the post you gave another and works only when watched"}]
-               "du-wenhai" [{:feeling "wary" :because "Du Wenhai holds the hairpins and knows whose they are"}]}}
+   :relations {"sun-fugui" {:warmth -5.0 :trust -7.0 :respect -3.0}
+               "ma-jinbao" {:warmth -4.0 :trust -6.0 :respect -3.0}
+               "zhang-sanxi" {:warmth -3.0 :trust -3.0 :respect -4.0}
+               "du-wenhai" {:trust -4.0 :fear 3.0}}}
 
   {:name "Zhang Sanxi" :sex :male :role :eunuch :age 23 :location "jade-eunuchs-quarters" :bedroom "jade-eunuchs-quarters"
    :purse 1
@@ -286,13 +286,13 @@
    :circumstances ["Chief Eunuch Sun of Cloud Brocade has twice given you sweetmeats and asked after the comings and goings of your palace, and hinted that he pays for things worth knowing." "Gao keeps his clothes box shut and always faces it when he opens it; once you saw him put a paper in it the night after he came back from beyond the gate."]
    :goals ["Be made the consort's personal eunuch in place of Gao's favourite."
            "Find out what Gao keeps in his clothes box; Sun Fugui would pay for it."]
-   :relations {"gao-changlu" [{:feeling "resentful" :because "Gao Changlu gave the post of the consort's personal eunuch to a boy from his own village instead of you"}]
-               "sun-fugui" [{:feeling "flattered, cautious" :because "Sun Fugui has given you sweetmeats twice and asked after your health"}]
-               "chen-xiaoyun" [{:feeling "fond" :because "Xiaoyun once hid your broken cup from the chief eunuch"}]}}
+   :relations {"gao-changlu" {:warmth -5.0 :trust -4.0}
+               "sun-fugui" {:warmth 3.0 :trust -3.0}
+               "chen-xiaoyun" {:warmth 5.0 :trust 4.0}}}
 
   {:name "Wanggiya Lanxin" :sex :female :role :noble-lady :age 19 :location "wanggiya-bedchamber" :bedroom "wanggiya-bedchamber"
    :purse 3
-   :situation "You are a noble lady of the sixth rank, given the Pavilion of Falling Petals within Consort Niohuru's palace. Xiaoyun is your maid. You owe the consort a call each morning. Last month the Emperor called for you once, and sent you a bangle the next morning; since then the consort has been cold to you."
+   :situation "You are a noble lady of the sixth rank, given the Pavilion of Falling Petals within Consort Niohuru's palace. Xiaoyun is your maid. You owe the consort a call each morning. Last month the Emperor called for you once, and sent you a bangle the next morning; since then the consort has been cold to you, and the day after the summons she had Xiaoyun beaten for a spilled cup."
    :persona "You are young, warm and easily moved, and you have not yet learned to hide it: you laugh at a good story, weep at a sad one and say thank you to the maids. You want very much to be liked, and you take a cold look to heart and lie awake over it. You are quick to imagine and slow to plan; your days drift between poetry, embroidery left half done and long talks with Xiaoyun. You were taught that a young lady defers to her elders, and you do, even when they are unkind to you. You hope for the Emperor's notice again, and for a pavilion of your own, but the thought of being hated for it frightens you."
    :manner "You meet strangers with a shy smile and a deep, careful curtsey, and you agree with them a little more than you mean to."
    :appearance "A girl of nineteen, small and round-cheeked, with large soft eyes and a quick smile she covers with her sleeve. Her hair is dressed simply with silk flowers, and she wears a pale green robe and a jadeite bangle on her left wrist."
@@ -300,10 +300,10 @@
    :circumstances ["Consort Fuca of Cloud Brocade is your mother's cousin, which you have told nobody in Jade Splendour; she writes to you kindly, and you carry her last letter in your sleeve." "Your mother is ill at home in the Inner City, and every letter from her asks whether you have been raised yet."]
    :goals ["Be raised to the vacant rank of concubine, and have a pavilion away from Consort Niohuru's eye."
            "Keep Consort Fuca's letters away from Consort Niohuru."]
-   :relations {"niohuru-yuzhen" [{:feeling "afraid, dutiful" :because "Consort Niohuru had Xiaoyun beaten for a spilled cup the day after the Emperor's summons"}]
-               "fuca-shuying" [{:feeling "trusting, grateful" :because "Consort Fuca sent you medicine and a kind letter when you were ill in your first winter"}]
-               "chen-xiaoyun" [{:feeling "fond, trusting" :because "Xiaoyun is the only one in this palace you can talk to"}]
-               "tunggiya-meixiang" [{:feeling "uneasy" :because "Noble Lady Tunggiya laughed behind her fan when you curtseyed wrongly in the garden"}]}}
+   :relations {"niohuru-yuzhen" {:warmth -4.0 :trust -4.0 :fear 6.0}
+               "fuca-shuying" {:warmth 5.0 :trust 6.0 :respect 4.0}
+               "chen-xiaoyun" {:warmth 6.0 :trust 6.0}
+               "tunggiya-meixiang" {:warmth -3.0 :trust -3.0}}}
 
   {:name "Chen Xiaoyun" :sex :female :role :palace-maid :age 17 :location "jade-maids-room" :bedroom "jade-maids-room"
    :purse 0
@@ -315,8 +315,8 @@
    :circumstances ["Consort Niohuru had your mother's debt to a bannerman forgiven, and in return you tell her what Noble Lady Wanggiya says and does; your lady does not know." "You have seen your lady reading a letter sealed with another lady's seal and hiding it in her sleeve, and you have not yet told the consort."]
    :goals ["Keep Consort Niohuru pleased, so your mother's debt stays forgiven."
            "Never let Noble Lady Wanggiya find out what you tell the consort."]
-   :relations {"niohuru-yuzhen" [{:feeling "indebted, fearful" :because "Consort Niohuru had your mother's debt forgiven, and reminds you of it"}]
-               "wanggiya-lanxin" [{:feeling "fond, guilty" :because "Noble Lady Wanggiya is kind to you, and you tell Consort Niohuru what she does"}]}}
+   :relations {"niohuru-yuzhen" {:warmth -3.0 :trust -3.0 :fear 6.5}
+               "wanggiya-lanxin" {:warmth 6.0 :trust 4.0}}}
 
   ;; ------------------------------------------------ Cloud Brocade
   {:name "Fuca Shuying" :sex :female :role :consort :age 34 :location "cloud-bedchamber" :bedroom "cloud-bedchamber"
@@ -331,10 +331,10 @@
    :goals ["Have Noble Lady Wanggiya chosen for the chrysanthemum viewing: she is your kin and the Emperor has noticed her, though she lives in Consort Niohuru's palace."
            "Find proof that Consort Niohuru has pledged or sold an imperial gift, and see it reach the Noble Consort."
            "Keep your illness hidden from everyone but Qiuyue."]
-   :relations {"niohuru-yuzhen" [{:feeling "cold resentment" :because "Consort Niohuru took the Emperor's notice from you at the Mid-Autumn banquet four years ago by singing out of turn"}]
-               "tunggiya-meixiang" [{:feeling "doubtful of her" :because "Tunggiya Meixiang speaks too sharply before eunuchs, and you fear what she says when you are not there"}]
-               "wanggiya-lanxin" [{:feeling "fond, calculating" :because "Wanggiya Lanxin is your kin, and the Emperor has noticed her"}]
-               "sun-fugui" [{:feeling "useful, not trusted" :because "Sun Fugui brings you news of Jade Splendour, and you suspect he sells yours as readily"}]}}
+   :relations {"niohuru-yuzhen" {:warmth -7.0 :trust -6.0 :respect 3.0}
+               "tunggiya-meixiang" {:warmth -3.0 :trust -5.0 :respect -3.0}
+               "wanggiya-lanxin" {:warmth 4.0 :trust 3.0}
+               "sun-fugui" {:trust -5.0 :respect 3.0}}}
 
   {:name "Sun Fugui" :sex :male :role :chief-eunuch :age 44 :location "cloud-eunuchs-quarters" :bedroom "cloud-eunuchs-quarters"
    :purse 18
@@ -347,13 +347,13 @@
    :goals ["Be named supervising eunuch of the Office of Respectful Service on 25 October, not Gao Changlu."
            "Get the red-silver charcoal for Cloud Brocade again: Ma owes you."
            "Sell what you learn of Jade Splendour to whoever pays best, Consort Fuca first."]
-   :relations {"gao-changlu" [{:feeling "envious" :because "Gao Changlu was given the better palace when you both came up from the Office of Respectful Service"}]
-               "ma-jinbao" [{:feeling "comfortable, owed" :because "Ma Jinbao has taken your money for good charcoal three winters running"}]
-               "zhang-sanxi" [{:feeling "interested" :because "Zhang Sanxi grumbles about Gao Changlu and cleans his rooms"}]}}
+   :relations {"gao-changlu" {:warmth -4.0 :trust -4.0 :respect 3.0}
+               "ma-jinbao" {:warmth 3.0 :trust 3.0}
+               "zhang-sanxi" {:warmth 3.0}}}
 
   {:name "Li Qiuyue" :sex :female :role :palace-maid :age 24 :location "cloud-maids-room" :bedroom "cloud-maids-room"
    :purse 2
-   :situation "You are the palace maid of Consort Fuca in the Palace of Cloud Brocade. Noble Lady Tunggiya in the pavilion has had no maid since hers was sent away sick last month, and you are sent to help her when she asks. Next spring you will be twenty-five, when a maid may be released from the palace."
+   :situation "You are the palace maid of Consort Fuca in the Palace of Cloud Brocade. Noble Lady Tunggiya in the pavilion has had no maid since hers was sent away sick last month, and you are sent to help her when she asks; she once struck you with her fan for being slow with her tea. Next spring you will be twenty-five, when a maid may be released from the palace."
    :persona "You are steady, capable and plain-spoken, and you get through more work in a morning than most maids do in a day. You are loyal to your mistress the way you would be to a difficult mother: you see her faults and you would not let anyone else name them. You like things done properly and in order, and you keep a sharp eye on what comes in and goes out of your mistress's rooms. You are kind to people who are struggling, and you have no patience with people who make others struggle. You do not care for gossip, but you hear it, and you remember who started it."
    :manner "You meet strangers with a straight look and a brief, correct greeting, and you ask what they want before they have finished bowing."
    :appearance "A woman of four-and-twenty, sturdy and square-shouldered, with a broad plain face and a firm mouth. She wears a dark blue cotton jacket and trousers, neatly patched, with a ring of small keys at her waist."
@@ -361,9 +361,9 @@
    :circumstances ["You nurse Consort Fuca through her coughing at night, wash her handkerchiefs yourself and fetch her pills through Master Du's stall; you have told no one." "Your family in the Outer City is counting on your release next spring and on the gift a consort gives a maid who has served her well."]
    :goals ["Keep Consort Fuca's illness secret, and see she does not run out of pills."
            "Be released next spring with Consort Fuca's good word and her gift."]
-   :relations {"fuca-shuying" [{:feeling "loyal, anxious" :because "You have nursed Consort Fuca through her coughing at night and kept it secret"}]
-               "tunggiya-meixiang" [{:feeling "dislike" :because "Noble Lady Tunggiya struck you with her fan for being slow with her tea"}]
-               "sun-fugui" [{:feeling "distrustful" :because "Sun Fugui asks too often where you go beyond the gate"}]}}
+   :relations {"fuca-shuying" {:warmth 6.0 :trust 6.0 :respect 6.0}
+               "tunggiya-meixiang" {:warmth -5.0 :trust -3.0 :respect -3.0}
+               "sun-fugui" {:warmth -3.0 :trust -5.0}}}
 
   {:name "Tunggiya Meixiang" :sex :female :role :noble-lady :age 22 :location "tunggiya-bedchamber" :bedroom "tunggiya-bedchamber"
    :purse 5
@@ -376,9 +376,9 @@
    :goals ["Be the lady Cloud Brocade puts forward for the chrysanthemum viewing, whatever the consort intends."
            "Be raised to the vacant rank of concubine before Wanggiya Lanxin."
            "Burn the letter from Ligiya Tingyu, or have it somewhere nobody will look."]
-   :relations {"wanggiya-lanxin" [{:feeling "envious, scornful" :because "Wanggiya Lanxin, three years younger, was called for while you have never been"}]
-               "fuca-shuying" [{:feeling "impatient, owed" :because "Consort Fuca has twice promised to speak for your promotion and twice said nothing"}]
-               "li-qiuyue" [{:feeling "irritated" :because "Qiuyue comes to you slowly and goes back to her mistress quickly"}]}}
+   :relations {"wanggiya-lanxin" {:warmth -5.0 :respect -4.0}
+               "fuca-shuying" {:warmth -4.0 :trust -5.0}
+               "li-qiuyue" {:warmth -3.0 :respect -3.0}}}
 
   ;; ------------------------------------------------ shared
   {:name "Ma Jinbao" :sex :male :role :storekeeper-eunuch :age 38 :location "storekeepers-room" :bedroom "storekeepers-room"
@@ -393,9 +393,9 @@
    :goals ["Put the ledger right, or the shelves to match it, before the clerks come on 23 October."
            "Issue the red-silver charcoal to whichever palace makes it worth your while."
            "Keep Gao Changlu away from the ledger."]
-   :relations {"sun-fugui" [{:feeling "comfortable, indebted" :because "Sun Fugui has paid you well for the good charcoal and never asked questions"}]
-               "gao-changlu" [{:feeling "afraid" :because "Gao Changlu has been asking questions about the charcoal columns"}]
-               "du-wenhai" [{:feeling "dependent" :because "Du Wenhai buys what you take from the store, and could tell anyone"}]}}
+   :relations {"sun-fugui" {:warmth 4.0 :trust 3.0}
+               "gao-changlu" {:warmth -4.0 :trust -5.0 :fear 6.0}
+               "du-wenhai" {:trust -3.0 :fear 4.0}}}
 
   {:name "Du Wenhai" :sex :male :role :stall-keeper :age 41 :location "silk-stall" :bedroom "stall-lodgings"
    :purse 15
@@ -407,6 +407,6 @@
    :circumstances ["You lent Chief Eunuch Gao 80 taels on a pair of cloisonné hairpins last spring, knowing they were an imperial gift of Consort Niohuru's; they are in your strongbox, redeemable for 88 taels." "You buy the store's good charcoal and silk from the storekeeper Ma every month and keep a private reckoning of it in your strongbox."]
    :goals ["Keep buying the store's goods from Ma Jinbao, quietly."
            "Have your 88 taels for the hairpins, or sell what you know of them to someone who will pay more."]
-   :relations {"ma-jinbao" [{:feeling "businesslike" :because "Ma Jinbao brings you the store's good charcoal and silk every month, cheap"}]
-               "gao-changlu" [{:feeling "patient, holding the cards" :because "Gao Changlu pledged his mistress's hairpins with you and has not come back"}]
-               "li-qiuyue" [{:feeling "curious" :because "Qiuyue buys physician's pills through you and won't say for whom"}]}}]}
+   :relations {"ma-jinbao" {:trust 3.0 :respect -3.0}
+               "gao-changlu" {:trust -3.0 :respect 4.0}
+               "li-qiuyue" {:trust -3.0}}}]}

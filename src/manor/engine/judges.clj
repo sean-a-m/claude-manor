@@ -1,18 +1,19 @@
 (ns manor.engine.judges
   "The narrow model calls that answer one checked question: the work judge,
-  the conversation judge, the nightly steward and scenario adjudicators.
-  Each gets a checked answer, up to three correction attempts and a safe failure;
-  the domain code (manor.core.items, manor.judging.conversation,
+  the nightly steward, scenario adjudicators, and the Jev relations updater.
+  Each checked LLM call gets up to three correction attempts and a safe
+  failure; the domain code (manor.core.items, manor.judging.relations,
   the scenario) owns the prompts and the checks."
-  (:require [manor.engine.models :as models]
+  (:require [manor.core.items.work :as item-work]
+            [manor.core.relations :as relations]
+            [manor.engine.models :as models]
             [manor.engine.run :as run]
-            [manor.judging.conversation :as conversation-judge]
-            [manor.judging.scene :as item-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.place-review :as place-review]
+            [manor.judging.relations :as relations-judge]
+            [manor.judging.scene :as item-judge]
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
-            [manor.core.items.work :as item-work]
             [manor.recent :as recent]))
 
 (def max-attempts
@@ -111,8 +112,7 @@
 (defn ask-judge
   "Ask the judge what `job` did to the judged `things` (see
   items/judged-things): {:summary :changes}, with :inner when the scenario
-  has inner state and it changed, :relations when it has relations and the
-  judge added any, :physical for changes to bodies and, for
+  has inner state and it changed, :physical for changes to bodies and, for
   an immediate act (a job with :act?), :moved, or {:failure reason}. An
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
@@ -127,29 +127,44 @@
                        :ctx (assoc (select-keys work [:minutes :stopped-early? :luck])
                                    :role :judge :world world :job job :things things
                                    :focus (item-work/focus-things world job)))
-        {:keys [verdict] :as result} (ask-structured! run "judge" request #(item-judge/judgement % world things (get-in run [:scenario :inner]) job
-                                                                                   (get-in run [:scenario :relations])))]
+        {:keys [verdict] :as result} (ask-structured! run "judge" request
+                                                      #(item-judge/judgement % world things (get-in run [:scenario :inner]) job))]
     (if (made-review/needed? job verdict)
       (review-made run world job result request)
       (dissoc result :messages))))
 
-(defn ask-conversation-judge
-  "Ask the conversation judge how conversation `conv` ({:id :initiator
-  :members}) left its members, from `events` (the conversation's, at least):
-  {:verdict {:summary :inner}}, with :relations when the scenario has them
-  and the judge added any, or {:failure reason}. A bad answer is sent
-  back with its reason, up to four total attempts. Each call is recorded in llm.edn as agent
-  \"conversation-judge\", and its usage counts towards the run's cost."
+(defn update-relations!
+  "Evaluate interpersonal relation shifts for `interaction` with the run's
+  decision model (\"decision/relations\", manor.judging.relations) and emit
+  any resulting `:person/relations-changed` events. Skips when the scenario
+  has no `:relations`, the run's cost limit is reached, or no questions
+  apply. A failed decision call records a `:relations/failed` system event
+  and leaves relations unchanged."
+  [run world source interaction]
+  (when-let [cfg (and (not (run/cost-reached? run))
+                      (relations/config world (get-in run [:scenario :relations])))]
+    (when-let [{:keys [state questions meta]} (relations-judge/request world cfg interaction)]
+      (try
+        (let [resp (models/decide! run "decision/relations" state questions
+                                   {:kind :relations :source source :interaction interaction})]
+          (locking (:world run)
+            (let [evs (relations-judge/apply-answers @(:world run) cfg source meta (:answers resp))]
+              (when (seq evs) (run/emit! run evs)))))
+        (catch Throwable t
+          (run/emit! run [{:type :relations/failed :visible-to :system
+                           :data {:source source :reason (or (ex-message t) (str t))}}]))))))
+
+(defn update-conversation-relations!
+  "Update interpersonal relations after conversation `conv` from its `events`."
   [run world conv events]
-  (let [config (get-in run [:scenario :inner])
-        relations-config (get-in run [:scenario :relations])
-        lines (conversation-judge/lines events (:id conv))
-        request (assoc (conversation-judge/judge-request config world conv lines relations-config
-                                                         (get-in run [:scenario :order-books]))
-                       :label "conversation judge"
-                       :ctx {:role :conversation-judge :world world :conversation conv :lines lines})]
-    (ask-structured! run "conversation-judge" request
-                     #(conversation-judge/judgement % world config (:members conv) relations-config))))
+  (when-let [interaction (relations-judge/conversation-interaction world events conv)]
+    (update-relations! run world {:conversation (:id conv)} interaction)))
+
+(defn update-work-relations!
+  "Update interpersonal relations after a judged act or job (`job`, `verdict`)."
+  [run world job verdict]
+  (when-let [interaction (relations-judge/work-interaction world job verdict)]
+    (update-relations! run world {(if (:act? job) :act :job) (:id job)} interaction)))
 
 (defn adjudicate
   "Ask the scenario's adjudicator for `task` about `args`, on `world`:

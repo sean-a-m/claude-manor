@@ -14,6 +14,7 @@
             [manor.engine.models :as models]
             [manor.format :as fmt]
             [manor.core.positions :as positions]
+            [manor.core.relations :as relations]
             [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.engine.prompt :as prompt]
@@ -77,7 +78,11 @@ form.inline{display:inline} .feed-nav{margin:0 0 6px;display:flex;gap:8px;align-
 .human-description,.human-feedback{white-space:pre-wrap;overflow-wrap:anywhere}
 .human-help{font-size:12px;color:#aaa;margin:5px 0}.human-advanced{margin:10px 0}
 .human-error,#panel-client-error{color:#f88;white-space:pre-wrap}
-button:disabled{opacity:.5;cursor:default}")]]
+button:disabled{opacity:.5;cursor:default}
+.rel-badge{display:inline-block;padding:1px 4px;border-radius:3px;font-family:ui-monospace,monospace;font-size:11.5px;margin:1px 2px 1px 0;white-space:nowrap}
+.rel-good-strong{background:#1d4d32;color:#9ff5be} .rel-good{background:#1c3a2a;color:#84d9a2}
+.rel-warn{background:#473818;color:#f3cb78} .rel-bad{background:#4a2620;color:#f5a496}
+.rel-bad-strong{background:#641e1e;color:#ffb4b4} .rel-neutral{background:#2a2e38;color:#9aa0ad}")]]
                 [:body body]]))})
 
 (defn- vis-label [v]
@@ -269,74 +274,138 @@ button:disabled{opacity:.5;cursor:default}")]]
   (str/join "; " (for [[k v] m] (str (name k) ": " v))))
 
 ;; ---------------------------------------------------------------------------
-;; Relations (manor.core.relations): operator views of judged feelings
-
-(defn- when-said [world round]
-  (clock/world-label world round))
+;; Relations (manor.core.relations): operator views of numeric scores and bands
 
 (defn- agent-name [world id] (:name (w/agent world id) id))
 
-(defn- feeling-line [world {:keys [round feeling because]}]
-  [:div [:b feeling] ", because " because " " [:span.vis (when-said world round)]])
+(defn- axis-abbr [axis]
+  (str/upper-case (subs (name axis) 0 1)))
+
+(defn- fmt-score [spec score]
+  (let [v (double score)]
+    (if (or (= :unipolar (:kind spec)) (zero? v))
+      (format "%.1f" v)
+      (format "%+.1f" v))))
+
+(defn- fmt-score-exact [spec score]
+  (let [v (double score)]
+    (if (or (= :unipolar (:kind spec)) (zero? v))
+      (format "%.2f" v)
+      (format "%+.2f" v))))
+
+(defn- band-class [spec band]
+  (if (= :unipolar (:kind spec))
+    (case band
+      :very-high "rel-badge rel-bad-strong"
+      :high "rel-badge rel-bad"
+      :low "rel-badge rel-warn"
+      "rel-badge rel-neutral")
+    (case band
+      :very-high "rel-badge rel-good-strong"
+      :high "rel-badge rel-good"
+      :low "rel-badge rel-bad"
+      :very-low "rel-badge rel-bad-strong"
+      "rel-badge rel-neutral")))
+
+(defn- entry-axes
+  "Ordered vector of `[axis spec score band]` for every scored axis in `entry`."
+  [cfg {:keys [scores bands]}]
+  (let [order (distinct (concat (when cfg (relations/axis-order cfg)) (sort (keys scores))))]
+    (vec (for [axis order
+               :when (contains? scores axis)
+               :let [spec (when cfg (relations/axis-spec cfg axis))
+                     score (double (get scores axis))
+                     band (get bands axis (relations/default-band spec))]]
+           [axis spec score band]))))
+
+(defn- relation-tooltip [cfg entry]
+  (when-let [rows (seq (entry-axes cfg entry))]
+    (str/join "\n" (for [[axis spec score band] rows]
+                     (str (name axis) ": " (fmt-score-exact spec score) " (" (name band) ")")))))
+
+(defn- relation-badges
+  "Compact color-tinted badges for `entry` (`{:scores :bands}`). When
+  `detailed?` is true, shows full axis names and band labels; otherwise terse
+  axis initials for non-neutral or non-zero scores."
+  [cfg entry detailed?]
+  (let [rows (entry-axes cfg entry)
+        shown (if detailed?
+                rows
+                (filter (fn [[_ _ score band]] (or (not= :neutral band) (not (zero? score)))) rows))]
+    (if (seq shown)
+      (for [[axis spec score band] shown]
+        [:span {:class (band-class spec band)
+                :title (str (name axis) ": " (fmt-score-exact spec score) " (" (name band) ")")}
+         (if detailed?
+           (str (name axis) " " (fmt-score spec score) " (" (name band) ")")
+           (str (axis-abbr axis) " " (fmt-score spec score)))])
+      (when (seq rows) [:span.vis "·"]))))
 
 (defn- feelings-section
-  "An agent's feelings toward others, every kept entry latest first, and the
-  latest feeling each other person has toward them."
-  [world id]
-  (let [toward (sort-by #(agent-name world (key %)) (:relations (w/agent world id)))
+  "An agent's numeric relations toward others (scores and bands), and others'
+  relations toward them."
+  [cfg world id]
+  (let [toward (sort-by #(agent-name world (key %))
+                        (filter (comp seq :scores val) (:relations (w/agent world id))))
         from (sort-by first (for [ag (w/agents-in-order world)
-                                  :let [entries (get-in ag [:relations id])]
-                                  :when (seq entries)]
-                              [(:name ag) (:id ag) (peek entries)]))]
-    [:section [:h2 "Feelings · private, judged"]
+                                  :let [entry (get-in ag [:relations id])]
+                                  :when (seq (:scores entry))]
+                              [(:name ag) (:id ag) entry]))]
+    [:section [:h2 "Relations · private, judged"]
      [:h3 "Toward others"]
      (if (seq toward)
-       [:table (for [[other entries] toward]
+       [:table (for [[other entry] toward]
                  [:tr [:th [:a {:href (str "/agent/" other)} (agent-name world other)]]
-                  [:td (map #(feeling-line world %) (reverse entries))]])]
+                  [:td (relation-badges cfg entry true)]])]
        [:div.vis "None yet."])
-     [:h3 "Others toward them (latest)"]
+     [:h3 "Others toward them"]
      (if (seq from)
        [:table (for [[nm other entry] from]
-                 [:tr [:th [:a {:href (str "/agent/" other)} nm]] [:td (feeling-line world entry)]])]
+                 [:tr [:th [:a {:href (str "/agent/" other)} nm]]
+                  [:td (relation-badges cfg entry true)]])]
        [:div.vis "None yet."])]))
 
 (defn- relations-page
-  "Everyone's latest feeling toward everyone else: rows feel, columns are
-  felt toward, each only those with any entry. A cell's title holds the
-  earlier entries."
+  "Compact sticky-header matrix of everyone's relations toward everyone else:
+  rows perceive, columns are targets, showing only agents with entries. Hover
+  a cell for exact axis scores and band names."
   [run]
   (let [world (e/world run)
-        holders (filter #(seq (:relations %)) (w/agents-in-order world))
-        felt (set (mapcat (comp keys :relations) holders))
+        cfg (relations/config world (or (:relations (:scenario run)) true))
+        holders (filter #(some (comp seq :scores val) (:relations %)) (w/agents-in-order world))
+        felt (set (mapcat (fn [ag] (for [[k v] (:relations ag) :when (seq (:scores v))] k)) holders))
         people (filter #(felt (:id %)) (w/agents-in-order world))]
     (page "manor - relations"
           [:header [:a {:href "/panel"} "back"] [:b "relations"]
-           [:span.vis "row feels toward column; latest entry, earlier ones on hover"]]
-          ;; The table keeps its natural width, fixed-width cells and all, so the section scrolls
-          ;; sideways; the names column stays put.
+           [:span.vis "row perceives column; hover a cell for exact scores and bands"]]
           [:style (h/raw "
-table.relations{width:max-content} .relations td>div,.relations th>div{width:16em}
-.relations th,.relations td{vertical-align:top}
-.relations tr>th:first-child{position:sticky;left:0;background:#20232b;z-index:1}
-.relations tr>th:first-child>div{width:10em}")]
+.scroll-xy{overflow:auto;max-height:calc(100vh - 7rem)}
+table.relations{width:max-content;border-collapse:separate;border-spacing:0}
+.relations th,.relations td{vertical-align:top;border-bottom:1px solid #2c3039;border-right:1px solid #262a33}
+.relations td>div,.relations th>div{width:6.5em}
+.relations thead th{position:sticky;top:0;background:#20232b;z-index:2}
+.relations th:first-child{position:sticky;left:0;background:#20232b;z-index:1}
+.relations thead th:first-child{z-index:3}
+.relations th:first-child>div{width:9em}")]
           [:main {:style "grid-template-columns:1fr"}
-           [:section.scroll-x
+           [:section.scroll-xy
             (if (empty? holders)
-              [:div.vis "Nobody has any judged feelings yet."]
+              [:div.vis "Nobody has any recorded relations yet."]
               [:table.relations
-               [:tr [:th [:div]] (for [p people] [:th [:div [:a {:href (str "/agent/" (:id p))} (:name p)]]])]
-               (for [holder holders]
-                 [:tr [:th [:div [:a {:href (str "/agent/" (:id holder))} (:name holder)]]]
-                  (for [p people
-                        :let [entries (get-in holder [:relations (:id p)])]]
-                    [:td {:title (str/join "\n" (for [{:keys [round feeling because]} (reverse (butlast entries))]
-                                                  (str (when-said world round) ": " feeling ", because " because)))}
-                     [:div
-                      (cond (= (:id p) (:id holder)) [:span.vis "—"]
-                            (seq entries) (list (feeling-line world (peek entries))
-                                                (when (next entries) [:div.vis (str (count entries) " entries")]))
-                            :else "")]])])])]])))
+               [:thead
+                [:tr [:th [:div]]
+                 (for [p people]
+                   [:th [:div [:a {:href (str "/agent/" (:id p))} (:name p)]]])]]
+               [:tbody
+                (for [holder holders]
+                  [:tr [:th [:div [:a {:href (str "/agent/" (:id holder))} (:name holder)]]]
+                   (for [p people
+                         :let [entry (get-in holder [:relations (:id p)])]]
+                     [:td {:title (relation-tooltip cfg entry)}
+                      [:div
+                       (cond (= (:id p) (:id holder)) [:span.vis "—"]
+                             (seq (:scores entry)) (relation-badges cfg entry false)
+                             :else "")]])])]])]])))
 
 (defn- status-fragment [run]
   (let [world (e/world run)
@@ -506,8 +575,9 @@ table.relations{width:max-content} .relations td>div,.relations th>div{width:16e
                 (when (seq (:aspects ag)) [:tr [:th "aspects"] [:td (keyed-phrases (:aspects ag))]])
                 (when (seq (:inner ag)) [:tr [:th "inner"] [:td (keyed-phrases (:inner ag))]])]
                [:div.vis "A switch lands between rounds; a seat waiting for your input stays yours until you end its turn."]]
-              (when (and (:relations (:scenario run)) (not= :gm (:role ag)))
-                (feelings-section world id))
+              (when-let [cfg (and (not= :gm (:role ag))
+                                  (relations/config world (:relations (:scenario run))))]
+                (feelings-section cfg world id))
               [:section [:h2 "Their view of the world"]
                [:pre (if (= :gm (:role ag))
                        "The GM sees the full world state."

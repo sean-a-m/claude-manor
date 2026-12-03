@@ -1,0 +1,1 @@
+{{name}} keeps their word and handles sensitive matters reliably; you can speak plainly with them and act on what they tell you.

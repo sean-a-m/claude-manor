@@ -12,7 +12,7 @@
   instructions), then the tools,
   then the recent events (a window that only grows between jumps), and last
   what changes every call: the time, the view, the optional calendar, their
-  records (journal, goals and notes) and what is asked of them now. The journal is there to keep the three together; it only grows at
+  records (journal, goals, view of others and notes) and what is asked of them now. The journal is there to keep the records together; it only grows at
   its end, twice a day, but nothing after the events is reused anyway."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
@@ -77,14 +77,6 @@
                    {:journal-entry (if journal-due? (str (journal/entry-request world agent-id) "\n\n") "")
                     :goals-review (if goals-due? (str (goals/review-request world) "\n\n") "")})))
 
-(defn- with-feelings
-  "`view` with the agent's feelings toward the people here they can see
-  (manor.core.relations) under :you :feelings-toward, if they have any."
-  [world agent-id view]
-  (if-let [feelings (relations/view world agent-id (map :id (get-in view [:location :people-here])))]
-    (assoc-in view [:you :feelings-toward] feelings)
-    view))
-
 (defn agent-view
   "Everything an agent is shown about the world: the scenario's `observe`
   projection, plus identity, their own aspects, inner state (see
@@ -93,8 +85,7 @@
   and (when it has items) what they carry and the things around them.
   Someone who can't see doesn't see the people and things around them
   (physical/view-by-sight). The people here show who has whom in their
-  charge (manor.core.custody). Their feelings toward the people around them
-  that they can see (manor.core.relations) are under :you."
+  charge (manor.core.custody)."
   [scenario world agent-id]
   (let [a (w/agent world agent-id)
         observe (:observe scenario (fn [_ _] {}))]
@@ -113,8 +104,7 @@
            (space/enabled? world) (assoc :location (space/view world agent-id))
            (items/enabled? world) (item-views/add-to-view world agent-id)
            (get-in a [:location]) (custody/add-to-people-here world agent-id))
-         (physical/view-by-sight world agent-id)
-         (with-feelings world agent-id))))
+         (physical/view-by-sight world agent-id))))
 
 (defn- brief-text
   "A role's :brief: a string, or a function of the world (and, for agents,
@@ -190,12 +180,21 @@
   (when-let [lines (journal/section-lines world agent-id)]
     (str "\n\n### Your journal\n" lines)))
 
+(defn- relations-section
+  "\"### Your view of others\", when the scenario has relations and at least
+  one active, living, known person has a non-neutral band
+  (manor.core.relations/prompt-section)."
+  [scenario world agent-id view]
+  (when-let [cfg (relations/config world (:relations scenario))]
+    (when-let [text (relations/prompt-section cfg world agent-id (map :id (get-in view [:location :people-here])))]
+      (str "\n\n### Your view of others\n" text))))
+
 (defn- agent-request
   "An agent's request. The system message: the preamble, their role, who
   they are, their situation, the reference and their special instructions
   (`special-instructions`). The user message: the recent
   events, then the time, their view, their calendar, their records (journal,
-  goals and notes) and `closing`. Their
+  goals, view of others and notes) and `closing`. Their
   role's :brief comes from the scenario's :roles, or else its :agent-brief.
   Opts `:goals?` (they have `set-goals`) shows their goals even when empty."
   [scenario world events agent-id {:keys [event-window] :as opts} closing]
@@ -223,6 +222,7 @@
                     "## Your records"
                     (journal-section world agent-id)
                     (goals-section world agent-id (:goals? opts))
+                    (relations-section scenario world agent-id view)
                     "\n\n### Your notes\n"
                     (if (seq notes)
                       (str/join "\n" (map #(str "- " (clock/round-when-label world (:round %)) ": " (:text %)) (take-last 15 notes)))
@@ -359,11 +359,12 @@
 
 (defn default-gm-view
   "What the GM is shown of the world unless a scenario sets :gm-view: with
-  each agent's relations, only the latest feeling toward each person."
+  each agent's relations as compact numeric scores toward each person."
   [world]
   (cond-> {:state (gm-state world)
-           :agents (mapv #(cond-> (select-keys % [:id :name :role :status :died :persona :appearance :aspects :impediments :physical :inner :situation :location :travel :busy])
-                            (seq (:relations %)) (assoc :feelings-toward (relations/latest (:relations %))))
+           :agents (mapv #(let [rs (relations/gm-view (:relations %))]
+                            (cond-> (select-keys % [:id :name :role :status :died :persona :appearance :aspects :impediments :physical :inner :situation :location :travel :busy])
+                              rs (assoc :relations rs)))
                          (w/agents-in-order world))}
     (space/enabled? world) (assoc :space (:space world))
     (items/enabled? world) (assoc :items (item-views/gm-view world))

@@ -2,8 +2,10 @@
 
 **Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
 period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
-summary written by a model at run time, weather only, section 6a). Not built. The source data was checked by hand
-(section 3).
+summary written by a model at run time, weather only, section 6a). The source data was checked by hand
+(section 3). Phase 1 of the build order (section 10) is built: `manor.weather`, the units, the
+fetch script, the two sources and the world-file key; nothing shows the line yet. Phases 1a
+onwards are not built. Deviations are in section 11.
 
 ## 1. What it is
 
@@ -312,9 +314,9 @@ of a few days, also under `test/fixtures/`):
 
 ## 10. Build order
 
-1. `manor.weather` with the mapping and the words, the pack's `weather.edn` units, the fetch
+1. **Built.** `manor.weather` with the mapping and the words, the pack's `weather.edn` units, the fetch
    script, the two source files (with snow depth), suncalc in `deps.edn`, and the worldfile
-   key and checks. Tests on the fixture.
+   key and checks. Tests on the fixture (`test/manor/weather_test.clj`).
 1a. The daily summary: the digest, the template (and its pack variants), the step in
    `run-round!`, the `:weather/summarised` event and reducer, the mock's placeholder, and the
    "Lately" line.
@@ -325,3 +327,29 @@ of a few days, also under `test/fixtures/`):
 5. A short real run (8 rounds, `:max-cost` 0.20) on `claudeworth` and on `palace-court`:
    read whether agents and the judge use the weather, and whether it distracts them.
 6. More judges, according to the run.
+
+## 11. As built
+
+Phase 1, where it differs from or adds to the sections above:
+
+- **Where the words live.** The bands, wording and units are `resources/weather.edn`, an EDN
+  file, not a prompt template, with each pack's optional `weather.edn` merged over it map by map
+  (`manor.settings/load-weather`, kept in the pack snapshot as `:weather`). Its short `{{key}}`
+  texts (the line, the temperature, the wind bands, the snow lying) are filled the way templates
+  are (`manor.prompts/fill`). Phase 2 may move the line's outer text into `agent/weather.md`.
+- **The line ends with the snow lying,** as its own sentence after the light, in the pack's depth
+  units: "Outside: 36°F (cold), overcast, a light north-westerly breeze; dawn (sunrise 08:09,
+  sunset 15:51). Snow lying about 2 inches deep."
+- **The sky when precipitation falls.** A precipitation code says nothing of the sky, so the
+  sky then comes from the cloud cover in bands; codes 0–3, 45 and 48 name it directly. Freezing
+  drizzle, freezing rain, freezing fog and snow showers have words of their own.
+- **Gusts** are mentioned when they reach 40 km/h and are at least 1.6 times the wind.
+- **Depth units:** inches are rounded to the half inch (written with ½), cun and fen to the
+  whole fen (about 3.2 mm), centimetres to the whole centimetre; any snow at all shows as at
+  least the smallest step.
+- **Snow depth** is rounded to 0.01 m in the source files (the other fields as section 5 says).
+- **A test source may hold only some hours,** as a map from hour of the year to row
+  (`test/fixtures/weather-source.edn`); the shipped sources are vectors of the whole year. An
+  hour the source lacks reads as no weather.
+- **Pack-less worlds** read England's words, as they read England's everything else
+  (`manor.settings/pack`); a pack without `weather.edn` reads Celsius and centimetres.

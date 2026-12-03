@@ -2793,6 +2793,7 @@ in `:init`:
             :name "Front door" :desc "A stout front door."}]   ; (see Locations)
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
  :knowledge {"Ada" [[:location "cellar"] [:item "pipe"]]}  ; optional: who knows hidden things (below)
+ ;; :meta may also hold :weather {:source :lat :lon :utc-offset} (see Weather)
  :shop {...}}                                       ; your own sections, from :world-file
 ```
 
@@ -3213,6 +3214,8 @@ England; old run money/state/event shapes are not supported. A pack contains:
 - `people.edn`: the people server's data set, honorifics, name order and standings (see "People in
   a setting pack" below).
 - `positions.edn`: the default positions catalogue; `calendar.edn`: explicitly dated holidays.
+- `weather.edn` (optional): how the outdoor weather is written, merged over `resources/weather.edn`
+  (see Weather).
 - `prompts/money.md`, `prompts/money-pricing.md` and `prompts/invitation-examples.md`: setting-specific
   prose used by the shopping rules, the shop appraiser and the invitation judge. Any other markdown file under `prompts/` may
   override the shared template with the same relative path, e.g. `prompts/judges/find-person.md`.
@@ -3520,6 +3523,37 @@ and people are shown times, never round numbers. A scenario whose round is a day
   say). It's checked like the clock. Only the time
   changes: people start where the world file puts them (at 21:00 still in their 08:00 places), so
   a late start may need a mock script or world file that makes sense then.
+
+### Weather (`manor.weather`)
+
+A world may have **outdoor weather**, hour by hour, read from a committed year of real data at
+its rough location (docs/weather-design.md). It is read only: it changes no state and drives no
+mechanic. A world without it has none at all.
+
+- The world file's optional `:meta :weather {:source "weather/northants-1950.edn" :lat 52.3
+  :lon -0.9 :utc-offset "+00:00"}` turns it on. The ruleset's `init` copies it into
+  `[:state :weather]`; a scenario of its own puts it there itself. The world file checks only the
+  structure: the source is a file or on the classpath, `:lat` and `:lon` are in range, and
+  `:utc-offset` parses (`weather/problems`).
+- **Sources** are under `resources/weather/`, one analog year a file, written by hand with
+  `clojure -M:dev -m weather-fetch <lat> <lon> <year> <out>` (`dev/weather_fetch.clj`, Open-Meteo's
+  ERA5 archive): `northants-1950.edn` (rural Midlands, a snowy December) and `beijing-1953.edn`
+  (a wet autumn). Each row is one hour in UTC from 1 January 00:00, its columns named by
+  `:fields` (temperature °C, precipitation mm, snowfall cm, snow depth m, cloud %, wind and
+  gusts km/h, wind direction °, WMO weather code). Several worlds may share one.
+- **The hour:** the world's time at its fixed `:utc-offset`, in UTC, read on the same month, day
+  and hour of the analog year (`weather/at`); 29 February reads 28 February. Nothing is
+  interpolated. **The sun** (`weather/sun`, commons-suncalc): today's sunrise and sunset in local
+  time, and whether it is daylight, dawn, dusk (civil twilight) or dark; no times in polar day or
+  night.
+- **The words** (`weather/line`): the temperature with its band, the sky, what is falling, the
+  wind in Beaufort's words with its direction and strong gusts, the light, and the snow lying.
+  Bands, wording and units are data: `resources/weather.edn`, with a setting pack's optional
+  `weather.edn` merged over it map by map (`settings/load-weather`, in the snapshot as
+  `:weather`). A pack's `:units` say how numbers are written: `{:temperature :celsius|:fahrenheit|:none
+  :depth :cm|:inch|:cun}`. England writes Fahrenheit and inches, the Qing palace the temperature
+  in words only and snow lying in cun and fen, and a pack without `weather.edn` Celsius and
+  centimetres. The line is not yet shown in any prompt.
 
 ### Calendar (`manor.core.calendar`)
 

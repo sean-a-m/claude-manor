@@ -2937,6 +2937,23 @@ in `:init`:
   command, always outside the lock, with the same cost limit and failure handling as talk.
   The default mock answers 0, so mock runs learn nothing by sight.
 
+  **What a judged job or act sees, and uncovering** (Phase 3). The scene judge is given the
+  world as the worker knows it (the scene, what lies between, custody, recent lines, what
+  judged people carry, the `moved` check), so it can't see, change or move a hidden thing the
+  worker doesn't know of. Before it is asked, whether the worker came on such a thing in the
+  course of the work is put to the decision model (`decisions/knowledge/uncovered.md`, five
+  levels from impossible to certain), one question for each hidden place or thing local to
+  the job's place that the worker doesn't know, unless the worker is dead, unconscious or
+  asleep. Each level but "impossible" is rolled at its odds (0, 25, 50, 75, 100), seeded by the
+  job and the subject, and recorded (`:knowledge/uncovered-rolled`, GM only); a hit teaches
+  the worker (`:knowledge/learned`), and the judge then sees the thing and is told it was just
+  come on (`judges/scene-uncovered.md`). This is asked for a job when it ends
+  (`spend-time`, `work-on`, a works job) and for an immediate act (`act-on`, `take-hold`, a
+  judged `put-down`), with the same cost limit and failure handling as talk; its events come
+  before the job's or act's own. The default mock answers "impossible", so mock runs uncover
+  nothing. A knower acting with a hidden thing in front of someone (`act-on` `with` it) is a
+  sight like any other and is checked as one.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as

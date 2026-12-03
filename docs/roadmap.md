@@ -1279,7 +1279,9 @@ progressive implementation. Phase 1 (learning from talk: said, whispered, called
 lines, words with `ask-along` and its answers) is built and mock-tested (its "Phase 1 as built");
 learning from written text and from what is seen (Phase 2: a walk into a hidden place, a
 hidden thing used or put down in front of someone) is built and mock-tested (its "Phase 2 as
-built"); uncovering during work (Phase 3) is next, and the real run (Phase 5) after it.
+built"); the scene judge on the worker's projection and uncovering during work (Phase 3: a
+job's end or an immediate act, rolled at the odds the decision model gives) are built and
+mock-tested (its "Phase 3 as built"); the real run (Phase 5) is next.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 
@@ -1552,3 +1554,14 @@ rare adjudicators, and the conversation early stop.
     `:made`) and a walk stopped at something between. An onlooker can then read the name of a
     hidden thing they don't know of (docs/knowledge-jev-design.md, "Phase 2 as built").
     *Fix:* name the thing by id through `narrate/names`, as the other narrations do.
+19. **`made-review` and `place-review` read the real world.** The scene judge sees only what
+    the worker knows (docs/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
+    things a job made and the place reviewer are built on the world as it is, so a hidden thing
+    can reach their prompts and, through their verdicts, a description others read.
+    *Fix:* build them on the worker's projection too, or decide that a review may see it all.
+20. **A job's summary can name a hidden thing to onlookers.** The judge writes a free-prose
+    summary (`:item/work-done`, `:person/acted-on`) that onlookers read as written; when the
+    worker knows a hidden thing and the judge names it, someone who doesn't know it reads its
+    name (docs/knowledge-jev-design.md, "Phase 3 as built"). The judge is not told who is
+    watching. *Fix:* left open; a model would have to judge the summary, or onlookers be shown
+    a narration built from ids.

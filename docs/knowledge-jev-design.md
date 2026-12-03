@@ -1,6 +1,6 @@
 # Hidden Knowledge Judging via Jev: Learning from Talk, Text, Work, and Witnessing
 
-**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk) and Phase 2 (learning from reading, and from what is seen) built and mock-tested; see "Phase 1 as built" and "Phase 2 as built" after their specs for where they differ. Phase 3 next, then the real run (Phase 5); section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
+**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk), Phase 2 (learning from reading, and from what is seen) and Phase 3 (the scene judge on the worker's projection, and uncovering in the course of work) built and mock-tested; see "Phase 1 as built", "Phase 2 as built" and "Phase 3 as built" after their specs for where they differ. The real run (Phase 5) next; section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
 
 ---
 
@@ -395,6 +395,55 @@ pure request about a sight), 2c (wiring it into the engine).
    - Worker running routine `spend-time` with mock returning `"impossible"` emits no `:knowledge/learned` and `item-work/scene` omits the hidden `dagger` from `scene-judge`'s JSON.
    - Knower running `act-on` with a hidden dagger in front of a non-knower bystander triggers `work-noticed-request` and emits `:knowledge/learned` when mock scores `>= 1.4`.
    - `test/manor/tiers_test.clj`, `test/manor/hidden_*_test.clj`, and full `clojure -M:test` pass.
+
+#### Phase 3 as built
+
+Mock-tested only (`test/manor/knowledge_scene_test.clj` and `test/manor/knowledge_jev_test.clj`,
+on `test/fixtures/hidden.edn`); no real model has made an `uncovered` call in a run yet. Built
+in three steps: 3a (the scene judge), 3b (the pure request and rolls), 3c (the engine).
+
+- **3a, the scene judge sees what the worker knows.** `item-work/scene` and `judged-things` are
+  built on `knowledge/world-for` the worker, and so are the request's `between`, custody lines,
+  recent lines and what a judged person carries, and the `moved` check: a hidden thing the
+  worker doesn't know of can't be seen, changed or moved by a verdict. Clock, briefs and
+  orders stay on the real world. What the worker has just come on is named after `- Doing:`
+  (`judges/scene-uncovered.md`).
+- **3b, the request and the rolls** (`manor.judging.knowledge`). `uncovered-request` asks one
+  `decisions/knowledge/uncovered.md` question (5 levels) for each hidden subject local to the
+  job's `:place` (`knowledge/local-to?`) that the worker doesn't know; nil when nothing is
+  hidden, there is no candidate, or the worker is dead, unconscious, asleep or out of play. An
+  act's activity has no `:minutes`. `uncovered-rolls` takes each answer's most probable level
+  (`prompts/most-probable-level`), never rolls "impossible", and rolls the rest against
+  `prompts/likelihood-odds` at `[:uncovered job-id subject]` (not `[seq idx]`: jobs in one
+  batch share a snapshot), one `:knowledge/uncovered-rolled` (GM only, no reducer) each.
+  `uncovered-learned` makes the `:knowledge/learned` for each hit still hidden at the revision
+  asked about and still unknown to the worker.
+- **3c, the engine.** `models/decide-deferred!` is `decide!` with its usage event and llm-log
+  entry returned as thunks (`decide!` now runs them at once). `judges/ask-uncovered` never
+  emits: on the snapshot it asks, rolls and returns the records, the rolled events, any
+  `:knowledge/failed`, the snapshot with what was learned applied by `w/apply-event` (so
+  `:seq`, and the ids and luck rolls made from it, are unchanged) and the names of what was
+  come on. A job ending (`work/job-result`, in its future, after the dropped and no-time
+  short cuts) asks it before the judge and judges on that world with `:uncovered` in the work;
+  `finish-job!` then runs its records and emits the rolled events, the learned events rebuilt
+  on the live world (`uncovered-learned`) and any failure (`judges/emit-uncovered!`), before
+  the judge's records and the job's end. An immediate act (`resolve/resolve-judged!`: `act-on`,
+  `take-hold`, a judged `put-down`) does the same outside the lock and emits them inside it
+  before the act's events are counted, so they are neither in the reply nor checked as a
+  sight. The call is `decision/knowledge` with ctx `{:kind :knowledge :mode :uncovered}`;
+  nothing is asked at the cost limit; a failed call records `:knowledge/failed` and the job
+  ends as it would have. The default mock answers "impossible" to everything, so mock runs
+  roll nothing.
+- **A knower using a hidden thing in front of others** needs nothing new: the act's
+  `:person/acted-on` names the thing under `:with`, so `judges/check-events-knowledge!` puts
+  it to the `noticed` check like any other sight. No `work-noticed-request` on the judge's
+  free-prose summary was built.
+
+**Known, out of scope (not fixed):**
+- `made-review` and `place-review` still read the real world, so a hidden thing can reach
+  those judges' prompts.
+- A job's free-prose summary (`:item/work-done`, `:person/acted-on`) may name a hidden thing,
+  and onlookers read it as written.
 
 ---
 

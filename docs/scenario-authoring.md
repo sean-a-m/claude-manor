@@ -1125,20 +1125,27 @@ Helpers for your actions and views:
 | `(space/away-acquaintances world id)` | the same, for each person `id` has met who is away now |
 
 **Finding people** (`manor.judging.find-person`, used by Claudeworth): add
-`find-person/action` to your actions and `find-person/adjudicators` to your `:adjudicators`.
+`find-person/action` to your actions; it asks the run's decision model, so it needs no adjudicator.
 `find-person {who}` is a `:query` (counts against `:max-queries`, 20 by default, once per turn), offered
 wherever the agent has a place. `who` (1-80 characters) describes the person in the seeker's own
-words. The `:people/find-person` judge sees the seeker's name, position, nature, situation,
-place, last 15 notes and last ten narrated lines, and `people`: everyone in the seeker's
-`space/area` but them, the dead included, with only what anyone about could see (id, name,
-position, form of address, appearance, place and what they're doing). It answers `person` (a
-listed id) with a likelihood (certain, likely, even, unlikely, impossible), or `nobody`; code
-checks only that shape and that the id is listed. The engine rolls `[:find-person seq]` against
-the odds (as `find` does) and records `:people/sought`, visible only to the seeker, with the
-outcome, the roll and, when found, the place `:at`. It has no reducer and moves no one. Found,
-the reply names the person, their place id and what they're doing ("walk to gallery"); missed,
-and no one meant, both reply "You look about for <who> but don't find them.", so a miss gives
-nothing away. The mock finds someone listed whose id, name or surname `who` contains.
+words. One decision call (`"decision/find-person"`, `find-person/request`) has as its state the
+seeker (name, position, nature, situation, place, sight, last 15 notes and last ten narrated
+lines), `who`, and `people`: everyone in the seeker's `space/area` but them, the dead included,
+with only what anyone about could see (id, name, position, form of address, appearance, place and
+what they're doing). With nobody about, no call is made and nobody is found. Its questions
+(templates `decisions/find-person-*.md`): `means`, a noul, does `who` mean someone listed;
+`person`, a choice over the listed ids (asked only when two or more are listed); `likelihood`, a
+score over five levels (impossible, unlikely, even, likely, certain). Someone is meant when the
+noul is over 0.5 and the pick's own probability over 0.7 (`find-person/means?`, set against a
+real run's searches: docs/investigations/jev-cost-audit.md, 3.1); the likelihood is the level
+with the most probability (`find-person/level`). The engine rolls `[:find-person seq]` against
+that level's odds (100, 75, 50, 25, 0, as `find` does) and records `:people/sought`, visible only
+to the seeker, with the outcome, the decision's numbers (`:means`, `:picked`, `:score`), the roll
+and, when found, the place `:at`. It has no reducer and moves no one. Found, the reply names the
+person, their place id and what they're doing ("walk to gallery"); missed, and no one meant, both
+reply "You look about for <who> but don't find them.", so a miss gives nothing away. In a mock
+run (`find-person/mock-answers`, under the scenario's `:mock-decide`) someone listed whose id,
+name or surname `who` contains is meant and certain to be found.
 
 **Custody and following** (`manor.core.custody`, used by Claudeworth; docs/custody-design.md):
 anything, a thing or a person, may be in one person's custody, and goes where they go. Both items
@@ -3215,7 +3222,7 @@ England; old run money/state/event shapes are not supported. A pack contains:
 - `positions.edn`: the default positions catalogue; `calendar.edn`: explicitly dated holidays.
 - `prompts/money.md`, `prompts/money-pricing.md` and `prompts/invitation-examples.md`: setting-specific
   prose used by the shopping rules, the shop appraiser and the invitation judge. Any other markdown file under `prompts/` may
-  override the shared template with the same relative path, e.g. `prompts/judges/find-person.md`.
+  override the shared template with the same relative path, e.g. `prompts/decisions/find-person-means.md`.
 
 The ruleset's `init` (`manor.ruleset.init`) loads all this through `manor.settings/for-worldfile` and records it in
 `[:state :setting-pack]`. Fragment/override text is snapshotted, so editing pack files does not

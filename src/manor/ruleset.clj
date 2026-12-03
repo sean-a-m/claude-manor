@@ -155,7 +155,7 @@
        :on-spawn positions/starting-events
        :actions (vec (concat actions/actions [find-person/action payments/action post/action] custody/actions building/actions
                              shop/actions appointments/actions))
-       :adjudicators (merge shop/adjudicators people/adjudicators find-person/adjudicators appointments/adjudicators
+       :adjudicators (merge shop/adjudicators people/adjudicators appointments/adjudicators
                            plan-check/adjudicators)
        :bridges (merge building/bridges people/bridges)
        :offline-stubs (merge building/offline-stubs people/offline-stubs)

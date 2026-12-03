@@ -252,8 +252,8 @@
           (is (not (contains? (:household (views/observe world "nellie")) :bedrooms))))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (testing "an unknown position or person is refused"
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no position :duke" (e/change-post! run "nellie" :duke)))
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no active participant" (e/change-post! run "zed" :cook))))
+        (is (thrown-with-msg? Exception #"no position :duke" @(e/change-post! run "nellie" :duke)))
+        (is (thrown-with-msg? Exception #"no active participant" @(e/change-post! run "zed" :cook))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------

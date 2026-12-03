@@ -91,7 +91,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mcp-servers   {...}                    ; optional, MCP servers that bridges call
    :systems       [...]                    ; optional, per-round world processes
    :on-start      [{:name :k :events (fn [world init] [events])}]  ; optional: at a fresh run's start, after the cast and the calendar (visits: a world file's :visits)
-   :commands      {:k (fn [world & args] [events])}   ; optional: the scenario's own operator commands, run with (engine/command! run :k ...) (visits: :schedule-visit, :cancel-visit)
+   :commands      [{:name :k :doc "..." :args [:map ...] :events (fn [world args] [events])}]  ; optional: the scenario's own operator commands (manor.engine.commands), run with (engine/command! run :k args) (visits: :schedule-visit, :cancel-visit)
    :items         {:judge-brief (fn [world] "...")}   ; optional, turns on items (see Items)
    :after-job     [(fn [world job work result] [events])]  ; optional: after each item job's ending is emitted (works use it)
    :early-reminder (fn [world agent-id] "..." or nil)  ; optional: added to the early turn reminder (works: accepted work not yet done)
@@ -107,7 +107,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :schedule      :round-robin             ; or :simultaneous, or (fn [world] [[ids] ...])
    :gm-triggers   [(fn [world] reason-or-nil) ...]
    :pause-when    (fn [world] reason-or-nil)
-   :limits        {:max-agents 8}          ; GM spawn limit (default 50 active agents)
+   :limits        {:max-agents 8}          ; active participants hiring and the operator's spawn may reach (default 50)
    :exclude-actions #{:move}               ; actions to leave out (built-in or scenario)
    :defaults      {:model "..." ...}       ; overrides engine default options for this scenario
    :mock-policy   (fn [ctx] {:tool :dig :args {}})
@@ -3784,10 +3784,10 @@ invitation judge, which matches someone in the world or writes someone new.
   still tell a staying guest at once. Or the new person's fields: they're written in the
   query, spawned away when it's done (the checks are run again on the world then), and arrive at
   the time; nobody is told unless named in `known-to`. A new name already in the world is refused
-  ("use who"). Operators use the scenario's commands `:schedule-visit` (with `:who` only) and `:cancel-visit`,
+  ("use who"). Operators use the scenario's commands `:schedule-visit` (with `:who` only) and `:cancel-visit {id}`,
   `(engine/command! run :schedule-visit spec)` (REPL: `schedule-visit!`, `cancel-visit!`), queued between rounds; they throw with the reason,
-  including the tool's limits on `stay` (1–200 characters) and `reason` (at most 300), which the
-  operator's spec doesn't get from a schema. Their only lead time is the next round. Only a
+  their arguments checked by a schema with the tool's limits on `stay` (1–200 characters) and `reason`
+  (at most 300). Their only lead time is the next round. Only a
   `:scheduled` visit can be cancelled; its entries are cancelled with it.
 - **Authored visits** are a world file's top-level `:visits`, passed through `load-world` to
   `:init` like `:calendar`:

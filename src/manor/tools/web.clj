@@ -471,7 +471,14 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
        [:select {:name "controller"} [:option "llm"] [:option "human"]] " "
        [:button "Spawn"]
        [:div [:input {:name "persona" :size 40 :placeholder "persona (optional)"}]]
-       [:div [:input {:name "model" :size 40 :placeholder "model (optional)"}]]]])))
+       [:div [:input {:name "model" :size 40 :placeholder "model (optional)"}]]]
+      ;; any operator command (manor.engine.commands), its arguments as JSON;
+      ;; a refusal shows as the run's error above
+      [:form {:method "post" :action "/cmd/operator" :onsubmit "return send(this)" :style "margin-top:8px"}
+       [:select {:name "command"}
+        (for [c (e/commands run)] [:option {:value (name (:name c)) :title (:doc c)} (name (:name c))])] " "
+       [:button "Run"]
+       [:div [:textarea {:name "args" :rows 3 :cols 40 :placeholder "arguments as JSON, e.g. {\"id\": \"ana\", \"to\": \"square\"}"}]]]])))
 
 ;; ---------------------------------------------------------------------------
 ;; Pages
@@ -639,15 +646,17 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
         "step" (e/step! run)
         "auto" (e/auto! run (some-> (:n p) str/trim not-empty parse-long))
         "pause" (e/pause! run)
-        "approve" (e/approve! run (:req p))
-        "deny" (e/deny! run (:req p))
+        "approve" (e/command! run :approve {:req-id (:req p)})
+        "deny" (e/command! run :deny {:req-id (:req p)})
         "controller" (when (#{"llm" "human"} (:to p))
-                       (e/update-agent! run (:agent p) {:controller (keyword (:to p))}))
+                       (e/command! run :update-agent {:id (:agent p) :changes {:controller (keyword (:to p))}}))
         "spawn" (when-not (str/blank? (:name p))
-                  (e/spawn! run (cond-> {:role (keyword (:role p)) :name (:name p)
-                                        :controller (keyword (or (:controller p) "llm"))}
-                                 (not (str/blank? (:persona p))) (assoc :persona (:persona p))
-                                 (not (str/blank? (:model p))) (assoc :model (:model p)))))
+                  (e/command! run :spawn (cond-> {:role (:role p) :name (:name p)
+                                                  :controller (or (:controller p) "llm")}
+                                           (not (str/blank? (:persona p))) (assoc :persona (:persona p))
+                                           (not (str/blank? (:model p))) (assoc :model (:model p)))))
+        "operator" (when-not (str/blank? (:command p))
+                     (e/command! run (:command p) (if (str/blank? (:args p)) {} (:args p))))
         nil)
       {:status 204})))
 

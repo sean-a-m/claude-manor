@@ -331,8 +331,8 @@
         (is (nil? (w/busy world "slade")))
         (is (= "slade" (:custodian (items/item world "jewel-case"))) "what they held stays held")
         (is (= #{"albert" "slade"} (physical/dead-at world "dining-room")))
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no living participant"
-                              (e/afflict! run "slade" {:died true}))))
+        (is (thrown-with-msg? Exception #"no living participant"
+                              @(e/afflict! run "slade" {:died true}))))
       (rounds! run 1)
       (testing "their job is judged on the time worked"
         (is (= {:stopped-early? true :minutes 30}
@@ -362,12 +362,12 @@
       @(e/afflict! run "will" {:impediment :head :value "a split lip"})
       (is (= "will" (:interrupted-by (w/busy (e/world run) "will"))))
       (is (= {:head "a split lip"} (get-in (view run (e/world run) "will") [:you :impediments])))
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"impediments"
+      (is (thrown-with-msg? Exception #"impediments"
                             (doseq [k [:a :b :c]] @(e/afflict! run "will" {:impediment k :value "a bruise"}))))
       @(e/afflict! run "will" {:impediment :head})
       (is (nil? (get-in (e/world run) [:agents "will" :impediments :head])))
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"speech can be impeded, disabled, normal"
-                            (e/afflict! run "will" {:faculty :speech :level :numb})))
+      (is (thrown-with-msg? Exception #"speech can be impeded, disabled, normal"
+                            @(e/afflict! run "will" {:faculty :speech :level :numb})))
       (is (replays? run))
       (finally (e/stop-run run)))))
 

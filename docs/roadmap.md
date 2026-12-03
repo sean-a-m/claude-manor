@@ -1317,9 +1317,8 @@ rare adjudicators, and the conversation early stop.
    bridge runs after approval at a later round start, when the world may have changed.
    *Fix:* re-run the action's `:valid?` against the current world in
    `engine/run-approved-bridges!` and emit `:bridge/completed` with an error if it now fails.
-2. **Operator `spawn!` ignores `:limits :max-agents`.** Only the GM's spawn tool checks it
-   (default 50 active agents since people phase 2; retired ones don't count).
-   Probably fine (the operator is god), but document or enforce it.
+2. ~~**Operator `spawn!` ignores `:limits :max-agents`.**~~ Done: the operator's `spawn` command
+   (`manor.engine.commands`) refuses at the limit.
 3. **GM triggers fire every round while true.** Each firing costs a GM call. A built-in "edge
    trigger" helper (fire once until the condition clears) would help.
 4. **Simultaneous arrivals don't see each other.** `space/arrivals` computes everyone's visibility

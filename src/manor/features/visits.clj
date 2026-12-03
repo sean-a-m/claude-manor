@@ -16,6 +16,7 @@
   reviewed and only visits change them. A scenario with :hibernate keeps an expected
   guest in play by asking `keeps-awake?`."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.core.calendar :as calendar]
@@ -436,8 +437,8 @@
           (.isBefore at earliest) (str channel "the earliest they can be here is " (.format earliest (fmt (str (clock/date-pattern world) ", HH:mm")))))))
 
 (defn- text-reason
-  "The action schema's limits on stay and reason, for the operator, whose
-  spec isn't decoded by a schema."
+  "The action schema's limits on stay and reason, for a world file's
+  authored visits, which aren't decoded by a schema."
   [{:keys [stay reason]}]
   (cond (not (and (string? stay) (<= 1 (count stay) max-stay)))
         (str "stay must be 1 to " max-stay " characters: how long, in your words (\"to dine\", \"a week\")")
@@ -584,7 +585,7 @@
   (into [(status-event :visits/cancelled (visit world id))] (cancelled-entries world (visit world id))))
 
 (defn operator-events
-  "The operator's :schedule-visit command, for an existing person (`who`).
+  "Events of the operator's schedule-visit, for an existing person (`who`).
   Throws with the reason if it can't be arranged."
   [world spec]
   (when-let [r (arranged-reason world spec)]
@@ -592,7 +593,7 @@
   (arranged-events world :operator spec))
 
 (defn operator-cancel-events
-  "The operator's :cancel-visit command. Throws with the reason if it can't be cancelled."
+  "Events of the operator's cancel-visit. Throws with the reason if it can't be cancelled."
   [world id]
   (when-let [r (cancel-reason world id)] (throw (ex-info r {:id id})))
   (cancel-events world id))
@@ -857,6 +858,20 @@
   [& configs]
   (apply merge-with (fn [a b] (if (map? a) (merge a b) b)) configs))
 
+(def commands
+  "The operator's commands (manor.engine.commands): `schedule-visit` for
+  someone already in the world, and `cancel-visit`."
+  [{:name :schedule-visit
+    :doc (str "Arrange a visit by someone in the world (who: their id) on date (YYYY-MM-DD) at time (HH:MM), "
+              "at least the next round: stay says how long in words, reason why. Someone about is told at once; "
+              "the house's side of it is known only to the ids in known-to.")
+    :args (into [:map [:who :string] [:known-to {:optional true} [:vector :string]]] visit-args)
+    :events operator-events}
+   {:name :cancel-visit
+    :doc "Cancel a visit not yet begun, with its calendar entries."
+    :args [:map [:id :string]]
+    :events (fn [world {:keys [id]}] (operator-cancel-events world id))}])
+
 (def calendar-owner
   "How visits own their calendar entries (see manor.core.calendar): ids
   starting visit- are theirs, and an edit is refused with a pointer to cancel-visit."
@@ -864,9 +879,8 @@
 
 (defn install
   "Add visits to a scenario: `invite`, `take-leave` for anyone from
-  elsewhere, the operator's commands `schedule-visit` and
-  `cancel-visit` (:commands, run
-  with `engine/command!`), the world file's authored :visits at the start
+  elsewhere, the operator's `commands` `schedule-visit` and
+  `cancel-visit` (:commands, run with `engine/command!`), the world file's authored :visits at the start
   (:on-start), the invitation judge (`:visits/invitee` in :adjudicators;
   it needs the people writer), the tick, and the config in [:state :visit-config]: the
   defaults, the house's name from the world file's :meta :name, the
@@ -889,7 +903,7 @@
                                            (:visits scenario) (:visits opts))))))
         (update :actions #(into (vec (remove (comp names :name) %)) actions))
         (update :adjudicators merge judge/adjudicators)
-        (update :commands merge {:schedule-visit operator-events :cancel-visit operator-cancel-events})
+        (update :commands #(a/merge-actions % commands))
         (update :on-start #(conj (vec (remove (fn [h] (= :visits/authored (:name h))) %))
                                  {:name :visits/authored
                                   :events (fn [world init]

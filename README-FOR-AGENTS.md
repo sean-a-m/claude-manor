@@ -145,12 +145,28 @@ From the REPL (`clj -M:dev`):
 (change-post! "nellie" :cook)   ; a new position: brief and tools follow (worlds with positions)
 (act! "eva" :plant {:grain 3})
 (approve! "req-63")
+(commands)                                        ; every operator command of this run, with its doc
+(command! :open-route {:from "square" :to "farm" :travel 1})   ; run any of them
 (branch! 3)
 (transcript!)           ; rewrite <run-dir>/transcript.md now
 (transcript! "claudeworth-20261015-101500" {:test? true})   ; any saved run, e.g. an old one
 (roll-cast! "worlds/claudeworth.edn")                 ; fresh traits + LLM circumstances/prose; $0.20 cap
 (roll-cast! "test-runs/x/claudeworth.edn" {:llm :mock})   ; free, with the mock polish
 ```
+
+**Operator commands** are data (`manor.engine.commands`): each has a `:name`, a short `:doc`, a
+malli `:args` schema and an `:events` function of the world and the arguments, like an action with
+no actor. `(engine/command! run :name args)` runs one between rounds; `args` (a map or a JSON
+string) are decoded and checked as an action's are, and a refusal comes back through the future
+with its reason, changing nothing. Its events are marked `:actor "operator"`. The built-in ones are
+`spawn` (refused at the scenario's `:limits :max-agents`), `retire`, `update-agent`, `place`,
+`change-post`, `afflict`, `add-calendar-entry`, `update-calendar-entry` and
+`cancel-calendar-entry` (with a calendar), `add-location`, `open-route`, `close-route`,
+`review-place` (where places are reviewed), `approve` and `deny` (bridge requests); a scenario's
+`:commands` add more (visits: `schedule-visit`, `cancel-visit`). `engine/commands` lists them and
+`engine/command-tools` gives them as tools (doc and JSON-schema arguments), for a model acting as
+operator one day. The REPL helpers above and the panel's **Operator** form (any command, its
+arguments as JSON) go through them; `engine/spawn!`, `place!` and the like are shorthands.
 
 Scenarios may opt into an in-world calendar with `:calendar {:lookahead-days 30}`.
 Known arrangements appear after the view, before the records, in turns and conversations; due entries receive

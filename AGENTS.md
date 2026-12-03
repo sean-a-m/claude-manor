@@ -254,9 +254,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     deliveries.clj orders sent up
     post.clj       letters and parcels
   -- assembly: engine and ruleset put the parts together, and never require each other --
-  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
+  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands (command!)
   engine/        its parts, lowest first: prompt (builds agent/GM requests; agent-view = observe + identity +
-                 location), run (the run's state, emit!), models (making and recording
+                 location), run (the run's state, emit!), commands (the operator's commands as data: spawn, place,
+                 change-post, the calendar, the map ..., plus the scenario's :commands), models (making and recording
                  model calls), judges (checked narrow calls: work judge, Jev relations updates, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
                  loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations and their relations update), seat (one seat's turn), plain (the plain

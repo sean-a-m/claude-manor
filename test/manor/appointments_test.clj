@@ -166,7 +166,7 @@
         (is (= #{"hale"} (:visible-to change))))
       @(e/change-post! run "hale" :none {:household nil})
       (is (nil? (:household (positions/post (e/world run) "hale"))))
-      (is (thrown? Exception (e/change-post! run "hale" :duke)))
+      (is (thrown? Exception @(e/change-post! run "hale" :duke)))
       (is (replayed? run))
       (finally (e/stop-run run)))))
 

@@ -270,8 +270,8 @@
           (is (every? #(= :pending (get-in (e/world run) [:calendar :entries % :lifecycle :status])) managed))))
       (testing "cancelling a visit not yet begun cancels its entries"
         (is (thrown-with-msg? Exception #"visit-1 is lapsed; only a visit not yet begun can be cancelled"
-                              @(e/command! run :cancel-visit "visit-1")))
-        @(e/command! run :cancel-visit "visit-3")
+                              @(e/command! run :cancel-visit {:id "visit-1"})))
+        @(e/command! run :cancel-visit {:id "visit-3"})
         (is (= :cancelled (status (e/world run) "visit-3")))
         (is (not (str/includes? (calendar-of run "hale") "Mrs Bell")))
         (is (not (str/includes? (calendar-of run "mrs-bell") "18 October"))))
@@ -308,11 +308,11 @@
 (deftest operator-visits-check-stay-and-reason
   (let [run (start {} {})]
     (try
-      (is (thrown-with-msg? Exception #"stay must be 1 to 200 characters"
+      (is (thrown-with-msg? Exception #"stay"
                             @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00"})))
-      (is (thrown-with-msg? Exception #"stay must be 1 to 200 characters"
+      (is (thrown-with-msg? Exception #"stay"
                             @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay (apply str (repeat 201 "x"))})))
-      (is (thrown-with-msg? Exception #"reason must be 1 to 300 characters"
+      (is (thrown-with-msg? Exception #"reason"
                             @(e/command! run :schedule-visit {:who "carter" :date "1904-10-16" :time "15:00" :stay "to tea"
                                                      :reason (apply str (repeat 301 "x"))})))
       (is (empty? (visits/visits (e/world run))))

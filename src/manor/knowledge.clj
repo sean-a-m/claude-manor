@@ -41,6 +41,19 @@
   (or (not (hidden? world subject))
       (= (revision world subject) (get-in world [:known agent-id subject]))))
 
+(defn subjects-involved
+  "The hidden subjects `event` names, sorted: every string anywhere in its
+  :data that is the id of a hidden place or thing. Read by value, since
+  events name places and things under many keys; a thing inside a hidden
+  container isn't counted unless the event names it."
+  [world event]
+  (->> (tree-seq coll? seq (:data event))
+       (filter string?)
+       (mapcat (fn [s] [[:location s] [:item s]]))
+       (filter #(hidden? world %))
+       distinct
+       sort))
+
 ;; ---------------------------------------------------------------------------
 ;; Events
 

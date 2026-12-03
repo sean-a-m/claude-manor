@@ -404,3 +404,29 @@
         (is (empty? (learned run from)))
         (is (= 1 (count (filter #(= :knowledge/failed (:type %)) (subvec (e/events run) from))))))
       (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Witnessing: the hidden subjects an event names (Phase 2b)
+
+(deftest subjects-involved-are-read-from-the-event-by-value
+  (let [run (start)]
+    (try
+      (let [world (e/world run)]
+        (testing "a move into the priest hole"
+          (is (= [hole] (knowledge/subjects-involved
+                         world {:type :agent/moved :actor "mrs-ashe" :data {:from "library" :to "priest-hole"}}))))
+        (testing "a move through it"
+          (is (= [hole] (knowledge/subjects-involved
+                         world {:type :agent/moved :actor "mrs-ashe"
+                                :data {:from "library" :to "old-chapel" :via ["priest-hole"]}}))))
+        (testing "a hidden thing put down"
+          (is (= [dagger] (knowledge/subjects-involved
+                           world {:type :item/put-down :actor "mrs-ashe" :data {:item "dagger" :place "library"}}))))
+        (testing "nested deep, several at once, sorted"
+          (is (= [dagger hole] (knowledge/subjects-involved
+                                world {:type :item/work-done :actor "mrs-ashe"
+                                       :data {:changes [{:item "dagger" :place "priest-hole"}]}}))))
+        (testing "an event naming nothing hidden"
+          (is (empty? (knowledge/subjects-involved
+                       world {:type :agent/moved :actor "tom" :data {:from "kitchen" :to "library"}})))))
+      (finally (e/stop-run run)))))

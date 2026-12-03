@@ -430,3 +430,119 @@
           (is (empty? (knowledge/subjects-involved
                        world {:type :agent/moved :actor "tom" :data {:from "kitchen" :to "library"}})))))
       (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Witnessing: the request about a sight, on events built by hand (Phase 2b)
+
+(defn- into-hole
+  "Mrs Ashe's walk from the library into the priest hole, seen by `seen`."
+  [seen]
+  {:type :agent/moved :actor "mrs-ashe" :visible-to (set (conj seen "mrs-ashe"))
+   :data {:from "library" :to "priest-hole"}})
+
+(defn- dagger-down
+  "Mrs Ashe putting the dagger down in the library, seen by `seen`."
+  [seen]
+  {:type :item/put-down :actor "mrs-ashe" :visible-to (set (conj seen "mrs-ashe"))
+   :data {:item "dagger" :place "library"}})
+
+(deftest witnessed-events-are-sights-naming-something-hidden
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            said (line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom"])]
+        (is (= [(into-hole ["tom"]) (dagger-down ["tom"])]
+               (knowledge-judge/witnessed world [(into-hole ["tom"]) said (dagger-down ["tom"])
+                                                 (assoc (into-hole []) :visible-to :gm)
+                                                 {:type :agent/moved :actor "tom" :visible-to #{"tom"}
+                                                  :data {:from "kitchen" :to "library"}}]))))
+      (finally (e/stop-run run)))))
+
+(deftest no-noticed-request-when-nobody-could-learn
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      (let [world (e/world run)]
+        (testing "an onlooker who already knows"
+          (is (nil? (knowledge-judge/noticed-request world (into-hole ["father-gale"])))))
+        (testing "nobody there but the actor"
+          (is (nil? (knowledge-judge/noticed-request world (into-hole [])))))
+        (testing "nothing hidden named"
+          (is (nil? (knowledge-judge/noticed-request
+                     world {:type :agent/moved :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom"}
+                            :data {:from "library" :to "entrance-hall"}}))))
+        (testing "an onlooker asleep"
+          (let [asleep (w/apply-stamped world (assoc (occupation/occupy world "tom" "asleep" 10 {:asleep? true})
+                                                     :id (inc (:seq world))))]
+            (is (nil? (knowledge-judge/noticed-request asleep (into-hole ["tom"])))))))
+      (testing "an onlooker who can't see, though the event says he saw it"
+        @(e/afflict! run "tom" {:faculty :sight :level :disabled})
+        (is (nil? (knowledge-judge/noticed-request (e/world run) (into-hole ["tom"])))))
+      (finally (e/stop-run run))))
+  (testing "a world with nothing hidden"
+    (let [run (e/start-run :hamlet {:llm :mock :offline? true :test? true :run-id (str (gensym "knowledge-jev-hamlet-"))})]
+      (try
+        (is (nil? (knowledge-judge/noticed-request
+                   (e/world run) {:type :item/put-down :actor "ada" :visible-to #{"ada" "ben"}
+                                  :data {:item "umbrella"}})))
+        (finally (e/stop-run run))))))
+
+(deftest noticed-asks-once-for-each-subject-and-bystander
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      @(e/place! run "father-gale" "library")
+      (e/emit! run [(occupation/occupy (e/world run) "father-gale" "reading his breviary" 99 {})])
+      (let [world (e/world run)
+            [{:keys [state questions asked]} :as requests]
+            (knowledge-judge/noticed-request world {:type :agent/moved :actor "mrs-ashe"
+                                                    :visible-to #{"mrs-ashe" "tom" "father-gale"}
+                                                    :data {:from "library" :to "priest-hole" :carrying ["dagger"]}})
+            names (mapv :name (:bystanders state))
+            gale (get-in world [:agents "father-gale" :name])
+            tom (get-in world [:agents "tom" :name])]
+        (is (= 1 (count requests)) "everyone stands in the library")
+        (is (= (:name (get-in world [:space :locations "library"])) (:place state)))
+        (is (string? (:event state)))
+        (testing "Tom doesn't know the hole or the dagger, Father Gale only the dagger"
+          (is (= #{[hole ["tom"]] [dagger ["tom"]] [dagger ["father-gale"]]}
+                 (set (map (juxt :subject :listeners) asked))))
+          (is (= (count asked) (count questions)))
+          (is (= (set (map #(knowledge/describe-subject world %) [dagger hole])) (set (:hidden_things state))))
+          (is (not-any? :known_by (:hidden_things state))))
+        (testing "each question points at its subject and bystander, and names the bystander"
+          (doseq [{:keys [question subject listeners]} asked
+                  :let [{:keys [instructions criteria]} (get questions question)
+                        ti (parse-long (re-find #"\d+" (:hidden_thing instructions)))
+                        bi (parse-long (re-find #"\d+" (:bystander instructions)))
+                        who (get-in world [:agents (first listeners) :name])
+                        expected (prompts/score-template world "decisions/knowledge/noticed.md" {:bystander who} 3)]]
+            (is (= (knowledge/describe-subject world subject) (nth (:hidden_things state) ti)))
+            (is (= who (nth names bi)))
+            (is (= (:question expected) (:question instructions)))
+            (is (= (:criteria expected) criteria))))
+        (testing "a busy bystander's activity, and an idle one's phrase"
+          (is (= {tom (prompts/render world "decisions/knowledge/idle.md" {})
+                  gale "reading his breviary"}
+                 (into {} (map (juxt :name :doing) (:bystanders state))))))
+        (testing "answers at the threshold teach; below, not"
+          (let [answers (fn [score] (into {} (for [{:keys [question]} asked] [question {:type :score :score score}])))]
+            (is (= 3 (count (knowledge-judge/apply-noticed-answers world asked (answers knowledge-judge/noticed-threshold)))))
+            (is (empty? (knowledge-judge/apply-noticed-answers world asked (answers 0.9)))))))
+      (finally (e/stop-run run)))))
+
+(deftest a-sight-seen-in-two-places-makes-a-request-for-each
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      @(e/place! run "father-gale" "old-chapel")
+      (let [world (e/world run)
+            requests (knowledge-judge/noticed-request
+                      world {:type :agent/moved :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom" "father-gale"}
+                             :data {:from "library" :to "old-chapel" :with-item "dagger"}})
+            place (fn [id] (:name (get-in world [:space :locations id])))]
+        (is (= #{[(place "library") ["tom"]] [(place "old-chapel") ["father-gale"]]}
+               (set (for [{:keys [state asked]} requests]
+                      [(:place state) (vec (distinct (mapcat :listeners asked)))]))))
+        (is (every? #(= 1 (count (get-in % [:state :bystanders]))) requests)))
+      (finally (e/stop-run run)))))

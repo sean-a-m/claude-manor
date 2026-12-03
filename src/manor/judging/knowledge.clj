@@ -23,6 +23,7 @@
             [manor.core.conversation :as conversation]
             [manor.core.items :as items]
             [manor.core.occupation :as occupation]
+            [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
             [manor.knowledge :as knowledge]
@@ -61,9 +62,9 @@
 (defn- and-list [xs]
   (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
 
-(defn- listening?
-  "Can `id` take in what they heard: an active person, not the GM, not
-  asleep and not out of play."
+(defn- attending?
+  "Can `id` take in what they heard or saw: an active person, not the GM,
+  not asleep and not out of play."
   [world id]
   (let [a (w/agent world id)]
     (and a (w/active? world id) (not= :gm (:role a))
@@ -137,7 +138,7 @@
                         (heard id)))
           groups (for [subject (sort (keys (:hidden world)))
                        :when (knowledge/describe-subject world subject)
-                       ids (in-groups heard (filter #(and (listening? world %)
+                       ids (in-groups heard (filter #(and (attending? world %)
                                                           (not (knowledge/knows? world % subject))
                                                           (told? % subject))
                                                     aud))]
@@ -188,7 +189,7 @@
   [world {reader :actor :as event}]
   (let [it (items/item world (get-in event [:data :item]))
         lines (when it (read-lines world it))
-        subjects (when (and (seq (:hidden world)) (seq lines) (listening? world reader))
+        subjects (when (and (seq (:hidden world)) (seq lines) (attending? world reader))
                    (vec (for [subject (sort (keys (:hidden world)))
                               :when (and (not (knowledge/knows? world reader subject))
                                          (knowledge/describe-subject world subject))]
@@ -207,6 +208,103 @@
          :asked asked}))))
 
 ;; ---------------------------------------------------------------------------
+;; Sights seen (Phase 2b)
+
+(def noticed-threshold
+  "The `noticed` score at or above which a bystander learns the subject:
+  the calibrated cut, as for `disclosed-threshold`."
+  1.4)
+
+(def noticed-levels "The levels of noticed.md, lowest first." 3)
+
+(defn witnessed
+  "The events among `events` worth asking about as sights: seen by a set of
+  people (not :gm, :system or :all) and naming a hidden subject
+  (knowledge/subjects-involved). Words are judged by `disclosed-request`
+  instead."
+  [world events]
+  (filterv #(and (set? (:visible-to %))
+                 (not (words? %))
+                 (seq (knowledge/subjects-involved world %)))
+           events))
+
+(defn- bystander?
+  "Could `id`, in `event`'s audience, have seen it: not its actor, able to
+  take it in, and able to see. The emit! perception filter already leaves
+  the blind out of sight events, :agent/moved among them, but it keeps
+  whoever an event is done to (w/done-to), and this request may be built
+  on events that never passed through it; so sight is checked here too."
+  [world event id]
+  (and (not= id (:actor event))
+       (attending? world id)
+       (physical/can? world id :sight)))
+
+(defn- doing
+  "What `id` is doing now, for a decision model: their activity, or the
+  idle phrase when they're not busy."
+  [world id]
+  (or (:activity (w/busy world id))
+      (prompts/render world "decisions/knowledge/idle.md" {})))
+
+(defn noticed-question
+  "The `noticed` score question about `hidden_things[thing-index]` for
+  `bystanders[bystander-index]`, named `bystander`. Shared with the
+  calibration harness (dev/knowledge_eval.clj)."
+  [world thing-index bystander-index bystander]
+  (let [{:keys [question criteria]} (prompts/score-template world "decisions/knowledge/noticed.md"
+                                                            {:bystander bystander} noticed-levels)]
+    {:type :score
+     :instructions {:hidden_thing (str "`hidden_things[" thing-index "]`")
+                    :bystander (str "`bystanders[" bystander-index "]`")
+                    :question question}
+     :criteria criteria}))
+
+(defn- noticed-at
+  "The request for the bystanders standing in one place: `pairs` are
+  [subject id], each a bystander who doesn't know the subject."
+  [world event place pairs]
+  (let [subjects (vec (distinct (map first pairs)))
+        ids (vec (distinct (map second pairs)))
+        subject-index (zipmap subjects (range))
+        id-index (zipmap ids (range))
+        asked (vec (map-indexed (fn [n [subject id]]
+                                  {:question (keyword (str "q" n)) :subject subject
+                                   :revision (knowledge/revision world subject) :listeners [id]})
+                                pairs))
+        place-name (some->> place (space/location world) :name)]
+    {:state (cond-> {:event (narrate/describe event (narrate/names world))
+                     :bystanders (mapv #(physical/with-status {:name (who world %) :doing (doing world %)}
+                                                              (w/agent world %))
+                                       ids)
+                     :hidden_things (mapv #(knowledge/describe-subject world %) subjects)}
+              place-name (assoc :place place-name))
+     :questions (into (sorted-map)
+                      (for [{:keys [question subject listeners]} asked
+                            :let [id (first listeners)]]
+                        [question (noticed-question world (subject-index subject) (id-index id) (who world id))]))
+     :asked asked}))
+
+(defn noticed-request
+  "The decision requests about `event`, a sight, in `world` (the world after
+  it), one for each place its bystanders stand in (a walk is seen at both
+  ends; almost always there is one), each {:state :questions :asked} with
+  one question for each hidden subject it names and each bystander there
+  who doesn't know it; or nil when nothing need be asked. The mover's party
+  and a thing's receiver have learned from state by then, so drop out as
+  knowers."
+  [world event]
+  (when (set? (:visible-to event))
+    (let [subjects (filter #(knowledge/describe-subject world %) (knowledge/subjects-involved world event))
+          ids (filter #(bystander? world event %) (map :id (w/active-agents world)))
+          pairs (for [subject subjects
+                      id ids
+                      :when (and (w/visible-to? event id) (not (knowledge/knows? world id subject)))]
+                  [subject id])]
+      (when (seq pairs)
+        (vec (for [group (in-groups #(space/location-of world (second %)) pairs)]
+               (noticed-at world event (space/location-of world (second (first group))) group)))))))
+
+;; ---------------------------------------------------------------------------
 ;; The answers
 
 (defn apply-answers
@@ -223,6 +321,11 @@
              id listeners
              :when (not (knowledge/knows? world id subject))]
          (knowledge/learned world id subject))))
+
+(defn apply-noticed-answers
+  "`apply-answers` at `noticed-threshold`: for sights seen."
+  [world asked answers]
+  (apply-answers world asked answers noticed-threshold))
 
 (defn apply-disclosed-answers
   "`apply-answers` at `disclosed-threshold`: for words heard and writing read."

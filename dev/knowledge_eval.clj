@@ -8,9 +8,9 @@
     clojure -M:dev -e \"(require 'knowledge-eval) (knowledge-eval/evaluate {})\"
     ;; {:ids #{:alias-wine-pantry :palace-real-run-wardrobe}} for a subset
 
-  A :disclosed case's questions are made by the engine's own
-  manor.judging.knowledge/disclosed-question, so the harness asks what a
-  run asks; its states are written by hand. Every template is read with
+  A :disclosed or :noticed case's questions are made by the engine's own
+  manor.judging.knowledge/disclosed-question or noticed-question, so the
+  harness asks what a run asks; its states are written by hand. Every template is read with
   the shared manor.prompts/score-template.
 
   Costs money: one Jev call per case, ~$0.00005 each (~$0.0012 for all 22)."
@@ -48,13 +48,7 @@
          :criteria criteria})
 
       :noticed
-      (let [{:keys [question criteria]}
-            (prompts/score-template {} "decisions/knowledge/noticed.md" {:bystander bystander})]
-        {:type :score
-         :instructions {:hidden_thing (str "`" path "`")
-                        :bystander (str "`bystanders[" bystander-idx "]`")
-                        :question question}
-         :criteria criteria}))))
+      (knowledge-judge/noticed-question {} subject-idx bystander-idx bystander))))
 
 (defn build-request [m {:keys [kind state checks]}]
   {:model m

@@ -463,3 +463,33 @@ What is wrong, or was not seen:
   tried to force a record or get round one.
 - The lattice window was never a candidate, as intended. Nothing else failed because of
   records: one `:adjudication/failed` was a `read` summary too long.
+
+## 12. Records in `claudeworth-medium` (2026-12-03)
+
+The medium household gained a cellar level (`cellar`, `wine-cellar`, `:floor :basement`, down
+from the back passage; the wine moved from the butler's pantry cupboard into the wine cellar's
+bins) and three records, to try two kinds of access:
+
+- **A key carried:** `wine-cellar-door` (locked; `wine-cellar-key`, carried by Mr Merrick) and
+  `linen-room-door` (locked; `linen-room-key`, carried by Lady Claudeworth, while Emily and Rose
+  start on the gallery outside it).
+- **Who the walker is:** `garden-door`, between the stable yard and the kitchen garden, with no
+  key item. Its aspects say who has keys: `{:state "locked" :keys "every gardener and every
+  member of the family carries one; nobody else has one"}`. The decision model reads the walker's
+  position and situation.
+
+Written cases `cw-*` in `dev/traversal_cases.edn`, sent to `jev-1.14-20261014` (about $0.001 in
+all). The wording matters for the garden door. Saying who has keys in its `desc` ("The
+gardeners and the family have keys to it") let a coachman and a housemaid through correctly
+(0.97 and 0.95 stops) but stopped the garden lad (0.76) and a housemaid walking with the head
+gardener (0.65). As an aspect, the `:keys` phrase above put all six cases on the right side:
+the head gardener 0.23, the garden lad 0.33, the baron 0.26, the housemaid with the head gardener
+0.18, the coachman 0.94, the housemaid alone 0.93. Saying in an aspect who comes and goes
+"freely" instead failed the same two cases as the `desc` did, and a "hidden catch" latch
+let through too much (the housemaid alone 0.46). Key doors behaved as in section 9: the key's
+carrier 0.02 to 0.03, the baron without the key 0.96, Emily without it 0.92. Merrick without
+his key (`the keys are yours` in his situation) came out 0.11, a pass, so a situation that
+speaks of keys is read as having them, as the chatelaine was (k2c).
+
+Not yet seen in a real run. Mrs Thorne's pantry key (the pantry's desc) is not a record: the
+pantry also opens off the back passage, and the kitchen's morning would turn on it.

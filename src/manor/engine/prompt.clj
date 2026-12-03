@@ -12,8 +12,9 @@
   instructions), then the tools,
   then the recent events (a window that only grows between jumps), and last
   what changes every call: the time, the view, the optional calendar, their
-  records (journal, goals, view of others and notes) and what is asked of them now. The journal is there to keep the records together; it only grows at
-  its end, twice a day, but nothing after the events is reused anyway."
+  records (journal, goals, view of others and notes) and what is asked of them now.
+  On a speaking turn the part of the event window from this conversation's
+  start goes after the records: another line needn't break the cached view."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
             [manor.format :as fmt]
@@ -196,14 +197,19 @@
   they are, their situation, the reference and their special instructions
   (`special-instructions`). The user message: the recent
   events, then the time, their view, their calendar, their records (journal,
-  goals, view of others and notes) and `closing`. Their
+  goals, view of others and notes) and `closing`. On a speaking turn, events
+  after `prior-event` (the last event before the conversation) come between
+  the records and `closing`. Their
   role's :brief comes from the scenario's :roles, or else its :agent-brief.
   Opts `:goals?` (they have `set-goals`) shows their goals even when empty."
-  [scenario world events agent-id {:keys [event-window] :as opts} closing]
+  [scenario world events agent-id {:keys [event-window] :as opts} prior-event closing]
   (let [a (w/agent world agent-id)
         brief (or (get-in scenario [:roles (:role a) :brief]) (:agent-brief scenario))
         view (agent-view scenario world agent-id)
-        notes (:notes a)]
+        notes (:notes a)
+        names (narrate/names world)
+        visible (recent/visible-events events agent-id (or event-window 30) true)
+        [earlier during] (if prior-event (split-with #(<= (:id %) prior-event) visible) [visible nil])]
     [{:role "system"
       :content (str (agent-preamble world)
                     "\n\n## Your role\n" (brief-text brief world agent-id)
@@ -212,11 +218,9 @@
                     (reference-text scenario world agent-id)
                     (special-instructions-text scenario world agent-id))}
      {:role "user"
-      :content (str "## Recent events you witnessed\n"
-                    (recent/event-lines world
-                                 (recent/visible-events events agent-id (or event-window 30) true)
-                                 (narrate/names world))
-                    "\n\n# Now: " (heading world)
+      :content (str (when (or (seq earlier) (empty? during))
+                      (str "## Recent events you witnessed\n" (recent/event-lines world earlier names) "\n\n"))
+                    "# Now: " (heading world)
                     "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
                     ;; after the events: a calendar that changed before them
                     ;; would cost the cached events
@@ -229,6 +233,8 @@
                     (if (seq notes)
                       (str/join "\n" (map #(str "- " (clock/round-when-label world (:round %)) ": " (:text %)) (take-last 15 notes)))
                       "(none)")
+                    (when (seq during)
+                      (str "\n\n## Since the conversation began\n" (recent/event-lines world during names)))
                     "\n\n" closing)}]))
 
 (defn agent-messages
@@ -241,7 +247,7 @@
   don't know of are not in it, and lines about them name them neutrally."
   [scenario world events agent-id opts]
   (let [world (knowledge/world-for world agent-id)]
-    (agent-request scenario world events agent-id opts
+    (agent-request scenario world events agent-id opts nil
                    (turn-closing world (assoc (select-keys opts [:goals-due? :journal-due?]) :agent-id agent-id)))))
 
 (defn- how-to-answer-speechless
@@ -310,10 +316,9 @@
          (if you? "You started a conversation here with " (str (nm initiator) " started a conversation here with "))
          (and-list (map #(if (= % agent-id) "you" (nm %)) (rest members))) ". "
          "Everyone speaks in turn, " (if you? "you" (nm initiator)) " first, up to " conversation/passes
-         " times, and " (if you? "you have" (str (nm initiator) " has")) " the last word. "
-         (when (seq gone) (str (and-list (map nm gone)) (if (next gone) " have" " has") " left it. "))
-         (when (seq others) (str "Still in it with you: " (and-list (map nm others)) ". "))
-         "The lines so far are the latest of the recent events above."
+         " times, and " (if you? "you have" (str (nm initiator) " has")) " the last word."
+         (when (seq gone) (str " " (and-list (map nm gone)) (if (next gone) " have" " has") " left it."))
+         (when (seq others) (str " Still in it with you: " (and-list (map nm others)) "."))
          (when (and busy (not (:interrupted-by busy)))
            (str "\n\nYou are busy " (:activity busy)
                 (when-let [u (:until busy)] (str " until " (narrate/at names u)))
@@ -328,11 +333,11 @@
 
 (defn conversation-messages
   "The request for `agent-id`'s speaking turn in conversation `conv`
-  ({:id :initiator :members}). `turn` is {:pass :final? :in :extra-actions},
+  ({:id :initiator :members :prior-event}). `turn` is {:pass :final? :in :extra-actions},
   `:in` the members still in it, `:extra-actions` the scenario tools offered."
   [scenario world events agent-id opts conv turn]
   (let [world (knowledge/world-for world agent-id)]
-    (agent-request scenario world events agent-id opts
+    (agent-request scenario world events agent-id opts (:prior-event conv)
                    (conversation-closing world agent-id conv turn))))
 
 (defn asked-messages
@@ -342,7 +347,7 @@
   how to answer. Rendered for :tools, as speaking turns are. `closing` is
   the caller's, made from the world as it is."
   [scenario world events agent-id opts closing]
-  (agent-request scenario (knowledge/world-for world agent-id) events agent-id opts closing))
+  (agent-request scenario (knowledge/world-for world agent-id) events agent-id opts nil closing))
 
 (defn gm-preamble
   "The system message of every GM request, before the GM brief."

@@ -305,7 +305,9 @@ labels. No simulation commands were added.
 
 `manor.tools.cache-report` reads a run's llm log (it never calls a model) and shows how well its
 prompts hit the provider's prompt cache. Prices, peak hours and the cache block size are in
-`resources/pricing.edn`.
+`resources/pricing.edn`. On speaking turns, witnessed events from the current conversation come
+*after* the speaker's live view and records, so another line can reuse them; the rest of their
+usual event window stays at the start. Ordinary turn and ask prompts keep all events first.
 
 ```sh
 clojure -M:cache report runs/<id> [--top N]

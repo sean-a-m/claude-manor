@@ -59,6 +59,35 @@
       (is (not (str/includes? user "\n  \"")) "the view is compact JSON"))
     (e/stop-run run)))
 
+(deftest speaking-turns-split-one-visible-window
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str (gensym "prompt-"))})
+        scenario (:scenario run) world (e/world run)
+        members ["hale" "lord-claudeworth"]
+        conv {:id "conv-test" :members members :initiator (first members) :prior-event 2}
+        render (fn [w events n]
+                 (:content (last (prompt/conversation-messages scenario w events "hale" {:event-window n}
+                                                               conv {:pass 1 :in members}))))
+        line (fn [id text to] {:type :agent/said :actor "lord-claudeworth" :id id :round 1
+                               :visible-to to :data {:text text}})
+        events [(line 1 "older-visible" :all) (line 2 "before-visible" :all)
+                (assoc-in (line 3 "opening-line" :all) [:data :conversation] (:id conv))
+                (line 4 "private-aside" #{"lord-claudeworth"})
+                (line 5 "untagged-interjection" :all)]
+        w (assoc-in world [:agents "hale" :notes] [{:round 1 :text "current-record"}])
+        user (render w events 3)]
+    (testing "even an event without a conversation tag belongs after the records if witnessed during it"
+      (is (apply < (map #(str/index-of user %) ["older-visible" "before-visible" "current-record" "opening-line" "untagged-interjection"])))
+      (doseq [marker ["older-visible" "before-visible" "opening-line" "untagged-interjection"]]
+        (is (= (str/index-of user marker) (str/last-index-of user marker))))
+      (is (not (str/includes? user "private-aside"))))
+    (testing "a window jump can drop the opening without losing later events or pinning stale records"
+      (let [later (render (assoc-in w [:agents "hale" :notes 0 :text] "updated-record")
+                          (conj events (line 6 "second-line" :all) (line 7 "last-line" :all)) 3)]
+        (is (apply < (map #(str/index-of later %) ["updated-record" "untagged-interjection" "second-line" "last-line"])))
+        (doseq [absent ["older-visible" "before-visible" "opening-line" "current-record" "private-aside"]]
+          (is (not (str/includes? later absent))))))
+    (e/stop-run run)))
+
 (deftest special-instructions-end-the-system-message
   (let [run (e/start-run :household {:llm :mock :offline? true :test? true :run-id (str (gensym "prompt-"))})
         world (e/world run)

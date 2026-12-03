@@ -240,6 +240,18 @@
          (str/join "\n" (map #(narrate/describe % names) lines))
          "\nCarry on with your turn.")))
 
+(defn- start-conversation!
+  "Draw the members in and say the opening line. Keep the last event id
+  before the exchange, the boundary in each speaker's visible window."
+  [run actor with text]
+  (locking (:world run)
+    (let [world @(:world run)
+          conv {:id (conversation/new-id world) :prior-event (:seq world) :initiator actor
+                :members (conversation/members world actor with)}]
+      (run/emit! run [(conversation/started world actor conv)])
+      (run/emit! run (conversation/line-events @(:world run) actor conv text))
+      conv)))
+
 (defn run-conversation!
   "Start and run a conversation for `actor`'s `converse` call. Returns
   {:rejected reason} or {:summary text}, the tool reply."
@@ -248,13 +260,8 @@
     (if-let [reason (a/check action world actor args)]
       {:rejected reason}
       (let [_ (resolve/stop-interrupted! run actor action)
-            world @(:world run)
-            conv {:id (conversation/new-id world) :initiator actor
-                  :members (conversation/members world actor with)}]
-        (locking (:world run)
-          (run/emit! run [(conversation/started @(:world run) actor conv)])
-          (run/emit! run (conversation/line-events @(:world run) actor conv text)))
-        (let [ending (converse! run conv)]
-          (run/emit! run [(conversation/ended @(:world run) conv ending)])
-          (judge! run conv ending)
-          {:summary (conversation-summary run conv ending)})))))
+            conv (start-conversation! run actor with text)
+            ending (converse! run conv)]
+        (run/emit! run [(conversation/ended @(:world run) conv ending)])
+        (judge! run conv ending)
+        {:summary (conversation-summary run conv ending)}))))

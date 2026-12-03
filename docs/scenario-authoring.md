@@ -874,6 +874,11 @@ the input price for the shared start. So requests are laid out with what rarely 
    `:observe` view, `## Your records` (the journal when it has entries, the goals when they have some or can set them, the notes), and last what is asked now (`## Your turn`, or `## The
    conversation` with how to answer).
 
+On a speaking turn the same visible event window is split at the start of the conversation.
+Older events stay first; events witnessed since it began (including actions between lines) come
+just after the records and before the speaking instructions. That way a new line needn't break
+cache reuse of an unchanged view. The view and records are still current on each speaking turn.
+
 The event window shows at least `:event-window` events and fewer than twice that: its start
 jumps forward only every `:event-window` events, so between jumps it just grows at the end.
 

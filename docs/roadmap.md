@@ -258,6 +258,12 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
   `prompt_cache_key`, session affinity on OpenRouter and Anthropic); the direct OpenRouter client
   ignores it. In 10-round `openai/gpt-6-luna` runs it raised cached prompt tokens from 37%
   (`old-test-runs/pi-bridge-gpt-6-luna-10-rounds`) to 69% (`...-cache-key`).
+- Done: on speaking turns, keep earlier witnessed events first but put the part of the window
+  since the conversation started after the live view and records. In an offline comparison on
+  the first 61 rounds of `scenario-experiments`' `claudeworth-medium-20261202-131741`, moving
+  just this text in the 1,446 speaking requests reduced estimated uncached input by 1.67M tokens
+  (~$0.25 at the run's logged rates). This compares shared prefixes of the recorded calls, not
+  two bills: the unchanged layout estimated 18.41M misses against 19.42M logged. A live check remains.
 - Per-agent token or cost budgets (pause or switch to a cheaper model when exceeded).
 - A fallback model on provider errors.
 

@@ -906,3 +906,20 @@
                                            {:things (str/join ", " (map #(:name (knowledge/describe-subject world %)) [dagger hole]))})))
         (is (= (:known world) (:known (w/replay (store/read-events (:dir run)))))))
       (finally (e/stop-run run)))))
+
+(deftest a-knower-acting-with-a-hidden-thing-in-front-of-someone-is-checked
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0) :llm-impl (judging)})]
+    (try
+      @(e/place! run "tom" "library")
+      @(e/place! run "father-gale" "library")
+      (reset! seen [])
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :act-on {:on ["father-gale"] :with ["dagger"]
+                                               :doing "showing Father Gale the dagger's edge"})))
+        (testing "the sight is asked about (and, Father Gale having the chalice here, what Mrs Ashe came on)"
+          (is (= #{:noticed :uncovered} (set (map #(get-in % [:ctx :mode]) @seen)))))
+        (testing "the act names the dagger, so the onlookers who didn't know it are asked"
+          (is (= #{["tom" dagger] ["father-gale" dagger]}
+                 (set (filter #(= dagger (second %)) (learned run from)))))))
+      (finally (e/stop-run run)))))

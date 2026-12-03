@@ -98,6 +98,26 @@ Every item here is a discrete classification, entity-resolution, or binary admis
     3. `:score` `likelihood`: 5 ordered levels (`impossible` -> `certain`).
   - Eliminates 124 LLM calls and all 10 retries completely.
 
+**Built (2026-12-03, branch `find-person-jev`).** `find-person` asks the decision model directly
+(`manor.judging.find-person/request`, `"decision/find-person"`); the chat judge, its templates and
+its adjudicator are gone. The state keeps the seeker's full context (nature, situation, 15 notes,
+recent lines), since forms like "my wife" or a nickname depend on it: about 4,800 prompt tokens,
+~$0.0002 a call, so the saving is nearer 50–60% than 89% on DeepSeek, and far more against a
+pricier judge model.
+
+Compared on the run's 114 well-formed find-person requests (`dev/find_person_eval.clj`, $0.023):
+- **The person:** with the noul alone over 0.5, Jev picked a person where the old judge said
+  nobody 7 times, nearly always with its pick spread over several people (Merrick, the butler,
+  who wasn't there, read as Gregory the odd man; "Lady Claudeworth", not there, as Lord
+  Claudeworth). Also requiring the pick's own probability over 0.7 (`means?`) brings agreement to
+  **110/114**: the 4 left are fuzzy cases. "Kate Gardner" sought when the old judge said nobody
+  but she was listed, which favours Jev. "Bessie and Susan" got one of the two either way. Alf
+  "the stable lad" (he is the garden lad) and Merrick sought by Lord Claudeworth (the old judge
+  took the odd man) are now nobody.
+- **The odds:** both treat nearly everyone as certain. Reading the level with the most
+  probability (not the mean score rounded, which pulled 10 certains down to likely) gives the
+  same level in 101/114 overall. The differences are certain against likely, in both directions.
+
 ### 3.2 `:items/activity-check` — Precision-Preserving Jev Fast-Path ($0.0748 -> ~$0.025, ~67% savings)
 - **Code:** `src/manor/judging/activity_check.clj:22-76`, `resources/prompts/judges/activity-check.md`
 - **Run data:** `453` calls, `$0.0748`. **393 allowed (87.3%)**, **57 refused (12.7%)**. The LLM even wasted completion tokens writing an unused `:reason` on 153 accepted calls.
@@ -208,7 +228,7 @@ Because 76% of the bill is agent calls, even modest Jev interventions here outwe
 | Priority | Target | Run Cost | Est. Savings (DeepSeek, no-think) | Savings w/ Reasoning or Haiku/Sonnet | Risk |
 |---:|---|---:|---:|---|---|
 | **1** | `decision/traversal` state trim + threshold `0.65–0.70` | $0.0898 | **~$0.055** (60%) + fewer `walk` reactions | Direct Jev savings + fewer 28k-tok reactions | Very Low |
-| **2** | `:people/find-person` -> 100% Jev | $0.0529 | **~$0.047** (89%) | **~95%+** | Very Low |
+| **2** | `:people/find-person` -> 100% Jev (**built**, 3.1) | $0.0529 | **~$0.03** (~55%, full seeker context kept) | **~95%+** | Very Low |
 | **3** | `:items/activity-check` -> Jev fast-path (LLM on refusals) | $0.0748 | **~$0.050** (67%) | **~85%+** | Very Low |
 | **4** | `made-review` -> Jev duplicate-check | $0.0234 | **~$0.022** (95%) | **~97%+** | Very Low |
 | **5** | `:items/find` -> Jev Stage-1 + early RNG roll | $0.0456 | **~$0.037** (80%) | **~85%+** | Low |

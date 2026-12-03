@@ -1299,6 +1299,18 @@ Left (design section 11):
 - **Tuning:** populate the `:temperament` multiplier matrix and tune deadzone/band thresholds from
   multi-day runs.
 
+### B34. Jev cost audit: replacing and gating judges (`docs/investigations/jev-cost-audit.md`)
+
+The audit's ranked list (its section 6) of LLM calls a decision model could replace or gate. Done:
+relations (B33) and **`find-person`** (2026-12-03, its 3.1): one decision call, no chat judge,
+110 of 114 of a real run's searches meaning the same person as the old judge
+(`dev/find_person_eval.clj`). Not yet seen in a real run of its own: watch `decision/find-person`
+entries and `:people/sought`'s `:means`/`:picked` for misses on family terms and nicknames.
+
+Left, in the audit's order: trimming the traversal state, `activity-check` fast path,
+`made-review`, `find` stage 1, `scene-judge` slimming, `tidy`/`steward` gates, `ask-along`, the
+rare adjudicators, and the conversation early stop.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

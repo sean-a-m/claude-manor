@@ -72,6 +72,12 @@
        (when (seq tools)
          (str "\n### tools\n" (str/join "\n" (map tool-text tools)) "\n"))))
 
+(defn decision-text
+  "A decision request (its :state and :questions) as text, under `title`."
+  [title {:keys [state questions]}]
+  (str "## " title "\n\n### state\n" (json/write-value-as-string state pretty)
+       "\n\n### questions\n" (json/write-value-as-string questions pretty) "\n"))
+
 (defn- write! [label & parts]
   (let [f (apply io/file root label (butlast parts))]
     (io/make-parents f)
@@ -154,8 +160,7 @@
      "judge-brief.md" (judge-brief world)
      "judge-brief-lodge.md" (judge-brief lodge-world)
      "physical-rules.md" (physical/rules world)
-     "find-person-instructions.md" (find-person/instructions world)
-     "find-person-request.md" (request-text "find-person" (find-person/seek-request world "hale" {:who "the housemaid" :recent []}))
+     "find-person-request.md" (decision-text "find-person" (find-person/request world "hale" {:who "the housemaid" :recent []}))
      "sending-for-rules.md" (contacts/rules world)
      "visits-rules.md" (visits/rules world)
      "invitation-judge-instructions.md" (visits-judge/instructions world)
@@ -186,7 +191,7 @@
      "rules.md" (rules/rules world)
      "judge-brief.md" (judge-brief world)
      "physical-rules.md" (physical/rules world)
-     "find-person-request.md" (request-text "find-person" (find-person/seek-request world "sumuru-wanxia" {:who "the maid" :recent []}))
+     "find-person-request.md" (decision-text "find-person" (find-person/request world "sumuru-wanxia" {:who "the maid" :recent []}))
      "sending-for-rules.md" (contacts/rules world)
      "visits-rules.md" (visits/rules world)
      "invitation-request.md" (request-text "invitee" (visits-judge/invitation-request

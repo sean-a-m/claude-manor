@@ -57,6 +57,7 @@
             [manor.judging.portion :as portion]
             [manor.judging.find :as item-find]
             [manor.judging.relations :as relations-judge]
+            [manor.judging.find-person :as find-person]
             [manor.judging.scene :as item-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.steward :as item-steward]
@@ -201,13 +202,15 @@
 
 (defn- mock-decide-policy
   "The mock decider's policy: neutral answers (2.0) as the base for
-  relations decisions, with the scenario's :mock-decide overriding any
-  answered questions."
+  relations decisions, and find-person's mock (a name in `who` is found),
+  with the scenario's :mock-decide overriding any answered questions."
   [scenario]
   (let [custom (:mock-decide scenario)]
     (fn [request]
-      (let [base (when (= :relations (get-in request [:ctx :kind]))
-                   (relations-judge/mock-answers request))
+      (let [base (case (get-in request [:ctx :kind])
+                   :relations (relations-judge/mock-answers request)
+                   :find-person (find-person/mock-answers request)
+                   nil)
             over (when custom (custom request))]
         (if base (merge base over) over)))))
 

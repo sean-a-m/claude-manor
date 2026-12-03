@@ -1,0 +1,1 @@
+- Came on: {{things}}, hidden until now and unknown to the worker, which they found while doing this; it is in the scene below like anything else here

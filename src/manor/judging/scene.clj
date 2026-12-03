@@ -17,6 +17,7 @@
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as physical-changes]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -237,9 +238,13 @@
   of scene keys, see deliveries/judge-orders), if any. For a work's job,
   the scenario's :items :work-brief, (fn [world job] {:instructions
   :section}), adds its instructions to the system message and its section
-  (headed The work) after the activity, and the tool asks for `work`."
-  [scenario world job {:keys [minutes stopped-early? luck recent]}]
+  (headed The work) after the activity, and the tool asks for `work`. The
+  scene, what lies between and people's custody are shown as the worker
+  knows them (manor.knowledge/world-for); `uncovered`, the names of hidden
+  things the worker has just come on, adds a line after what they're doing."
+  [scenario world job {:keys [minutes stopped-early? luck recent uncovered]}]
   (let [act? (:act? job)
+        seen (knowledge/world-for world (:actor job))
         work? (work-job? job)
         work-brief (when work? (when-let [f (get-in scenario [:items :work-brief])] (f world job)))
         worker (w/agent world (:actor job))
@@ -251,14 +256,14 @@
         place (cond-> place
                 (:detail loc) (assoc :detail (:detail loc))
                 (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc))
-                (seq (between/at world (:place job))) (assoc :between (between/seen-from world (:place job))))
+                (seq (between/at seen (:place job))) (assoc :between (between/seen-from seen (:place job))))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus (map :id containers))}
                      (seq carried) (assoc :carried (judged-json carried)))
         scene-json (assoc scene-json
                           :also_here (judged-json also-here)
                           :containers (containers-json (:place job) containers)
-                          :people (people-json world inner-config people) :recent (vec (take-last 10 recent)))
+                          :people (people-json seen inner-config people) :recent (vec (take-last 10 recent)))
         orders (when-let [f (get-in scenario [:items :orders])] (f world (:actor job)))
         scene-json (cond-> scene-json
                      (:reference job) (assoc :reference (:reference job))
@@ -280,6 +285,8 @@
                      (if act? "- Actor: " "- Worker: ") (:name worker) (when-not (str/blank? (:persona worker)) (str ". " (:persona worker))) "\n"
                      "- Place: " (:name (space/location world (:place job)) (:place job)) "\n"
                      "- Doing: " (:doing job) "\n"
+                     (when (seq uncovered)
+                       (str (prompts/render world "judges/scene-uncovered.md" {:things (str/join ", " uncovered)}) "\n"))
                      (when (and act? (seq (:people job)))
                        (str "- On: " (str/join ", " (map #(str (:name (w/agent world %)) " (" % ")") (:people job))) "\n"))
                      (when-let [c (:custody job)]
@@ -726,13 +733,16 @@
   "Why an act can't move things and people as `moved` says, or nil: each
   once, a thing held by a judged person or a judged person, to a judged
   person or \"place\"; a fixed thing only as `fixed-move-problem` allows
-  (one the act names, such as take-hold's)."
+  (one the act names, such as take-hold's). What the judged people carry is
+  read from the world as the actor knows it (manor.knowledge/world-for):
+  a hidden thing they don't know of is neither moved nor named."
   [world job things moved]
-  (let [judged (set (map :id (filter :person? things)))
+  (let [seen (knowledge/world-for world (:actor job))
+        judged (set (map :id (filter :person? things)))
         named (set (:holding job))
         fixed? #(:fixed? (items/item world %))
-        carried (filter #(judged (:custodian %)) (items/all world))
-        bad-item (first (remove #(or (judged %) (judged (:custodian (items/item world %))) (named %)) (map :item moved)))
+        carried (filter #(judged (:custodian %)) (items/all seen))
+        bad-item (first (remove #(or (judged %) (judged (:custodian (items/item seen %))) (named %)) (map :item moved)))
         bad-to (first (remove #(or (= "place" %) (judged %)) (map :to moved)))
         fixed-moves (filter #(and (not (w/agent world (:item %))) (fixed? (:item %))) moved)]
     (cond

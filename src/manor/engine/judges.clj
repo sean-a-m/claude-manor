@@ -16,6 +16,7 @@
             [manor.judging.scene :as item-judge]
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
+            [manor.knowledge :as knowledge]
             [manor.recent :as recent]))
 
 (def max-attempts
@@ -119,11 +120,13 @@
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
   recorded in llm.edn as agent \"judge\", and its usage counts towards the
-  run's cost."
+  run's cost. The recent lines name things as the worker knows them
+  (manor.knowledge/world-for)."
   [run world job work things]
-  (let [work (assoc work :recent (if (:act? job)
-                                   (recent/shared-lines world (run/events run) (:actor job))
-                                   (recent/scene-lines world (run/events run) job)))
+  (let [seen (knowledge/world-for world (:actor job))
+        work (assoc work :recent (if (:act? job)
+                                   (recent/shared-lines seen (run/events run) (:actor job))
+                                   (recent/scene-lines seen (run/events run) job)))
         request (assoc (item-judge/judge-request (:scenario run) world job work)
                        :label "judge" :defer-records? true :keep-messages? true
                        :ctx (assoc (select-keys work [:minutes :stopped-early? :luck])

@@ -5,6 +5,7 @@
 ;; chalice, with no :knowledge entry (he knows the hole and the chalice from state).
 ;; Tom, the footman, knows none of it. An old chapel, not hidden, lies beyond the priest
 ;; hole and can be reached only through it. A note in the kitchen tells of the priest hole.
+;; An open chest in the mistress's bedroom, not hidden, holds a hidden rosary nobody knows of.
 ;; Test-owned: don't sync it with any bundled scenario.
 {:meta {:name "Ashcombe Hall"
         :meeting-place "carriage-sweep" ; where people sent for, guests and deliveries arrive
@@ -46,6 +47,8 @@
   {:id "candle-stub" :name "Candle stub" :place "priest-hole" :desc "A stub of tallow candle in a tin holder."}
   {:id "letter" :name "Letter" :place "priest-hole" :hidden? true :desc "A folded letter, sealed with black wax, pushed into a crack in the bricks."}
   {:id "chalice" :name "Chalice" :custodian "Father Gale" :hidden? true :desc "A small silver-gilt chalice wrapped in linen."}
+  {:id "linen-chest" :name "Linen chest" :place "mistress-bedroom" :container :open :desc "An oak chest with its lid propped open."}
+  {:id "rosary" :name "Rosary" :in "linen-chest" :hidden? true :desc "A jet rosary wrapped in a handkerchief at the bottom of the chest."}
   {:id "note" :name "Note" :place "kitchen" :desc "A scrap of paper tucked behind the salt box."
    :text "Press the third panel left of the library chimney breast: it opens on the priest hole."}]
 

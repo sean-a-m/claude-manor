@@ -3443,7 +3443,7 @@ posts, `:about` and households, the new post, the appointer's reason and the wor
 `:meta :setting`, and answers `allowed`, with a reason when it refuses; what it allows is set by
 its instructions, not by code. Its reason goes back as the rejection. Mock runs always allow it;
 a scenario's `[:adjudicators :people/post-check :mock]` can supply refusals. Every change is visible to the two people
-only. The operator has the `change-post {who position household? terms?}` command
+only. The operator has the `change-post {id position household? terms?}` command
 (`engine/change-post!`), with `none` allowed and no judge.
 
 Whenever some position in the run has `:appoints`, the rules gain a "Posts" section
@@ -4340,7 +4340,7 @@ something a person decides from outside the world is an operator command.
 Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
 
 ```clojure
-(fn [{:keys [world agent-id role step used reasons]}]
+(fn [{:keys [world agent-id role step used]}]
   {:tool :dig :args {} :say "optional text"})   ; nil means pass
 ```
 

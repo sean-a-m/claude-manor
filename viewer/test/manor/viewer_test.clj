@@ -48,7 +48,7 @@
     (spit (fs/file dir "config.edn")
           (pr-str {:scenario :demo :opts {:model "test/model" :max-rounds 2 :seed 1}}))
     (spit (fs/file dir "events.edn")
-          (str (pr-str {:type :demo/started :visible-to :gm :id 1 :round 0 :data {:a 1}}) "\n"
+          (str (pr-str {:type :demo/started :visible-to :operator :id 1 :round 0 :data {:a 1}}) "\n"
                (pr-str {:type :action/say :actor "ann" :visible-to #{"ann" "bob"} :id 2 :round 1
                         :data {:text "hello there"}}) "\n"
                "{:broken\n"))

@@ -75,7 +75,7 @@
    :args [:map [:id :string] [:reason {:optional true} [:string {:max 300}]]]
    :problem (fn [world {:keys [id]}] (active-problem world id))
    :events (fn [_ {:keys [id reason]}]
-             [{:type :agent/retired :data {:id id :reason (or reason "")} :visible-to :all}])})
+             [{:type :agent/retired :data (cond-> {:id id} (seq reason) (assoc :reason reason)) :visible-to :all}])})
 
 (def ^:private update-agent
   {:name :update-agent

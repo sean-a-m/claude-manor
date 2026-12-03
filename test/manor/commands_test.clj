@@ -3,14 +3,19 @@
   their arguments, refusals, a scenario's own command, the spawn limit, and
   the list of them as tools. On the hamlet world (items, no calendar) and the
   calendar fixture."
-  (:require [clojure.test :refer [deftest is testing use-fixtures]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.engine :as e]
             [manor.engine.commands :as commands]
             [manor.io.store :as store]
+            [manor.narrate :as narrate]
+            [manor.tools.web :as web]
             [manor.core.space :as space]
             [manor.scenarios.hamlet :as hamlet]
             [manor.test-support :as support]
-            [manor.world :as w]))
+            [manor.world :as w])
+  (:import (java.io ByteArrayInputStream)
+           (java.net URLEncoder)))
 
 (use-fixtures :once support/with-runs)
 
@@ -112,3 +117,22 @@
     (testing "a scenario's command replaces a built-in one of its name"
       (let [mine (assoc ring-bell :name :place)]
         (is (= mine (commands/by-name (commands/all (assoc scenario :commands [mine])) :place)))))))
+
+(deftest a-retirement-without-a-reason-says-none
+  (with-run [run hamlet/scenario]
+    (let [[ev] @(e/command! run :retire {:id "ben"})]
+      (is (not (contains? (:data ev) :reason)))
+      (is (not (str/includes? (narrate/describe ev (narrate/names (e/world run))) ":"))))))
+
+(deftest the-panel-runs-any-command
+  (with-run [run hamlet/scenario]
+    (web/show! run)
+    (let [params {:command "place" :args "{\"id\": \"ben\", \"to\": \"porch\"}"}
+          body (str/join "&" (for [[k v] params] (str (name k) "=" (URLEncoder/encode v "UTF-8"))))]
+      (is (= 204 (:status (#'web/handler {:uri "/cmd/operator" :request-method :post
+                                         :body (ByteArrayInputStream. (.getBytes body "UTF-8"))}))))
+      (let [deadline (+ (System/currentTimeMillis) 5000)]
+        (while (and (not= "porch" (space/location-of (e/world run) "ben"))
+                    (< (System/currentTimeMillis) deadline))
+          (Thread/sleep 10)))
+      (is (= "porch" (space/location-of (e/world run) "ben"))))))

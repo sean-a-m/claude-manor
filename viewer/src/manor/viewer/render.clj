@@ -162,7 +162,7 @@
    .chip.agent{background:#1f3a2c;color:#a7e3bd} .chip.round{background:#22304a;color:#a9c6f5}
    .chip.err{background:#4a1f24;color:#ffb4b4} .chip.rej{background:#4a3a1f;color:#ffdfa8}
    .chip.ok{background:#1f3a2c;color:#a7e3bd} .chip.note{background:#2b3448;color:#c2cde6}
-   .chip.time{background:#20242e;color:#96a0b6} .chip.gm{background:#3a2140;color:#e3b6f5}
+   .chip.time{background:#20242e;color:#96a0b6} .chip.operator{background:#3a2140;color:#e3b6f5}
    .chip.private{background:#3a2f21;color:#f0d3a5} .chip.public{background:#1f3340;color:#a9dff5}
    .chip.muted{background:#20242e;color:#7c8496}
    details{margin:6px 0;border-left:2px solid #2b3040;padding-left:8px}
@@ -535,8 +535,8 @@
 
 (defn- visibility-chips [v]
   (if (set? v)
-    (for [x (sort-by name v)] (chip (if (= :gm x) "gm" "private") (name x)))
-    (chip (if (= :gm v) "gm" "private") (if (keyword? v) (name v) (str v)))))
+    (for [x (sort-by name v)] (chip (if (= :operator x) "operator" "private") (name x)))
+    (chip (if (= :operator v) "operator" "private") (if (keyword? v) (name v) (str v)))))
 
 (defn events-page
   "The event log, grouped by round."

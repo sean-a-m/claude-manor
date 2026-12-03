@@ -24,7 +24,7 @@
    [:date {:optional true} :string]
    [:at {:optional true} :string]
    [:description [:string {:min 1 :max 600}]]
-   [:visible-to {:optional true} [:or [:enum :all :gm] [:set :string]]]])
+   [:visible-to {:optional true} [:or [:enum :all :operator] [:set :string]]]])
 
 (def Lifecycle
   [:map {:closed true}
@@ -57,7 +57,7 @@
     (when (.isBefore (date-of entry) (.toLocalDate (now world))) "calendar date is before today")
     (when (.isBefore (review-at entry) (now world)) "calendar appointment is in the past")))
 
-(defn- event [type data] {:type type :visible-to :gm :data data})
+(defn- event [type data] {:type type :visible-to :operator :data data})
 
 (defn- reserving-owner
   "The managed owner whose :id-prefix `id` starts with, as [owner config], or nil."
@@ -78,7 +78,7 @@
         old (get-in world [:calendar :entries id])
         fields (dissoc args :lifecycle :managed-by)
         entry (case op
-                :add (merge {:visible-to :gm} fields)
+                :add (merge {:visible-to :operator} fields)
                 :update (cond-> (merge (dissoc old :lifecycle :managed-by) fields)
                           (:date fields) (dissoc :at)
                           (:at fields) (dissoc :date))

@@ -31,7 +31,7 @@
       @(e/afflict! run "will" {:faculty :movement :level :disabled :cause "a twisted ankle"})
       ;; A blind witness in the pantry hears the gagged butler, but sees
       ;; neither act nor the silver being taken, even in the stored log.
-      (e/emit! run [{:type :agent/placed :visible-to :gm :data {:id "ivy" :to "butlers-pantry"}}])
+      (e/emit! run [{:type :agent/placed :visible-to :operator :data {:id "ivy" :to "butlers-pantry"}}])
       (is (nil? (:physical (w/agent (e/world run) "crane"))))
       (rounds! run 1)
       (let [world (e/world run)
@@ -61,7 +61,7 @@
               calls (store/read-llm (:dir run))
               seized (second (events-of run :person/acted-on))
               ;; The setup's affliction is first; recovery is the one seen by nobody.
-              eased (first (filter #(and (= "will" (get-in % [:data :person])) (= :gm (:visible-to %)))
+              eased (first (filter #(and (= "will" (get-in % [:data :person])) (= :operator (:visible-to %)))
                                    (events-of run :person/physical-changed)))]
           (testing "the steward eases the ankle, not the ropes, before the footman's turn"
             (is (= :impeded (physical/level world "will" :movement)))

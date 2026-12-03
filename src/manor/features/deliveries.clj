@@ -310,7 +310,7 @@
                      (:unit o) (assoc :aspects {:amount (amount (:qty o) (:unit o)) :state (:condition o)})
                      (:aspects o) (assoc :aspects (:aspects o))
                      (:consumable o) (assoc :consumable? true)))
-                 :gm)]
+                 :operator)]
     (-> brought
         (into parcels)
         (conj {:type :deliveries/arrived :visible-to (hearers world place)

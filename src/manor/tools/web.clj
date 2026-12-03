@@ -68,7 +68,7 @@ button{background:#3a6df0;color:#fff;border:0;border-radius:4px;padding:4px 10px
 button.alt{background:#444} input,select,textarea{background:#111;color:#ddd;border:1px solid #444;border-radius:4px;padding:3px}
 #feed{list-style:none;margin:0;padding:0;font-family:ui-monospace,monospace;font-size:12.5px;max-height:80vh;overflow:auto}
 #feed li{padding:2px 4px;border-bottom:1px solid #262a33} .vis{color:#888;font-size:11px}
-.private{background:#2a2536} .gm{background:#23302a} .system{color:#777}
+.private{background:#2a2536} .operator{background:#23302a} .system{color:#777}
 pre{white-space:pre-wrap;font-size:12px;background:#111;padding:8px;border-radius:4px;max-height:60vh;overflow:auto}
 form.inline{display:inline} .feed-nav{margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .human-tool,.human-fields{border:0;padding:0;margin:8px 0;min-width:0}
@@ -89,7 +89,7 @@ button:disabled{opacity:.5;cursor:default}
   (cond (= v :all) "all" (set? v) (str/join "," (sort v)) :else (name v)))
 
 (defn- vis-class [v]
-  (cond (= v :all) "" (set? v) "private" (= v :gm) "gm" :else "system"))
+  (cond (= v :all) "" (set? v) "private" (= v :operator) "operator" :else "system"))
 
 (defn- event-li [event names]
   [:li {:class (vis-class (:visible-to event))}
@@ -101,8 +101,6 @@ button:disabled{opacity:.5;cursor:default}
 (defn- viewer [req]
   (let [as (:as (query-params req))]
     (if (str/blank? as) :operator as)))
-
-(defn- feed-viewer [v] (if (= v "gm") :gm v))
 
 (defn- feed-href
   "The panel's url for feed `day` and `page`, keeping the `as` viewer."
@@ -487,8 +485,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
   (let [world (e/world run)
         v (viewer req)
         names (narrate/names world)
-        fv (feed-viewer v)
-        sel (feed/select world (filterv #(w/visible-to? % fv) (e/events run))
+        sel (feed/select world (filterv #(w/visible-to? % v) (e/events run))
                          (select-keys (query-params req) [:day :page]))]
     (page (str "manor - " (:id run))
           [:header [:b "manor"] [:span (name (:name (:scenario run)))]
@@ -500,7 +497,6 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
             "feed as: "
             [:select {:name "as" :onchange "this.form.submit()"}
              [:option {:value ""} "operator (everything)"]
-             [:option {:value "gm" :selected (= v "gm")} "gm"]
              (for [ag (w/agents-in-order world)]
                [:option {:value (:id ag) :selected (= v (:id ag))} (:id ag)])]]]
           [:main
@@ -664,7 +660,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
   (str "event: " kind "\ndata: " (str/replace data "\n" "\ndata: ") "\n\n"))
 
 (defn- stream [run req]
-  (let [v (feed-viewer (viewer req))
+  (let [v (viewer req)
         k (gensym "sse")]
     (hk/as-channel req
                    {:on-open (fn [ch]

@@ -50,7 +50,7 @@
                                              :run-id (str (gensym "journey-"))}
                                       schedule (assoc :schedule schedule)))]
     (when (seq records)
-      (e/emit! run (for [r records] {:type :between/added :data {:between r} :visible-to :gm})))
+      (e/emit! run (for [r records] {:type :between/added :data {:between r} :visible-to :operator})))
     (doseq [[id place] places] @(e/place! run id place))
     (doseq [[id activity] doing]
       (e/emit! run [(occupation/occupy (e/world run) id activity (+ 10 (:round (e/world run))))]))

@@ -7,12 +7,12 @@
 
   Event shape:
     {:id 12 :round 3 :type :village/planted :actor \"ana\"
-     :data {...} :visible-to :all | #{\"ana\" \"bruno\"} | :gm | :system}
+     :data {...} :visible-to :all | #{\"ana\" \"bruno\"} | :operator | :system}
 
   Visibility:
     :all      everyone
     #{ids}    only those agents (plus the operator)
-    :gm       the operator only
+    :operator the operator only; hidden from characters
     :system   the operator only; never put into any prompt
 
   Engine-owned keys: :round :seq :agents :space :pending-bridges
@@ -44,7 +44,7 @@
   [world event]
   (cond-> (assoc event :id (inc (:seq world))
                  :round (if (= :round/started (:type event)) (get-in event [:data :round]) (:round world)))
-    (not (contains? event :visible-to)) (assoc :visible-to :gm)))
+    (not (contains? event :visible-to)) (assoc :visible-to :operator)))
 
 (defmulti perceived-by
   "The sense an event of this type is perceived by: :sight, :hearing, or nil
@@ -101,13 +101,11 @@
   (:busy (agent world id)))
 
 (defn visible-to?
-  "Can `viewer` (an agent id, :gm, or :operator) see `event`?"
+  "Can `viewer` (an agent id, or :operator) see `event`?"
   [event viewer]
   (let [v (:visible-to event)]
     (cond
       (= viewer :operator) true
-      (= v :system)        false
-      (= viewer :gm)       true
       (= v :all)           true
       (set? v)             (contains? v viewer)
       :else                false)))

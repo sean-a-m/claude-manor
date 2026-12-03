@@ -140,7 +140,7 @@
                                           :made [{:name "Impossible invention"}]}))
                 event (item-steward/stewarded world "hall" verdict)
                 after (w/apply-event world event)]
-            (is (= :gm (:visible-to event)))
+            (is (= :operator (:visible-to event)))
             (is (not (contains? (:data event) :made)))
             (is (= "worn out and discarded" (get-in after [:items-gone "tin" :fate])))
             (is (= "put away in the Pantry shelves" (get-in after [:items-gone "loaf-sugar" :fate])))

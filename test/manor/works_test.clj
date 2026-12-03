@@ -1333,7 +1333,7 @@
   "`start-with`, with `its` added to the world before the first round."
   [scenario day & its]
   (let [run (start-with scenario day)]
-    (e/emit! run (vec (for [it its] {:type :item/added :visible-to :gm :data {:item it}})))
+    (e/emit! run (vec (for [it its] {:type :item/added :visible-to :operator :data {:item it}})))
     run))
 
 (deftest chairs-are-re-stuffed-where-they-stand
@@ -1836,9 +1836,9 @@
   elsewhere, and his plan work-1 from `answer` for them done away, taken on
   himself (through `step!`)."
   [run step! answer]
-  (e/emit! run [{:type :item/added :visible-to :gm :data {:item chairs}}
-                {:type :agent/updated :visible-to :gm :data {:id "hale" :changes {:location "drawing-room"}}}
-                {:type :visits/scheduled :visible-to :gm
+  (e/emit! run [{:type :item/added :visible-to :operator :data {:item chairs}}
+                {:type :agent/updated :visible-to :operator :data {:id "hale" :changes {:location "drawing-room"}}}
+                {:type :visits/scheduled :visible-to :operator
                  :data {:id "visit-9" :guest "hale" :host "lord-claudeworth" :status :here :from-away? true
                         :at "1904-10-15T08:00" :arrived 1 :stay "work"}}])
   (let [world (e/world run)]
@@ -2061,8 +2061,8 @@
                             (with-judge (constantly {:tool :work_plan :args hinged}))
                             (with-scene-judge (constantly {:outcome "as-planned"})))
                         hinges-day)]
-    (e/emit! run [{:type :space/location-added :visible-to :gm :data {:location stable}}
-                  {:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "stable" :travel 0}}])
+    (e/emit! run [{:type :space/location-added :visible-to :operator :data {:location stable}}
+                  {:type :space/route-opened :visible-to :operator :data {:from "carriage-sweep" :to "stable" :travel 0}}])
     (try
       (until! run 1)
       (let [world (e/world run)
@@ -2119,8 +2119,8 @@
                                           [:plan-work {:kind "alter" :request "the walls limewashed"}]
                                           [:order-work {:id "work-1" :worker "hale"}]
                                           [:do-work {:id "work-1"}]]}})]
-    (e/emit! run [{:type :space/location-added :visible-to :gm :data {:location stable}}
-                  {:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "stable" :travel 0}}])
+    (e/emit! run [{:type :space/location-added :visible-to :operator :data {:location stable}}
+                  {:type :space/route-opened :visible-to :operator :data {:from "carriage-sweep" :to "stable" :travel 0}}])
     (try
       (until! run 1)
       (testing "the plan says how the place will read"

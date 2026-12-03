@@ -220,11 +220,11 @@
                                        (or (not (visitors/from-elsewhere? world guest))
                                            (= :in-person by) (= guest via) (= :returning by)))})
             (seq known-to) (assoc :known-to (set known-to)))
-        scheduled {:type :visits/scheduled :visible-to :gm :data v}
+        scheduled {:type :visits/scheduled :visible-to :operator :data v}
         world' (w/apply-event world scheduled)]
     (vec (concat [scheduled] (host-entry world' v) (when (:told? v) (guest-entry world' v))))))
 
-(defn- status-event [type v] {:type type :visible-to :gm :data {:visit (:id v)}})
+(defn- status-event [type v] {:type type :visible-to :operator :data {:visit (:id v)}})
 
 (defmethod w/apply-event :visits/scheduled [world {:keys [data]}]
   (assoc-in world [:state :visits (:id data)] data))
@@ -306,7 +306,7 @@
   [world v]
   (when (and (= :scheduled (:status v)) (>= (:round world) (:arrive v))
              (w/active? world (:guest v)) (visitors/from-elsewhere? world (:guest v)))
-    (cond-> [{:type :visits/arrived :visible-to :gm :data {:visit (:id v) :from-away? true}}]
+    (cond-> [{:type :visits/arrived :visible-to :operator :data {:visit (:id v) :from-away? true}}]
       (:bedroom v) (conj (positions/bedroom-assigned (:guest v) (:bedroom v))))))
 
 (defn- telling

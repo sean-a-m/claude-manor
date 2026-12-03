@@ -68,7 +68,7 @@
   "Events adding a world file's records at the start, seen by nobody."
   [records]
   (for [rec records]
-    {:type :between/added :data {:between rec} :visible-to :gm}))
+    {:type :between/added :data {:between rec} :visible-to :operator}))
 
 (defmethod w/apply-event :between/added [world {{rec :between} :data}]
   (assoc-in world [:space :between (:id rec)] (update rec :places #(vec (sort %)))))

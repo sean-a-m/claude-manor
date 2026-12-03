@@ -832,7 +832,7 @@
   (let [query (assoc (action :quote-goods)
                     :on-result (fn [world actor args result]
                                  (into (shop/offer-events world actor args result)
-                                       (for [[audience text] [[#{"clerk"} "private line"] [:gm "operator line"]
+                                       (for [[audience text] [[#{"clerk"} "private line"] [:operator "operator line"]
                                                               [:system "system line"] [#{"customer"} "visible line"]]]
                                          {:type :agent/said :visible-to audience :data {:text text}}))))
         run (start {:policy counter-customer

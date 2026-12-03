@@ -161,7 +161,7 @@
   it: {:job id}, {:conversation id} or {:steward day}."
   [source changes]
   (for [id (distinct (map :person changes))]
-    {:type :person/inner-changed :visible-to :gm
+    {:type :person/inner-changed :visible-to :operator
      :data {:person id :source source
             :changes (mapv #(dissoc % :person) (filter #(= id (:person %)) changes))}}))
 

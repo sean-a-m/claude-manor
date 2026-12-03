@@ -63,7 +63,7 @@
       (is (= (first (p/agent-messages scenario world [] "ada" {}))
              (first (p/agent-messages scenario (assoc world :round 2) [] "ada" {}))))
       (doseq [event (filter #(= "calendar" (namespace (:type %))) (e/events run))]
-        (is (= :gm (:visible-to event)))
+        (is (= :operator (:visible-to event)))
         (is (not (w/visible-to? event "ada")))))))
 
 (deftest validation-and-mutation

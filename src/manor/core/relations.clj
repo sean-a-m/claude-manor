@@ -276,7 +276,7 @@
   (vec (for [{:keys [person updates]} updates-by-person
              :when (seq updates)]
          {:type :person/relations-changed
-          :visible-to :gm
+          :visible-to :operator
           :data {:person person
                  :source source
                  :updates updates}})))

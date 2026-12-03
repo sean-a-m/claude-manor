@@ -106,7 +106,7 @@
   (let [world @(:world run)
         config (get-in run [:scenario :items :steward])]
     (when-let [day (item-steward/steward-day world config)]
-      (run/emit! run [{:type :items/steward-ran :visible-to :gm :data {:day day}}])
+      (run/emit! run [{:type :items/steward-ran :visible-to :operator :data {:day day}}])
       (let [all-candidates (item-steward/steward-candidates world config)
             all-sleepers (item-steward/steward-sleepers world (get-in run [:scenario :inner]) (run/events run))
             all-hindered (item-steward/steward-hindered world)]

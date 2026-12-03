@@ -242,9 +242,9 @@
         world (e/world run)
         lady "lady-claudeworth"]
     @(e/update-agent! run lady {:location (:location (w/agent world earl))})
-    (e/emit! run [{:type :person/inner-changed :visible-to :gm
+    (e/emit! run [{:type :person/inner-changed :visible-to :operator
                    :data {:person earl :source {:job "job-x"} :changes [{:key :mind :from nil :to "the unpaid bills"}]}}
-                  {:type :person/relations-changed :visible-to :gm
+                  {:type :person/relations-changed :visible-to :operator
                    :data {:person earl :source {:start true}
                           :updates {lady {:scores {:warmth 7.0}
                                           :bands {:warmth :very-high}

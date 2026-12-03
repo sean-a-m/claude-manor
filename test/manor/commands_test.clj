@@ -18,7 +18,7 @@
   {:name :ring-bell
    :doc "Ring the bell."
    :args [:map [:times [:int {:min 1 :max 3}]]]
-   :events (fn [_ {:keys [times]}] [{:type :system/note :data {:text (str "rang " times)} :visible-to :gm}])})
+   :events (fn [_ {:keys [times]}] [{:type :system/note :data {:text (str "rang " times)} :visible-to :operator}])})
 
 (defn- start [scenario]
   (with-redefs [e/load-scenario (constantly scenario)]

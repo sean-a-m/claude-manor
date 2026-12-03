@@ -87,7 +87,7 @@
              ;; the values are open, so JSON's strings for the two keyword settings are read here
              (let [changes (reduce (fn [m k] (cond-> m (string? (get m k)) (update k keyword)))
                                    changes [:controller :interface])]
-               [{:type :agent/updated :data {:id id :changes changes} :visible-to :gm}]))})
+               [{:type :agent/updated :data {:id id :changes changes} :visible-to :operator}]))})
 
 (def ^:private place
   {:name :place
@@ -208,7 +208,7 @@
     :doc "Approve a pending real-world bridge request; it runs as the next round starts."
     :args [:map [:req-id :string]]
     :problem (fn [world {:keys [req-id]}] (pending-problem world req-id))
-    :events (fn [_ {:keys [req-id]}] [{:type :bridge/approved :data {:req-id req-id} :visible-to :gm}])}
+    :events (fn [_ {:keys [req-id]}] [{:type :bridge/approved :data {:req-id req-id} :visible-to :operator}])}
    {:name :deny
     :doc "Deny a pending real-world bridge request. The one who asked is told."
     :args [:map [:req-id :string]]
@@ -216,7 +216,7 @@
     :events (fn [world {:keys [req-id]}]
               (let [{:keys [requester]} (get-in world [:pending-bridges req-id])]
                 [{:type :bridge/denied :data {:req-id req-id}
-                  :visible-to (if requester #{requester} :gm)}]))}])
+                  :visible-to (if requester #{requester} :operator)}]))}])
 
 ;; ---------------------------------------------------------------------------
 ;; The registry

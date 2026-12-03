@@ -276,7 +276,7 @@
     (run/set-status! run assoc :state :idle)
     (cond
       (and reasons (or (= mode :auto) (seq (:pause-requests @(:world run)))))
-      (do (run/emit! run [{:type :run/paused :visible-to :gm :data {:reasons (vec reasons)}}])
+      (do (run/emit! run [{:type :run/paused :visible-to :operator :data {:reasons (vec reasons)}}])
           (run/set-status! run assoc :mode :manual :remaining nil :pause-reasons (vec reasons)))
 
       (= mode :auto)
@@ -551,7 +551,7 @@
         clock (with-start clock (:start opts))]
     (when world-file
       (store/write-text! (:dir run) "world-start.edn" (worldfile/->edn-string world-file)))
-    (run/emit! run [{:type :world/initialized :visible-to :gm
+    (run/emit! run [{:type :world/initialized :visible-to :operator
                      :data {:scenario (:name scenario) :seed (:seed opts) :state state :clock clock}}])
     (run/emit! run (space/init-events (:space init)))
     (check-agents! scenario agents)

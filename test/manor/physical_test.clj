@@ -388,7 +388,7 @@
         "someone handed something knows it")
     (is (= #{"slade" "ivy"} (trimmed {:type :agent/passed :actor "slade" :visible-to #{"slade" "ivy" "mrs-bell"}}))
         "untagged events still miss the unconscious")
-    (doseq [v [:all :gm :system]]
+    (doseq [v [:all :operator :system]]
       (is (= v (trimmed (assoc moved :visible-to v)))))))
 
 (deftest completed-work-keeps-only-publicly-affected-blind-people
@@ -443,7 +443,7 @@
 ;; Speech
 
 (defn- place! [run id to]
-  (e/emit! run [{:type :agent/placed :data {:id id :to to} :visible-to :gm}]))
+  (e/emit! run [{:type :agent/placed :data {:id id :to to} :visible-to :operator}]))
 
 (defn- act!
   "Emit the events of `id`'s action `n` with `args`, after checking it."

@@ -108,7 +108,7 @@
         added (filter #(= :item/added (:type %)) (e/events run))]
     (testing "the starting items are added after the agents, seen by nobody"
       (is (= 4 (count added)))
-      (is (every? #(= :gm (:visible-to %)) added))
+      (is (every? #(= :operator (:visible-to %)) added))
       (is (< (apply max (map :id (filter #(= :agent/spawned (:type %)) (e/events run))))
              (apply min (map :id added)))))
     (testing "accessors"
@@ -132,7 +132,7 @@
     (is (= "Ada now has an umbrella." (n/describe (first evs) (n/names world))))
     (testing "invalid fields are refused"
       (is (thrown? clojure.lang.ExceptionInfo
-                   (items/added world {:name "Umbrella" :desc "x" :aspects {:state "new"} :place "attic"} :gm))))
+                   (items/added world {:name "Umbrella" :desc "x" :aspects {:state "new"} :place "attic"} :operator))))
     (e/stop-run run)))
 
 (deftest take-put-down-and-give
@@ -513,7 +513,7 @@
             id (str "job-" (inc (:seq world)))]
         (is (= {:id id :actor "ben" :items ["clock" "pipe"] :doing "polishing the clock" :place "hall" :started 1 :due 4}
                (:data begun) (items/job after id)))
-        (is (= :gm (:visible-to begun)))
+        (is (= :operator (:visible-to begun)))
         (is (= #{"ada" "ben"} (:visible-to occupied)))
         (is (= {:activity "polishing the clock" :until 4 :job id} (w/busy after "ben")))
         (is (= "Ben is polishing the clock until 22:30." (n/describe occupied (n/names after))))
@@ -788,7 +788,7 @@
     (let [[ended] (of-type run :item/work-ended)]
       (is (= {:reason :retired :job (get-in (first (of-type run :item/work-begun)) [:data :id])}
              (select-keys (:data ended) [:reason :job])))
-      (is (= :gm (:visible-to ended)))
+      (is (= :operator (:visible-to ended)))
       (is (= 2 (:round ended)))
       (is (empty? @judged))
       (is (empty? (judge-calls run)))
@@ -1037,7 +1037,7 @@
         world (assoc (e/world run) :round 3)
         job {:id "job-9" :actor "ben"}
         said (fn [text audience] {:type :agent/said :actor "carl" :round 2 :visible-to audience :data {:text text}})
-        begun {:type :item/work-begun :round 1 :visible-to :gm :data {:id "job-9"}}
+        begun {:type :item/work-begun :round 1 :visible-to :operator :data {:id "job-9"}}
         events [(said "before the job" :all) begun
                 (said "the range ran too hot" #{"ben" "ada"})
                 (said "for Ada only" #{"ada"})

@@ -145,7 +145,7 @@
    :tick (fn [world _]
            (mapcat (fn [{:keys [id]}]
                      (if (pos? (hold world id :grain))
-                       [{:type :village/ate :actor id :visible-to :gm}]
+                       [{:type :village/ate :actor id :visible-to :operator}]
                        (let [hunger (inc (get-in world [:state :hunger id] 0))]
                          (cond-> [{:type :village/hungry :actor id :visible-to #{id} :data {:hunger hunger}}]
                            (>= hunger starve-at)

@@ -184,7 +184,7 @@
   changed, and the place's new desc and detail with the old ones under :was."
   [world place verdict]
   (let [loc (space/location world place)]
-    {:type :items/place-reviewed :visible-to :gm
+    {:type :items/place-reviewed :visible-to :operator
      :data (cond-> {:place place :summary (:summary verdict) :changes (:changes verdict)}
              (:desc verdict) (assoc :desc (:desc verdict))
              (contains? verdict :detail) (assoc :detail (:detail verdict))
@@ -210,5 +210,5 @@
   "Event: a review of `place` is asked for, with an optional `why`, done as
   the next round starts."
   [place why]
-  {:type :items/place-review-requested :visible-to :gm
+  {:type :items/place-review-requested :visible-to :operator
    :data (cond-> {:place place} (not (str/blank? why)) (assoc :why why))})

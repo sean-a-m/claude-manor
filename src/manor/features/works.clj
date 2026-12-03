@@ -888,7 +888,7 @@
         place (space/location-of world actor)
         job-id (str "job-" (inc (:seq world)))
         due (+ (:round world) (clock/rounds world (remaining phase)))]
-    [{:type :item/work-begun :visible-to :gm
+    [{:type :item/work-begun :visible-to :operator
       :data {:id job-id :actor actor :items [(if (or (#{:install :fabricate} kind) (place-alter? wo)) place target)] :doing doing
              :place place :started (:round world) :due due :work-order {:id id :phase i}}}
      (assoc-in (occupation/occupy world actor doing due) [:data :job] job-id)]))

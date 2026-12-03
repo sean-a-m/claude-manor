@@ -104,7 +104,7 @@
                   :wake (round-at world "1904-10-16T06:00") :status :scheduled :told? false}
                  (select-keys v [:guest :host :by :at :deliver :arrive :wake :status :told?])))
           (is (= [#{"lord-claudeworth"}] (map :visible-to (of-type run :visits/posted))))
-          (is (= [:gm] (map :visible-to (of-type run :visits/scheduled)))))
+          (is (= [:operator] (map :visible-to (of-type run :visits/scheduled)))))
         (testing "only the inviter has it in their calendar until the letter comes"
           (is (str/includes? (calendar-of run "lord-claudeworth") "Mrs Bell (mrs-bell) is expected at Claudeworth Manor, invited by you: to tea."))
           (is (not (str/includes? (calendar-of run "mrs-bell") "Claudeworth Manor")))
@@ -144,7 +144,7 @@
         (is (not-any? #(= "visits" (namespace (:type %))) (seen-by run "hale")))
         (is (not (str/includes? (calendar-of run "hale") "Mrs Bell")))
         (doseq [event (filter #(= "calendar" (namespace (:type %))) (e/events run))]
-          (is (= :gm (:visible-to event))))
+          (is (= :operator (:visible-to event))))
         (let [world (e/world run)]
           (is (not (str/includes? (pr-str (prompt/agent-messages (:scenario run) world (e/events run) "hale" {}))
                                   "SENTINEL")))
@@ -253,7 +253,7 @@
       (until! run 9)
       (testing "a guest who doesn't come lapses, seen by nobody"
         (is (= :lapsed (status (e/world run) "visit-1")))
-        (is (= [:gm] (map :visible-to (of-type run :visits/lapsed)))))
+        (is (= [:operator] (map :visible-to (of-type run :visits/lapsed)))))
       (until! run 10)
       (is (hibernating? run "carter") "hibernation resumes once the visit lapses")
       (until! run 20)

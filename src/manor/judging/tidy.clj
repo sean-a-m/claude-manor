@@ -181,7 +181,7 @@
   "The event, seen by nobody, of a checked answer at `place`, clearing the marks on
   the `dirty` containers."
   [world place dirty verdict]
-  {:type :items/tidied :visible-to :gm
+  {:type :items/tidied :visible-to :operator
    :data (merge {:place place :summary (:summary verdict) :changes (vec (:changes verdict)) :clears (vec dirty)}
                 (item-work/removal-data world verdict))})
 
@@ -194,7 +194,7 @@
   "The event of a failed answer: nothing changed, and the marks cleared all
   the same, so one bad answer isn't asked again for ever."
   [place dirty failure]
-  {:type :items/tidied :visible-to :gm :data {:place place :clears (vec dirty) :failure failure}})
+  {:type :items/tidied :visible-to :operator :data {:place place :clears (vec dirty) :failure failure}})
 
 ;; ---------------------------------------------------------------------------
 ;; The mock

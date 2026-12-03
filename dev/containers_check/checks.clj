@@ -46,7 +46,7 @@
 (defn add!
   "Add a thing as the operator would; returns its new id."
   [r fields]
-  (let [ev (items/added (e/world r) fields :gm)]
+  (let [ev (items/added (e/world r) fields :operator)]
     (e/emit! r [ev])
     (get-in ev [:data :item :id])))
 
@@ -68,7 +68,7 @@
   only rounds after the start), so a check whose judge should see the
   lines stages them in round 1 or later."
   [r n]
-  (e/emit! r [{:type :round/started :data {:round n} :visible-to :gm}]))
+  (e/emit! r [{:type :round/started :data {:round n} :visible-to :operator}]))
 
 (defn clear-marks!
   "Clear every dirty mark, as a skipped tidy does: for staging things that
@@ -319,7 +319,7 @@
     (add! r {:name "Bottle of 1804 port" :desc "A cobwebbed bottle of 1804 port, the last of the old lord's cellar." :consumable? true :owner "household" :in "larder-shelves"})
     (add! r {:name "Candle stub" :desc "A stub of tallow candle, burnt down to an inch." :consumable? true :owner "household" :place "larder"})
     (clear-marks! r "larder")
-    (e/emit! r [{:type :round/started :data {:round 11} :visible-to :gm}])
+    (e/emit! r [{:type :round/started :data {:round 11} :visible-to :operator}])
     (add! r {:name "Bag of sugar" :desc "A 2 lb bag of granulated sugar, bought today." :consumable? true :owner "household" :in "larder-shelves"})
     (clear-marks! r "larder")
     (show "time" (prompt/agent-view (:scenario r) (e/world r) "mr-fenwick"))

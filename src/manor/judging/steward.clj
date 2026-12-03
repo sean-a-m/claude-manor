@@ -331,7 +331,7 @@
                     (let [more (cond-> []
                                  (seq physical) (conj (physical-changes/physical-changed world id physical))
                                  (seq impediments) (conj (physical-changes/impediments-changed world id impediments)))
-                          more (mapv #(assoc % :visible-to :gm) more)]
+                          more (mapv #(assoc % :visible-to :operator) more)]
                       [(reduce w/apply-event world more) (into evs more)]))
                   [world []] changes)))
 
@@ -339,7 +339,7 @@
   "A checked nightly result, seen by nobody; no character sees it happen. It holds
   only item and aspect changes: inner and physical ones are their own events."
   [world place verdict]
-  {:type :items/stewarded :visible-to :gm
+  {:type :items/stewarded :visible-to :operator
    :data (merge {:place place :changes (vec (:changes verdict))
                  :summary (or (:summary verdict) "Everything was left as it was.")}
                 (item-work/removal-data world verdict))})

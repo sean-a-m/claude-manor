@@ -47,7 +47,7 @@
                      :description "A private arrangement." :visible-to #{"hale"}
                      :lifecycle {:status :cancelled :revision 3}}
         appointment {:id "appointment" :at "1904-11-03T14:00"
-                     :description "An appointment." :visible-to :gm}
+                     :description "An appointment." :visible-to :operator}
         init {:state {:unchanged true} :calendar [replacement appointment]}
         result (ruleset-init/add-holidays init)
         records (:calendar result)]

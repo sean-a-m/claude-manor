@@ -104,11 +104,11 @@
 (deftest new-items-in-containers
   (let [run (start)
         world (e/world run)
-        e (items/added world {:name "Candle" :desc "Another candle." :aspects {:state "new"} :in "cupboard"} :gm)]
+        e (items/added world {:name "Candle" :desc "Another candle." :aspects {:state "new"} :in "cupboard"} :operator)]
     (is (= "candle-2" (get-in e [:data :item :id])))
     (is (= "Item added to the cupboard: Candle." (n/describe e (n/names world))))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"\"umbrella\" is not a container"
-                          (items/added world {:name "Candle" :desc "x" :aspects {:state "new"} :in "umbrella"} :gm)))
+                          (items/added world {:name "Candle" :desc "x" :aspects {:state "new"} :in "umbrella"} :operator)))
     (e/stop-run run)))
 
 ;; ---------------------------------------------------------------------------

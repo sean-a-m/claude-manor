@@ -36,9 +36,9 @@
 
 (defn- overnight! [run]
   (e/emit! run [(changes/physical-changed (e/world run) "will" [{:faculty :movement :level :disabled :cause "a twisted ankle"}])
-                {:type :agent/occupied :actor "will" :visible-to :gm
+                {:type :agent/occupied :actor "will" :visible-to :operator
                  :data {:activity "asleep" :asleep? true :until 20}}
-                {:type :agent/occupied :actor "slade" :visible-to :gm
+                {:type :agent/occupied :actor "slade" :visible-to :operator
                  :data {:activity "resting for the night" :hibernating? true}}]))
 
 (defn- at-steward-time! [run]
@@ -156,7 +156,7 @@
           (doseq [[id occupation] occupations] (is (= occupation (w/busy world id))))
           (is (not-any? #(= :agent/interrupted (:type %)) nightly))
           (is (= 3 (count recovered)))
-          (is (every? #(= :gm (:visible-to %)) recovered))
+          (is (every? #(= :operator (:visible-to %)) recovered))
           (is (not-any? #(w/visible-to? % "will") recovered))
           (is (= world (w/replay (store/read-events (:dir run)))))))
       (finally (stop! run)))))

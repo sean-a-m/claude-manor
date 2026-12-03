@@ -130,7 +130,7 @@
         (is done)
         (is (= #{"drawing-room" "dining-room"} (set @asked)) "the place it left and the one it came to, once each")
         (is (= 2 (count reviewed)))
-        (is (every? #(= :gm (:visible-to %)) reviewed))
+        (is (every? #(= :operator (:visible-to %)) reviewed))
         (is (= "A drawing room, the space by the window bare where the piano stood."
                (:desc (space/location world "drawing-room"))))
         (is (= "dust stirred up" (get-in (space/location world "drawing-room") [:aspects :air])))

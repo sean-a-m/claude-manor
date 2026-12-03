@@ -95,19 +95,19 @@
         (is (= ["safe"] (items/dirty (e/world run))) "put-down"))
       (testing "a thing added into a container during play marks it; one added loose doesn't"
         (clear! run)
-        (e/emit! run [(items/added (e/world run) {:name "Bun" :desc "A bun." :in "cupboard"} :gm)
-                      (items/added (e/world run) {:name "Stone" :desc "A stone." :place "hall"} :gm)])
+        (e/emit! run [(items/added (e/world run) {:name "Bun" :desc "A bun." :in "cupboard"} :operator)
+                      (items/added (e/world run) {:name "Stone" :desc "A stone." :place "hall"} :operator)])
         (is (= ["cupboard"] (items/dirty (e/world run)))))
       (testing "judge-made changes don't mark"
         (clear! run)
-        (e/emit! run [{:type :items/stewarded :visible-to :gm
+        (e/emit! run [{:type :items/stewarded :visible-to :operator
                        :data {:place "hall" :summary "x" :changes [{:item "shelves" :aspect :stock :from "flour, rice and jam" :to "flour"}]
                               :absorbed [{:item "candle" :name "Candle" :into "shelves"}]}}])
         (is (empty? (items/dirty (e/world run)))))
       (testing "a container that is gone loses its mark"
         (act! run "ada" :put-in {:item "joint" :container "cupboard"})
         (is (= ["cupboard"] (items/dirty (e/world run))))
-        (e/emit! run [{:type :items/stewarded :visible-to :gm
+        (e/emit! run [{:type :items/stewarded :visible-to :operator
                        :data {:place "hall" :summary "x" :gone [{:item "cupboard" :name "Cupboard" :fate "burnt"}
                                                                   {:item "joint" :name "Joint" :fate "eaten"}
                                                                   {:item "bun" :name "Bun" :fate "eaten"}]}}])
@@ -168,7 +168,7 @@
           (is (= "put away in the Meat safe" (get-in world [:items-gone "joint" :fate]))))
         (testing "the marks are cleared, and the event is seen by nobody"
           (is (empty? (items/dirty world)))
-          (is (= :gm (:visible-to tidied)))
+          (is (= :operator (:visible-to tidied)))
           (is (= ["safe"] (get-in tidied [:data :clears])))
           (doseq [id ["ada" "ben"]]
             (is (not-any? #(= :items/tidied (:type %)) (recent/visible-events (e/events run) id 1000)) id)))
@@ -190,7 +190,7 @@
   (let [run (start)]
     (try
       (testing "a letter put in the empty cupboard: nothing to absorb, no stock or lacking there"
-        (e/emit! run [{:type :items/stewarded :visible-to :gm
+        (e/emit! run [{:type :items/stewarded :visible-to :operator
                        :data {:place "hall" :summary "x" :changes [{:item "shelves" :aspect :stock :from "flour, rice and jam" :to nil}
                                                                     {:item "shelves" :aspect :lacking :from "meat; salt" :to nil}]}}])
         (act! run "ben" :put-in {:item "letter" :container "safe"})
@@ -224,7 +224,7 @@
 (defn- two-places!
   "The joint put in the hall's meat safe, and salt in a new box on the porch."
   [run]
-  (e/emit! run [(items/added (e/world run) {:name "Box" :desc "A box." :place "porch" :container :open} :gm)])
+  (e/emit! run [(items/added (e/world run) {:name "Box" :desc "A box." :place "porch" :container :open} :operator)])
   (act! run "ben" :put-in {:item "joint" :container "safe"})
   (e/emit! run [{:type :item/put-in :data {:item "salt" :into "box"}}])
   (is (= ["box" "safe"] (items/dirty (e/world run)))))
@@ -245,7 +245,7 @@
     (let [run (start {:max-cost 0})]
       (try
         (two-places! run)
-        (e/emit! run [(items/added (e/world run) {:name "Crate" :desc "A crate." :place "bedroom" :container :open} :gm)
+        (e/emit! run [(items/added (e/world run) {:name "Crate" :desc "A crate." :place "bedroom" :container :open} :operator)
                       {:type :item/put-in :data {:item "letter" :into "crate"}}])
         (work/run-tidy! run)
         (is (empty? (tidy-calls run)))
@@ -261,7 +261,7 @@
         (with-redefs [judges/max-attempts 1]
           (work/run-tidy! run))
         (let [[e] (of-type run :items/tidied)]
-          (is (= :gm (:visible-to e)))
+          (is (= :operator (:visible-to e)))
           (is (str/includes? (get-in e [:data :failure]) "no valid answer"))
           (is (empty? (items/dirty (e/world run))))
           (is (some? (items/item (e/world run) "joint"))))

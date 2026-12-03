@@ -262,7 +262,7 @@
   "`event` with its audience, when that's a set of ids, left without those
   who can't perceive it: anyone unconscious, and those lacking the sense its
   type is perceived by (w/perceived-by), except the people it was done to
-  (w/done-to). The actor is always kept. :all, :gm and :system are left
+  (w/done-to). The actor is always kept. :all, :operator and :system are left
   alone. `run/emit!` applies it before stamping, so the stored audience is
   the trimmed one."
   [world event]

@@ -159,7 +159,7 @@
   "Event: `id` now holds `position`, in `household` (nil for none), on
   `terms` (free text, or nil). It changes their :role to match."
   [world id position {:keys [household terms conditions employer visible-to]}]
-  {:type :people/post-changed :visible-to (or visible-to :gm)
+  {:type :people/post-changed :visible-to (or visible-to :operator)
    :data (cond-> {:id id :position position :title (get-in world [:state :positions position :title])
                   :household household :terms terms}
            conditions (assoc :conditions conditions)

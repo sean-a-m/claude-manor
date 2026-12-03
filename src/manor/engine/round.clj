@@ -102,7 +102,7 @@
                 bridge
                 (let [bargs (bridge-args @(:world run))
                       r (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) bridge bargs)]
-                  (run/emit! run [{:type :bridge/called :visible-to :gm
+                  (run/emit! run [{:type :bridge/called :visible-to :operator
                                    :data {:system name :bridge bridge :args bargs
                                           :result (:result r) :error (:error r)}}])
                   (run/record-bridge-cost! run "system" bridge (:cost r))

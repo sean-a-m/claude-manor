@@ -251,7 +251,7 @@
             replayed (w/replay stamped)
             rel (get-in replayed [:agents "xiaoyun" :relations])]
         (is (= 1 (count start-evs)))
-        (is (= :gm (:visible-to (first start-evs))))
+        (is (= :operator (:visible-to (first start-evs))))
         (is (= 1 (count update-evs)) "people with empty :updates emit no event")
         (is (= {"niohuru" {:scores {:warmth -6.5 :trust -2.0 :fear 8.2}
                            :bands {:warmth :very-low :trust :neutral :fear :very-high}}}

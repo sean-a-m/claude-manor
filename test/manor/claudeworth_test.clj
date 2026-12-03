@@ -335,7 +335,7 @@
           (is (contains? (space/area world "study") "library"))
           (is (nil? (a/check (action run :walk) (at world "hale" "study") "hale" {:to "library"})))
           (is (some #(and (= "library" (get-in % [:data :from])) (= "study" (get-in % [:data :to]))
-                          (zero? (get-in % [:data :travel])) (= :gm (:visible-to %))) (of-type run :space/route-opened)))
+                          (zero? (get-in % [:data :travel])) (= :operator (:visible-to %))) (of-type run :space/route-opened)))
           (let [exported (edn/read-string (slurp (io/file (:dir run) "map.edn")))
                 room (first (filter #(= "library" (:id %)) (:locations exported)))]
             (is (= (:aspects loc) (:aspects room)))

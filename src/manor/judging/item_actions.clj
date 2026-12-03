@@ -226,7 +226,7 @@
   (let [id (str "job-" (inc (:seq world)))
         due (+ (:round world) (clock/rounds world (* 60 (or hours items/default-work-hours))))
         {people true things false} (group-by #(boolean (person-id? world actor %)) (distinct ids))]
-    [{:type :item/work-begun :visible-to :gm
+    [{:type :item/work-begun :visible-to :operator
       :data (cond-> {:id id :actor actor :items (vec things) :doing doing
                      :place (space/location-of world actor) :started (:round world) :due due}
               (seq people) (assoc :people (vec people)))}

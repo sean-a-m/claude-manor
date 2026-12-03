@@ -47,12 +47,12 @@
 (defn hidden
   "Event: `subject` is hidden, at the revision of this event's own id."
   [subject]
-  {:type :knowledge/hidden :data {:subject subject} :visible-to :gm})
+  {:type :knowledge/hidden :data {:subject subject} :visible-to :operator})
 
 (defn learned
   "Event: `agent-id` learns of `subject` at its current revision in `world`."
   [world agent-id subject]
-  {:type :knowledge/learned :visible-to :gm
+  {:type :knowledge/learned :visible-to :operator
    :data {:agent agent-id :subject subject :revision (revision world subject)}})
 
 (defmethod w/apply-event :knowledge/hidden [world {:keys [id data]}]
@@ -95,7 +95,7 @@
 (defn world-for
   "The world as `agent-id` knows it: without the hidden subjects they don't
   know, with what was removed under :concealed (see `concealed`). No
-  person (:gm, :operator or nil) gets the world as it is."
+  person (:operator or nil) gets the world as it is."
   [world agent-id]
   (if (sees-all? agent-id)
     world

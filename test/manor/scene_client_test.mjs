@@ -194,9 +194,9 @@ try {
     console.log('PASS no-space client: away-strip inspector, zoom/fit, SSE, viewport/selection preservation.');
   }
   // Both page routes work in the actual browser, not just handler projections.
-  await cdp('Page.navigate', {url: base + '/panel?as=gm'});
+  await cdp('Page.navigate', {url: base + '/panel?as=ana'});
   await waitFor('!!document.querySelector("#status") && !!document.querySelector("#feed")');
-  assert.ok(await evaluate('document.body.textContent.includes("Events visible to gm")'));
+  assert.ok(await evaluate('document.body.textContent.includes("Events visible to ana")'));
   await cdp('Page.navigate', {url: base + '/'});
   await waitFor('!!document.getElementById("scene-page") && !!window.ManorScene');
   assert.deepEqual(errors, [], 'no browser runtime exceptions');

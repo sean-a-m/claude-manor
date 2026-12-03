@@ -280,9 +280,9 @@
   [{:keys [locations routes between]}]
   (concat
    (for [l locations]
-     {:type :space/location-added :data {:location l} :visible-to :gm})
+     {:type :space/location-added :data {:location l} :visible-to :operator})
    (for [[from to travel one-way] routes]
-     {:type :space/route-opened :visible-to :gm
+     {:type :space/route-opened :visible-to :operator
       :data {:from from :to to :travel (or travel 1) :one-way? (= one-way :one-way)}})
    (between/init-events between)))
 
@@ -424,7 +424,7 @@
 
 (defn- endpoints-visibility [world from to]
   (let [v (into (present world from) (present world to))]
-    (if (seq v) v :gm)))
+    (if (seq v) v :operator)))
 
 (defn actions []
   [{:name :move
@@ -462,7 +462,7 @@
 (defn location-added
   "Event: the place {:id :name :desc?} is added to the map, seen by nobody."
   [{:keys [id name desc]}]
-  {:type :space/location-added :data {:location {:id id :name name :desc (or desc "")}} :visible-to :gm})
+  {:type :space/location-added :data {:location {:id id :name name :desc (or desc "")}} :visible-to :operator})
 
 (defn route-problem
   "Why a route between `from` and `to` can't be opened, or nil."

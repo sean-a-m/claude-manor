@@ -537,8 +537,8 @@
                                  (let [{:keys [name]} (bridge :compose-test/name {:round (:round world)})]
                                    {:name name :verdict (adjudicate :compose-test/judge {:name name})})))
                     :tick (fn [_ {:keys [result error]}]
-                            (cond error [{:type :compose-test/failed :visible-to :gm :data {:error error}}]
-                                  result [{:type :compose-test/made :visible-to :gm :data result}]
+                            (cond error [{:type :compose-test/failed :visible-to :operator :data {:error error}}]
+                                  result [{:type :compose-test/made :visible-to :operator :data result}]
                                   :else []))}]))
 
 (defn- composing-run [bridge-fn]

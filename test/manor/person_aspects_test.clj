@@ -136,7 +136,7 @@
 (deftest a-removed-aspect-leaves-the-person
   (let [run (start)]
     (try
-      (e/emit! run [{:type :item/work-begun :visible-to :gm
+      (e/emit! run [{:type :item/work-begun :visible-to :operator
                      :data {:id "job-x" :actor "mrs-pell" :items [] :doing "changing her apron" :place "kitchen" :started 0 :due 1}}])
       (let [world (e/world run)
             things (item-work/judged-things world (items/job world "job-x"))
@@ -226,7 +226,7 @@
 (deftest people-are-not-things
   (let [run (start)]
     (try
-      (e/emit! run [{:type :item/work-begun :visible-to :gm
+      (e/emit! run [{:type :item/work-begun :visible-to :operator
                      :data {:id "job-x" :actor "dawson" :items ["dressing-table"] :people ["lady-ashby"]
                             :doing "doing her hair" :place "bedroom" :started 0 :due 1}}])
       (let [world (e/world run)
@@ -320,7 +320,7 @@
           (is (= {:apron "spattered with grease"} (aspects-of run "mrs-pell")))
           (is (= "bedroom" (get-in stewarded [:data :place])))
           (is (= 1 (count (of-type run :items/stewarded))) "no call for the kitchen: no candidates, nobody asleep")
-          (is (= :gm (:visible-to stewarded)))
+          (is (= :operator (:visible-to stewarded)))
           (is (= "Steward at Lady's bedroom: Everything was left as it was. (Lady Ashby: no longer dressed high, with combs)."
                  (n/describe stewarded (n/names world)))))
         (testing "she finds it gone when she wakes; she's told nothing"

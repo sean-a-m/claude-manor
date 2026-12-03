@@ -131,7 +131,7 @@
           (is (not (str/includes? (text call) v)) (str (:agent call) " saw " id "'s " (pr-str v)))))
       (testing "the changes are seen by nobody"
         (is (seq (of-type run :person/inner-changed)))
-        (is (every? #(= :gm (:visible-to %)) (of-type run :person/inner-changed))))
+        (is (every? #(= :operator (:visible-to %)) (of-type run :person/inner-changed))))
       (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
       (finally (e/stop-run run)))))
 
@@ -146,7 +146,7 @@
 (defn- begin!
   "Start job-x by `actor` at `place` with the people `on`, due at once."
   [run actor place on]
-  (e/emit! run [{:type :item/work-begun :visible-to :gm
+  (e/emit! run [{:type :item/work-begun :visible-to :operator
                  :data {:id "job-x" :actor actor :items [] :people on :doing "seeing to things" :place place :started 0 :due 1}}]))
 
 (deftest the-judge-sees-everyone-present
@@ -218,7 +218,7 @@
       (is (= (str "Lady Ashby, inside (job " (get-in done [:data :job]) "): mood \"pleased with Dawson's work\".")
              (n/describe (second changed) (n/names world))))
       (testing "the transcript shows the changes"
-        (is (str/includes? (transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[gm]_")))
+        (is (str/includes? (transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[operator]_")))
       (testing "the exported map keeps the live inner state, and loads again"
         (let [agents (:agents (wf/load-world (str (io/file (:dir run) "map.edn"))))]
           (is (= {:mood "pleased with Dawson's work"} (:inner (first agents))))
@@ -372,7 +372,7 @@
                   {:person "mrs-pell" :source {:steward "1904-10-16"}
                    :changes [{:key :body :from "aching feet after a long day" :to "stiff from the night"}]}]
                  (map :data changed)))
-          (is (every? #(= :gm (:visible-to %)) changed))
+          (is (every? #(= :operator (:visible-to %)) changed))
           (is (= (map :id stewarded) (map #(dec (:id %)) changed)) "each follows its place's :items/stewarded")
           (is (= {:body "stiff from the night"} (inner-of run "lady-ashby")))
           (is (= {:body "stiff from the night" :worry "whether the fish will keep"} (inner-of run "mrs-pell")))

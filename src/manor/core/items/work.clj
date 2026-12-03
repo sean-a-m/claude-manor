@@ -159,7 +159,7 @@
   it), or :no-time (the worker and people at the place see it)."
   [world job reason]
   {:type :item/work-ended :actor (:actor job)
-   :visible-to (if (= :retired reason) :gm (audience world job))
+   :visible-to (if (= :retired reason) :operator (audience world job))
    :data {:job (:id job) :place (:place job) :doing (:doing job) :reason reason}})
 
 (defn neutral-summary

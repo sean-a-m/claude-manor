@@ -448,7 +448,7 @@
   (let [k [:find (inc (:seq world))]
         roll (rng/roll world k 100)
         yes? (< roll ({"certain" 100 "likely" 75 "even" 50 "unlikely" 25 "impossible" 0} likelihood))]
-    (into [{:type :item/search-rolled :actor actor :visible-to :gm
+    (into [{:type :item/search-rolled :actor actor :visible-to :operator
             :data {:what what :place (space/location-of world actor) :items (mapv :id concealed)
                    :likelihood likelihood :roll roll :roll-key k :outcome (if yes? :found :not-found)}}]
           (when yes? (map #(knowledge/learned world actor [:item (:id %)]) concealed)))))

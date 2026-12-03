@@ -146,7 +146,7 @@
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "carriage-sweep"})))
         (is (= "carriage-sweep" (where run "lord-claudeworth") (where run "hale"))))
       (testing "a journey of two legs, a call each, together on each"
-        (e/emit! run [{:type :space/route-closed :data {:from "carriage-sweep" :to "abbey-gatehouse"} :visible-to :gm}])
+        (e/emit! run [{:type :space/route-closed :data {:from "carriage-sweep" :to "abbey-gatehouse"} :visible-to :operator}])
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
         (is (= "village-green" (where run "lord-claudeworth") (where run "hale")))
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
@@ -154,8 +154,8 @@
         @(e/place! run "lord-claudeworth" "carriage-sweep")
         @(e/place! run "hale" "carriage-sweep"))
       (testing "a longer journey leaves them both travelling, to arrive together"
-        (e/emit! run [{:type :space/route-closed :data {:from "abbey-gatehouse" :to "village-green"} :visible-to :gm}
-                      {:type :space/route-opened :data {:from "carriage-sweep" :to "abbey-gatehouse" :travel 3} :visible-to :gm}])
+        (e/emit! run [{:type :space/route-closed :data {:from "abbey-gatehouse" :to "village-green"} :visible-to :operator}
+                      {:type :space/route-opened :data {:from "carriage-sweep" :to "abbey-gatehouse" :travel 3} :visible-to :operator}])
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
         (let [world (e/world run)]
           (is (= (get-in world [:agents "lord-claudeworth" :travel])

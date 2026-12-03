@@ -86,7 +86,7 @@
           (is (= {:custodian "ada" :aspects {:amount "2 × one" :state "fresh"}}
                  (select-keys (items/item world (:id geese)) [:custodian :aspects]))))
         (testing "one split seen by nobody, then the give with the part's amount"
-          (is (= :gm (:visible-to split)))
+          (is (= :operator (:visible-to split)))
           (is (= {:item part :to "ben" :amount "one"} (:data given)))
           (is (< (:id split) (:id given))))
         (testing "the reply names the part and who has it now, then what is left and where"
@@ -129,7 +129,7 @@
                  (select-keys (item run eggs) [:custodian :drawn-from :consumable? :aspects])))
           (is (= "a decent supply of eggs, butter and cheese" (get-in (item run "larder-shelves") [:aspects :stock]))
               "the mock leaves the stock as it is")
-          (is (= :gm (:visible-to drawn)))
+          (is (= :operator (:visible-to drawn)))
           (is (str/includes? reply eggs))
           (is (str/includes? reply "12 eggs"))
           (testing "the draw alone marks nothing dirty; the move out does"
@@ -422,7 +422,7 @@
           (is (str/includes? (line :item/split) "fat-goose-plucked-and-trussed-2"))
           (is (str/includes? (line :item/split) "2 × one"))
           (is (str/includes? (line :item/drawn) (get-in (first (of-type run :item/drawn)) [:data :item :id]))))
-        (is (every? #(= :gm (:visible-to %)) (concat (of-type run :item/split) (of-type run :item/drawn))))
+        (is (every? #(= :operator (:visible-to %)) (concat (of-type run :item/split) (of-type run :item/drawn))))
         (is (not (w/visible-to? (first (of-type run :item/split)) "ada"))))
       (testing "every new template renders with no parameter left blank (none has a plain/ or interpreter/ variant)"
         (let [params {:id "x" :amount "one" :left "y" :where "you have it" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]

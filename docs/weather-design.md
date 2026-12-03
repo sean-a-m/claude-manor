@@ -3,9 +3,11 @@
 **Status:** proposal, 2026-12-03, revised with the user the same day (numbers and words;
 period units per pack; Claudeworth borrows the snowy December of 1950; a daily "lately"
 summary written by a model at run time, weather only, section 6a). The source data was checked by hand
-(section 3). Phase 1 of the build order (section 10) is built: `manor.weather`, the units, the
-fetch script, the two sources and the world-file key; nothing shows the line yet. Phases 1a
-onwards are not built. Deviations are in section 11.
+(section 3). Phases 1, 2 and 3 of the build order (section 10) are built: `manor.weather`, the
+units, the fetch script, the two sources and the world-file key; the line in agent requests,
+the GM's and the scene judge's, with the slot for the "Lately" line. Phase 1a (the daily summary)
+and phases 4 onwards are not built, so no shipped world shows weather yet. Deviations are in
+section 11.
 
 ## 1. What it is
 
@@ -320,9 +322,9 @@ of a few days, also under `test/fixtures/`):
 1a. The daily summary: the digest, the template (and its pack variants), the step in
    `run-round!`, the `:weather/summarised` event and reducer, the mock's placeholder, and the
    "Lately" line.
-2. The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
+2. **Built.** The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
    needed; `docs/prompts.md` and `docs/scenario-authoring.md` updated.
-3. The scene judge.
+3. **Built.** The scene judge.
 4. `:weather` in the six shipped worlds, and their mock days still pass.
 5. A short real run (8 rounds, `:max-cost` 0.20) on `claudeworth` and on `palace-court`:
    read whether agents and the judge use the weather, and whether it distracts them.
@@ -353,3 +355,26 @@ Phase 1, where it differs from or adds to the sections above:
   hour the source lacks reads as no weather.
 - **Pack-less worlds** read England's words, as they read England's everything else
   (`manor.settings/pack`); a pack without `weather.edn` reads Celsius and centimetres.
+
+Phases 2 and 3:
+
+- **The templates** are `weather/now.md` and `weather/lately.md` (agents and the GM; not under
+  `agent/`, since the GM reads them too) and `judges/scene-weather.md` and
+  `judges/scene-weather-lately.md` (the scene judge's list item). Each wraps the line, which
+  `resources/weather.edn`'s `:text :line` writes without its "Outside:" now: the label is the
+  template's. One text serves every audience; no `plain/` or `interpreter/` variant was needed.
+- **One helper,** `weather/lines world now-template lately-template`, gives the rendered lines
+  or nil. The "Lately" line reads `[:state :weather :lately]` (phase 1a's reducer fills it) and
+  renders nothing when it is absent or blank.
+- **In the GM's request** the lines go after the list of why it was called, as their own
+  paragraph: "after `# Now:`" taken as after that heading's paragraph, since the reasons follow
+  the heading on its line. The GM's world state already showed `[:state :weather]` (its settings)
+  from phase 1; that is left as it is.
+- **What counts as weather** is a `[:state :weather]` map with a string `:source`
+  (`weather/settings`). The village scenario already keeps its own daily weather at
+  `[:state :weather]` (a map with no source), which phase 1's `settings` took for this weather
+  and on which the line threw; now it is ignored.
+- **The test** (`weather-test/the-line-in-agent-gm-and-scene-judge-requests`) builds each request
+  from the fixture world and from the same world without `:weather`, and checks that the one
+  without equals the one with its lines taken out (and, for the GM, the settings in its world
+  state), so nothing else differs.

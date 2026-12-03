@@ -3553,7 +3553,19 @@ mechanic. A world without it has none at all.
   `:weather`). A pack's `:units` say how numbers are written: `{:temperature :celsius|:fahrenheit|:none
   :depth :cm|:inch|:cun}`. England writes Fahrenheit and inches, the Qing palace the temperature
   in words only and snow lying in cun and fen, and a pack without `weather.edn` Celsius and
-  centimetres. The line is not yet shown in any prompt.
+  centimetres.
+- **Where it shows** (`weather/lines`): under `# Now:` in every agent request (turns, speaking
+  turns and asked answers), before `## Your view`; after why the GM was called; and in the scene
+  judge's activity after `- Time:`. Always in the user message, never the system message, so the
+  prompt cache loses nothing. The templates are `weather/now.md` (agents and the GM) and
+  `judges/scene-weather.md` (the scene judge), each filled with the line. When
+  `[:state :weather :lately]` holds a text (the recent weather), a second line follows
+  (`weather/lately.md`, `judges/scene-weather-lately.md`). A world without `:weather` shows
+  nothing: its requests are what they were before weather existed. Weather is public: everyone
+  gets the same line, indoors or out, and reads it as the weather outside.
+- **What counts as weather:** a `[:state :weather]` map with a string `:source`. A scenario of its
+  own may keep something else there (the village keeps its daily weather there); that is not
+  read as this weather.
 
 ### Calendar (`manor.core.calendar`)
 

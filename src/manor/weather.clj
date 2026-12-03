@@ -17,7 +17,9 @@
 
   The words come from the setting pack's :weather (resources/weather.edn with
   the pack's weather.edn merged over it, see manor.settings/load-weather):
-  the bands, the units numbers are written in, and the line's templates."
+  the bands, the units numbers are written in, and the line's templates.
+  Prompts show it with `lines`, rendered from templates for their audience,
+  with the recent weather (`lately`) when the state has it."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -46,9 +48,12 @@
        (edn/read-string (slurp url))))))
 
 (defn settings
-  "The world's weather, {:source :lat :lon :utc-offset}, or nil."
+  "The world's weather, {:source :lat :lon :utc-offset}, or nil. Only a map
+  with a source counts: a scenario of its own may keep something else under
+  [:state :weather] (the village keeps its daily weather there)."
   [world]
-  (get-in world [:state :weather]))
+  (let [w (get-in world [:state :weather])]
+    (when (string? (:source w)) w)))
 
 (defn problems
   "What's wrong with a world file's :meta :weather, readably (empty if fine):
@@ -235,3 +240,23 @@
   [world]
   (when-let [hour (at world)]
     (describe (words world) hour (sun world))))
+
+(defn lately
+  "The recent weather in a few sentences, the text at [:state :weather
+  :lately] (written once a game day, docs/weather-design.md section 6a), or
+  nil when the world has no weather or none is written."
+  [world]
+  (when (settings world)
+    (let [text (get-in world [:state :weather :lately])]
+      (when (and (string? text) (not (str/blank? text))) text))))
+
+(defn lines
+  "The weather as a prompt shows it: the line now rendered with the template
+  at `now-path` ({{weather}}), then the recent weather with the template at
+  `lately-path` ({{lately}}) when there is any; each in the world's audience
+  (manor.prompts/render). Nil when the world has no weather, so a prompt
+  without weather is what it was before weather existed."
+  [world now-path lately-path]
+  (when-let [now (line world)]
+    (cond-> [(prompts/render world now-path {:weather now})]
+      (lately world) (conj (prompts/render world lately-path {:lately (lately world)})))))

@@ -68,5 +68,5 @@
          :times "{{light}} (sunrise {{sunrise}}, sunset {{sunset}})"}
 
  :text {:temperature "{{number}} ({{band}})"
-        :line "Outside: {{conditions}}; {{light}}."
+        :line "{{conditions}}; {{light}}."
         :snow-lying "Snow lying about {{depth}} deep."}}

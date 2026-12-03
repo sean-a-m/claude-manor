@@ -6,8 +6,12 @@
   written here."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
+            [manor.core.items.work :as item-work]
             [manor.core.worldfile :as worldfile]
             [manor.engine :as e]
+            [manor.engine.prompt :as prompt]
+            [manor.format :as fmt]
+            [manor.judging.scene :as item-judge]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
             [manor.test-support :as support]
@@ -210,3 +214,65 @@
       (is (= (* 24 (.length (java.time.Year/of year))) (count hours)))
       (is (every? #(= (count fields) (count %)) hours))
       (is (some #{:snow-depth} fields)))))
+
+;; ---------------------------------------------------------------------------
+;; The line in prompts (phase 2)
+
+(defn- without
+  "`text` with each of `parts` taken out once."
+  [text parts]
+  (reduce #(str/replace-first %1 %2 "") text parts))
+
+(deftest the-line-in-agent-gm-and-scene-judge-requests
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+                                     :world-file "test/fixtures/weather.edn" :leave-out []
+                                     :run-id (str (gensym "weather-prompts-"))})]
+    (try
+      (let [world (e/world run)
+            sc (:scenario run)
+            evs (e/events run)
+            bare (update world :state dissoc :weather)
+            now (prompts/render world "weather/now.md" {:weather (weather/line world)})
+            agent (fn [w] (prompt/agent-messages sc w evs "tull" {}))
+            gm (fn [w] (prompt/gm-messages sc w evs ["test"] {}))
+            job (item-work/act-job world "tull" {:on [] :doing "sweeping the yard"})
+            judge (fn [w] (:messages (item-judge/judge-request sc w job {:minutes 0 :luck 50 :recent []})))
+            judge-now (prompts/render world "judges/scene-weather.md" {:weather (weather/line world)})]
+        (testing "the line is filled from the fixture source"
+          (is (str/includes? now (weather/temperature (weather/words world) (:temp (weather/at world))))))
+        (testing "agents: in the user message, after the time and before the view; never in the system message"
+          (let [[system user] (agent world)]
+            (is (not (str/includes? (:content system) now)))
+            (is (str/includes? (:content user) now))
+            (is (< (str/index-of (:content user) "# Now: ")
+                   (str/index-of (:content user) now)
+                   (str/index-of (:content user) "## Your view")))))
+        (testing "the GM: in the user message, after the time"
+          (let [[system user] (gm world)]
+            (is (not (str/includes? (:content system) now)))
+            (is (< (str/index-of (:content user) "# Now: ") (str/index-of (:content user) now)))))
+        (testing "the scene judge: after the time, in the user message"
+          (let [[system user] (judge world)]
+            (is (not (str/includes? (:content system) judge-now)))
+            (is (< (str/index-of (:content user) "- Time: ") (str/index-of (:content user) judge-now)))))
+        (testing "a world without weather: the requests are those with the line taken out, nothing else"
+          (is (= (agent bare) (update-in (agent world) [1 :content] without [(str "\n" now)])))
+          (is (= (gm bare) (update-in (gm world) [1 :content] without
+                                      [(str "\n\n" now)
+                                       ;; the GM's world state shows the state, :weather too
+                                       (str "\"weather\":" (fmt/->json (weather/settings world)) ",")])))
+          (is (= (judge bare) (update-in (judge world) [1 :content] without [(str judge-now "\n")]))))
+        (testing "the recent weather follows the line when the state has it, and nowhere without weather"
+          (let [text "LATELY-TEXT"
+                lately (assoc-in world [:state :weather :lately] text)
+                lately-line (prompts/render world "weather/lately.md" {:lately text})
+                judge-lately (prompts/render world "judges/scene-weather-lately.md" {:lately text})]
+            (is (str/includes? (:content (second (agent lately))) (str now "\n" lately-line)))
+            (is (str/includes? (:content (second (gm lately))) (str now "\n" lately-line)))
+            (is (str/includes? (:content (second (judge lately))) (str judge-now "\n" judge-lately)))
+            (is (= (agent bare) (agent (assoc-in bare [:state :weather :lately] text))))))
+        (testing "a scenario's own :weather state without a source is not weather"
+          (let [other (assoc-in bare [:state :weather] {:tmax 18.0 :desc "fair"})]
+            (is (nil? (weather/line other)))
+            (is (= (:content (second (agent bare))) (:content (second (agent other))))))))
+      (finally (e/stop-run run)))))

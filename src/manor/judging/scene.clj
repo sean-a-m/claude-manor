@@ -18,6 +18,7 @@
             [manor.core.physical.changes :as physical-changes]
             [manor.core.space :as space]
             [manor.prompts :as prompts]
+            [manor.weather :as weather]
             [manor.world :as w]))
 
 (def max-physical
@@ -276,6 +277,7 @@
       {:role "user"
        :content (str "# The activity\n\n"
                      "- Time: " (clock/world-label world (:round world)) "\n"
+                     (apply str (map #(str % "\n") (weather/lines world "judges/scene-weather.md" "judges/scene-weather-lately.md")))
                      (when act? "- An immediate act, a few minutes: done to the people named, judged at once\n")
                      (if act? "- Actor: " "- Worker: ") (:name worker) (when-not (str/blank? (:persona worker)) (str ". " (:persona worker))) "\n"
                      "- Place: " (:name (space/location world (:place job)) (:place job)) "\n"

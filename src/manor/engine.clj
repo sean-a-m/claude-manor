@@ -46,7 +46,6 @@
             [manor.core.calendar :as calendar]
             [manor.core.conversation :as conversation]
             [manor.core.custody :as custody]
-            [manor.judging.conversation :as conversation-judge]
             [manor.core.goals :as goals]
             [manor.core.journal :as journal]
             [manor.core.inner :as inner]
@@ -57,6 +56,7 @@
             [manor.judging.activity-check :as activity-check]
             [manor.judging.portion :as portion]
             [manor.judging.find :as item-find]
+            [manor.judging.relations :as relations-judge]
             [manor.judging.scene :as item-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.steward :as item-steward]
@@ -178,14 +178,12 @@
 
 (defn- mock-llm
   "The scenario policy handles characters. Work uses :mock-judge (or the
-  default), and the conversation judge :mock-conversation-judge (or
-  manor.judging.conversation/mock-judge); internal adjudication
-  queries use their registered :mock, never a live provider; speaking turns
-  in a conversation use :mock-conversation, falling back to
-  manor.core.conversation/mock-default; answers to an :ask action use
-  :mock-asked, falling back to the asking's own :mock; the tidy judge uses :mock-tidy
-  (or manor.judging.tidy/mock-tidy). Character policies need not
-  know about these calls."
+  default); internal adjudication queries use their registered :mock, never
+  a live provider; speaking turns in a conversation use :mock-conversation,
+  falling back to manor.core.conversation/mock-default; answers to an :ask
+  action use :mock-asked, falling back to the asking's own :mock; the tidy
+  judge uses :mock-tidy (or manor.judging.tidy/mock-tidy). Character
+  policies need not know about these calls."
   [scenario]
   (let [policy (conversation-mock scenario (or (:mock-policy scenario) (constantly nil)))
         judge (or (:mock-judge scenario) item-judge/mock-judge)]
@@ -196,11 +194,22 @@
                   :steward ((or (:mock-steward scenario) item-steward/mock-steward) ctx)
                   :tidy ((or (:mock-tidy scenario) tidy/mock-tidy) ctx)
                   :place-review ((or (:mock-place-review scenario) place-review/mock-review) ctx)
-                  :conversation-judge ((or (:mock-conversation-judge scenario) conversation-judge/mock-judge) ctx)
                   :adjudicator (if-let [mock (get-in scenario [:adjudicators (:task ctx) :mock])]
                                  (mock ctx)
                                  (throw (ex-info "adjudicator needs a mock responder" {:task (:task ctx)})))
                   (policy ctx))))))
+
+(defn- mock-decide-policy
+  "The mock decider's policy: neutral answers (2.0) as the base for
+  relations decisions, with the scenario's :mock-decide overriding any
+  answered questions."
+  [scenario]
+  (let [custom (:mock-decide scenario)]
+    (fn [request]
+      (let [base (when (= :relations (get-in request [:ctx :kind]))
+                   (relations-judge/mock-answers request))
+            over (when custom (custom request))]
+        (if base (merge base over) over)))))
 
 (defn- make-llm [scenario opts ctx]
   (or (:llm-impl opts)
@@ -218,7 +227,7 @@
      :opts opts
      :actions (all-actions scenario opts)
      :llm (make-llm scenario opts {:run-id id :run-dir dir})
-     :decider (or (:decider-impl opts) (decisions/for-run (:llm opts) (:mock-decide scenario)))
+     :decider (or (:decider-impl opts) (decisions/for-run (:llm opts) (mock-decide-policy scenario)))
      :mcp (mcp/pool (mcp/server-configs (:mcp-servers scenario) (mcp/local-config) (:mcp-servers opts))
                     {:run-id id :run-dir dir})
      :world (atom (w/new-world))
@@ -472,11 +481,9 @@
   (see items/Aspects and items/Impediments), its :physical either (see
   physical/Starting), its :inner doesn't fit the scenario's (see inner/problem),
   or its :relations aren't well formed (see relations/shape-problem; whom they
-  name is checked once the cast is spawned, by `check-relations!`). A
-  scenario's :relations need its :inner: the same judges change both."
+  name and their axes/bounds are checked once the cast is spawned, by
+  `check-relations!`)."
   [scenario agents]
-  (when (and (:relations scenario) (not (:inner scenario)))
-    (throw (ex-info "the scenario has :relations without :inner" {})))
   (when-let [ps (seq (for [{:keys [name aspects inner] :as a} agents
                            p [(when (contains? a :aspects) (items/aspects-problem aspects))
                               (when (contains? a :impediments) (items/impediments-problem (:impediments a)))
@@ -492,14 +499,15 @@
 
 (defn- check-relations!
   "Throw if a starting agent's :relations name anyone but other people of
-  the spawned cast, or hold too many entries (see relations/problem).
-  `holders` are [[name id relations] ...]."
+  the spawned cast, or use unknown axes or out-of-range scores (see
+  relations/problem). `holders` are [[name id relations] ...]."
   [scenario world holders]
-  (when-let [ps (seq (for [[name id rs] holders
-                           :let [p (relations/problem (:relations scenario) world id rs)]
-                           :when p]
-                       (str "agent " (pr-str name) ": " p)))]
-    (throw (ex-info (str "bad :agents from :init: " (str/join "; " ps)) {:problems (vec ps)}))))
+  (let [cfg (relations/config world (:relations scenario))]
+    (when-let [ps (seq (for [[name id rs] holders
+                             :let [p (relations/problem cfg world id rs)]
+                             :when p]
+                         (str "agent " (pr-str name) ": " p)))]
+      (throw (ex-info (str "bad :agents from :init: " (str/join "; " ps)) {:problems (vec ps)})))))
 
 (defn- spawn-at-start
   "A starting agent's events. One marked :away? (see manor.core.worldfile) is
@@ -583,7 +591,8 @@
           holders (filterv #(seq (nth % 2)) spawned)]
       (when (seq holders)
         (check-relations! scenario @(:world run) holders)
-        (run/emit! run (relations/starting-events (:relations scenario) (map rest holders)))))
+        (run/emit! run (relations/starting-events (relations/config @(:world run) (:relations scenario))
+                                                  (map rest holders)))))
     (when (:items scenario)
       (check-items! @(:world run) items)
       (run/emit! run (items/init-events items)))

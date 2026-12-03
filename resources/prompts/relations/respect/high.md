@@ -1,0 +1,1 @@
+{{name}} is capable and sharp; take their moves and judgment seriously rather than brushing them aside.

@@ -1,0 +1,1 @@
+{{name}}'s judgment and competence are weak; treat their assurances and suggestions skeptically rather than taking their lead.

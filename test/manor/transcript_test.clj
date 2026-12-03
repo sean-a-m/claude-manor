@@ -32,18 +32,20 @@
         (is (re-find #"- \*\*lord-claudeworth\*\* pass .*\n  - engine: done\n" md))
         (is (not (str/includes? md "didn't record replies")))))
     (testing "each llm log entry has its time and its tools' digests"
-      (let [calls (store/read-llm (:dir run))]
-        (is (seq calls))
-        (doseq [{:keys [at tools tool-digests usage] :as call} calls]
+      (let [calls (store/read-llm (:dir run))
+            chat-calls (remove :decision? calls)]
+        (is (seq chat-calls))
+        (doseq [{:keys [at] :as call} calls]
           (is (inst? (Instant/parse at)))
+          (is (not (contains? call :provider)))
+          (is (not (contains? call :generation-id))))
+        (doseq [{:keys [tools tool-digests usage]} chat-calls]
           (is (= tools (mapv :name tool-digests)))
           (is (every? #(re-matches #"[0-9a-f]{16}" (:hash %)) tool-digests))
           (is (every? (comp pos? :chars) tool-digests))
-          (is (= 0 (:cached-tokens usage)))
-          (is (not (contains? call :provider)))
-          (is (not (contains? call :generation-id))))
+          (is (= 0 (:cached-tokens usage))))
         (testing "a tool sent unchanged in two calls has the same digest"
-          (let [by-name (group-by :name (mapcat :tool-digests calls))
+          (let [by-name (group-by :name (mapcat :tool-digests chat-calls))
                 pass-digests (set (by-name "pass"))]
             (is (< 1 (count (by-name "pass"))))
             (is (= 1 (count pass-digests)))))))

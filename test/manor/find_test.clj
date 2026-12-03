@@ -732,7 +732,7 @@
                       (assoc-in [:agents "ben" :notes] [{:round 1 :text "Ben's private note"}])
                       (assoc-in [:agents "ben" :situation] "Ben's private situation")
                       (assoc-in [:agents "ben" :inner] {:mood "Ben's private mood"})
-                      (assoc-in [:agents "ben" :relations] {"ada" [{:feeling "Ben's private feeling"}]})
+                      (assoc-in [:agents "ben" :relations] {"ada" {:scores {:warmth -5.0} :bands {:warmth :low}}})
                       (assoc-in [:agents "ben" :appearance] "a lanky man in a waistcoat")
                       (assoc-in [:agents "ben" :role] :lodger)
                       (assoc-in [:state :positions :lodger] {:title "Lodger"}))
@@ -743,7 +743,7 @@
                 {:id "cal" :name "Cal" :dead true :carrying [{:id "watch" :name "Watch"}]}]
                (:people data)))
         (is (not-any? #(str/includes? text %)
-                      ["Ben's private nature" "Ben's private note" "Ben's private situation" "Ben's private mood" "Ben's private feeling"])))
+                      ["Ben's private nature" "Ben's private note" "Ben's private situation" "Ben's private mood" "warmth"])))
       (finally (e/stop-run run)))))
 
 (deftest conversation-rules-say-find-then-take

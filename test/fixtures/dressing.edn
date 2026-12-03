@@ -24,14 +24,13 @@
   {:name "Dawson" :role :maid :location "bedroom"
    :persona "Lady Ashby's maid, quick with a comb."
    :appearance "A neat woman of thirty in a black dress and a white cap."
-   :relations {"lady-ashby" [{:feeling "anxious to please"
-                              :because "Lady Ashby found fault with your work on her hair yesterday"}]}}
+   :relations {"lady-ashby" {:warmth -1.0 :respect 4.0}}}
   {:name "Mrs Pell" :role :cook :location "kitchen"
    :persona "The cook, who has been at the range since noon."
    :appearance "A stout woman, usually in a print frock and a white apron."
    :aspects {:apron "spattered with grease"}
    :inner {:body "aching feet after a long day" :worry "whether the fish will keep"}
-   :relations {"dawson" [{:feeling "put out" :because "Dawson took the last of the hot water for her ladyship's bath"}]}}]
+   :relations {"dawson" {:warmth -4.0 :trust -1.0}}}]
 
  :items
  [{:id "dressing-table" :name "Dressing table" :place "bedroom" :fixed? true :desc "A walnut dressing table with a swing glass."}

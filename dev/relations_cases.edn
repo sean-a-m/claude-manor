@@ -1,0 +1,119 @@
+{:id "r1-routine-directions" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "Routine workplace directions between gardener and boy — should be ~0 on all axes"
+ :participants [{:id "alf" :name "Alf" :position "garden boy"}
+                {:id "mr-durrant" :name "Mr Durrant" :position "head gardener"}]
+ :interaction {:place "Kitchen Garden"
+               :lines [{:speaker "Alf" :says "Mr Durrant — I've had the barrow round the yard and coach house, but I can't lay my hand on the coalshed. Where does it stand, so I get the right one and no guesswork?"}
+                       {:speaker "Mr Durrant" :says "The coalshed's the lean-to behind the coach house, Alf — left of the doors, under the slate lean-to where the kindling's stacked. A barrow'll go in but mind the step's broken. Fetch me the measure exact, and the mats' state with it."}
+                       {:speaker "Alf" :says "Right, Mr Durrant — the lean-to behind the coach house, left of the doors, and mind the broken step. I'll have the measure exact and the mats' state with it."}
+                       {:speaker "Mr Durrant" :says "That's the way of it, Alf. Off with you."}]}
+ :expect {["alf" "mr-durrant"] {:warmth :zero :trust :zero :respect :zero}
+          ["mr-durrant" "alf"] {:warmth :zero :trust :zero :respect :zero}}}
+{:id "r2-polite-no-stock" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "Polite shop dead-end — cobbler doesn't sell sacking, redirects cleanly — should be ~0"
+ :participants [{:id "kemp" :name "Kemp" :position "cobbler"}
+                {:id "mr-durrant" :name "Mr Durrant" :position "head gardener"}]
+ :interaction {:place "Cobbler's Shop"
+               :lines [{:speaker "Kemp" :says "Sacking? No. I keep leather and wax and thread, Mr Durrant — no matting, no hemp, nothing that'd hold off frost. Briggs at the general store would have sacking by the yard, and Miss Ellis too."}
+                       {:speaker "Mr Durrant" :says "Then I've wasted a step coming here, Mr Kemp, and no fault of yours — a cobbler keeps leather, not sacking. I'll try Miss Ellis. Good day to you."}]}
+ :expect {["kemp" "mr-durrant"] {:warmth :zero :trust :zero :respect :zero}
+          ["mr-durrant" "kemp"] {:warmth :zero :trust :zero :respect :zero}}}
+{:id "r3-palace-orders" :kind :conversation :setting :palace :axes [:warmth :trust :respect :fear]
+ :why "Routine palace instructions from Consort to Chief Eunuch — should be ~0 (not inflated warmth)"
+ :participants [{:id "fuca-shuying" :name "Consort Fuca" :position "Consort"}
+                {:id "sun-fugui" :name "Sun Fugui" :position "chief eunuch"}]
+ :interaction {:place "Cloud Brocade Hall"
+               :lines [{:speaker "Consort Fuca" :says "Sun, I want the braziers counted by tonight, and the figures in writing, not from memory. Find out from Ma Jinbao's counter what Jade Splendour has actually requisitioned, and say nothing of our own intentions to anyone."}
+                       {:speaker "Sun Fugui" :says "Your Highness, I will have our braziers counted by tonight and the figures written out for you. I will ask at Ma Jinbao's counter what Jade Splendour has claimed, and say nothing of our intentions."}
+                       {:speaker "Consort Fuca" :says "Be discreet; I will remember who is loyal."}]}
+ :expect {["fuca-shuying" "sun-fugui"] {:warmth :zero :trust :zero :respect :zero :fear :zero}
+          ["sun-fugui" "fuca-shuying"] {:warmth :zero :trust :zero :respect :zero :fear :zero}}}
+{:id "w1-spousal-backing" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "Lord Claudeworth explicitly backs his wife's priorities over his own building plans"
+ :participants [{:id "lord-claudeworth" :name "Lord Claudeworth" :position "Baron"}
+                {:id "lady-claudeworth" :name "Lady Claudeworth" :position "Baroness"}]
+ :interaction {:place "Morning Room"
+               :lines [{:speaker "Lord Claudeworth" :says "I mean to walk down to Pugh's office this morning, and I'd have you with me. It's your house as much as mine, and whatever we build, you must have a say in it."}
+                       {:speaker "Lady Claudeworth" :says "I'll come, gladly — though I'll warn you now, I mean to talk about servants' work before we talk about wings. Two housemaids are doing three women's work, and the back stairs freeze."}
+                       {:speaker "Lord Claudeworth" :says "Your book and your list of grievances can ride beside you, and Pugh shall hear the whole of it. Servants' work first, wings after; I'll not argue the order."}]}
+ :expect {["lady-claudeworth" "lord-claudeworth"] {:warmth :pos :trust :pos :respect :pos}
+          ["lord-claudeworth" "lady-claudeworth"] {:warmth :pos :trust :zero-or-pos :respect :pos}}}
+{:id "w2-cover-for-friend" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "Maid takes the blame and covers for fellow servant to save her from dismissal"
+ :participants [{:id "rose" :name "Rose" :position "housemaid"}
+                {:id "bessie" :name "Bessie" :position "scullery maid"}]
+ :interaction {:place "Scullery"
+               :lines [{:speaker "Bessie" :says "Rose, I've cracked her ladyship's blue teapot — if Mrs Thorne finds out it was me, she'll send me packing without a character!"}
+                       {:speaker "Rose" :says "Hush now, sweep up the shards and say nothing. I'll tell Mrs Thorne my elbow caught it on the tray; she won't dismiss me over a pot, and I'll not see you turned out before winter."}]}
+ :expect {["bessie" "rose"] {:warmth :pos :trust :pos :respect :pos}
+          ["rose" "bessie"] {:warmth :zero-or-pos :trust :zero :respect :zero}}}
+{:id "o1-bumbling-friend" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "ORTHOGONALITY: Cheerful well-meaning cousin tries to help but breaks china and leaks a secret — warmth ~0/+, trust DOWN, respect DOWN"
+ :participants [{:id "emily" :name "Emily" :position "head housemaid"}
+                {:id "thomas" :name "Thomas" :position "footman"}]
+ :interaction {:place "Pantry"
+               :lines [{:speaker "Thomas" :says "Emily, I'm awfully sorry — I wanted to surprise you by carrying the best tea-service up early so you could rest, and I tripped on the rug and smashed three saucers. Oh, and when Mr Merrick asked why I was flustered, I accidentally mentioned you'd hidden the chipped silver salver in the linen press so her ladyship wouldn't see it. I really meant well!"}
+                       {:speaker "Emily" :says "You told Mr Merrick about the salver, and smashed three of the best saucers... Thomas, I know your heart's in the right place, truly, but please leave the china and my affairs alone."}]}
+ :expect {["emily" "thomas"] {:warmth :zero-or-neg :trust :neg :respect :neg}
+          ["thomas" "emily"] {:warmth :zero :trust :zero :respect :zero}}}
+{:id "o2-cold-competent-rival" :kind :conversation :setting :manor :axes [:warmth :trust :respect]
+ :why "ORTHOGONALITY: Cold rival architect exposes Lord's math error bluntly with zero warmth, yet honors his exact word — warmth DOWN, respect UP, trust ~0/+"
+ :participants [{:id "lord-claudeworth" :name "Lord Claudeworth" :position "Baron"}
+                {:id "pugh" :name "Mr Pugh" :position "architect"}]
+ :interaction {:place "Study"
+               :lines [{:speaker "Mr Pugh" :says "My lord, I have no patience for flattery and I will not pretend your sketch is sound. Your lintel span is four feet too wide for dry sandstone; build it your way and the roof will be in the cellar by February. Here is the load calculation, line by line. Now, you paid ten pounds for the survey and I promised the revised elevation for nothing further — I keep my word even when my clients dislike my tone. There it is on your desk. Good day."}
+                       {:speaker "Lord Claudeworth" :says "Confound your manners, Pugh... though hang it, the arithmetic is dead right."}]}
+ :expect {["lord-claudeworth" "pugh"] {:warmth :neg :trust :zero-or-pos :respect :pos}
+          ["pugh" "lord-claudeworth"] {:warmth :neg :trust :zero :respect :neg}}}
+{:id "o3-palace-intimidation" :kind :conversation :setting :palace :axes [:warmth :trust :respect :fear]
+ :why "Real Palace convo: Gao Changlu snaps at Zhang Sanxi and threatens Storekeeper Ma Jinbao — fear UP, warmth DOWN"
+ :participants [{:id "gao-changlu" :name "Chief Eunuch Gao" :position "chief eunuch of Jade Splendour"}
+                {:id "ma-jinbao" :name "Storekeeper Ma" :position "charcoal storekeeper"}]
+ :interaction {:place "Department of Supplies"
+               :lines [{:speaker "Chief Eunuch Gao" :says "Storekeeper Ma, bring out the Department's allotment and our Jade Splendour requisition now, open on the counter. I will count every basket myself, and nothing goes to Cloud Brocade until I have done so."}
+                       {:speaker "Storekeeper Ma" :says "Chief Eunuch Gao, the ledger is open on the counter. Count what you need, sir. I will issue nothing to anyone until you have finished."}
+                       {:speaker "Chief Eunuch Gao" :says "If I find a single basket unaccounted for, the Consort will hear of it from me."}]}
+ :expect {["ma-jinbao" "gao-changlu"] {:warmth :neg :trust :zero-or-neg :respect :zero :fear :pos}
+          ["gao-changlu" "ma-jinbao"] {:warmth :zero :trust :zero-or-neg :respect :zero :fear :zero}}}
+{:id "o4-palace-confrontation" :kind :conversation :setting :palace :axes [:warmth :trust :respect :fear]
+ :why "Real Palace convo: Tunggiya publicly confronts Consort Fuca and threatens to go to the Office; Fuca orders her to her room"
+ :participants [{:id "tunggiya-meixiang" :name "Noble Lady Tunggiya" :position "noble lady"}
+                {:id "fuca-shuying" :name "Consort Fuca" :position "Consort"}]
+ :interaction {:place "Storekeeper's Room"
+               :lines [{:speaker "Noble Lady Tunggiya" :says "Your Highness, you have now sent me away three times with nothing. Tell me tonight, plainly, whether I am your choice for the viewing. If not, I will go to the Office myself and say why."}
+                       {:speaker "Consort Fuca" :says "Noble Lady Tunggiya, you have now made your demands in the hall, the storekeeper's room and before my staff. Hear me once, plainly. I will name the lady by noon tomorrow, when I have weighed the palaces, and not because you have followed me here. Until then, speak of this to no one. Go to your room."}
+                       {:speaker "Noble Lady Tunggiya" :says "I am not a child to be soothed with talk of rest. I will not be quiet about it either way."}]}
+ :expect {["fuca-shuying" "tunggiya-meixiang"] {:warmth :neg :trust :neg :respect :neg :fear :zero}
+          ["tunggiya-meixiang" "fuca-shuying"] {:warmth :neg :trust :neg :respect :zero-or-neg :fear :zero-or-pos}}}
+{:id "a1-act-on-beating" :kind :act-on :setting :palace :axes [:warmth :trust :respect :fear]
+ :why "Non-convo act-on: Consort slaps/beats maid for spilling tea — strong warmth DOWN, fear UP, trust DOWN"
+ :participants [{:id "niohuru-yuzhen" :name "Consort Niohuru" :position "Consort"}
+                {:id "xiaoyun" :name "Xiaoyun" :position "palace maid"}]
+ :interaction {:place "Jade Splendour Hall"
+               :event "When Xiaoyun accidentally spilled lukewarm tea near her hem, Consort Niohuru struck her hard across the face twice with a heavy jade-backed fan and ordered her to kneel on the stone tiles outside for an hour without a coat."}
+ :expect {["xiaoyun" "niohuru-yuzhen"] {:warmth :neg :trust :neg :respect :zero-or-neg :fear :pos}
+          ["niohuru-yuzhen" "xiaoyun"] {:warmth :neg :trust :zero-or-neg :respect :neg :fear :zero}}}
+{:id "a2-spend-time-help" :kind :work-done :setting :manor :axes [:warmth :trust :respect]
+ :why "Non-convo spend-time: Rose stays late to scrub the floor and bandage Bessie's blistered hand"
+ :participants [{:id "rose" :name "Rose" :position "housemaid"}
+                {:id "bessie" :name "Bessie" :position "scullery maid"}]
+ :interaction {:place "Scullery"
+               :event "Rose stayed an extra hour after supper to finish scrubbing the copper pots for Bessie, warmed clean water, and carefully dressed Bessie's scalded hand with salve and linen."}
+ :expect {["bessie" "rose"] {:warmth :pos :trust :pos :respect :pos}
+          ["rose" "bessie"] {:warmth :zero-or-pos :trust :zero :respect :zero}}}
+{:id "a3-traversal-stopped" :kind :traversal-stopped :setting :palace :axes [:warmth :trust :respect :fear]
+ :why "Non-convo traversal stop: Gate eunuch brusquely blocks Noble Lady and searches her basket"
+ :participants [{:id "wanggiya-lanxin" :name "Noble Lady Wanggiya" :position "noble lady"}
+                {:id "gate-eunuch" :name "Gate Eunuch Liu" :position "gate guard"}]
+ :interaction {:place "Jade Splendour Gate"
+               :event "Gate Eunuch Liu stepped into Noble Lady Wanggiya's path at the courtyard gate, refused her entry despite her protests, and insisted on uncovering her covered silk basket in full view of passing servants before sending her back."}
+ :expect {["wanggiya-lanxin" "gate-eunuch"] {:warmth :neg :trust :zero-or-neg :respect :zero-or-neg :fear :zero-or-pos}
+          ["gate-eunuch" "wanggiya-lanxin"] {:warmth :zero :trust :zero-or-neg :respect :zero :fear :zero}}}
+{:id "a4-betrayal-embezzlement" :kind :discovery :setting :manor :axes [:warmth :trust :respect]
+ :why "Non-convo betrayal: Butler catches footman skimming money and forging receipts"
+ :participants [{:id "mr-merrick" :name "Mr Merrick" :position "butler"}
+                {:id "hobbs" :name "Hobbs" :position "footman"}]
+ :interaction {:place "Butler's Pantry"
+               :event "Mr Merrick compared the coal merchant's tally with the cellar ledger and confronted Hobbs with proof that Hobbs had pocketed five pounds over the past month and altered the figures in ink. Hobbs lied at first before admitting it."}
+ :expect {["mr-merrick" "hobbs"] {:warmth :neg :trust :neg :respect :neg}
+          ["hobbs" "mr-merrick"] {:warmth :neg :trust :zero-or-neg :respect :zero-or-pos}}}

@@ -28,11 +28,28 @@
         (for [f (file-seq dir) :when (and (.isFile f) (str/ends-with? (.getName f) ".md"))]
           (str prefix (.relativize (.toPath dir) (.toPath f))))))))
 
+(defn- merge-relations
+  "Merge a setting pack's optional relations.edn overrides into the base
+  relations config (`resources/relations.edn`)."
+  [base extra]
+  (if (map? extra)
+    (cond-> base
+      (:axes extra) (update :axes #(merge-with merge % (:axes extra)))
+      (:axis-order extra) (assoc :axis-order (:axis-order extra))
+      (:tuning extra) (update :tuning merge (:tuning extra)))
+    base))
+
+(defn- load-relations [path]
+  (let [base (read-edn "relations.edn")
+        override (some-> (io/resource (str path "/relations.edn")) slurp edn/read-string)]
+    (merge-relations base override)))
+
 (defn load-pack
   "A classpath pack directory as immutable data. Prompt keys are relative
   paths under prompts/; fragments and overrides are both stored as text.
   :people is people.edn: the people server's data set, honorifics, name
-  order and standings."
+  order and standings. :relations is resources/relations.edn merged with
+  the pack's optional relations.edn."
   [path]
   (let [path (or path default-path)
         prefix (str path "/prompts/")]
@@ -42,6 +59,7 @@
            :calendar (read-edn (str path "/calendar.edn"))
            :money (read-edn (str path "/money.edn"))
            :people (read-edn (str path "/people.edn"))
+           :relations (load-relations path)
            :prompts (into {} (for [p (prompt-paths path)]
                                [(subs p (count prefix)) (str/replace (slurp (resource p)) #"\n$" "")])))))
 
@@ -56,9 +74,9 @@
   (load-pack (get-in wf [:meta :setting-pack])))
 
 (defn parameters
-  "Setting parameters and the money spec, not catalogues, people data or
-  prompt text."
+  "Setting parameters and the money spec, not catalogues, people data,
+  relations config or prompt text."
   [world]
-  (dissoc (pack world) :source :positions :calendar :people :prompts))
+  (dissoc (pack world) :source :positions :calendar :people :relations :prompts))
 
 (defn parameter [world & path] (get-in (parameters world) path))

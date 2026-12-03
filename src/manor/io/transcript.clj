@@ -30,14 +30,15 @@
 (defn- visibility [{v :visible-to}]
   (if (set? v) (str/join "," (sort v)) (name v)))
 
-(defn- recorded? [call] (contains? call :replies))
+(defn- recorded? [call] (or (:decision? call) (contains? call :replies)))
 
 (defn- replies
   "What the engine sent back after `call`: its recorded :replies, or for
   older runs the messages the next call of the same turn adds after the
-  call's own response (nil for a turn's last call)."
+  call's own response (nil for a turn's last call or a decision call)."
   [call next-call]
-  (cond (recorded? call) (:replies call)
+  (cond (:decision? call) nil
+        (contains? call :replies) (:replies call)
         next-call (drop (inc (count (:messages call))) (:messages next-call))))
 
 (defn- one-line [s] (str/replace (str s) #"\s*\n\s*" " "))

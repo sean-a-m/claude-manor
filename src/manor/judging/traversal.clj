@@ -25,7 +25,6 @@
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
-            [manor.core.relations :as relations]
             [manor.core.space :as space]
             [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
@@ -169,33 +168,18 @@
   without limit, and a question has a size limit."
   [:sex :manner :persona :situation :circumstances :goals :inner :temperament])
 
-(defn- feelings
-  "`id`'s feelings toward everyone they have any about, by name: the latest
-  entries a judge sees (manor.core.relations/judge-view), or nil."
-  [world id]
-  (let [others (keys (:relations (w/agent world id)))]
-    (not-empty (into (array-map)
-                     (for [[other entries] (relations/judge-view world id others)]
-                       [(:name (w/agent world other) other) entries])))))
-
 (defn- walker-entry
-  "The walker as the decision model reads them: everything, to keep it
-  simple (the user, 2026-11-30). What anyone sees (`shown-person`), what
-  the engine holds besides (`own-keys`: who they are, their situation and
-  circumstances, goals, inner state, temperament), their :feelings toward
-  others, :recent, what they lately saw (`seen-lately`), and :with_them,
-  the people in their party (manor.core.custody/party), each as others see
-  them. So the model judges with more than the person on the way could
-  know of them; the question asks it to take the walker as that person
-  would."
+  "The walker as the decision model reads them: what anyone sees
+  (`shown-person`), what the engine holds besides (`own-keys`: who they are,
+  their situation and circumstances, goals, inner state, temperament),
+  :recent, what they lately saw (`seen-lately`), and :with_them, the people
+  in their party (manor.core.custody/party), each as others see them."
   [world events walker]
   (let [a (w/agent world walker)
         own (into {} (filter (fn [[_ v]] (if (coll? v) (seq v) (some? v))) (select-keys a own-keys)))
-        feelings (feelings world walker)
         lately (seen-lately world events walker)
         party (:people (custody/party world walker))]
     (cond-> (merge (shown-person world walker) own)
-      feelings (assoc :feelings feelings)
       lately (assoc :recent lately)
       (seq party) (assoc :with_them (mapv #(shown-person world %) party)))))
 

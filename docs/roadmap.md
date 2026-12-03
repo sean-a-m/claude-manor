@@ -1268,6 +1268,31 @@ searcher declined to search), and someone told of a hidden place in talk still c
 hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
 section 10).
 
+### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
+
+Design, calibration, and real-run results: [relations-jev-design.md](relations-jev-design.md)
+(originating from `docs/investigations/jev-cost-audit.md`). Replaced the prose relations queues and
+the `conversation-judge` LLM call with Jev-scored directional numeric axes (`resources/relations.edn`,
+overridable per setting pack such as `resources/settings/qing-palace/relations.edn`'s unipolar
+`:fear`), pure modular score math (deadzone, scaling, directional asymmetry, band hysteresis,
+temperament multiplier hook, no overnight decay), and belief-framed notes rendered under
+`### Your view of others` in `## Your records` (`resources/prompts/relations/<axis>/<band>.md`).
+Triggered after `converse` and multi-person `scene-judge` work/`act-on` (outside the world lock).
+`/relations` redesigned as a compact sticky-header score matrix; `:feelings` dropped from
+`traversal.clj`; `palace-court.edn` migrated to starting numeric scores. Verified in an 8-round
+Haiku run (`old-test-runs/palace-court-relations-jev-haiku-8r`, $0.7682 total): 24 `decision/relations`
+calls cost $0.0055 (0.71% of run cost, $0.00023/call), 0 `conversation-judge` calls, 0 failures, 27
+organic band crossings including `:fear`.
+
+Left (design section 11):
+- **Revisit `:inner` (`mood`, `mind`, `body`):** no longer updated from conversations (still active
+  on `scene-judge` and `steward`); decide later whether to move `:inner` to Jev axes or retire it.
+- **Additional triggers:** hook `update-relations!` into `traversal/stopped` (`stop-them`),
+  `appoint`/`dismiss`, `engage`/`send-away`, and `ask-along` refusals.
+- **Witness reactions:** optional `(witness -> actor)` updates on dramatic public acts.
+- **Tuning:** populate the `:temperament` multiplier matrix and tune deadzone/band thresholds from
+  multi-day runs.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

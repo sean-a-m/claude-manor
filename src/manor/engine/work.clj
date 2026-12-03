@@ -34,6 +34,8 @@
     (run/emit! run (if ended
                      [(item-work/work-ended world job ended)]
                      (item-work/result-events world job (item-work/work-done world job work (:verdict result)) result))))
+  (when (and (not ended) (:verdict result))
+    (judges/update-work-relations! run @(:world run) job (:verdict result)))
   (doseq [hook (get-in run [:scenario :after-job])]
     (run/emit! run (hook @(:world run) job work result))))
 

@@ -16,7 +16,6 @@
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
             [manor.core.conversation :as conversation]
-            [manor.judging.conversation :as conversation-judge]
             [manor.core.items :as items]
             [manor.judging.find :as item-find]
             [manor.judging.scene :as item-judge]
@@ -578,9 +577,8 @@
       (finally (e/stop-run run)))))
 
 (deftest a-gagged-member-of-a-conversation-is-muffled
-  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id role step conversation] :as ctx}]
+  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id role step conversation]}]
                                           (cond (= role :gm) {:tool :done}
-                                                (= role :conversation-judge) (conversation-judge/mock-judge ctx)
                                                 conversation (if (= "crane" agent-id)
                                                                {:tool :reply :args {:text "It was Slade, the cook's cousin!"}}
                                                                {:tool :end-conversation})
@@ -594,12 +592,12 @@
             lines (filter #(= conv (get-in % [:data :conversation])) (e/events run))
             crane-said (first (filter #(and (= :agent/said (:type %)) (= "crane" (:actor %))) lines))
             muffled (first (filter #(= :person/muffled (:type %)) lines))
-            judged (first (filter #(= "conversation-judge" (:agent %)) (store/read-llm (:dir run))))
-            judge-saw (str/join "\n" (map :content (:messages judged)))]
+            judged (first (filter #(= "decision/relations" (:agent %)) (store/read-llm (:dir run))))
+            judge-saw (pr-str (:state judged))]
         (is (= #{"crane"} (:visible-to crane-said)))
         (is (= #{"will"} (:visible-to muffled)))
         (is (= {:sound :speech :at "butlers-pantry" :conversation conv} (:data muffled)))
-        (testing "the conversation judge sees the muffled line, not the words"
+        (testing "the relations decision sees the muffled line, not the words"
           (is (some? judged))
           (is (str/includes? judge-saw "only muffled noises come out"))
           (is (str/includes? judge-saw "Who did this?"))

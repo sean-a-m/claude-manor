@@ -1,0 +1,1 @@
+{{name}}'s words rarely match their aims; do not share plans, figures, secrets, or weaknesses with them, and verify anything they claim elsewhere. When they seem helpful or casual, assume they are fishing for advantage or setting you up.

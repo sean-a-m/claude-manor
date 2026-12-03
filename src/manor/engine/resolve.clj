@@ -70,17 +70,19 @@
           world @(:world run)
           {:keys [job work]} ((:judge-job action) world actor args)
           result (select-keys (judges/ask-judge run world job work (item-work/judged-things world job))
-                              [:verdict :failure :records])]
-      (locking (:world run)
-        (doseq [record! (:records result)] (record!))
-        (let [result (assoc (dissoc result :records) :job job :work work)
-              before (count @(:events run))]
-          (run/emit! run (mark-started-alone run @(:world run)
-                                             (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                                   ((:on-result action) @(:world run) actor args result))))
-          {:ok true :world @(:world run)
-           :reply (reply-text (a/reply action @(:world run) actor args
-                                       (assoc result :events (subvec @(:events run) before))))})))))
+                              [:verdict :failure :records])
+          reply (locking (:world run)
+                  (doseq [record! (:records result)] (record!))
+                  (let [result (assoc (dissoc result :records) :job job :work work)
+                        before (count @(:events run))]
+                    (run/emit! run (mark-started-alone run @(:world run)
+                                                       (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
+                                                             ((:on-result action) @(:world run) actor args result))))
+                    (reply-text (a/reply action @(:world run) actor args
+                                         (assoc result :events (subvec @(:events run) before))))))]
+      (when (:verdict result)
+        (judges/update-work-relations! run @(:world run) job (:verdict result)))
+      {:ok true :world @(:world run) :reply reply})))
 
 (defn prepare-action
   "Check structure and optional semantic admission before any effect or

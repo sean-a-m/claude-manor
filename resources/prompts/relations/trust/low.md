@@ -1,0 +1,1 @@
+You cannot rely on {{name}} to keep a confidence or hold up their end without oversight; keep sensitive matters to yourself and check what they tell you before acting on it.

@@ -4,19 +4,15 @@
   loaded from test/fixtures/dressing.edn, starting at 18:00, with the
   hamlet's sleep, rouse and check-time. Its mock judge changes people: work
   on others dresses their hair and pleases them, work on nothing else
-  changes the worker's dress, and the worker is tired from it, and the
-  people worked on are pleased with the worker; its mock
+  changes the worker's dress, and the worker is tired from it; its mock
   steward lets sleepers' hair down overnight, and they wake stiff with
-  their mood cleared; its mock conversation judge leaves each member
-  turning over what the others said in their hearing, and attentive to
-  each who spoke to them.
+  their mood cleared.
   With the mock policy Dawson does her ladyship's hair, Mrs Pell cooks, and
   Lady Ashby changes for dinner, has a word with Dawson (who answers) and
   goes to bed.
 
     clojure -M:dev:run dressing --mock --test --port 8091"
   (:require [manor.core.worldfile :as worldfile]
-            [manor.judging.conversation :as conversation-judge]
             [manor.judging.scene :as item-judge]
             [manor.judging.steward :as item-steward]
             [manor.core.items.work :as item-work]
@@ -70,10 +66,7 @@
                     (for [id here] {:person id :key "mood" :value (str "pleased with " worker-name "'s work")}))]
     (-> (item-judge/mock-judge ctx)
         (update-in [:args :changes] #(into (vec (remove (fn [c] (w/agent world (:thing c))) %)) people))
-        (assoc-in [:args :inner] (vec inner))
-        (assoc-in [:args :relations] (vec (for [id here]
-                                            {:person id :toward actor :feeling "pleased"
-                                             :because (str worker-name " dressed your hair")}))))))
+        (assoc-in [:args :inner] (vec inner)))))
 
 (defn mock-steward
   "items/mock-steward for things; each sleeper's hair is let down, and
@@ -88,25 +81,6 @@
                                           [k v] [["body" "stiff from the night"] ["mood" ""]]]
                                       {:person id :key k :value v})))))
 
-(defn mock-conversation-judge
-  "Each member who heard someone else's line is left turning over what the
-  last such speaker said (their open key `mind`), and attentive to each
-  speaker they heard."
-  [{:keys [world conversation lines]}]
-  (let [members (:members conversation)
-        heard (for [{:keys [actor] :as line} lines
-                    :when (= :agent/said (:type line))
-                    id (conversation-judge/heard-by members line)
-                    :when (not= id actor)]
-                [id actor])]
-    {:tool :react
-     :args {:summary "Each was left turning over what was said."
-            :inner (vec (for [[id actor] heard]
-                          {:person id :key "mind" :value (str "turning over what " (:name (w/agent world actor)) " said")}))
-            :relations (vec (for [[id actor] (distinct heard)]
-                              {:person id :toward actor :feeling "attentive"
-                               :because (str (:name (w/agent world actor)) " spoke to you")}))}}))
-
 (def scenario
   {:name :dressing
    :init (fn [opts] (assoc (worldfile/load-world (or (:world-file opts) world-file)) :state {}))
@@ -117,9 +91,8 @@
    :actions hamlet/actions
    :items {:steward {:at "02:00" :idle-hours 4 :max-per-call 8}}
    :inner {:keys {:mood "their spirits now" :body "how their body is, as only they know it"} :open 2}
-   :relations {:keep 4}
+   :relations {}
    :mock-policy mock-policy
    :mock-judge mock-judge
    :mock-steward mock-steward
-   :mock-conversation mock-conversation
-   :mock-conversation-judge mock-conversation-judge})
+   :mock-conversation mock-conversation})

@@ -46,6 +46,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phases 1 to 4 built and mock-tested (the data, seen from both places, a walk meets them: the decision model judges whether one stops a walker, who then stays in the place before it; a judged act or job changes a record's aspects); a real run (phase 5) and the open questions in its section 6 remain; roadmap B31 |
 | `docs/hidden-knowledge-design.md` | hidden places and items that only some people know of (a `:hidden?` tag, a knowledge table per person, each agent's world projected before any view is built); design agreed, phases 1 to 7 built and mock-tested (`manor.knowledge`, the world file's `:hidden?` and `:knowledge` on the fixture `test/fixtures/hidden.edn`, learning from state in `emit!`, sub-files, every agent prompt built from what that person knows, with the `hidden: true` mark and its rules sentence, actions checked and answered on the actor's projection, routes and `find-person` on the mover's or seeker's projection, `find` rolling for a hidden thing the searcher doesn't know); `palace-court` has hidden things and two real runs are reviewed (its sections 13 and 14: two faults found and fixed, a knower finding the person in a hidden room seen; a `find` that comes on a hidden thing and learning from talk not yet); the build order is its section 12; roadmap B32 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
+| `docs/relations-jev-design.md` | Jev-scored numeric-axis relations and belief-framed notes (`manor.core.relations`, `manor.judging.relations`), replacing prose relations and `conversation-judge`; built and real-run verified (`old-test-runs/palace-court-relations-jev-haiku-8r`, section 12), deferred follow-ups in section 11 (revisiting `:inner`, extra triggers, witness updates, temperament tuning); roadmap B33 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 
@@ -199,8 +200,9 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
     journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
     inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
-    relations.clj  relations: per person, a capped queue of judged feelings toward each other person (checks,
-                   views, :person/relations-changed)
+    relations.clj  relations: per person, directional numeric axis scores & hysteresis bands (`resources/relations.edn`,
+                   per-pack overrides), pure modular score math, belief-note prompt rendering (`resources/prompts/relations/`),
+                   `:person/relations-changed`, `:relations/failed` (docs/relations-jev-design.md)
     calendar.clj   the in-world schedule: validation, commands, lifecycle and safe projections
     people.clj     people and traits: making a person (the people server's record, then the appearance and
                    polish writers), the prompt's "Your nature", roll-cast!
@@ -214,7 +216,9 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   -- judging: checked model calls about the scene, and the item actions that use them --
   judging/
     scene.clj      the scene judge (its request, tool and checked verdict)
-    conversation.clj the conversation judge (its request, tool, checked verdict and events)
+    relations.clj  Jev-scored interpersonal relation shifts (`request`, `apply-answers`, `mock-answers`,
+                   `conversation-interaction`, `work-interaction`; templates in `resources/prompts/decisions/relations/`;
+                   calibration harness `dev/relations_eval.clj`, behavioral harness `dev/relations_behavior_eval.clj`)
     find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
     place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
                    and aspects where now false (docs/archived/descriptions-design.md)
@@ -253,9 +257,9 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
   engine/        its parts, lowest first: prompt (builds agent/GM requests; agent-view = observe + identity +
                  location), run (the run's state, emit!), models (making and recording
-                 model calls), judges (checked narrow calls: work and conversation judges, steward,
+                 model calls), judges (checked narrow calls: work judge, Jev relations updates, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations and their judge), seat (one seat's turn), plain (the plain
+                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations and their relations update), seat (one seat's turn), plain (the plain
                  interface: a character's text, made into tool calls by the interpreter), work (the tidy
                  pass, jobs ending, the steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc

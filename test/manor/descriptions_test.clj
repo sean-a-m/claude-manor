@@ -73,9 +73,9 @@
                                                            world things nil job))
                              "is gone or put away"))))
       (testing "a planned work's job has no redescribed"
-        (is (not (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false nil true)))
+        (is (not (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false true)))
                             :redescribed)))
-        (is (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false nil false)))
+        (is (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false false)))
                        :redescribed)))
       (testing "an immediate act can't rewrite descriptions: the key is dropped"
         (let [act {:act? true :id "act-1" :place "hall" :actor "ben" :items [] :people ["ada"]}

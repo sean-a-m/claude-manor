@@ -98,11 +98,12 @@
 
 (defn interpreter-view
   "The agent's view as the interpreter is given it: `prompt/agent-view`
-  without their inner state and their feelings toward others. It needs
-  only who and what they can mean, and those invite it to act for them."
+  without their inner state (their view of others sits outside `agent-view`
+  as a record section and is never sent to the interpreter). It needs only
+  who and what they can mean, and inner state invites it to act for them."
   [scenario world agent-id]
   (update (prompt/agent-view scenario (knowledge/world-for world agent-id) agent-id)
-          :you dissoc :inner :feelings-toward))
+          :you dissoc :inner))
 
 (defn- view-json [scenario world agent-id]
   (fmt/->json (interpreter-view scenario world agent-id)))

@@ -1299,6 +1299,13 @@ Left (design section 11):
 - **Tuning:** populate the `:temperament` multiplier matrix and tune deadzone/band thresholds from
   multi-day runs.
 
+### B34. Weather: proposal (2026-12-03)
+
+The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
+world's rough location, shown as one line beside the time in agent, GM and scene-judge prompts;
+nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
+build order: [weather-design.md](weather-design.md).
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

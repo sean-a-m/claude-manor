@@ -2911,6 +2911,15 @@ in `:init`:
   (`rules/sections/things-hidden.md`) says that telling someone plainly what and where a
   hidden thing is gives it away.
 
+  **Learning from reading** (`manor.judging.knowledge/read-request`, Phase 2a). A `read`
+  (`:item/read`, free or through the reader judge) is judged on exactly what the reader was
+  shown: the thing's kept summary, then the words written on it, each a line spoken by the
+  writing (`decisions/knowledge/written-on.md`), with the same `disclosed` question and
+  threshold, about every hidden subject the reader doesn't know. A reader asleep or out of
+  play, a reader who knows every hidden thing, or a world with nothing hidden asks nothing.
+  It is checked by `judges/check-events-knowledge!` after the read, outside the lock, with
+  the same cost limit and failure handling as talk.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as

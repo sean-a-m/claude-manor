@@ -313,3 +313,94 @@
         (is (contains? (learned run from) ["tom" hole]))
         (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run)))))))
       (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; Reading: what the reader was shown (Phase 2a)
+
+(def note "The kitchen's note, whose text tells of the priest hole." "note")
+
+(deftest a-read-is-judged-on-exactly-what-the-reader-was-shown
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            ev {:type :item/read :actor "tom" :data {:item note}}
+            {:keys [state questions asked]} (knowledge-judge/read-request world ev)
+            it (get-in world [:items note])]
+        (is (= [{:speaker (prompts/render world "decisions/knowledge/written-on.md" {:thing (:name it)})
+                 :says (:text it)}]
+               (get-in state [:interaction :lines])))
+        (is (= (count asked) (count questions)))
+        (is (every? #(= ["tom"] (:listeners %)) asked))
+        (is (= (set (map :subject asked)) (set (remove #(knowledge/knows? world "tom" %) (keys (:hidden world))))))
+        (testing "a kept summary comes first, as the reader is shown it"
+          (let [summarised (assoc-in world [:items note :summary-cache] "A summary.")]
+            (is (= ["A summary." (:text it)]
+                   (map :says (get-in (knowledge-judge/read-request summarised ev) [:state :interaction :lines]))))))
+        (testing "a reader who knows every hidden thing isn't asked about"
+          (let [knows-all (reduce #(w/apply-stamped %1 (assoc (knowledge/learned %1 "tom" %2) :id (inc (:seq %1))))
+                                  world (keys (:hidden world)))]
+            (is (nil? (knowledge-judge/read-request knows-all ev))))))
+      (finally (e/stop-run run)))))
+
+(deftest reading-a-disclosing-text-teaches-the-reader
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "tom" :read {:item note})))
+        (is (= 1 (count @seen)))
+        (is (contains? (learned run from) ["tom" hole]))
+        (testing "replay gives the same knowledge"
+          (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run))))))))
+      (finally (e/stop-run run)))))
+
+(deftest reading-a-thing-judged-by-the-reader-judge-is-checked-too
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:reply (resolve/run-query! run "tom" (run/action-named run :read) {:item "lamp"})))
+        (is (= 1 (count @seen)))
+        (is (contains? (learned run from) ["tom" hole])))
+      (finally (e/stop-run run)))))
+
+(deftest a-vague-text-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 0.9)})]
+    (try
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "tom" :read {:item note})))
+        (is (= 1 (count @seen)))
+        (is (empty? (learned run from)))
+        (is (not (knows? run "tom" hole))))
+      (finally (e/stop-run run)))))
+
+(deftest no-read-call-when-the-reader-could-learn-nothing
+  (testing "a reader who knows every hidden thing"
+    (let [seen (atom [])
+          run (start {:decider-impl (scoring seen 2.0)})]
+      (try
+        (e/emit! run (mapv #(knowledge/learned (e/world run) "tom" %) (keys (:hidden (e/world run)))))
+        (is (:ok (try! run "tom" :read {:item note})))
+        (is (empty? @seen))
+        (finally (e/stop-run run)))))
+  (testing "a world with nothing hidden"
+    (let [seen (atom [])
+          run (e/start-run :hamlet {:llm :mock :offline? true :test? true :decider-impl (scoring seen 2.0)
+                                    :run-id (str (gensym "knowledge-jev-hamlet-"))})]
+      (try
+        (is (:ok (try! run "ada" :write {:item "umbrella" :text "Back by noon."})))
+        (is (:ok (try! run "ada" :read {:item "umbrella"})))
+        (is (empty? @seen))
+        (finally (e/stop-run run))))))
+
+(deftest a-failed-read-call-records-a-failure-and-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen :throw)})]
+    (try
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "tom" :read {:item note})))
+        (is (empty? (learned run from)))
+        (is (= 1 (count (filter #(= :knowledge/failed (:type %)) (subvec (e/events run) from))))))
+      (finally (e/stop-run run)))))

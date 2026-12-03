@@ -4,7 +4,7 @@
 ;; hidden in the library; and a priest who starts in the priest hole, holding a hidden
 ;; chalice, with no :knowledge entry (he knows the hole and the chalice from state).
 ;; Tom, the footman, knows none of it. An old chapel, not hidden, lies beyond the priest
-;; hole and can be reached only through it.
+;; hole and can be reached only through it. A note in the kitchen tells of the priest hole.
 ;; Test-owned: don't sync it with any bundled scenario.
 {:meta {:name "Ashcombe Hall"
         :meeting-place "carriage-sweep" ; where people sent for, guests and deliveries arrive
@@ -45,7 +45,9 @@
   {:id "dagger" :name "Dagger" :place "library" :hidden? true :desc "A thin old dagger, tucked behind the books on the lowest shelf."}
   {:id "candle-stub" :name "Candle stub" :place "priest-hole" :desc "A stub of tallow candle in a tin holder."}
   {:id "letter" :name "Letter" :place "priest-hole" :hidden? true :desc "A folded letter, sealed with black wax, pushed into a crack in the bricks."}
-  {:id "chalice" :name "Chalice" :custodian "Father Gale" :hidden? true :desc "A small silver-gilt chalice wrapped in linen."}]
+  {:id "chalice" :name "Chalice" :custodian "Father Gale" :hidden? true :desc "A small silver-gilt chalice wrapped in linen."}
+  {:id "note" :name "Note" :place "kitchen" :desc "A scrap of paper tucked behind the salt box."
+   :text "Press the third panel left of the library chimney breast: it opens on the priest hole."}]
 
  :agents
  [{:name "Mrs Ashe" :role :mistress :location "library" :bedroom "mistress-bedroom"

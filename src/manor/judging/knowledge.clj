@@ -3,7 +3,9 @@
   Phase 1): when someone who knows a hidden place or thing speaks, and
   someone who doesn't hears them, the run's decision model is asked whether
   the words disclose it clearly enough for the hearer to know of it and
-  where it is (decisions/knowledge/disclosed.md, a 3-level score).
+  where it is (decisions/knowledge/disclosed.md, a 3-level score). The
+  same question is asked of what a reader was shown (`read-request`,
+  Phase 2a) about every hidden subject they don't know.
 
   Pure: the words heard (`speech`, and a conversation's lines from
   manor.core.conversation), the request (`disclosed-request`), reading the
@@ -19,6 +21,7 @@
   world with nothing hidden make no call."
   (:require [clojure.string :as str]
             [manor.core.conversation :as conversation]
+            [manor.core.items :as items]
             [manor.core.occupation :as occupation]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
@@ -159,22 +162,72 @@
            :asked asked})))))
 
 ;; ---------------------------------------------------------------------------
+;; Writing read
+
+(defn reading?
+  "Is `event` someone reading a thing (manor.judging.read, :item/read)?"
+  [event]
+  (= :item/read (:type event)))
+
+(defn read-lines
+  "What the reader of `it` was shown (manor.judging.read/reading): its kept
+  summary, then the words written on it, each as a line `disclosed.md`
+  reads, its speaker the writing on the thing (as the calibration's
+  written case has it)."
+  [world it]
+  (let [speaker (prompts/render world "decisions/knowledge/written-on.md" {:thing (:name it)})]
+    (vec (for [t [(:summary-cache it) (:text it)] :when (not (str/blank? t))]
+           {:speaker speaker :says t}))))
+
+(defn read-request
+  "The decision request about `event`, someone reading a thing, in `world`
+  (the world after it), as `disclosed-request` gives one, or nil when
+  nothing need be asked: nothing hidden, the thing gone or nothing on it,
+  the reader unable to take it in, or no hidden subject they don't know.
+  Judged on exactly what the reader was shown (`read-lines`)."
+  [world {reader :actor :as event}]
+  (let [it (items/item world (get-in event [:data :item]))
+        lines (when it (read-lines world it))
+        subjects (when (and (seq (:hidden world)) (seq lines) (listening? world reader))
+                   (vec (for [subject (sort (keys (:hidden world)))
+                              :when (and (not (knowledge/knows? world reader subject))
+                                         (knowledge/describe-subject world subject))]
+                          subject)))]
+    (when (seq subjects)
+      (let [asked (vec (map-indexed (fn [n subject]
+                                      {:question (keyword (str "q" n)) :subject subject
+                                       :revision (knowledge/revision world subject) :listeners [reader]})
+                                    subjects))
+            place (some->> (space/location-of world reader) (space/location world) :name)]
+        {:state {:interaction (cond-> {:document (:name it) :lines lines} place (assoc :place place))
+                 :hidden_things (mapv #(card world %) subjects)}
+         :questions (into (sorted-map)
+                          (for [[n {:keys [question]}] (map-indexed vector asked)]
+                            [question (disclosed-question world n (who world reader) false)]))
+         :asked asked}))))
+
+;; ---------------------------------------------------------------------------
 ;; The answers
 
-(defn apply-disclosed-answers
+(defn apply-answers
   "The :knowledge/learned events the checked `answers` give, on the live
-  `world`: for each question scored at least `disclosed-threshold`, one for
-  each listener asked about who still doesn't know a subject that is still
-  hidden at the revision asked about (hidden again since, it is another
-  secret)."
-  [world asked answers]
+  `world`: for each question scored at least `threshold`, one for each
+  person asked about (:listeners) who still doesn't know a subject that is
+  still hidden at the revision asked about (hidden again since, it is
+  another secret). For every request here: words, writing and sights."
+  [world asked answers threshold]
   (vec (for [{:keys [question subject revision listeners]} asked
              :let [score (get-in answers [question :score])]
-             :when (and (number? score) (>= score disclosed-threshold)
+             :when (and (number? score) (>= score threshold)
                         (= revision (knowledge/revision world subject)))
              id listeners
              :when (not (knowledge/knows? world id subject))]
          (knowledge/learned world id subject))))
+
+(defn apply-disclosed-answers
+  "`apply-answers` at `disclosed-threshold`: for words heard and writing read."
+  [world asked answers]
+  (apply-answers world asked answers disclosed-threshold))
 
 (defn mock-answers
   "A stand-in decision model's answers: nothing disclosed (score 0) to

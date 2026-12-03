@@ -2920,6 +2920,23 @@ in `:init`:
   It is checked by `judges/check-events-knowledge!` after the read, outside the lock, with
   the same cost limit and failure handling as talk.
 
+  **Learning from what is seen** (`manor.judging.knowledge/witnessed` and `noticed-request`,
+  Phases 2b and 2c). Any event seen by a set of people (not words, which are judged as talk)
+  whose data names a hidden place or thing by id (`knowledge/subjects-involved`: a walk into,
+  out of or through a hidden place, a hidden thing taken, put down or carried, a change done to
+  it) is put to the decision model (`decisions/knowledge/noticed.md`, a 3-level score, learned
+  at 1.4 or more), one question for each hidden subject it names and each bystander who saw it
+  and doesn't know that subject: not its actor, awake and in play, able to see. It is built on
+  the world after the event, so whoever learned from state by then (the mover's party, a
+  thing's receiver) isn't asked. Bystanders standing in two places (a walk is seen at both
+  ends) get a request for each place. Each bystander is described with what they are doing
+  (their activity, or `decisions/knowledge/idle.md`). It is checked by
+  `judges/check-events-knowledge!` after an action, a query or an asking, once a round over
+  everything the round emitted before turns (journeys arriving, routines, jobs ending, the
+  tidy judge, the steward, approved bridges, systems, place reviews), and after each operator
+  command, always outside the lock, with the same cost limit and failure handling as talk.
+  The default mock answers 0, so mock runs learn nothing by sight.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as

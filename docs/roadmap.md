@@ -1277,8 +1277,9 @@ bystander witnessing via Jev is now specced and Phase 0 calibrated (40/40 checks
 `docs/knowledge-jev-design.md` (branch/worktree `knowledge-jev`), with Phases 1–4 broken down for
 progressive implementation. Phase 1 (learning from talk: said, whispered, called, a conversation's
 lines, words with `ask-along` and its answers) is built and mock-tested (its "Phase 1 as built");
-written text and witnessing (Phase 2) and uncovering during work (Phase 3) are next, and the
-real run (Phase 5) after them.
+learning from written text and from what is seen (Phase 2: a walk into a hidden place, a
+hidden thing used or put down in front of someone) is built and mock-tested (its "Phase 2 as
+built"); uncovering during work (Phase 3) is next, and the real run (Phase 5) after it.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 
@@ -1545,3 +1546,9 @@ rare adjudicators, and the conversation early stop.
     follows the existing error/pause path, now with the attempt count in the error. Offline
     HTTP-stub tests cover recovery, unchanged requests, exhaustion and non-retryable errors;
     no paid calls were needed.
+18. **Some narrations name a hidden thing to an onlooker who doesn't know it.** Four
+    narrations print a name stored in the event's data instead of looking it up through the
+    reader's projection: `:item/added`, `:item/found`, `:item/work-done` (`:gone`, `:absorbed`,
+    `:made`) and a walk stopped at something between. An onlooker can then read the name of a
+    hidden thing they don't know of (docs/knowledge-jev-design.md, "Phase 2 as built").
+    *Fix:* name the thing by id through `narrate/names`, as the other narrations do.

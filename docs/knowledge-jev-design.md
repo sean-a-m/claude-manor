@@ -1,6 +1,6 @@
 # Hidden Knowledge Judging via Jev: Learning from Talk, Text, Work, and Witnessing
 
-**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk) built and mock-tested; see "Phase 1 as built" after its spec for where it differs. Phases 2–3 next, then the real run (Phase 5); section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
+**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk) and Phase 2 (learning from reading, and from what is seen) built and mock-tested; see "Phase 1 as built" and "Phase 2 as built" after their specs for where they differ. Phase 3 next, then the real run (Phase 5); section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
 
 ---
 
@@ -316,6 +316,58 @@ model has made a `decision/knowledge` call in a run yet.
    - Reading an authored or `write`-created letter disclosing `priest-hole` emits `:knowledge/learned` and caches the result; a second reader reuses the cache with **0 Jev calls**; appending with `write` invalidates the cache.
    - Walking into or out of `priest-hole` with an awake sighted bystander in `library` triggers `noticed` and emits `:knowledge/learned` when mock scores `>= 1.4`; sleeping, blind, or absent bystanders trigger **0 calls**.
    - Replay equality for `:knowledge/text-indexed` and `:knowledge/learned`.
+
+
+#### Phase 2 as built
+
+Mock-tested only (`test/manor/knowledge_jev_test.clj`, on `test/fixtures/hidden.edn`); no real
+model has made a `noticed` call in a run yet. Built in three steps: 2a (reading), 2b (the
+pure request about a sight), 2c (wiring it into the engine).
+
+- **2a, reading.** No per-text cache (`:knowledge-cache`, `:knowledge/text-indexed`): a
+  `read` (`:item/read`) is judged by `read-request` on exactly what the reader was shown (the
+  kept summary, then the text, each a line spoken by the writing,
+  `decisions/knowledge/written-on.md`) with the `disclosed` question and threshold, about every
+  hidden subject the reader doesn't know. A reader judge's read is checked the same way.
+- **2b, which events are sights.** One rule, not a list of event types (no
+  `move-noticed-request`, no `item-move-noticed-request`): `witnessed` keeps the events seen
+  by a set of people, that aren't words, and whose data names a hidden subject by value
+  (`knowledge/subjects-involved` walks the event's data and takes every string that is the id
+  of a hidden place or item; a thing inside a hidden container doesn't count). Moves, item
+  moves and work done to a hidden thing are therefore all covered.
+- **2b, bystanders.** The event's audience less its actor, those asleep, hibernating or out of
+  play (`attending?`, shared with talk), and the blind (`physical/can? :sight`, checked
+  explicitly: the emit! filter keeps whoever an event is done to, and the request may be built
+  on events that never passed through it), and those who know the subject. Built on the world
+  after the event, so the mover's party and a thing's receiver, who learned from state, drop
+  out with no special case. One request per place the bystanders stand in (a walk is seen at
+  both ends), in the calibrated shape (`:place :event :bystanders :hidden_things`), one
+  question per (subject, bystander). An idle bystander's `:doing` is
+  `decisions/knowledge/idle.md`.
+- **2c, where it is checked.** `judges/check-events-knowledge!` asks `noticed` for the
+  `witnessed` events it is given, each request through the shared `check-knowledge!` (outside
+  the lock, applied on the live world at the revision asked about, `:knowledge/failed` on a
+  failure, nothing at the cost limit; the call's ctx `:mode` is `:noticed` or `:disclosed`).
+  Its four call sites stay (an action, a judged action, a query's result, an asking). Two
+  more: `round/run-round!` checks everything the round emitted from `:round/started` up to
+  the place reviews (journeys arriving, routines, the tidy judge, jobs ending, the steward,
+  approved bridges, systems), once, before the calendar review and the turns, whose actions are
+  checked one by one; and `engine/operator!` checks what a command emitted after its lock is
+  released (`place!`, `spawn!`, `afflict!`, `command!`). A source that isn't an agent is
+  named `:round` or `"operator"`.
+- **Not yet seen with a real model.** The calibration's `noticed` cases had invented `:doing`
+  phrases for idle bystanders; the production ones say `idle.md`.
+
+**Known, out of scope (not fixed):**
+- Four narrations print a name stored in the event's data, so an onlooker who doesn't know a
+  hidden thing can read its name in their window: `:item/added`, `:item/found`,
+  `:item/work-done` (`:gone`, `:absorbed`, `:made`) and a walk stopped at something between
+  (roadmap section C).
+- An onlooker who learns a place by watching still has the earlier line naming it as
+  somewhere they don't know of in their window; later prompts name it.
+- An operator's `place!` is seen only where the person lands (`:visible-to` is the people
+  there), so placing someone into a hidden place in front of others in the place next to it
+  teaches nobody; a walk does.
 
 ---
 

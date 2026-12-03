@@ -1,0 +1,315 @@
+(ns manor.knowledge-jev-test
+  "Learning of hidden things from what is heard (Phase 1 of
+  docs/knowledge-jev-design.md: manor.judging.knowledge, the engine's
+  judges/check-conversation-knowledge! and check-events-knowledge!), on
+  test/fixtures/hidden.edn (manor.scenarios.hidden): Mrs Ashe knows the
+  priest hole, the dagger and the letter; Father Gale, in the priest hole,
+  knows it and the chalice he holds; Tom knows nothing hidden. Calls to the
+  decision model are counted through the decider the run is given."
+  (:require [clojure.test :refer [deftest is testing use-fixtures]]
+            [manor.actions :as a]
+            [manor.core.occupation :as occupation]
+            [manor.engine :as e]
+            [manor.engine.ask :as ask]
+            [manor.engine.resolve :as resolve]
+            [manor.engine.run :as run]
+            [manor.io.decisions :as decisions]
+            [manor.io.llm :as llm]
+            [manor.io.store :as store]
+            [manor.judging.knowledge :as knowledge-judge]
+            [manor.judging.relations :as relations-judge]
+            [manor.knowledge :as knowledge]
+            [manor.prompts :as prompts]
+            [manor.test-support :as support]
+            [manor.world :as w]))
+
+(use-fixtures :once support/with-runs)
+
+(def hole [:location "priest-hole"])
+(def dagger [:item "dagger"])
+(def letter [:item "letter"])
+
+(defn- scoring
+  "A decider that scores every knowledge question `score` (or throws, for
+  :throw) and records each knowledge request in `seen`; relations
+  questions get their own mock's answers."
+  [seen score]
+  (decisions/mock
+   (fn [{:keys [ctx] :as request}]
+     (case (:kind ctx)
+       :knowledge (do (swap! seen conj request)
+                      (when (= :throw score) (throw (ex-info "decision model down" {})))
+                      (into {} (for [q (keys (:questions request))]
+                                 [q {:type :score :score score :confidence 1.0}])))
+       :relations (relations-judge/mock-answers request)
+       nil))))
+
+(defn- start
+  ([] (start {}))
+  ([opts]
+   (e/start-run :hidden (merge {:llm :mock :offline? true :test? true :gm :off
+                                :run-id (str (gensym "knowledge-jev-"))}
+                               opts))))
+
+(defn- try! [run actor action args]
+  (resolve/resolve! run actor (run/action-named run action) args))
+
+(defn- learned
+  "The {agent subject} pairs learned from talk since the start (events
+  `from` on)."
+  [run from]
+  (set (for [ev (subvec (e/events run) from)
+             :when (= :knowledge/learned (:type ev))]
+         [(get-in ev [:data :agent]) (get-in ev [:data :subject])])))
+
+(defn- knows? [run id subject] (knowledge/knows? (e/world run) id subject))
+
+;; ---------------------------------------------------------------------------
+;; Subjects described for a decision model
+
+(deftest subjects-are-described-by-name-and-place
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            place-name #(:name (get-in world [:space :locations %]))]
+        (testing "a hidden place: its name, description and the places it joins"
+          (let [d (knowledge/describe-subject world hole)]
+            (is (= (place-name "priest-hole") (:name d)))
+            (is (string? (:desc d)))
+            (is (= (set [(place-name "library") (place-name "old-chapel")]) (set (:connected_to d))))))
+        (testing "a hidden thing: where it lies, or who carries it"
+          (is (= (place-name "library") (:where (knowledge/describe-subject world dagger))))
+          (is (re-find #"Father Gale" (:where (knowledge/describe-subject world [:item "chalice"])))))
+        (testing "nil for what doesn't exist"
+          (is (nil? (knowledge/describe-subject world [:item "no-such-thing"])))
+          (is (nil? (knowledge/describe-subject world [:location "no-such-place"])))))
+      (testing "local-to?: a place is local to itself and its neighbours; a thing to where it is"
+        (let [world (e/world run)]
+          (is (knowledge/local-to? world "priest-hole" hole))
+          (is (knowledge/local-to? world "library" hole))
+          (is (knowledge/local-to? world "old-chapel" hole))
+          (is (not (knowledge/local-to? world "kitchen" hole)))
+          (is (knowledge/local-to? world "library" dagger))
+          (is (not (knowledge/local-to? world "kitchen" dagger)))
+          (is (knowledge/local-to? world "priest-hole" [:item "chalice"]))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; The request, on lines built by hand
+
+(defn- line
+  ([actor text heard] (line actor text heard nil))
+  ([actor text heard conv]
+   {:type :agent/said :actor actor :visible-to (set heard)
+    :data (cond-> {:text text :at "library"} conv (assoc :conversation conv))}))
+
+(deftest nothing-is-asked-without-a-knower-speaking-to-a-non-knower
+  (let [run (start)]
+    (try
+      (let [world (e/world run)]
+        (testing "Tom, who knows nothing hidden, speaking to Father Gale"
+          (is (nil? (knowledge-judge/disclosed-request world [(line "tom" "Morning, Father." ["tom" "father-gale"])]))))
+        (testing "two who know every hidden thing the speaker knows"
+          (let [both (reduce #(w/apply-stamped %1 (assoc (knowledge/learned %1 "father-gale" %2) :id (inc (:seq %1))))
+                             world [dagger letter])]
+            (is (nil? (knowledge-judge/disclosed-request both [(line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "father-gale"])])))))
+        (testing "a knower heard by nobody else"
+          (is (nil? (knowledge-judge/disclosed-request world [(line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe"])]))))
+        (testing "a listener asleep isn't asked about"
+          (let [asleep (w/apply-stamped world (assoc (occupation/occupy world "tom" "asleep" 10 {:asleep? true}) :id (inc (:seq world))))]
+            (is (nil? (knowledge-judge/disclosed-request asleep [(line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom"])]))))))
+      (finally (e/stop-run run))))
+  (testing "a world with nothing hidden"
+    (let [run (e/start-run :hamlet {:llm :mock :offline? true :test? true :run-id (str (gensym "knowledge-jev-hamlet-"))})]
+      (try
+        (is (nil? (knowledge-judge/disclosed-request (e/world run) [(line "ada" "The clock is wound." ["ada" "ben"])])))
+        (finally (e/stop-run run))))))
+
+(deftest listeners-are-asked-about-together-unless-they-heard-different-lines
+  (let [run (start)]
+    (try
+      (let [world (e/world run)]
+        (testing "the same lines heard: one question a subject, naming both"
+          (let [{:keys [asked questions state]} (knowledge-judge/disclosed-request
+                                                 world [(line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom" "father-gale"])])
+                dagger-q (first (filter #(= dagger (:subject %)) asked))]
+            (is (= ["tom" "father-gale"] (:listeners dagger-q)))
+            (is (= #{hole dagger letter} (set (map :subject asked))))
+            (is (= ["tom"] (:listeners (first (filter #(= hole (:subject %)) asked)))))
+            (is (= (count asked) (count questions)))
+            (is (= 3 (count (:hidden_things state))))
+            (is (not-any? :heard_by (get-in state [:interaction :lines])))))
+        (testing "partial hearing: whoever didn't hear the knower isn't asked; the others separately, told to judge only what they heard"
+          (let [lines [(line "tom" "Where is it?" ["mrs-ashe" "tom" "father-gale"])
+                       (line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom"])]
+                {:keys [asked questions state]} (knowledge-judge/disclosed-request world lines)]
+            (is (every? #(= ["tom"] (:listeners %)) asked))
+            (is (some :heard_by (get-in state [:interaction :lines])))
+            (let [q (get questions (:question (first asked)))
+                  heard-only (prompts/render world "decisions/knowledge/heard-only.md" {:listener "Tom"})]
+              (is (.contains ^String (get-in q [:instructions :question]) heard-only))))))
+      (finally (e/stop-run run)))))
+
+(deftest answers-are-applied-on-the-live-world
+  (let [run (start)]
+    (try
+      (let [world (e/world run)
+            {:keys [asked]} (knowledge-judge/disclosed-request
+                             world [(line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom"])])
+            answers (fn [score] (into {} (for [{:keys [question]} asked] [question {:type :score :score score}])))]
+        (testing "at or above the threshold, learned; below, not"
+          (is (= (set (map :subject asked))
+                 (set (map #(get-in % [:data :subject])
+                           (knowledge-judge/apply-disclosed-answers world asked (answers knowledge-judge/disclosed-threshold))))))
+          (is (empty? (knowledge-judge/apply-disclosed-answers world asked (answers 0.9)))))
+        (testing "not again for someone who learned it meanwhile, nor for a thing hidden again since"
+          (let [learned-meanwhile (w/apply-stamped world (assoc (knowledge/learned world "tom" dagger) :id (inc (:seq world))))
+                rehidden (w/apply-stamped world (assoc (knowledge/hidden dagger) :id (inc (:seq world))))]
+            (is (not-any? #(= dagger (get-in % [:data :subject]))
+                          (knowledge-judge/apply-disclosed-answers learned-meanwhile asked (answers 2.0))))
+            (is (not-any? #(= dagger (get-in % [:data :subject]))
+                          (knowledge-judge/apply-disclosed-answers rehidden asked (answers 2.0)))))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; The engine: words said, whispered, called, and asking along
+
+(deftest a-knower-saying-where-it-is-teaches-the-hearer
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books on the lowest shelf."})))
+        (is (= 1 (count @seen)))
+        (is (= #{["tom" hole] ["tom" dagger] ["tom" letter]} (learned run from)))
+        (testing "Tom can now walk into the priest hole"
+          (is (nil? (a/check (run/action-named run :walk) (e/world run) "tom" {:to "priest-hole"}))))
+        (testing "nothing of the check reaches Tom but what he now knows"
+          (is (not-any? #(and (= "knowledge" (namespace (:type %))) (w/visible-to? % "tom"))
+                        (subvec (e/events run) from))))
+        (testing "replay gives the same knowledge"
+          (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run)))))))
+        (testing "once both know all of it, saying it again asks nothing"
+          (is (:ok (try! run "mrs-ashe" :say {:text "Mind the dagger behind the books."})))
+          (is (= 1 (count @seen)))))
+      (finally (e/stop-run run)))))
+
+(deftest a-vague-hint-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 0.9)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :say {:text "This old house keeps its secrets."})))
+        (is (= 1 (count @seen)))
+        (is (empty? (learned run from)))
+        (is (not (knows? run "tom" hole))))
+      (finally (e/stop-run run)))))
+
+(deftest no-call-when-nobody-could-learn
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      @(e/place! run "tom" "library")
+      (testing "two people who don't know"
+        (is (:ok (try! run "tom" :say {:text "Has anyone seen the lamp oil?"}))))
+      (testing "the knower alone"
+        @(e/place! run "tom" "kitchen")
+        (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books."}))))
+      (testing "a listener asleep"
+        @(e/place! run "tom" "library")
+        (e/emit! run [(occupation/occupy (e/world run) "tom" "asleep" 99 {:asleep? true})])
+        (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books."}))))
+      (is (empty? @seen))
+      (finally (e/stop-run run)))))
+
+(deftest whispered-and-called-words-teach-who-heard-them
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)})]
+    (try
+      (testing "a whisper: only the one whispered to"
+        @(e/place! run "tom" "library")
+        (let [from (count (e/events run))]
+          (is (:ok (try! run "mrs-ashe" :whisper {:to "tom" :text "The priest hole is behind the chimney breast."})))
+          (is (= 1 (count @seen)))
+          (is (= #{["tom" hole] ["tom" dagger] ["tom" letter]} (learned run from)))))
+      (testing "a call: everyone within hearing, in another room too"
+        (let [from (count (e/events run))]
+          (reset! seen [])
+          (is (:ok (try! run "mrs-ashe" :call {:text "Father, the letter is in the crack in the bricks!"})))
+          (is (= 1 (count @seen)))
+          (is (= #{["father-gale" dagger] ["father-gale" letter]} (learned run from)))))
+      (finally (e/stop-run run)))))
+
+(deftest words-said-in-asking-along-are-checked
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0)
+                    :llm-impl (llm/mock (fn [ctx] (if (:asked ctx) {:tool :stay-behind} {:tool :pass})))})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:summary (ask/run-ask! run "mrs-ashe" (run/action-named run :ask-along)
+                                    {:who ["tom"] :text "Come, I'll show you the priest hole behind the chimney."})))
+        (is (= 1 (count @seen)))
+        (is (contains? (learned run from) ["tom" hole])))
+      (finally (e/stop-run run)))))
+
+(deftest a-failed-call-records-a-failure-and-teaches-nothing
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen :throw)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books."})))
+        (is (empty? (learned run from)))
+        (let [failed (filter #(= :knowledge/failed (:type %)) (subvec (e/events run) from))]
+          (is (= 1 (count failed)))
+          (is (every? #(= :system (:visible-to %)) failed))))
+      (finally (e/stop-run run)))))
+
+(deftest no-call-once-the-cost-limit-is-reached
+  (let [seen (atom [])
+        run (start {:decider-impl (scoring seen 2.0) :max-cost 0})]
+    (try
+      @(e/place! run "tom" "library")
+      (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books."})))
+      (is (empty? @seen))
+      (finally (e/stop-run run)))))
+
+(deftest the-default-mock-asks-and-teaches-nothing
+  (let [run (start)]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (is (:ok (try! run "mrs-ashe" :say {:text "The dagger is behind the books."})))
+        (is (= 1 (count (filter #(= "decision/knowledge" (:agent %)) (store/read-llm (:dir run))))))
+        (is (empty? (learned run from))))
+      (finally (e/stop-run run)))))
+
+;; ---------------------------------------------------------------------------
+;; A conversation: judged once, at its end, with all its lines
+
+(deftest a-conversation-is-judged-once-at-its-end
+  (let [seen (atom [])
+        policy (fn [{:keys [agent-id step conversation]}]
+                 (cond conversation (if (= "mrs-ashe" agent-id)
+                                      {:tool :end-conversation}
+                                      {:tool :reply :args {:text "Where would that be, ma'am?"}})
+                       (and (= "mrs-ashe" agent-id) (zero? step))
+                       {:tool :converse :args {:with ["tom"] :text "Tom, there is a hiding place in this house."}}
+                       :else {:tool :pass}))
+        run (start {:decider-impl (scoring seen 2.0) :llm-impl (llm/mock policy)})]
+    (try
+      @(e/place! run "tom" "library")
+      (let [from (count (e/events run))]
+        (e/step! run)
+        (is (= :idle (e/wait-idle run 60000)))
+        (let [said (filter #(and (= :agent/said (:type %)) (get-in % [:data :conversation]))
+                           (subvec (e/events run) from))]
+          (is (= 2 (count said)) "the opening line and Tom's reply")
+          (is (= 1 (count @seen)))
+          (is (= (count said) (count (get-in (first @seen) [:state :interaction :lines])))))
+        (is (contains? (learned run from) ["tom" hole]))
+        (is (= (:known (e/world run)) (:known (w/replay (store/read-events (:dir run)))))))
+      (finally (e/stop-run run)))))

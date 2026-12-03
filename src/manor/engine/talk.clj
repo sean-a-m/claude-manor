@@ -219,16 +219,19 @@
             (recur pass (subvec queue 1) in' (or answered? (and (not= speaker initiator) (= :spoke outcome))))))))))
 
 (defn- judge!
-  "With relations in the scenario, update interpersonal relations from
-  `conv`'s lines; a failure changes nothing. Not when it was cut short
-  (`ending` :cost-limit or :error) or the run's cost limit is reached.
-  Runs before the initiator's summary, so their next step and everyone's
-  later turns see the result."
+  "From `conv`'s lines: with relations in the scenario, update
+  interpersonal relations; then whether they disclosed a hidden thing to
+  someone who heard them (judges/check-conversation-knowledge!). A failure
+  changes nothing. Not when it was cut short (`ending` :cost-limit or
+  :error) or the run's cost limit is reached. Runs before the initiator's
+  summary, so their next step and everyone's later turns see the result."
   [run conv ending]
-  (when (and (get-in run [:scenario :relations])
-             (not (#{:cost-limit :error} ending))
+  (when (and (not (#{:cost-limit :error} ending))
              (not (run/cost-reached? run)))
-    (judges/update-conversation-relations! run @(:world run) conv (during run (:id conv)))))
+    (let [events (during run (:id conv))]
+      (when (get-in run [:scenario :relations])
+        (judges/update-conversation-relations! run @(:world run) conv events))
+      (judges/check-conversation-knowledge! run conv events))))
 
 (defn- conversation-summary
   "The initiator's tool reply: visible events during the conversation and

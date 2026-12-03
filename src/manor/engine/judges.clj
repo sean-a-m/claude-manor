@@ -180,15 +180,15 @@
   call records :knowledge/failed and changes nothing."
   [run source lines]
   (when-not (run/cost-reached? run)
-    (when-let [{:keys [state questions asked]} (knowledge-judge/disclosed-request @(:world run) lines)]
-      (try
+    (try
+      (when-let [{:keys [state questions asked]} (knowledge-judge/disclosed-request @(:world run) lines)]
         (let [resp (models/decide! run "decision/knowledge" state questions
                                    {:kind :knowledge :mode :disclosed :source source :asked asked})]
           (locking (:world run)
             (let [evs (knowledge-judge/apply-disclosed-answers @(:world run) asked (:answers resp))]
-              (when (seq evs) (run/emit! run evs)))))
-        (catch Throwable t
-          (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))]))))))
+              (when (seq evs) (run/emit! run evs))))))
+      (catch Throwable t
+        (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
 
 (defn check-conversation-knowledge!
   "After conversation `conv`, whether its lines (among `events`, the

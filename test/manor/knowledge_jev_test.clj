@@ -413,7 +413,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Witnessing: the hidden subjects an event names (Phase 2b)
 
-(deftest subjects-involved-are-read-from-the-event-by-value
+(deftest subjects-involved-are-the-hidden-subjects-an-event-declares
   (let [run (start)]
     (try
       (let [world (e/world run)]
@@ -500,9 +500,10 @@
       (e/emit! run [(occupation/occupy (e/world run) "father-gale" "reading his breviary" 99 {})])
       (let [world (e/world run)
             [{:keys [state questions asked]} :as requests]
-            (knowledge-judge/noticed-request world {:type :agent/moved :actor "mrs-ashe"
+            ;; the dagger put down in the priest hole: a sight naming both
+            (knowledge-judge/noticed-request world {:type :item/put-down :actor "mrs-ashe"
                                                     :visible-to #{"mrs-ashe" "tom" "father-gale"}
-                                                    :data {:from "library" :to "priest-hole" :carrying ["dagger"]}})
+                                                    :data {:item "dagger" :place "priest-hole"}})
             names (mapv :name (:bystanders state))
             gale (get-in world [:agents "father-gale" :name])
             tom (get-in world [:agents "tom" :name])]
@@ -543,8 +544,8 @@
       @(e/place! run "father-gale" "old-chapel")
       (let [world (e/world run)
             requests (knowledge-judge/noticed-request
-                      world {:type :agent/moved :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom" "father-gale"}
-                             :data {:from "library" :to "old-chapel" :with-item "dagger"}})
+                      world {:type :item/taken :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom" "father-gale"}
+                             :data {:item "dagger" :from-place "library"}})
             place (fn [id] (:name (get-in world [:space :locations id])))]
         (is (= #{[(place "library") ["tom"]] [(place "old-chapel") ["father-gale"]]}
                (set (for [{:keys [state asked]} requests]

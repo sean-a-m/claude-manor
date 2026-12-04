@@ -370,7 +370,18 @@
   (update-in world [:agents actor] #(-> % (assoc :location (:to data)) (dissoc :travel))))
 
 (doseq [t [:agent/moved :agent/placed :agent/departed :agent/arrived]]
-  (defmethod w/perceived-by t [_] :sight))
+  (defmethod w/perceived-by t [_] :sight)
+  (defmethod knowledge/subjects t [{:keys [data]}]
+    (knowledge/typed :location (concat [(:from data) (:to data)] (:via data)))))
+
+(doseq [t [:space/route-opened :space/route-closed]]
+  (defmethod knowledge/subjects t [{:keys [data]}] (knowledge/typed :location [(:from data) (:to data)])))
+
+(defmethod knowledge/subjects :space/location-added [{:keys [data]}]
+  (knowledge/typed :location [(get-in data [:location :id])]))
+
+(defmethod knowledge/subjects :travel/waypoint [{:keys [data]}]
+  (knowledge/typed :location [(:at data) (:to data)]))
 
 ;; ---------------------------------------------------------------------------
 ;; Hidden places (manor.knowledge)
@@ -401,8 +412,9 @@
         seen))
 
 (defmethod knowledge/conceal :location [world [_ loc-id :as subject]]
-  ;; The place, its routes, the records between it and others, and the items
-  ;; lying in it with their contents. The people in it stay, at no place.
+  ;; The place, its routes, the records between it and others (recorded as
+  ;; [:between id], so a line naming one reads a neutral phrase), and the
+  ;; items lying in it with their contents. The people in it stay, at no place.
   (if-not (location world loc-id)
     world
     (let [item-ids (item-ids-at world loc-id)]
@@ -411,6 +423,7 @@
           (update-in [:space :routes] without-routes loc-id)
           (cond-> (get-in world [:space :between])
             (update-in [:space :between] #(into {} (remove (fn [[_ rec]] (some #{loc-id} (:places rec)))) %)))
+          (as-> w (reduce #(knowledge/concealed %1 [:between (:id %2)]) w (between/at world loc-id)))
           (cond-> (seq item-ids) (update :items #(apply dissoc % item-ids)))
           (update :agents #(into {} (map (fn [[id a]] [id (cond-> a (= loc-id (:location a)) (dissoc :location))])) %))
           (cond-> (:seen world) (update :seen without-sightings loc-id))

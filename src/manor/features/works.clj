@@ -33,6 +33,7 @@
             [manor.core.arrivals :as arrivals]
             [manor.core.calendar :as calendar]
             [manor.core.items :as items]
+            [manor.knowledge :as knowledge]
             [manor.money :as money]
             [manor.core.occupation :as occupation]
             [manor.core.payments :as payments]
@@ -119,6 +120,9 @@
 
 ;; ---------------------------------------------------------------------------
 ;; The record
+
+(defmethod knowledge/subjects :works/planned [{:keys [data]}]
+  (concat (knowledge/typed :location [(:place data)]) (knowledge/typed :item [(:target data)])))
 
 (defmethod w/apply-event :works/planned [world {:keys [data]}]
   (-> world
@@ -1162,6 +1166,11 @@
                           world left)
                   (items/remove-items [target] fate)))))
 
+(doseq [t [:works/done :works/failed]]
+  (defmethod knowledge/subjects t [{:keys [data]}]
+    (concat (knowledge/typed :location [(:place data) (:from data)])
+            (knowledge/typed :item (concat [(:target data) (get-in data [:item :id])] (:left data))))))
+
 (defmethod w/apply-event :works/done [world {:keys [data]}]
   (-> world
       (apply-done data)
@@ -1513,6 +1522,8 @@
                                 before (when (and at (not (positions/dismissed? world actor)))
                                          (away-events world actor at))]
                             (into (vec before) (effect world actor args))))))))
+
+(defmethod knowledge/subjects :works/away [{:keys [data]}] (knowledge/typed :item [(:target data)]))
 
 (defmethod w/apply-event :works/away [world {:keys [data]}]
   (-> world

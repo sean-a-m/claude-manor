@@ -806,10 +806,12 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   :clock`, and `:items` (and `:item-jobs`) once a world has items.
   Scenario reducers should only touch `:state`, unless deliberately using engine semantics via
   engine events.
-- **Perception:** an event type may say which sense it's perceived by, with
+- **Perception and audience** (`manor.core.audience`, the one place that settles who took an
+  event in, in two stages). *Recorded visibility*, once, at `emit!`: an event type may say which
+  sense it's perceived by, with
   `(defmethod manor.world/perceived-by :treasure/dug [_] :sight)` (`:sight`, `:hearing`, or nil,
-  the default). Before stamping, `run/emit!` drops from a set audience everyone unconscious, and
-  those who lack the sense (see Physical status); the actor is always kept, and
+  the default). Before stamping, `run/emit!` (`audience/perceivable`) drops from a set audience
+  everyone unconscious, and those who lack the sense (see Physical status); the actor is always kept, and
   `manor.world/done-to` names others never dropped for lack of sight (`:item/given`'s recipient,
   the `:from-person` of an `:item/taken`, and `:person/acted-on`'s `:on` people).
   `:all`, `:operator` and `:system` are never trimmed, and the stored audience is the trimmed one, so
@@ -817,6 +819,21 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   `:agent/called`) and muffled noises (`:person/muffled`) are heard; moves, departures, arrivals and placings, occupations (work
   starts, falling asleep), items taken, put down, put in, given, found or not found, and status
   changes and immediate acts are seen. Untagged events reach everyone in the audience who is conscious.
+  *Attending now*: a sleeper or someone out of play stays in the recorded audience (their prompt
+  shows what happened in their room), but a judge or decision model that asks whether someone
+  heard, saw or read something asks `audience/attending?` (active, conscious, not asleep, not
+  hibernating), `audience/took-in?` (in the recorded audience and attending) or
+  `audience/onlookers` (everyone but the actor who took a sight in). Don't repeat those checks.
+- **Subjects:** an event type whose data names a place or thing by id declares them, beside its
+  reducer, as typed subjects:
+  ```clojure
+  (defmethod manor.knowledge/subjects :treasure/dug [{:keys [data]}]
+    (manor.knowledge/typed :location [(:at data)]))   ; [[:location "cave"]]; [:item id] for things
+  ```
+  That's how a hidden place or thing seen is noticed (`knowledge/subjects-involved`, below); nothing
+  guesses ids from an event's data. `test/manor/events_test.clj` reads `src/` and fails when an
+  event seen by a set of people has no method and isn't in its commented allowlist of sights that
+  name no place or thing, or when an event someone may read has no narration.
 - Multimethods are global. Namespace your event types (`:treasure/...`) so scenarios can't collide.
 
 ### Narration
@@ -829,10 +846,19 @@ Every event type an agent can see should have a description. That text *is* what
   (str (manor.narrate/who names actor) " digs at " (manor.narrate/place names (:at data)) "."))
 ```
 
-`names` resolves agent ids (`narrate/who`), location ids (`narrate/place`) and rounds
+`names` resolves agent ids (`narrate/who`), location ids (`narrate/place`), things
+(`(get names [:item id])`), what lies between two places (`[:between id]`) and rounds
 (`(narrate/at names round)`: a short time, "09:30" or on another day "Sun 07:00"). Without a method
 you get a generic `"Iris: dug {:at ...}"`. Write descriptions so they read correctly for everyone
 who can see the event.
+
+**Name places and things by id, never from the event's data.** A reader's `names` are built from
+the world as they know it (`manor.knowledge/world-for`), so a hidden place or thing they don't know
+of reads as a neutral phrase (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`), and so does
+a record between two places that leads to a hidden place they don't know. A name stored in `:data`
+would print the hidden name to everyone. Keep a recorded name only as the fallback for an id the
+reader's world never had (`(get names [:item id] recorded-name)`), as the item narrations do for a
+thing that has since gone.
 
 ### `:observe`
 
@@ -2902,11 +2928,12 @@ in `:init`:
 
   **Learning from what is seen** (`manor.judging.knowledge/witnessed` and `noticed-request`,
   Phases 2b and 2c). Any event seen by a set of people (not words, which are judged as talk)
-  whose data names a hidden place or thing by id (`knowledge/subjects-involved`: a walk into,
-  out of or through a hidden place, a hidden thing taken, put down or carried, a change done to
-  it) is put to the decision model (`decisions/knowledge/noticed.md`, a 3-level score, learned
+  that declares a hidden place or thing among its subjects (`knowledge/subjects`, see Events and
+  reducers; `knowledge/subjects-involved` keeps the hidden ones: a walk into, out of or through a
+  hidden place, a hidden thing taken, put down or given, a change done to it) is put to the decision model (`decisions/knowledge/noticed.md`, a 3-level score, learned
   at 1.4 or more), one question for each hidden subject it names and each bystander who saw it
-  and doesn't know that subject: not its actor, awake and in play, able to see. It is built on
+  and doesn't know that subject: an onlooker (`audience/onlookers`: not its actor, awake and in
+  play), able to see. It is built on
   the world after the event, so whoever learned from state by then (the mover's party, a
   thing's receiver) isn't asked. Bystanders standing in two places (a walk is seen at both
   ends) get a request for each place. Each bystander is described with what they are doing

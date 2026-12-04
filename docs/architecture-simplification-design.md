@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0 and 1 done; Phases 2–6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0, 1 and 4 done; Phases 2, 3, 5 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -270,7 +270,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 4 — Declared Event Contract, Unified Audience, & Non-Leaking Narration (C18)
 
-- **Status:** Not started
+- **Status:** Done (branch `arch-phase-4-events`): `knowledge/subjects` declared beside each event's reducer, `manor.core.audience` (recorded visibility at `emit!` and attending now), C18 closed, `test/manor/events_test.clj`
 - **Depends on:** None (independent of Phases 1–3; can be run before or after them)
 - **Goal:** Eliminate string-walking heuristics and scattered perception/narration checks by giving events a declared metadata contract, one audience function, and a fast test invariant (audit #1, #2, #6).
 - **Scope:**

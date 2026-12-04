@@ -12,6 +12,7 @@
             [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.core.items :as items]
+            [manor.knowledge :as knowledge]
             [manor.core.occupation :as occupation]
             [manor.core.people :as people]
             [manor.core.physical :as physical]
@@ -319,6 +320,22 @@
                                                        (order-amount o) (assoc :amount (order-amount o))))
                                            due parcels)}
                        courier (assoc :courier courier))}))))
+
+(defmethod knowledge/subjects :deliveries/arrived [{:keys [data]}]
+  (concat (knowledge/typed :location [(:shop data) (:at data)]) (knowledge/typed :item (map :id (:goods data)))))
+
+(defmethod knowledge/subjects :deliveries/ordered [{:keys [data]}]
+  (knowledge/typed :location [(:location data) (:to data)]))
+
+(defmethod knowledge/subjects :deliveries/sent-up [{:keys [data]}]
+  (concat (knowledge/typed :location [(:location data) (:to data)])
+          (knowledge/typed :item (map :item-id (:orders data)))))
+
+(defmethod knowledge/subjects :deliveries/sent-out [{:keys [data]}]
+  (knowledge/typed :location [(:location data) (:to data)]))
+
+(defmethod knowledge/subjects :deliveries/in-hand [{:keys [data]}]
+  (knowledge/typed :location [(:shop data) (:to data)]))
 
 (defmethod w/apply-event :deliveries/arrived [world {:keys [data]}]
   (-> world

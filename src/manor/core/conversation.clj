@@ -18,6 +18,7 @@
             [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -183,6 +184,8 @@
                {:speaker (who world actor) :says (:text data)})]
     (cond-> base
       (not= heard all) (assoc :heard_by (mapv #(who world %) heard)))))
+
+(defmethod knowledge/subjects :conversation/started [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod w/apply-event :conversation/started [world {:keys [actor round data]}]
   (reduce #(assoc-in %1 [:agents %2 :last-conversation-round] round)

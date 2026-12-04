@@ -153,7 +153,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   narrate.clj    describe multimethod: event -> text agents read
   recent.clj     what someone saw lately: the event window, who could see it, its narrated lines (prompts and judges)
   clock.clj      game time (rounds <-> times): every world has a clock, and prompts show times, not rounds
-  knowledge.clj  hidden things and who knows of them: subjects, knows?, conceal, witnesses, world-for (the world
+  knowledge.clj  hidden things and who knows of them: subjects (declared per event type), knows?, conceal, witnesses, world-for (the world
                  as one person knows it), due-learned
   rng.clj        deterministic rolls from seed + key
   weather.clj    the outdoor weather from an analog year (resources/weather/): the hour's line in the pack's
@@ -189,8 +189,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    aspects only; a walk meets them as candidates in judging/traversal
     positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of
                    address, bedroom and routine events
-    physical.clj   physical status: faculties and levels, death, impediments, views, reducers, the perception
-                   filter emit! applies; physical/changes.clj makes its events and the interrupts they cause
+    physical.clj   physical status: faculties and levels, death, impediments, views, reducers;
+                   physical/changes.clj makes its events and the interrupts they cause
+    audience.clj   who took an event in: the perception filter emit! applies (perceivable), and who is attending
+                   now (attending?, took-in?, onlookers) for judges and decision models
     items.clj      items: accessors, checks, every item event's reducer and narration
     items/         views (look, open, agents' views), work (jobs that end), belongings (what a person brings)
     custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along;

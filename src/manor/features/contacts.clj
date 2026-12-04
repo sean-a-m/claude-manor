@@ -32,6 +32,7 @@
             [manor.core.spawn :as spawn]
             [manor.core.visitors :as visitors]
             [manor.features.visits :as visits]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w])
@@ -281,6 +282,8 @@
                    :when (clock/short-time world (clock/round-of (:clock world) at))}}]
           (visits/sent-for-events world actor (cond-> {:guest id :about about :at at}
                                                 (not (:local? c)) (assoc :situation (arrival-situation world actor c about)))))))
+
+(defmethod knowledge/subjects :contacts/sent-for [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod n/describe :contacts/sent-for [{:keys [data]} names]
   (str (n/who names (:by data)) " sends for " (n/who names (:id data)) " (" (:id data) ") to come to the "

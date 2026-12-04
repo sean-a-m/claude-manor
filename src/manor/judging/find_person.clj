@@ -164,6 +164,8 @@
                             :roll roll :roll-key [:find-person seq])
               found? (assoc :at (space/location-of world person)))}]))
 
+(defmethod knowledge/subjects :people/sought [{:keys [data]}] (knowledge/typed :location [(:at data)]))
+
 (defmethod narrate/describe :people/sought [{:keys [actor data]} names]
   (if (= :found (:outcome data))
     (str (narrate/who names actor) " looks for " (narrate/who names (:person data))

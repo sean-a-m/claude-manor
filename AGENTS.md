@@ -23,7 +23,6 @@ user explicitly asks.
 | `DESIGN.md` | architecture and the decisions behind it |
 | `docs/scenario-authoring.md` | index of the scenario contract (how to write a scenario, how every built mechanic behaves); the topic files it lists are under `docs/reference/` |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues; each item links the design document behind it |
-| `docs/refactor-follow-ups.md` | handoff after the namespace tiers: assessing what optional mechanics cost |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
 
@@ -237,7 +236,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   -- features: what a household can do; each keeps its own judge beside it --
   features/
     hiring.clj     the positions that can be filled, place offers and posts, reputations, a contact's character (spend-time)
-    visits.clj     visits: invite, operator visits, keeps-awake?, take-leave, views, install,
+    visits.clj     visits: invite, operator visits, keeps-awake?, take-leave, views, the parts the ruleset lists,
                    guests from elsewhere (away agents, arrival at the meeting place, take-leave, you.visit)
     visits/        lifecycle.clj: the record, times, calendar entries, events, the tick, making and cancelling;
                    judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
@@ -245,7 +244,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
                    decline-place and send-away for someone sent for; its arrival situation and the rules section
                    (rules/sections/sending-for.md)
-    works.clj      works: actions, views, install; works/ record, orders, execution (do-work, outcome),
+    works.clj      works: actions, views, the parts the ruleset lists; works/ record, orders, execution (do-work, outcome),
                    away (done away and the return), judge.clj, return.clj
     appointments.clj changing and ending posts (appointments/post_check.clj)
     building.clj   household money, plans, the architect and construction (building/plan_check.clj)
@@ -263,7 +262,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round,
                  mock (the free model and decider of a :mock run)
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
-                 :defaults :mock-day ...}) installs every mechanic
+                 :defaults :mock-day ...}) lists every mechanic's parts in one place
   ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel: one timed leg a call,
                  checked as a walk is; sleep, rouse),
                  views, hibernation, rules (rules prompt, judge brief, briefs), init (world-file

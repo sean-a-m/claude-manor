@@ -1,6 +1,6 @@
 (ns manor.ruleset
   "The shared ruleset of the household scenarios (Claudeworth, its medium
-  household, Ashby Lodge): every mechanic, installed once. A scenario is
+  household, Ashby Lodge): every mechanic, composed in `scenario`. A scenario is
   its world file and its mock script:
 
     (ruleset/scenario {:name :claudeworth
@@ -71,7 +71,7 @@
   from the quote's supply; shop/quotes-here) can buy; whoever keeps the post can dispatch what they
   were just handed; anyone can order a work to someone in it, or
   accept or decline one offered. The contacts tools are taken from `actions`,
-  the scenario's installed actions (so `recommend` and `send-for` are the
+  the scenario's actions (so `recommend` and `send-for` are the
   ones its turns offer); without it, contacts' own, as a scenario with no
   roles of its own would have them."
   ([world speaker conv] (speaking-actions (contacts/actions {}) world speaker conv))
@@ -92,7 +92,7 @@
      (conj post/action))))
 
 (defn- speaking-actions-and-following
-  "The scenario's :speaking-actions hook, over its installed `actions`:
+  "The scenario's :speaking-actions hook, over its `actions`:
   `speaking-actions` after `follow` and `follow-stop`, as anyone can start or
   stop following someone while they talk, so agreeing to come along takes
   them along; and `pay`, so money can change hands on a line."
@@ -128,10 +128,18 @@
   (let [day (if (string? mock-day) (mock/read-day mock-day) (or mock-day {}))]
     (fn [ctx] (mock/scripted-policy day ctx))))
 
+(defn- init-with-features
+  "The scenario's :init: `base-init`, then hiring's starting state and the
+  visits config. `scenario` is the ruleset's own map, before the features."
+  [base-init scenario]
+  (fn [opts]
+    (let [result (update (base-init opts) :state merge (hiring/starting-state scenario))]
+      (assoc-in result [:state :visit-config] (visits/starting-config scenario result opts)))))
+
 (defn scenario
   "A full scenario on the ruleset: every action, judge, bridge and system,
   appointments among them (manor.features.appointments), with hiring,
-  deliveries, visits, contacts and works installed, in that order. `opts`:
+  deliveries, visits, contacts and works composed in, in that order. `opts`:
   - :name, :doc, :defaults (its :world-file names the world)
   - :mock-day, a day for the scripted mock policy (a map, or a classpath EDN
     file such as \"worlds/claudeworth-day.edn\"); or :mock-policy, a policy
@@ -141,41 +149,61 @@
     ends it, the others stay silent)
   - :calendar? false for no calendar: no holidays, and calendar entries in
     the world file are ignored
-  Lodge has no calendar."
+  Lodge has no calendar.
+
+  The features' systems and actions that spawn people (deliveries' couriers,
+  visits' guests, contacts' recommendations) are given `base`, the map
+  before the features, for its roles, :on-spawn and :hibernate."
   [{:keys [name doc defaults mock-day mock-conversation calendar?]
     :or {calendar? true} :as opts}]
-  (-> {:name name
-       :doc doc
-       :defaults defaults
-       :scene scene/hooks
-       :init (if calendar? (comp init/add-holidays init/init) init/init)
-       :agent-brief rules/agent-brief
-       :rules rules/rules
-       :on-spawn positions/starting-events
-       :actions (vec (concat actions/actions [find-person/action payments/action post/action] custody/actions building/actions
-                             shop/actions appointments/actions))
-       :adjudicators (merge shop/adjudicators people/adjudicators appointments/adjudicators
-                           plan-check/adjudicators)
-       :bridges (merge building/bridges people/bridges)
-       :offline-stubs (merge building/offline-stubs people/offline-stubs)
-       :mcp-servers (merge building/mcp-servers people/mcp-servers)
-       :systems [building/construction]
-       :items items
-       :inner inner
-       :relations {}
-       :exclude-actions #{:move :work-on}
-       :hibernate hibernation/hibernate
-       :reference views/reference
-       :observe views/observe
-       :mock-policy (or (:mock-policy opts) (mock-policy mock-day))}
-      (cond-> calendar? (assoc :calendar {:lookahead-days 30})
-              mock-conversation (assoc :mock-conversation mock-conversation))
-      hiring/install
-      deliveries/install
-      visits/install
-      contacts/install
-      works/install
-      ;; a taken person goes away with whoever takes leave (manor.core.custody)
-      (update :actions (partial mapv #(if (= :take-leave (:name %)) (custody/leaving-along %) %)))
-      ;; after every install, so a line's tools are the turns' own
-      (as-> s (assoc s :speaking-actions (speaking-actions-and-following (:actions s))))))
+  (let [base (cond-> {:name name
+                      :doc doc
+                      :defaults defaults
+                      :scene scene/hooks
+                      :init (if calendar? (comp init/add-holidays init/init) init/init)
+                      :agent-brief rules/agent-brief
+                      :rules rules/rules
+                      :on-spawn positions/starting-events
+                      :items items
+                      :inner inner
+                      :relations {}
+                      :exclude-actions #{:move :work-on}
+                      :hibernate hibernation/hibernate
+                      :reference views/reference
+                      :observe views/observe
+                      :mock-policy (or (:mock-policy opts) (mock-policy mock-day))}
+               calendar? (assoc :calendar {:lookahead-days 30})
+               mock-conversation (assoc :mock-conversation mock-conversation))
+        actions (-> (vec (concat actions/actions [find-person/action payments/action post/action] custody/actions
+                                 building/actions shop/actions appointments/actions
+                                 ;; in place of the items mechanic's spend-time (merged by name, engine/all-actions)
+                                 [hiring/spend-time]
+                                 (visits/actions base)
+                                 (contacts/actions base)
+                                 works/actions))
+                    ;; works done away leave with take-leave; then a taken person goes away
+                    ;; with whoever takes leave (manor.core.custody)
+                    (->> (mapv #(if (= :take-leave (:name %))
+                                  (custody/leaving-along (works/wrap-take-leave %))
+                                  %))))]
+    (-> base
+        (assoc :init (init-with-features (:init base) base)
+               :actions actions
+               :adjudicators (merge shop/adjudicators people/adjudicators appointments/adjudicators
+                                    plan-check/adjudicators visits/adjudicators contacts/adjudicators
+                                    works/adjudicators)
+               :bridges (merge building/bridges people/bridges)
+               :offline-stubs (merge building/offline-stubs people/offline-stubs)
+               :mcp-servers (merge building/mcp-servers people/mcp-servers)
+               :systems [building/construction (deliveries/system base) (visits/system base) works/system]
+               :commands visits/commands
+               :on-start [visits/authored-hook]
+               :after-job [works/after-job]
+               :early-reminder works/early-reminder
+               :order-books deliveries/order-books
+               ;; a line's tools are the turns' own
+               :speaking-actions (speaking-actions-and-following actions))
+        (update :items merge deliveries/items-hooks works/items-hooks)
+        (cond-> calendar? (update-in [:calendar :managed] assoc
+                                     :visits visits/calendar-owner
+                                     :works works/calendar-owner)))))

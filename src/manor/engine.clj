@@ -11,11 +11,16 @@
     2. travellers who are due arrive, occupied agents who are due are
        freed, and the knocked out who are due come to (manor.core.physical);
        the scenario's :hibernate puts agents out of play or wakes
-       them; work on items that ends now is judged and its results applied
-       (manor.core.items); run act-bridges the operator approved
-    3. run world systems (ticks, possibly fed by bridges), then mark calendar
-       entries that have fallen due as reviewed
-    4. for each schedule group: activate its agents, resolve their actions
+       them; containers changed last round are tidied; work on items that
+       ends now is judged and its results applied (manor.core.items); the
+       steward; the recent weather, once a game day; run act-bridges the
+       operator approved
+    3. run world systems (ticks, possibly fed by bridges) and place reviews;
+       observers see what the round changed; then mark calendar entries that
+       have fallen due as reviewed
+    4. each scheduled agent's turn that is due, one at a time, in schedule
+       order (spawn order, or the scenario's :schedule); then, for the
+       default schedule, anyone woken during the round who hasn't acted
     5. :round/ended, then check pause conditions
 
   Whenever the run stops running rounds (a pause, the end of `auto!`'s

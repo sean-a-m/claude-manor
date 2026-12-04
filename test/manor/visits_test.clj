@@ -279,7 +279,7 @@
       (replay! run)
       (finally (e/stop-run run)))))
 
-(deftest install-is-idempotent
+(deftest ruleset-composes-visits-once-and-in-order
   (doseq [scenario [cw/scenario medium/scenario]]
     (is (= 1 (count (filter #(= :invite (:name %)) (:actions scenario)))))
     (is (= 1 (count (filter #(= :visits/tick (:name %)) (:systems scenario)))))
@@ -320,7 +320,11 @@
       (finally (e/stop-run run)))))
 
 (deftest scenario-visits-config-between-defaults-and-run-option
-  (let [scenario (visits/install (assoc cw/scenario :visits {:lead-hours {:post 2 :messenger 2} :lapse-hours 5}))
+  (let [with-visits (assoc cw/scenario :visits {:lead-hours {:post 2 :messenger 2} :lapse-hours 5})
+        scenario (assoc with-visits :init (fn [opts]
+                                            (let [result ((:init cw/scenario) opts)]
+                                              (assoc-in result [:state :visit-config]
+                                                        (visits/starting-config with-visits result opts)))))
         run (start-with scenario {} {:visits {:lead-hours {:messenger 4}}})]
     (try
       (is (= {:lead-hours {:in-person 0 :messenger 4 :post 2} :from-away-hours 24 :wake-from "06:00"
@@ -458,7 +462,8 @@
       (finally (e/stop-run run)))))
 
 (deftest away-guests-wait-for-room-and-never-lapse
-  (let [scenario (-> cw/scenario (assoc-in [:limits :max-agents] 4) hiring/install contacts/install)
+  (let [limited (assoc-in cw/scenario [:limits :max-agents] 4)
+        scenario (assoc limited :init (fn [opts] (update ((:init cw/scenario) opts) :state merge (hiring/starting-state limited))))
         run (start-with scenario {} {})]
     (try
       (testing "the world file's away friend is in the run, away, from the start"

@@ -299,7 +299,7 @@
   \"operator\") and the events outside a conversation. Called outside the
   world's lock at the engine's clean boundaries: after an action, a query's
   result or an asking, an answer, a judged job, a turn, the round's
-  pre-turn phase and an operator command."
+  pre-turn phase, :round/ended and an operator command."
   [run source]
   (let [events @(:events run)
         from @(:observed-through run)]

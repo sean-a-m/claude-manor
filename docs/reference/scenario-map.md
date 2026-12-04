@@ -14,7 +14,7 @@ examples include:
 The household scenarios (`claudeworth`, `claudeworth-medium`, `claudeworth-small`, `lodge`) are a few lines each over
 the **shared ruleset**, `manor.ruleset`: every household mechanic (walk/call/travel/sleep/rouse,
 items, hiring, the shop and deliveries, building, visits, physical status, inner state,
-relations, hibernation, the rules prompt and briefs) installed once. A scenario on it is its world file and
+relations, hibernation, the rules prompt and briefs), each listed once in `ruleset/scenario`. A scenario on it is its world file and
 its mock script:
 
 ```clojure

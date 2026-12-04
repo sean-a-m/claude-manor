@@ -434,13 +434,7 @@
     :valid? (fn [world actor {:keys [who]}] (send-away-reason world actor who))
     :effect (fn [world _ {:keys [who]}] (sent-away world who))}])
 
-(defn install
-  "Add contacts to a scenario on hiring and visits: its actions, in place of
-  any of the same names, and the recommendation judge. Idempotent. The
+(def adjudicators
+  "The recommendation judge. Contacts stand on hiring and visits; the
   world's positions need a :caller for people from elsewhere."
-  [scenario]
-  (let [actions (actions scenario)
-        names (set (map :name actions))]
-    (-> scenario
-        (update :actions #(into (vec (remove (comp names :name) %)) actions))
-        (update :adjudicators merge judge/adjudicators))))
+  judge/adjudicators)

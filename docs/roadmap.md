@@ -1163,11 +1163,25 @@ one way only: `spend-time` lost its `:available?` check (it asked for a clock), 
 one are listed after those without, so the tool now comes second in the tool list and in the
 turn reminder, after `pass`, instead of near the end.
 
-Not done; the handoff is `docs/refactor-follow-ups.md`:
+**The `install` wrappers: done (B35, Phase 6).** `hiring`, `deliveries`, `visits`, `contacts` and
+`works` no longer rewrite the scenario map; each exposes its parts as data or small functions
+(actions, adjudicators, a system, hooks, starting state), and `manor.ruleset/scenario` lists them
+all in one place, with the replacements and wrappings of `spend-time` and `take-leave` as
+explicit steps. The scenario map it builds is unchanged.
+
+Not done (the handoff, now history: [refactor-follow-ups.md](archived/refactor-follow-ups.md)):
 
 - **Optional mechanics.** Every real scenario is on the shared ruleset and has every mechanic;
-  only the test scenarios choose. Assess what the choice costs (the "does this scenario have X"
-  checks, `enabled?`, the `install` functions' ordering rules) before deciding whether to keep it.
+  only the test scenarios choose. An investigation for the user to decide on, not code:
+  - What code exists only for a mechanic's absence: the "does this scenario have X" checks,
+    `items/enabled?`, `space/enabled?`, `place-review/enabled?`, nil-tolerant accessors, and
+    tests of the "without X" case?
+  - What do the small test scenarios (`prize`, `hamlet`) need, and how much slower is a test on
+    the `household` fixture than on `prize`?
+  - What does generating other scenarios (section A) need: a generated scenario on the shared
+    ruleset needs no optionality; a generated ruleset would.
+  - Then keep things as they are, or make the ruleset's mechanics unconditional among
+    themselves inside `core/`, `judging/` and `features/`.
 
 After the refactor, features require each other in four places only: `contacts` → `visits` (sending for
 someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (goods sent up), and

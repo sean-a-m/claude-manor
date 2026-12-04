@@ -11,15 +11,16 @@ go with `take-leave`. Which kind a guest is, is decided when the visit falls due
 or away? An inviter who describes someone (`invite`'s `person`) has them settled by the
 invitation judge, which matches someone in the world or writes someone new.
 
-- **Install** with `(visits/install scenario)` after `hiring/install` (it needs the meeting
-  place). It adds `invite`, one `take-leave` for anyone from elsewhere (guests and people sent for),
-  the invitation judge (`:visits/invitee`
-  in `:adjudicators`, with its mock), the `:visits/tick` system (after deliveries'),
-  and the config in `[:state :visit-config]`. It's idempotent. The scenario needs a clock, a `:guest`
+- **Its parts**, listed by `manor.ruleset/scenario` (a scenario of its own lists the same):
+  `(visits/actions scenario)`, `invite` and one `take-leave` for anyone from elsewhere (guests and people sent for);
+  `visits/adjudicators`, the invitation judge (`:visits/invitee`, with its mock);
+  `(visits/system scenario)`, the `:visits/tick` system (after deliveries'); `visits/commands`;
+  `visits/authored-hook` in `:on-start`; `visits/calendar-owner`; and the config in
+  `[:state :visit-config]`, from `visits/starting-config`. It needs the meeting place. The scenario needs a clock, a `:guest`
   position for people made new (the catalogue has one), and `:calendar` for the guests' and hosts'
   entries (without it, visits still run but nobody's calendar shows them). Its `:observe` should
   call `(visits/add-to-view view world id)`, and its `:hibernate` should leave out anyone
-  `visits/keeps-awake?`. Every ruleset scenario installs it (Lodge too, without a calendar), and
+  `visits/keeps-awake?`. Every ruleset scenario has it (Lodge too, without a calendar), and
   the ruleset's `rules` add the invitation paragraph (`visits/rules`) when the config is there;
   its sentence about the calendar is left out when there's no calendar.
 - **Config:** `visits/default-config`, then `{:house <world file :meta :name>}`, then the
@@ -227,12 +228,11 @@ merchants and anyone else who isn't already in play:
 The rules section is `contacts/rules` (`rules/sections/sending-for.md`, with `lead-hours`), one
 section in every ruleset world, covering all four steps, papers and belongings.
 
-- **Install** with `(contacts/install scenario)` after `hiring/install` and `visits/install`. It
-  adds `recommend`, `send-for`, `engage`, `accept-place`, `decline-place` and `send-away`
-  (`contacts/actions`, in place of any of the same names) and the recommendation judge (`:contacts/recommendation` in `:adjudicators`, with its mock). It's
-  idempotent. The world's positions need a `:caller` (both setting
+- **Its parts**, listed by `manor.ruleset/scenario` after hiring's and visits': `(contacts/actions scenario)`,
+  `recommend`, `send-for`, `engage`, `accept-place`, `decline-place` and `send-away`, and
+  `contacts/adjudicators`, the recommendation judge (`:contacts/recommendation`, with its mock). The world's positions need a `:caller` (both setting
   packs' catalogues have one; hiring refuses it as a post). Its `:observe` should call
-  `(contacts/add-to-view view world id)`. Every ruleset scenario installs it, and the ruleset's
+  `(contacts/add-to-view view world id)`. Every ruleset scenario has it, and the ruleset's
   `rules` add its section (`contacts/rules`).
 - **The record** in `[:state :contacts]`, by id (`"contact-1"`, …, numbered by
   `[:state :contact-count]`): `:agent-id`, `:name`, `:line` (what they do or seek, plainly: the

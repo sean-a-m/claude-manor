@@ -128,7 +128,7 @@ shown while accepted. Own-purse works aren't in it. Payments with `pay` from the
 account are in it as records of `:kind :payment` (`purchases/paid`, from `:money/paid`'s reducer),
 each its own entry (`payment` "to <name>, for …", `paid-by`, `paid`, `amount`).
 
-`deliveries/install` also sets hooks, so the judges see what was really ordered.
+The ruleset also sets deliveries' hooks (`deliveries/order-books`, `deliveries/items-hooks`), so the judges see what was really ordered.
 `:items :orders` (`deliveries/judge-orders`, `(fn [world id] {...})`) gives a map of keys for
 the work judge's scene and the finder's `searcher`: the person's books as `household_orders` and
 `shop_orders` (each even when empty) and, when there are any, the other pending orders they're
@@ -178,8 +178,9 @@ The `deliveries/arrivals` system, at round start, adds each due order's parcel
 at the delivery place (owner household, the quote's `:amount` and `:state` aspects, or for goods
 sent up the item's own owner and aspects under a new id, as the old one is never given out again; `:consumable?`, and
 `:order-id`) and emits `:deliveries/arrived`, heard by everyone within walking distance of that
-place. Install it with `deliveries/install`, after `hiring/install` (it uses the meeting place,
-the people bridges and adjudicators, and the agent cap). Claudeworth's general store,
+place. The system is `(deliveries/system scenario)`, listed in the ruleset's `:systems` after
+`:construction`; a scenario of its own lists it the same way, and needs what it uses: the meeting place,
+the people bridges and adjudicators, and hiring's agent cap (`manor.ruleset/scenario` is the example). Claudeworth's general store,
 butcher and draper deliver; the general store uses `:courier :carrier`, while the butcher and
 draper use the default errand boy.
 

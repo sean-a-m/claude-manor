@@ -143,7 +143,7 @@
         speaking (assoc (call 2 [(tool-call "speech" "reply" "{\"text\":\"hello\"}")] [(reply "speech" "done")])
                         :conversation {:id "conv-1" :pass 1})
         snap (snap-of [(agent "a") {:type :round/started :data {:round 2}}
-                      {:type :action/rejected :actor "a" :visible-to #{"a"} :data {:action "take" :reason "coin already taken"}}])
+                      {:type :action/forfeited :actor "a" :visible-to #{"a"} :data {:reason "coin already taken"}}])
         calls [(call 1 [(tool-call "old" "pass" "{}")] []) one speaking two]
         recent (inspect/recently snap calls "a")
         rendered (html (inspect/fragment snap calls "agent" "a"))]

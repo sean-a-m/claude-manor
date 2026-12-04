@@ -293,8 +293,7 @@
         (is (nil? (w/busy world "ivy")))
         (is (= ["will"] (map :actor (items/jobs world))) "the unaffected actor still begins work")
         (is (= ["will"] (map :actor (events-of run :agent/occupied))))
-        (is (= ["slade"] (map :actor @seen)))
-        (is (empty? (events-of run :action/rejected))))
+        (is (= ["slade"] (map :actor @seen))))
       (is (replays? run))
       (finally (stop! run)))))
 
@@ -328,8 +327,7 @@
             (if (= travel 1)
               (is (= "village-green" (get-in world [:agents "will" :location])))
               (is (= "village-green" (get-in world [:agents "will" :travel :to]))))
-            (is (= ["slade"] (map :actor @seen)))
-            (is (empty? (events-of run :action/rejected))))
+            (is (= ["slade"] (map :actor @seen))))
           (is (replays? run))
           (finally (stop! run)))))))
 

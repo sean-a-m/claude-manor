@@ -601,7 +601,6 @@
         (is (= ["p1" "p2"] (sort (get-in (e/world run) [:state :rung]))))
         (is (= 2 (count (of-type run :bell/rung))))
         (is (empty? (of-type run :action/forfeited)))
-        (is (empty? (of-type run :action/rejected)))
         (testing "one call each: the turn ended with the query"
           (is (= 1 (get-in (e/world run) [:usage "p1" :calls]))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run)))))

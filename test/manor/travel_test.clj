@@ -263,7 +263,6 @@
                (map :data (filter #(= "tull" (:actor %)) (of-type run :agent/moved))))
             "stopped in the lane, then on: each move once")
         (is (empty? (filter #(= "tull" (:actor %)) (of-type run :action/forfeited))))
-        (is (empty? (of-type run :action/rejected)))
         (is (replays? run))
         (finally (e/stop-run run)))))
   (testing "a travel with nothing to ask"

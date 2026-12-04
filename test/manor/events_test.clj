@@ -79,7 +79,7 @@
   no place or thing by id. Add one here only when that's true; an event
   that names a place or thing declares its subjects beside its reducer."
   #{;; seen only by the actor (or the actor and one other): never a sight to judge
-    :action/forfeited :action/rejected :agent/noted :agent/goals-set :agent/journaled
+    :action/forfeited :agent/noted :agent/goals-set :agent/journaled
     :bridge/called :bridge/completed :bridge/denied :bridge/requested
     :building/consulted :building/prices-quoted :building/draft-refused :building/plan-refused
     ;; people and what they do, with no place or thing in the data

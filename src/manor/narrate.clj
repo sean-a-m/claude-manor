@@ -157,9 +157,6 @@
   (str (who names (:agent data)) " learns of " (kw-str (first (:subject data))) " "
        (subject-name names (:subject data)) " (revision " (:revision data) ")."))
 
-(defmethod describe :action/rejected [{:keys [actor data]} names]
-  (str (who names actor) "'s action " (:action data) " was rejected: " (:reason data)))
-
 (defmethod describe :action/forfeited [{:keys [actor data]} names]
   (str (who names actor) " forfeits the turn: " (:reason data)))
 

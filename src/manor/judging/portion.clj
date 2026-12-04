@@ -14,7 +14,7 @@
             [manor.format :as fmt]
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
-            [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.core.purchases :as purchases]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -51,7 +51,7 @@
   "One side of a split: its amount, and a new name or desc where the old
   one would no longer read true for it."
   [:map
-   [:amount item-judge/aspect-value]
+   [:amount scene-verdict/aspect-value]
    [:name {:optional true} [:string {:min 1 :max items/max-name}]]
    [:desc {:optional true} [:string {:min 1 :max items/max-desc}]]])
 
@@ -66,7 +66,7 @@
                              [:desc [:string {:min 1 :max items/max-desc}]]
                              [:aspects {:optional true} [:map-of :keyword :string]]
                              [:consumable :boolean]]]
-   [:stock {:optional true} item-judge/aspect-value]
+   [:stock {:optional true} scene-verdict/aspect-value]
    [:reason {:optional true} [:string {:min 1 :max 200}]]])
 
 (defn- source-id [shown] (:id (or (:container shown) (:thing shown))))
@@ -88,7 +88,7 @@
   [world box drawn]
   (or (when-not (get-in box [:aspects :stock]) "drawn needs a container with a stock; this one has none, so refuse")
       (when-not drawn "drawn needs a drawn entry: the new thing's name, desc, aspects with its amount, and consumable")
-      (item-judge/made-problem [] [box] [] [(assoc drawn :from (:id box))])
+      (scene-verdict/made-problem [] [box] [] [(assoc drawn :from (:id box))])
       (when (str/blank? (get-in drawn [:aspects :amount])) "drawn needs an amount aspect: how much was drawn")
       (try (items/drawn-item world (assoc (select-keys drawn [:name :desc :aspects]) :consumable? (:consumable drawn))
                              (:id box) nil)
@@ -130,7 +130,7 @@
                     "drawn" [:outcome :drawn :stock])
         kept (select-keys args keep-keys)]
     (cond-> kept
-      (:drawn kept) (update :drawn #(first (item-judge/made-entries [%]))))))
+      (:drawn kept) (update :drawn #(first (scene-verdict/made-entries [%]))))))
 
 (defn portion-check
   "The checked answer, on the `world` the request was built from, with

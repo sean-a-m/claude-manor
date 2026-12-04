@@ -14,6 +14,7 @@
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.core.space :as space]
             [manor.knowledge :as knowledge]
             [manor.narrate :as n]
@@ -84,7 +85,7 @@
   [:map
    [:desc {:optional true} [:string {:min 1 :max items/max-desc}]]
    [:detail {:optional true} [:string {:max items/max-detail}]]
-   [:changes {:optional true} [:vector [:map [:aspect :string] [:value item-judge/aspect-value]]]]
+   [:changes {:optional true} [:vector [:map [:aspect :string] [:value scene-verdict/aspect-value]]]]
    [:summary [:string {:min 1 :max items/max-summary}]]])
 
 (defn- review-tool [world]

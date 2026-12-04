@@ -193,9 +193,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    physical/changes.clj makes its events and the interrupts they cause
     audience.clj   who took an event in: the perception filter emit! applies (perceivable), and who is attending
                    now (attending?, took-in?, onlookers) for judges and decision models
-    items.clj      items: accessors, checks, every item event's reducer and narration
-    items/         views (look, open, agents' views), work (jobs that end; judge-view, the scene judge's projected view),
-                   belongings (what a person brings)
+    items.clj      items: accessors, checks, event constructors; requires items/events so its reducers always load
+    items/         events (every item event's reducer, subjects and narration), access (the accessors the reducers
+                   need, re-exposed by items.clj), views (look, open, agents' views), work (jobs that end; judge-view,
+                   the scene judge's projected view), belongings (what a person brings)
     custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along;
                    take-hold and the judged put-down are in judging/item_actions
     conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events, its lines as a
@@ -217,7 +218,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     worldfile.clj  EDN world files: load + check (with each mechanic's own checks), export live map (runs/<id>/map.edn)
   -- judging: checked model calls about the scene, and the item actions that use them --
   judging/
-    scene.clj      the scene judge (its request, tool and checked verdict)
+    scene.clj      the scene judge: its request, tool, judged-things JSON and mock; re-exposes `judgement`
+    scene/         verdict (the judge's answer schema, the checks on it and its normalisation into a verdict)
     relations.clj  relation shifts scored by the decision model after talk and judged work (`dev/relations_eval.clj`)
     find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
     place_review.clj the place reviewer: after works or the operator's review-place, rewrites a place's desc, detail

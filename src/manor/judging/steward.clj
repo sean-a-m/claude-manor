@@ -20,6 +20,7 @@
             [manor.core.inner :as inner]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.judging.tidy :as tidy]
             [manor.core.items.work :as item-work]
             [manor.core.people :as people]
@@ -118,7 +119,7 @@
   "The steward's changes to faculties: each cleared (normal) or eased from
   disabled to impeded, with an optional new cause."
   [:physical {:optional true}
-   [:vector {:max item-judge/max-physical}
+   [:vector {:max scene-verdict/max-physical}
     [:map
      [:person :string]
      [:faculty (into [:enum] (keys physical/faculties))]
@@ -126,15 +127,15 @@
      [:cause {:optional true} [:string {:min 1 :max physical/max-cause :json-schema/maxLength items/advised-aspect}]]]]])
 
 (defn- answer-schema
-  "The steward's answer: the judge's (see item-judge/answer-schema, with
+  "The steward's answer: the judge's (see scene-verdict/answer-schema, with
   `inner` when the scenario has inner state), without `made`, deaths or
   rewritten descriptions,
   with things only used up, never left on others, and with faculties only
   cleared or eased (`eased-entry`)."
   [inner-config]
-  (let [entries (->> (rest (item-judge/answer-schema inner-config))
+  (let [entries (->> (rest (scene-verdict/answer-schema inner-config))
                      (remove #(#{:made :redescribed :died :physical} (first %)))
-                     (map #(if (= :gone (first %)) (item-judge/gone-entry false) %)))]
+                     (map #(if (= :gone (first %)) (scene-verdict/gone-entry false) %)))]
     (into [:map] (concat (butlast entries) [eased-entry (last entries)]))))
 
 (defn steward-instructions
@@ -272,8 +273,8 @@
   under :physical, or the reason they won't do: only the `people`'s, and
   each clears or eases."
   [v world people args]
-  (let [changes (item-judge/physical-changes args)]
-    (if-let [p (or (item-judge/physical-problem world people changes)
+  (let [changes (scene-verdict/physical-changes args)]
+    (if-let [p (or (scene-verdict/physical-problem world people changes)
                    (first (keep (fn [[id change]] (easing-problem world id change)) changes)))]
       {:error p}
       (cond-> v (seq changes) (assoc :physical changes)))))
@@ -299,9 +300,9 @@
   its candidates, absorbing into any container here; it may change any
   aspect of a candidate and the `stock` and `lacking` of any container here
   (tidy/change-scope-problem), and each container absorbed into needs its
-  `stock` (C9, in item-judge/checked-verdict). Statuses and impediments of
+  `stock` (C9, in scene-verdict/checked-verdict). Statuses and impediments of
   sleepers and the hindered may only be cleared or eased: the verdict's
-  :physical holds them (see item-judge/physical-changes). With inner state
+  :physical holds them (see scene-verdict/physical-changes). With inner state
   (`inner-config`), the verdict's :inner holds the checked changes to the
   sleepers' inner state, which only they may have."
   [response world place candidates & [sleepers inner-config hindered]]
@@ -316,11 +317,11 @@
                                            (tidy/change-scope-problem things free (:changes args))))
                                v (cond error nil
                                        scope {:error scope}
-                                       :else (item-judge/checked-verdict world args things (filter :container seen) true))
+                                       :else (scene-verdict/checked-verdict world args things (filter :container seen) true))
                                v (if (or error (:error v)) v (with-eased v world (into (vec sleepers) hindered) args))]
                            (cond error {:error error}
                                  (or (:error v) (nil? inner-config)) v
-                                 :else (item-judge/with-inner v inner-config world things (:inner args)))))))
+                                 :else (scene-verdict/with-inner v inner-config world things (:inner args)))))))
 
 (defn eased-events
   "The steward's checked changes to bodies ([[id change] ...]) as their

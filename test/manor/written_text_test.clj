@@ -17,6 +17,7 @@
             [manor.io.store :as store]
             [manor.judging.read :as reading]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.narrate :as n]
             [manor.test-support :as support]
             [manor.world :as w]))
@@ -185,15 +186,15 @@
             room (assoc (select-keys (get-in world [:space :locations "hall"]) [:id :name :aspects]) :room? true)
             things [room letter]]
         (testing "work may destroy it"
-          (is (nil? (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "burnt in the grate"}] :summary "s"}
+          (is (nil? (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "burnt in the grate"}] :summary "s"}
                                                         things [] false)))))
         (testing "never kept as an aspect: its words would be lost"
-          (is (str/includes? (str (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "f" :on "hall" :aspect :state :value "ash"}]
+          (is (str/includes? (str (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "f" :on "hall" :aspect :state :value "ash"}]
                                                                              :summary "s"}
                                                                       things [] false)))
                              "has writing on it")))
         (testing "housekeeping never clears it"
-          (is (some? (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "tidied"}] :summary "s"}
+          (is (some? (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "tidied"}] :summary "s"}
                                                          things [] true))))))
       (finally (e/stop-run run)))))
 

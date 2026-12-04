@@ -15,7 +15,7 @@
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
             [manor.core.items :as items]
-            [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.judging.portion :as portion]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -358,7 +358,7 @@
       (query! run "ada" :give {:item "flour" :to "ben" :amount "half"})
       (let [world (e/world run)
             halves (map #(items/item world %) ["flour" "bag-of-flour"])
-            change-problem #'item-judge/change-problem]
+            change-problem #'scene-verdict/change-problem]
         (is (every? #(= 5 (count (:aspects %))) halves))
         (is (empty? (items/problems (map #(dissoc % :touched) halves)
                                     {:places #{"hall"} :holders #{"ada" "ben"}})))
@@ -461,6 +461,6 @@
 
 (deftest a-made-thing-may-have-four-aspects-and-an-amount
   (let [four {:state "fresh" :colour "brown" :size "large" :smell "clean"}
-        made #(item-judge/made-problem [] [] [] [{:name "Eggs" :desc "Eggs." :consumable true :aspects %}])]
+        made #(scene-verdict/made-problem [] [] [] [{:name "Eggs" :desc "Eggs." :consumable true :aspects %}])]
     (is (nil? (made (assoc four :amount "a dozen"))))
     (is (string? (made (assoc four :shell "speckled"))))))

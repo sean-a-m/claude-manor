@@ -27,6 +27,7 @@
             [manor.core.positions :as positions]
             [manor.core.space :as space]
             [manor.features.visits :as visits]
+            [manor.features.visits.lifecycle :as lifecycle]
             [manor.features.visits.judge :as judge]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
@@ -63,7 +64,7 @@
       (is (= :idle (e/wait-idle run 60000))))
     (is (= r (:round (e/world run))))))
 
-(defn- round-at [world t] (visits/round-of (:clock world) (LocalDateTime/parse t)))
+(defn- round-at [world t] (lifecycle/round-of (:clock world) (LocalDateTime/parse t)))
 (defn- status [world id] (:status (visits/visit world id)))
 (defn- hibernating? [run id] (occupation/hibernating? (e/world run) id))
 (defn- calendar-of [run id] (calendar/character-section (e/world run) id))
@@ -535,7 +536,7 @@
                        {:type :people/departed :data {:id cook :reason "takes leave" :towards "Ely"}}
                        {:type :people/departed :data {:id courier :reason "the delivery is made" :towards "the shop"}}
                        {:type :people/departed :data {:id dismissed :reason "takes leave" :towards "Ely"}}])
-        world (reduce (fn [world who] (reduce w/apply-event world (visits/operator-events world {:who who :date "1904-10-15" :time "21:00" :stay "to tea"})))
+        world (reduce (fn [world who] (reduce w/apply-event world (lifecycle/operator-events world {:who who :date "1904-10-15" :time "21:00" :stay "to tea"})))
                       world [cook courier dismissed])
         world (assoc world :round 3)
         after (reduce w/apply-event world (visits/tick scenario world))]
@@ -588,7 +589,7 @@
                {:type :contacts/made :data {:id (str "contact-" (inc i)) :created (inc i) :agent-id (str "nobody-" i)
                                             :line "cook" :based "Ely" :known-to #{} :name (str "Made " i)}})
         world (reduce w/apply-event base made)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-16" :time "10:00" :stay "a week"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-16" :time "10:00" :stay "a week"}))
         events (contacts/wanted-recommendation-events (:scenario run) world "lord-claudeworth" {:wanted "a blacksmith" :for "hale"}
                                                       {:verdict {:existing "carter"}})
         after (reduce w/apply-event world events)]
@@ -678,7 +679,7 @@
 (deftest a-guest-who-goes-away-first-arrives-from-elsewhere
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "carter" :date "1904-10-15" :time "21:00" :stay "a word"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "carter" :date "1904-10-15" :time "21:00" :stay "a word"}))
         _ (is (:told? (visits/visit world "visit-1")))
         world (w/apply-event world {:type :people/departed :data {:id "carter" :reason "gone to market" :towards "Ely"}})
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
@@ -692,8 +693,8 @@
 (deftest two-visits-due-together-for-an-away-guest
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"}))
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"
                                                                          :bedroom "blue-room"}))
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
         events (visits/tick (:scenario run) world)
@@ -713,7 +714,7 @@
 (deftest a-guest-from-elsewhere-who-means-to-come-back
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"}))
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
         here (reduce w/apply-event world (visits/tick (:scenario run) world))]
     (try
@@ -937,7 +938,7 @@
                   (assoc-in [:agents "lord-claudeworth" :notes] [{:round 1 :text "NOTE-SENTINEL"}])
                   (assoc-in [:agents "lord-claudeworth" :persona] "NATURE-SENTINEL")
                   (assoc-in [:agents "lord-claudeworth" :situation] "SITUATION-SENTINEL"))
-        world (reduce w/apply-event world (visits/invite-events world "lord-claudeworth"
+        world (reduce w/apply-event world (lifecycle/invite-events world "lord-claudeworth"
                                                                 {:by "post" :who "captain-hart" :date "1904-10-17"
                                                                  :time "10:00" :stay "STAY-SENTINEL"}))
         request (judge/invitation-request world "lord-claudeworth" {:person "DESCRIPTION-SENTINEL" :reason "REASON-SENTINEL"
@@ -1152,7 +1153,7 @@
       (is (empty? (of-type run :visits/arrived)))
       (is (= :dead (:status (w/agent (e/world run) "captain-hart"))))
       (is (= "Captain Hart cannot come"
-             (visits/arranged-reason (e/world run) {:who "captain-hart" :date "1904-10-16" :time "20:30" :stay "to call"})))
+             (lifecycle/arranged-reason (e/world run) {:who "captain-hart" :date "1904-10-16" :time "20:30" :stay "to call"})))
       (is (= true (:dead (first (filter #(= "captain-hart" (:id %)) (mapcat val (judge/people (e/world run) "lord-claudeworth")))))))
       (is (empty? (:events (arrivals/arrival (:scenario run) (e/world run) "carriage-sweep" {:id "captain-hart"}))))
       (replay! run)

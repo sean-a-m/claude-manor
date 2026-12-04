@@ -1308,17 +1308,16 @@ Left, in the audit's order: trimming the traversal state, `activity-check` fast 
 `made-review`, `find` stage 1, `scene-judge` slimming, `tidy`/`steward` gates, `ask-along`, the
 rare adjudicators, and the conversation early stop.
 
-### B35. Making cross-cutting mechanics cheap to add (`docs/investigations/cross-cutting-mechanics-audit.md`)
+### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
 
 Not started. Learning hidden things (`docs/knowledge-jev-design.md`) needed five audits of the
-codebase before it could be written, because a rule about every event, everything a person is
-shown, or every judged activity has no one place to live: event data follows no convention,
-events are emitted from about fifty sites, the scene judge's input is gathered by many separate
-reads of the world, a judged activity reaches the judge by two paths, and who perceives an event
-is settled in three places. The investigation lists each with its evidence and the options (a
-declared shape for event data, one after-events hook outside the lock, one view for a judge
-built from a projection, one path to the scene judge, one audience function, and a checked index
-of events and emit sites). Decide the order with the user before building.
+codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
+coding agents hit thinking loops on cross-cutting changes because event data has no convention,
+events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7
+raw-world reads, perception is split across three places, `:simultaneous` turn machinery warps
+the engine, and `:kind` + `:max-queries` + `keep-occupation?` tangle the action spec and
+round-robin turns. Full target architecture and self-contained handoff plan (Phases 0–6, also
+closing C18, C19 and `docs/refactor-follow-ups.md`): [architecture-simplification-design.md](architecture-simplification-design.md).
 
 ### B36. Weather: phases 1 to 4 and the daily summary built (2026-12-03)
 

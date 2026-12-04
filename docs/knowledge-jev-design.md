@@ -1,6 +1,6 @@
 # Hidden Knowledge Judging via Jev: Learning from Talk, Text, Work, and Witnessing
 
-**Status:** Phase 0 complete & calibrated (`dev/knowledge_eval.clj`, **40/40 checks matched** across 24 cases at **$0.001041** total on `typesafe/jev-1.14-20261014`). Phase 1 (learning from talk), Phase 2 (learning from reading, and from what is seen) and Phase 3 (the scene judge on the worker's projection, and uncovering in the course of work) built and mock-tested; see "Phase 1 as built", "Phase 2 as built" and "Phase 3 as built" after their specs for where they differ. The real run (Phase 5) next; section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
+**Status:** Phases 0 to 3 built and mock-tested, and a first real run reviewed (Phase 5, section 5): learning from talk seen twice, sights judged twice and both missed, which the run's reworded `noticed.md` fixes on the written cases (`dev/knowledge_eval.clj`, **45/45 checks** across 28 cases at $0.0012 on `typesafe/jev-1.14-20261014`) but not yet in a run; learning from reading and uncovering at work not yet seen with a real model. See "Phase 1 as built", "Phase 2 as built" and "Phase 3 as built" after their specs for where they differ; section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
 
 ---
 
@@ -465,3 +465,55 @@ Run a short capped real run (e.g. `palace-court`, 8–10 rounds, `:max-cost 1.00
 - Routine conversations between non-knowers or between two knowers produce **0** `decision/knowledge` calls.
 - Total `decision/knowledge` spend stays under ~1% of run cost, with 0 `:knowledge/failed` events and clean replay.
 - Record results in a new section of this doc, move the run to `old-test-runs/`, and update `docs/scenario-authoring.md`, `docs/roadmap.md`, and `AGENTS.md`.
+
+---
+
+## 5. The first real run (2026-12-03)
+
+`palace-court` on `anthropic-direct/claude-haiku-5-5` (reasoning low), `:tools`, no GM, started at
+11:00, 8 rounds, 121 model calls, $0.25 of a $0.60 limit, no forfeits and no failed checks; kept
+as `old-test-runs/knowledge-jev-haiku-8r-2026-12-03`. It ran on a temporary copy of the world
+(saved in the run as `world-start.edn`), set up as the second run of
+`docs/hidden-knowledge-design.md` section 14 was: the Cloud Brocade people only, no calendar,
+Tunggiya with the consort, Sun and Qiuyue near her bedchamber with goals to go and look at once.
+
+**Cost.** 11 `decision/knowledge` calls, $0.0007 in all: 0.3% of the run.
+
+**Seen:**
+
+- **Told, and now knowing.** The gap of section 14. In round 2 Sun spoke before Qiuyue of "the
+  room behind the wardrobe" and Hongxing answered about it; `disclosed` scored the closed room
+  1.73 for Qiuyue and she learned it. In round 3 she told the consort "Hongxing is hidden behind
+  the wardrobe" (1.77) and Fuca learned it. From then on Qiuyue's requests name the room (6 of
+  6), and she spoke of "the closed room behind the wardrobe" herself.
+- **No leak before learning.** No request to Qiuyue or Fuca before they learned held the room's
+  id or name (7 calls).
+- **Other secrets stayed secret.** The letter, the pills and the handkerchief were asked about
+  in the same calls and scored 0.01 to 0.12 each time.
+- **Pruning.** Seven conversations and loose lines were judged, each with a knower speaking
+  before someone who didn't know; talk among people who all knew, or none of whom knew, made no
+  call.
+
+**A fault found and fixed:**
+
+- **Sights were missed.** Qiuyue stood in the bedchamber while Hongxing and then Sun walked out
+  of the closed room in front of her. `noticed` scored 0.61 and 0.70: not learned. The
+  calibration's cases had hand-written events ("opens the back of the lacquered wardrobe and
+  walks...") and activities ("standing idle in the bedchamber"), where the engine sends its own
+  terse line ("X goes from A to B.") and `idle.md` for someone not busy. Four cases in the
+  engine's shape were added to `dev/knowledge_cases.edn` (they scored 0.52 to 0.94 on the old
+  template), and `noticed.md` now says that the event is a plain record taken as done openly
+  unless it says otherwise, and that someone doing nothing in particular is free to see it.
+  All 12 `noticed` checks pass (the engine-shaped ones 1.65 to 1.85, the busy bystanders 0.27
+  and 0.37), with `disclosed` and `uncovered` unchanged. Not yet seen in a run.
+
+**Not seen:** learning from reading (nobody read anything that told of a hidden thing), and
+uncovering (no `spend-time`, `work-on` or `act-on` in the run, so no `uncovered` call and no
+scene-judge request). Qiuyue again didn't search the bedchamber. Both are covered by the mock
+tests and the written cases only. Replay of this run's events was not checked separately (the
+mock tests check replay).
+
+**To watch:** with the reworded template an idle person in the room now learns a hidden place
+whenever someone uses its entrance. That is what was asked for; if secrets leak too fast in
+longer runs, the lever is what `:doing` says of the bystander, not the threshold.
+

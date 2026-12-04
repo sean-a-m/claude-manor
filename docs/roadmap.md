@@ -1281,7 +1281,11 @@ learning from written text and from what is seen (Phase 2: a walk into a hidden 
 hidden thing used or put down in front of someone) is built and mock-tested (its "Phase 2 as
 built"); the scene judge on the worker's projection and uncovering during work (Phase 3: a
 job's end or an immediate act, rolled at the odds the decision model gives) are built and
-mock-tested (its "Phase 3 as built"); the real run (Phase 5) is next.
+mock-tested (its "Phase 3 as built"). A first real run is reviewed (its section 5,
+`old-test-runs/knowledge-jev-haiku-8r-2026-12-03`): learning from talk seen twice with no leak
+before it; two sights judged and both missed, for which `noticed.md` was reworded and passes
+the written cases. Left: a real run of the reworded sights, and of reading and uncovering,
+which the first run didn't reach.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 
@@ -1319,6 +1323,18 @@ entries and `:people/sought`'s `:means`/`:picked` for misses on family terms and
 Left, in the audit's order: trimming the traversal state, `activity-check` fast path,
 `made-review`, `find` stage 1, `scene-judge` slimming, `tidy`/`steward` gates, `ask-along`, the
 rare adjudicators, and the conversation early stop.
+
+### B35. Making cross-cutting mechanics cheap to add (`docs/investigations/cross-cutting-mechanics-audit.md`)
+
+Not started. Learning hidden things (`docs/knowledge-jev-design.md`) needed five audits of the
+codebase before it could be written, because a rule about every event, everything a person is
+shown, or every judged activity has no one place to live: event data follows no convention,
+events are emitted from about fifty sites, the scene judge's input is gathered by many separate
+reads of the world, a judged activity reaches the judge by two paths, and who perceives an event
+is settled in three places. The investigation lists each with its evidence and the options (a
+declared shape for event data, one after-events hook outside the lock, one view for a judge
+built from a projection, one path to the scene judge, one audience function, and a checked index
+of events and emit sites). Decide the order with the user before building.
 
 ## C. Known issues and small fixes
 

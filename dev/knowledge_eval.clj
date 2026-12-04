@@ -1,7 +1,7 @@
 (ns knowledge-eval
   "Phase 0 calibration harness for Jev hidden-knowledge evaluation.
   Tests the three decision prompt templates under resources/prompts/decisions/knowledge/
-  (disclosed.md, uncovered.md, noticed.md) across 22 hand-crafted cases covering
+  (disclosed.md, uncovered.md, noticed.md) across hand-written cases, some in the shape the engine sends (from the first real run) covering
   informal aliases, real-run scenarios, vague hints, coded talk, partial hearing,
   written text, activity discovery, and bystander witnessing.
 
@@ -13,7 +13,7 @@
   harness asks what a run asks; its states are written by hand. Every template is read with
   the shared manor.prompts/score-template.
 
-  Costs money: one Jev call per case, ~$0.00005 each (~$0.0012 for all 22)."
+  Costs money: one Jev call per case, ~$0.00005 each (~$0.0012 for all)."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]

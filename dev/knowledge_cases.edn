@@ -434,3 +434,57 @@
                           :desc "A thin old dagger."
                           :where "Library"}]}
  :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Anne" :expect :yes}]}
+
+;; ============================================================================
+;; GROUP 4: NOTICED, as the engine sends it (from the real run
+;; old-test-runs/knowledge-jev-haiku-8r-2026-12-03): the event is the engine's own
+;; terse line and an idle bystander's :doing is decisions/knowledge/idle.md
+;; ============================================================================
+
+{:id :engine-walk-out-idle
+ :kind :noticed
+ :why "Real run: Hongxing walks out of the closed room into the bedchamber where Qiuyue stands idle -> YES (scored 0.61 before the template named the engine's terse line)"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :event "Liu Hongxing goes from Closed room behind the wardrobe to Noble Lady Tunggiya's bedchamber."
+         :bystanders [{:name "Li Qiuyue" :doing "doing nothing in particular"}]
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow windowless room behind the back wall of the noble lady's bedchamber, shut up years ago; its low door is behind the wardrobe."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Li Qiuyue" :expect :yes}]}
+
+{:id :engine-walk-in-idle-and-busy
+ :kind :noticed
+ :why "Engine-shaped walk INTO the hidden room: an idle bystander sees it (YES); one absorbed in work with her back to it does not (NO)"
+ :state {:place "Noble Lady Tunggiya's bedchamber"
+         :event "Tunggiya Meixiang goes from Noble Lady Tunggiya's bedchamber to Closed room behind the wardrobe."
+         :bystanders [{:name "Li Qiuyue" :doing "doing nothing in particular"}
+                      {:name "Chen Xiaoyun" :doing "kneeling at the far end of the room with her back turned, scrubbing the hearth stones"}]
+         :hidden_things [{:kind "hidden place"
+                          :name "Closed room behind the wardrobe"
+                          :desc "A narrow windowless room behind the back wall of the noble lady's bedchamber, shut up years ago; its low door is behind the wardrobe."
+                          :connected_to ["Noble Lady Tunggiya's bedchamber"]}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Li Qiuyue" :expect :yes}
+          {:subject-idx 0 :bystander-idx 1 :bystander "Chen Xiaoyun" :expect :no}]}
+
+{:id :engine-put-down-idle
+ :kind :noticed
+ :why "Engine-shaped line for a hidden thing put down before an idle bystander -> YES"
+ :state {:place "Library"
+         :event "Mrs Ashe puts down the Dagger."
+         :bystanders [{:name "Tom" :doing "doing nothing in particular"}]
+         :hidden_things [{:kind "hidden item" :name "Dagger"
+                          :desc "A thin old dagger, tucked behind the books on the lowest shelf."
+                          :where "Library"}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Tom" :expect :yes}]}
+
+{:id :engine-taken-busy-elsewhere
+ :kind :noticed
+ :why "Engine-shaped line for a hidden thing taken up while the bystander is absorbed in close work -> NO"
+ :state {:place "Library"
+         :event "Mrs Ashe takes the Dagger."
+         :bystanders [{:name "Tom" :doing "bent over the writing table copying a long list of figures"}]
+         :hidden_things [{:kind "hidden item" :name "Dagger"
+                          :desc "A thin old dagger, tucked behind the books on the lowest shelf."
+                          :where "Library"}]}
+ :checks [{:subject-idx 0 :bystander-idx 0 :bystander "Tom" :expect :no}]}

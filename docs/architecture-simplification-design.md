@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0, 1 and 4 done; Phases 2, 3, 5 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0, 1, 4 and 5 done; Phases 2, 3 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -294,7 +294,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 5 — Single Projected Judge View (C19)
 
-- **Status:** Not started
+- **Status:** Done (2026-12-04, branch `arch-phase-5-judge-view`): `manor.core.items.work/judge-view [world events job]` builds the scene judge's whole view on `knowledge/world-for`; `judging/scene/judge-request` reads only it (the engine passes `:events` instead of `:recent`); `made-review` reads candidates and `inspect` from the worker's projection; `place-review/public-world` conceals every hidden subject but the reviewed place, and drops reasons naming one. Tests: `test/manor/judge_view_test.clj`.
 - **Depends on:** Phases 2 and 4 recommended (can run after Phase 2 independently)
 - **Goal:** Eliminate the 7 separate raw-world reads feeding the scene judge and close C19 (`made-review` and `place-review` reading unprojected world state) (audit #4).
 - **Scope:**

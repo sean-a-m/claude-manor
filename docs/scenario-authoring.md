@@ -1601,7 +1601,7 @@ where the portion judge may rename either side (see Moving part of a thing).
   `:place-alter?`, which was judged as the thing altered) and each the operator asked about with the `review-place`
   command `{place why?}`, one call (agent `place-review` in the llm log) sees the place's desc, detail and
   aspects, the things lying there (at most 24, those the works named first) and what happened
-  (at most 6 lines), and may
+  (at most 6 lines), none of them hidden (see Hidden things), and may
   rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
   never items. Its `:items/place-reviewed` (with `:was`) is operator-only;
   `:items/place-review-ran {:through id}` marks how far events were reviewed, so a place isn't
@@ -2121,7 +2121,8 @@ classification has not yet been checked.
 - **The made review** (`manor.judging.made-review`). When a checked work verdict makes
   something with neither `from` nor `taken` (not for acts or hiring references), the judge gets
   one more turn in the same conversation: the new things by index, the finder's candidates
-  (things here, then the 60 most recently touched, id and name), one optional `inspect`, and a
+  (things here, then the 60 most recently touched, id and name, as the worker knows them: see
+  Hidden things), one optional `inspect`, and a
   `review` tool. For each new thing it says new (fine for things of which there are many: a
   loaf, a duster) or `same: <candidate id>`. A candidate here or carried by the worker is used
   instead of a copy; one elsewhere isn't to hand, so nothing is made and the judge must give a
@@ -2174,7 +2175,9 @@ classification has not yet been checked.
   explain a missing prerequisite only when it actually prevents the work, and keep the summary
   in-world rather than referring to the judge's supplied scene.
 - **The judge** is a narrow model call, not a character and not a bridge; characters never hear of it.
-  `item-judge/judge-request` builds it from the optional `:items :judge-brief` (`(fn [world] text)`),
+  `item-judge/judge-request` builds it from the worker's judge view (`item-work/judge-view`,
+  the world as the worker knows it; hooks such as the brief, the work brief and the order
+  books get that projected world too), from the optional `:items :judge-brief` (`(fn [world] text)`),
   optional suggested aspect keys with short glosses (`:items {:aspect-keys {:cleanliness "how
   clean or dirty it is" :repair "damage, wear or needed repairs" ...}}`), time, worker's name and persona, doing,
   what the worker carries (`- Carrying: Pipe (pipe)`, or `nothing`), minutes worked, whether stopped early, and luck (1–100, 50 ordinary, `rng` key `[:judge job-id]`).
@@ -2878,8 +2881,9 @@ in `:init`:
   thing they carry), and their rules gain one sentence saying what the mark means
   (`rules/sections/things-hidden.md`; whoever knows of nothing hidden doesn't get it). In
   narrated lines a place or thing the reader doesn't know of is named with a neutral phrase
-  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the panel,
-  the transcript and `map.edn` see the world as it is.
+  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). The scene judge and the made
+  review see the worker's projection and the place reviewer a world with nothing hidden (below);
+  other judges, the panel, the transcript and `map.edn` see the world as it is.
 
   **What agents can do.** An action is checked first on the world as its actor knows it and
   then on the world as it is (`a/check`), so a hidden place or thing they don't know of is
@@ -2945,9 +2949,17 @@ in `:init`:
   The default mock answers 0, so mock runs learn nothing by sight.
 
   **What a judged job or act sees, and uncovering** (Phase 3). The scene judge is given the
-  world as the worker knows it (the scene, what lies between, custody, recent lines, what
-  judged people carry, the `moved` check), so it can't see, change or move a hidden thing the
-  worker doesn't know of. Before it is asked, whether the worker came on such a thing in the
+  world as the worker knows it, built once by `item-work/judge-view` (the scene, what lies
+  between, custody, what the worker and judged people carry, the weather, recent lines, the
+  briefs and order books; and the `moved` check), so it can't see, change or move a hidden
+  thing the worker doesn't know of. Its verdict is still checked and applied on the world as
+  it is; an id the worker can't see is refused as one that doesn't exist. The made review's
+  candidates and `inspect` are read from the same projection, so a hidden thing the worker
+  doesn't know of is never offered as "the same object". The place reviewer sees no hidden
+  thing at all, whoever did the work (`place-review/public-world`): a place's description is
+  read by everyone, so it never reveals a hidden room or thing; a work done on a hidden thing
+  is left out of what happened, and a hidden place is still reviewed, without the hidden things
+  in it. Before it is asked, whether the worker came on such a thing in the
   course of the work is put to the decision model (`decisions/knowledge/uncovered.md`, five
   levels from impossible to certain), one question for each hidden place or thing local to
   the job's place that the worker doesn't know, unless the worker is dead, unconscious or

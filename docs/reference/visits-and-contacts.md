@@ -4,7 +4,7 @@ Visits (`manor.features.visits`) and sending for people through contacts (`manor
 
 ## Visits (`manor.features.visits`)
 
-[visits-design.md](archived/visits-design.md), phases 1 to 3: guests **in the world**
+[visits-design.md](../archived/visits-design.md), phases 1 to 3: guests **in the world**
 (villagers, someone sent for still about) invited to the house for a date and time, who make their own
 way, and guests **from elsewhere** (away agents), who arrive at the meeting place at the time and
 go with `take-leave`. Which kind a guest is, is decided when the visit falls due: are they active
@@ -202,9 +202,9 @@ invitation judge, which matches someone in the world or writes someone new.
 
 ## Sending for people (`manor.features.contacts`)
 
-[sending-for-design.md](archived/sending-for-design.md) (it replaced the candidate pool of
-[people-and-hiring-design.md](archived/people-and-hiring-design.md) and the separate trades path of
-[trades-design.md](archived/trades-design.md)). There is one path for staff, tradespeople, craftsmen,
+[sending-for-design.md](../archived/sending-for-design.md) (it replaced the candidate pool of
+[people-and-hiring-design.md](../archived/people-and-hiring-design.md) and the separate trades path of
+[trades-design.md](../archived/trades-design.md)). There is one path for staff, tradespeople, craftsmen,
 merchants and anyone else who isn't already in play:
 
 1. **Asking.** Someone asks someone who might know, and they call `recommend {wanted for}`, with

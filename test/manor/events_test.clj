@@ -1,5 +1,5 @@
 (ns manor.events-test
-  "The event contract (docs/scenario-authoring.md, \"Events\"), checked from
+  "The event contract (docs/reference/events-views-and-bridges.md, \"Events\"), checked from
   the source so nobody has to audit callers by hand: every event someone
   may read has a narration, and every sight (an event seen by a set of
   people) that names a place or thing declares its subjects

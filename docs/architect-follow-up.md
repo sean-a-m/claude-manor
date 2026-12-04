@@ -36,7 +36,7 @@ checked against the code. Older speculative ideas are identified separately.
 Relevant implementation: `src/manor/features/building.clj`,
 `src/manor/features/building/plan_check.clj`, `src/manor/actions.clj`,
 `resources/prompts/judges/plan-check.md`, and `mcp-servers/architect/`.
-Contract: [scenario-authoring](scenario-authoring.md), architect section;
+Contract: [world files](reference/world-files.md), architect section;
 [Claudeworth design](claudeworth-design.md), §§6.4–6.5.
 
 ## Remaining work and decisions

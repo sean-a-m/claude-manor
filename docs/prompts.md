@@ -14,7 +14,7 @@ row here in the same commit. The model-facing text that is still in code is list
 - `(prompts/render world "path.md" params)` looks in the run's setting pack first
   (`resources/settings/<id>/prompts/path.md`), then in `resources/prompts/path.md`. The setting
   pack's parameters from `setting.edn` (`{{home}}`, `{{era}}`, `{{household-name}}`,
-  `{{everyday-things}}`, `{{money...}}` and the rest; see `docs/scenario-authoring.md`, "Setting
+  `{{everyday-things}}`, `{{money...}}` and the rest; see `docs/reference/people-and-settings.md`, "Setting
   packs and prompt templates") are always available. Explicit `params` win.
 - **Audiences** (docs/plain-interface-design.md, section 6): a template is rendered for one of
   `:tools` (an agent acting with tool calls: the default), `:plain` (an agent on `:interface
@@ -248,7 +248,7 @@ must call.
 ## Decision questions (`decisions/`)
 
 The instructions and criteria of questions put to a decision model (`:decision-model`,
-`manor.engine.models/decide!`; `docs/scenario-authoring.md`, "Decision models"). A decision
+`manor.engine.models/decide!`; `docs/reference/actions-and-models.md`, "Decision models"). A decision
 model reads only these and the state it is given, never an agent's prompt.
 
 They have no `plain/` or `interpreter/` variants, and need none: the decision model is their

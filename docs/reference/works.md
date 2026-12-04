@@ -4,8 +4,8 @@ Work plans and orders (`manor.features.works`): the record, the works judge, act
 
 ## Works (`manor.features.works`)
 
-[fixtures-design.md](fixtures-design.md), phases 1 and 2, and
-[works-away-design.md](archived/works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
+[fixtures-design.md](../fixtures-design.md), phases 1 and 2, and
+[works-away-design.md](../archived/works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
 fixed ones included (install, fabricate, alter, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
 passing changes. Moving a thing is no work: anyone takes hold of it with `take-hold`, walks and

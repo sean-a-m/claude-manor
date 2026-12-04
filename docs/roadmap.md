@@ -1199,7 +1199,7 @@ Left:
 decision model through OpenRouter's
 Decisions API (`manor.io.decisions`); `manor.engine.models/decide!` asks it typed questions
 (noul, choice, score), checks every answer's type, counts the cost and logs the call
-(docs/scenario-authoring.md, "Decision models"). Question templates go under
+(docs/reference/actions-and-models.md, "Decision models"). Question templates go under
 `resources/prompts/decisions/`. A decision model is required (traversal design, phase 0): an
 explicit nil makes the first decision call throw, and every real run, `:pi` included, needs
 `MANOR_OPENROUTER_API_KEY` once something decides; mock runs use the free mock.

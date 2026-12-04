@@ -97,7 +97,7 @@
     (is (nil? (space/location-of concealed "ada")))
     (is (= {:place "hall" :round 0} (get-in concealed [:seen "ben" "ada"])))
     (is (nil? (get-in concealed [:seen "ada" "ben"])))
-    (is (= #{hole [:item "chest"] [:item "letter"]} (:concealed concealed)))
+    (is (= #{hole [:between "panel"] [:item "chest"] [:item "letter"]} (:concealed concealed)))
     (is (= concealed (knowledge/conceal concealed hole)) "a place no longer there is a no-op")))
 
 (deftest a-concealed-item-takes-its-contents
@@ -119,7 +119,7 @@
       (is (nil? (items/item bens "dagger")))
       (is (nil? (items/item bens "letter")))
       (is (items/item bens "lamp"))
-      (is (= #{hole dagger [:item "chest"] [:item "letter"]} (:concealed bens))))))
+      (is (= #{hole dagger [:between "panel"] [:item "chest"] [:item "letter"]} (:concealed bens))))))
 
 (deftest replay-reproduces-knowledge
   (let [[world log] hidden-run

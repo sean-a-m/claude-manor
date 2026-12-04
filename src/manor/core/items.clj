@@ -992,14 +992,22 @@
 
 (defn lower-first [s] (str (str/lower-case (subs s 0 1)) (subs s 1)))
 
+(defn- named
+  "The thing `id`'s name as the reader knows it (`names`, which holds a
+  neutral phrase for a hidden thing they don't know of). `fallback`, the
+  name an event recorded, only when the reader's world never had the id."
+  [names id fallback]
+  (get names [:item id] (or fallback id)))
+
 (defn- the [names id]
-  (str "the " (lower-first (get names [:item id] id))))
+  (str "the " (lower-first (named names id nil))))
 
 (defn- a-or-an [s]
   (str (if (re-find #"(?i)^[aeiou]" s) "an " "a ") (lower-first s)))
 
 (defmethod n/describe :item/added [{:keys [data]} names]
-  (let [{:keys [custodian place in] item-name :name} (:item data)
+  (let [{:keys [id custodian place in] :as it} (:item data)
+        item-name (named names id (:name it))
         {:keys [amount]} data
         named (str item-name (when amount (str " (" amount ")")))]
     (cond
@@ -1011,7 +1019,7 @@
 (defmethod n/describe :item/written [{:keys [actor data]} names]
   (if-let [made (:made data)]
     ;; "the": a writer's name may be anything ("Household needs")
-    (str (n/who names actor) " writes the " (lower-first (:name made)) ".")
+    (str (n/who names actor) " writes the " (lower-first (named names (:id made) (:name made))) ".")
     (str (n/who names actor) " writes on " (the names (:item data)) ".")))
 
 (defmethod n/describe :item/read [{:keys [actor data]} names]
@@ -1091,8 +1099,8 @@
 (defn- gone-text
   "\" Rib of beef: eaten at supper. Goose: hung on the third game hook.\":
   what became of each thing gone, by its own fate."
-  [gone]
-  (str/join (for [{:keys [name fate]} gone] (str " " name ": " fate "."))))
+  [names gone]
+  (str/join (for [{:keys [item name fate]} gone] (str " " (named names item name) ": " fate "."))))
 
 (defmethod n/describe :item/work-done [{:keys [actor data]} names]
   (let [{:keys [doing stopped-early? summary changes gone absorbed made fetched]} data
@@ -1103,14 +1111,15 @@
          (when (and summary (not= summary opener)) (str " " summary))
          (when (seq changes)
            (str " (" (changes-text names changes) ")."))
-         (gone-text gone)
+         (gone-text names gone)
          (when (seq absorbed)
-           (str " Put away: " (str/join "; " (for [{:keys [name into]} absorbed]
-                                               (str name " (in the " (get names [:item into] into) ")"))) "."))
+           (str " Put away: " (str/join "; " (for [{:keys [item name into]} absorbed]
+                                               (str (named names item name) " (in the " (named names into nil) ")"))) "."))
          (when (seq fetched-items)
-           (str " Fetched: " (str/join "; " (map :name fetched-items)) "."))
+           (str " Fetched: " (str/join "; " (map #(named names (:id %) (:name %)) fetched-items)) "."))
          (when (seq made)
-           (str " Made: " (str/join "; " (for [it made] (str (:name it) (when (:in it) (str " in " (the names (:in it)))))))
+           (str " Made: " (str/join "; " (for [it made] (str (named names (:id it) (:name it))
+                                                             (when (:in it) (str " in " (the names (:in it)))))))
                 ".")))))
 
 (defn- moved-text
@@ -1145,7 +1154,7 @@
 (defmethod n/describe :items/stewarded [{:keys [data]} names]
   (str "Steward at " (n/place names (:place data)) ": " (:summary data)
        (when (seq (:changes data)) (str " (" (changes-text names (:changes data)) ")."))
-       (gone-text (:gone data))))
+       (gone-text names (:gone data))))
 
 (defmethod n/describe :items/tidied [{:keys [data]} names]
   (let [{:keys [place summary changes absorbed failure skipped?]} data
@@ -1178,8 +1187,8 @@
   (str "The steward's answer at " (:place data) " was not used: " (:reason data)))
 
 (defmethod n/describe :item/found [{:keys [actor data]} names]
-  (let [{:keys [in custodian] item-name :name} (:item data)
-        thing (str "the " (lower-first item-name))]
+  (let [{:keys [id in custodian] :as it} (:item data)
+        thing (str "the " (lower-first (named names id (:name it))))]
     (str (n/who names actor) " looks for " (:what data)
          (cond
            custodian (str ": " (n/who names custodian) " has " thing)

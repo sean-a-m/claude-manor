@@ -412,8 +412,9 @@
         seen))
 
 (defmethod knowledge/conceal :location [world [_ loc-id :as subject]]
-  ;; The place, its routes, the records between it and others, and the items
-  ;; lying in it with their contents. The people in it stay, at no place.
+  ;; The place, its routes, the records between it and others (recorded as
+  ;; [:between id], so a line naming one reads a neutral phrase), and the
+  ;; items lying in it with their contents. The people in it stay, at no place.
   (if-not (location world loc-id)
     world
     (let [item-ids (item-ids-at world loc-id)]
@@ -422,6 +423,7 @@
           (update-in [:space :routes] without-routes loc-id)
           (cond-> (get-in world [:space :between])
             (update-in [:space :between] #(into {} (remove (fn [[_ rec]] (some #{loc-id} (:places rec)))) %)))
+          (as-> w (reduce #(knowledge/concealed %1 [:between (:id %2)]) w (between/at world loc-id)))
           (cond-> (seq item-ids) (update :items #(apply dissoc % item-ids)))
           (update :agents #(into {} (map (fn [[id a]] [id (cond-> a (= loc-id (:location a)) (dissoc :location))])) %))
           (cond-> (:seen world) (update :seen without-sightings loc-id))

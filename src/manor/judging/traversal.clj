@@ -448,7 +448,10 @@
 (defn- stopped-params [{:keys [actor data]} names]
   (if (:between data)
     {:walker (narrate/who names actor) :place (narrate/place names (:at data))
-     :name (:name data) :beyond (narrate/place names (:beyond data)) :as-it-is (as-it-is (:aspects data))}
+     ;; the record by id, as the reader knows it (a neutral phrase when it
+     ;; leads to a hidden place they don't know); its aspects as they were
+     :name (get names [:between (:between data)] (:name data))
+     :beyond (narrate/place names (:beyond data)) :as-it-is (as-it-is (:aspects data))}
     {:walker (narrate/who names actor) :place (narrate/place names (:at data))
      :name (narrate/who names (:by data)) :activity (:activity data)}))
 

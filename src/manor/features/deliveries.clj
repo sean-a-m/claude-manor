@@ -410,21 +410,24 @@
   (when (some delivers? (vals (get-in world [:space :locations])))
     (prompts/render world "judges/finder-deliveries.md" {})))
 
-(defn install
-  "Add the deliveries system to a scenario; its couriers spawn through the
-  scenario's roles and :on-spawn. The conversation judge is shown the
-  order books of the members (:order-books, purchases/judge-books). With
-  items, the work judge and the finder are shown a person's books and the
-  other orders they're party to (:items :orders, `judge-orders`), and the
-  finder is told about orders (:items :finder-brief)."
+(defn system
+  "The deliveries system for `scenario`, whose roles, :on-spawn and
+  :hibernate its couriers' arrivals use."
   [scenario]
-  (cond-> (-> scenario
-              (update :systems
-                      #(conj (vec (remove (fn [s] (= :deliveries/arrivals (:name s))) %))
-                             {:name :deliveries/arrivals :compose compose
-                              :tick (fn [world res] (tick scenario world res))}))
-              (assoc :order-books purchases/judge-books))
-    (:items scenario) (update :items assoc :orders judge-orders :finder-brief finder-brief)))
+  {:name :deliveries/arrivals :compose compose
+   :tick (fn [world res] (tick scenario world res))})
+
+(def order-books
+  "A scenario's :order-books: the conversation judge is shown the order
+  books of the members."
+  purchases/judge-books)
+
+(def items-hooks
+  "Deliveries' part of a scenario's :items: the work judge and the finder
+  are shown a person's books and the other orders they're party to
+  (:orders, `judge-orders`), and the finder is told about orders
+  (:finder-brief)."
+  {:orders judge-orders :finder-brief finder-brief})
 
 (defn observe
   "The viewer's pending orders, ordered or sent up, as buyer or as the

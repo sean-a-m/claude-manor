@@ -439,7 +439,7 @@ classification has not yet been checked.
   without it is sent back ("this job carries out a work: give work, ..."), and the item's
   aspects are checked like `made`'s. The verdict's `:work` is `{:outcome kw :item?}`. The
   scenario's `:items :work-brief` (`(fn [world job] {:instructions :section})`, set by
-  `works/install`) adds `judges/scene-work.md` to the instructions and a `## The work`
+  the ruleset from `works/items-hooks`) adds `judges/scene-work.md` to the instructions and a `## The work`
   section (the plan, its `who`, the phase, the planned thing, the target and destination, and
   the worker's position or contact trade) after the activity. The work itself is applied only
   from `work`, by `works/after-job` (`:works/done` or `:works/failed`); side effects come

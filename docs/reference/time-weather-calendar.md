@@ -152,8 +152,8 @@ through `worldfile/load-world`'s `:calendar` from a world file:
   the owner's hint). Characters see them like any entry; the operator sees the marker. World-file export
   leaves them out, as their owner's records aren't exported. [Visits](visits-and-contacts.md) are the owner.
 - **Owners name themselves** in the scenario's `:calendar` config, under `:managed`:
-  `{:visits {:id-prefix "visit-" :hint "use cancel-visit"}}` (`visits/install` adds its own, and
-  `hiring/install` adds `:hiring` with the prefix `hiring-`). It's
+  `{:visits {:id-prefix "visit-" :hint "use cancel-visit"}}` (the ruleset lists `visits/calendar-owner`
+  and `works/calendar-owner` there, as `:visits` and `:works`). It's
   recorded in `:calendar/initialized`. Nobody but the owner may add an entry whose id starts with
   its `:id-prefix` ("calendar IDs starting "visit-" are kept for visits; choose another ID"), so an
   owner's ids never clash with an operator's entry; the `:hint` ends the refusal of an edit.

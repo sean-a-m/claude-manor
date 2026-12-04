@@ -114,7 +114,7 @@ on with it. It uses nobody else's turn either.
   offers (no `converse`; a `:handoff :react` action such as `ask-along` is allowed), applies their
   `:available?` checks, and drops names reserved for the speaking tools or `note`. Normal argument
   decoding and `:valid?` still apply. Turn-ending actions (including `buy`) aren't offered.
-  To offer one of the scenario's own actions on a line, build the hook from the installed
+  To offer one of the scenario's own actions on a line, build the hook from the scenario's
   `:actions` (as `ruleset/scenario` does, last), so the line's spec is the turn's.
   A speaking turn may use each tool that calls out (`:run` or the shorthand) once (it gets
   `:per-turn 1` unless it has a limit of its own), within the `:speaking` mode's 10 model calls:

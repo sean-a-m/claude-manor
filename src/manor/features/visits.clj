@@ -15,8 +15,7 @@
   record and owned by it (:managed-by :visits), so they're never marked
   reviewed and only visits change them. A scenario with :hibernate keeps an expected
   guest in play by asking `keeps-awake?`."
-  (:require [manor.actions :as a]
-            [manor.clock :as clock]
+  (:require [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.core.people :as people]
             [manor.core.physical :as physical]
@@ -280,36 +279,30 @@
   starting visit- are theirs, and an edit is refused with a pointer to cancel-visit."
   {:id-prefix "visit-" :hint "use cancel-visit"})
 
-(defn install
-  "Add visits to a scenario: `invite`, `take-leave` for anyone from
-  elsewhere, the operator's `commands` `schedule-visit` and
-  `cancel-visit` (:commands, run with `engine/command!`), the world file's authored :visits at the start
-  (:on-start), the invitation judge (`:visits/invitee` in :adjudicators;
-  it needs the people writer), the tick, and the config in [:state :visit-config]: the
-  defaults, the house's name from the world file's :meta :name, the
-  scenario's :visits, then the run option :visits. Idempotent. Install it
-  after hiring (it needs the meeting place); the scenario needs a clock, a
-  :guest position for someone new, and :calendar for the entries (visits
-  names itself there as their owner). A scenario with :hibernate should
-  leave out anyone `keeps-awake?`, and its :observe should call `add-to-view`."
+(def adjudicators
+  "The invitation judge (`:visits/invitee`); it needs the people writer."
+  judge/adjudicators)
+
+(def authored-hook
+  "A scenario :on-start hook: the world file's authored :visits."
+  {:name :visits/authored
+   :events (fn [world init]
+             (when (some? (:visits init)) (authored-events world (:visits init))))})
+
+(defn system
+  "The visits tick for `scenario`, whose roles and :on-spawn arrivals use."
   [scenario]
-  (let [init (:init scenario)
-        actions (actions scenario)
-        names (set (map :name actions))]
-    (-> scenario
-        (cond-> (:calendar scenario) (assoc-in [:calendar :managed :visits] calendar-owner))
-        (assoc :init (fn [opts]
-                       (let [result (init opts)]
-                         (assoc-in result [:state :visit-config]
-                                   (merged default-config
-                                           (when-let [h (get-in result [:world-file :meta :name])] {:house h})
-                                           (:visits scenario) (:visits opts))))))
-        (update :actions #(into (vec (remove (comp names :name) %)) actions))
-        (update :adjudicators merge judge/adjudicators)
-        (update :commands #(a/merge-actions % commands))
-        (update :on-start #(conj (vec (remove (fn [h] (= :visits/authored (:name h))) %))
-                                 {:name :visits/authored
-                                  :events (fn [world init]
-                                            (when (some? (:visits init)) (authored-events world (:visits init))))}))
-        (update :systems #(conj (vec (remove (fn [s] (= :visits/tick (:name s))) %))
-                                {:name :visits/tick :tick (fn [world _] (tick scenario world))})))))
+  {:name :visits/tick :tick (fn [world _] (tick scenario world))})
+
+(defn starting-config
+  "The config for [:state :visit-config]: the defaults, the house's name
+  from the world file's :meta :name (in `init-result`, what the scenario's
+  :init returned), the scenario's :visits, then the run option :visits.
+  Visits need a clock, the meeting place, a :guest position for someone
+  new, and the scenario's :calendar for the entries (`calendar-owner`). A
+  scenario with :hibernate should leave out anyone `keeps-awake?`, and its
+  :observe should call `add-to-view`."
+  [scenario init-result opts]
+  (merged default-config
+          (when-let [h (get-in init-result [:world-file :meta :name])] {:house h})
+          (:visits scenario) (:visits opts)))

@@ -6,10 +6,11 @@ Hiring (making people, arrivals, offers, written characters) and positions, post
 
 Every ruleset scenario includes `manor.features.hiring`, the parts that finding and placing
 people share; finding someone, sending for them, `engage` and the answers are contacts' (the
-whole path is under "[Sending for people](visits-and-contacts.md#sending-for-people-manorfeaturescontacts)"; this section is its shared machinery). `(hiring/install scenario)` adds the initial state's agent cap
-(`[:state :hiring-max-agents]`), whether people new from elsewhere bring first-arrival belongings
-(`[:state :hiring-belongings?]`, true in a scenario with `:items`, even with no starting objects)
-and the writing-job extension. People from elsewhere arrive at the meeting place, which the
+whole path is under "[Sending for people](visits-and-contacts.md#sending-for-people-manorfeaturescontacts)"; this section is its shared machinery). The ruleset (`manor.ruleset/scenario`) merges
+`(hiring/starting-state scenario)` into the starting state: the agent cap
+(`[:state :hiring-max-agents]`) and whether people new from elsewhere bring first-arrival belongings
+(`[:state :hiring-belongings?]`, true in a scenario with `:items`, even with no starting objects);
+and it offers `hiring/spend-time`, the writing-job extension, in place of the items one. People from elsewhere arrive at the meeting place, which the
 scenario's `:init` keeps at `[:state :meeting-place]` (the ruleset reads it from the world file's
 `:meta :meeting-place`). A scenario not on the ruleset must also include contacts and visits,
 `people/adjudicators`, `people/bridges`, `people/offline-stubs`, `people/mcp-servers`,
@@ -152,7 +153,7 @@ REPL (`manor.engine/change-post!`) changes a post between rounds; `:household` d
 present post's, and they see the change. Hiring's `accept-place` also changes a post and
 records optional `:employer` and `:conditions`.
 
-**Changing posts** (`manor.features.appointments`, installed by the ruleset;
+**Changing posts** (`manor.features.appointments`, in the ruleset;
 `docs/archived/role-change-design.md`). A position with `:capabilities #{:appoints}` gives its holder
 three tools, each `:final` and usable from anywhere, with nobody needing to be present:
 

@@ -13,13 +13,13 @@ sets it down with `put-down` (custody, in [locations.md](locations.md); the `mov
 price) is integers in the setting's smallest unit (England: old pence), paid in full on
 acceptance (phase 2a).
 
-- **Install** with `(works/install scenario)`: it adds the actions below, the works judge
-  (`:works/plan` in `:adjudicators`, with its mock), `:after-job` `works/after-job`,
-  `:early-reminder` `works/early-reminder`, the return judge (`:works/return`, with its mock), the
-  system `works/return-system` (`:works/returns`, after `:visits/tick`), under `:items` the `:work-brief` and `:fixed-hint`,
-  and with a `:calendar` the managed owner `:works`. It wraps the scenario's `take-leave` for
-  works done away, so install it after visits (the ruleset installs it last); it stays idempotent. Its `:observe` should call
-  `(works/add-to-view view world id)`. Every ruleset scenario installs it, and the ruleset's rules
+- **Its parts**, listed by `manor.ruleset/scenario` (a scenario of its own lists the same): `works/actions`
+  (below), `works/adjudicators` (the works judge `:works/plan` and the return judge `:works/return`,
+  each with its mock), `works/after-job` in `:after-job`, `works/early-reminder` as `:early-reminder`, the
+  system `works/system` (`:works/returns`, after `:visits/tick`), `works/items-hooks` under `:items`
+  (`:work-brief` and `:fixed-hint`), and with a `:calendar` `works/calendar-owner` as the managed owner
+  `:works`. The ruleset wraps visits' `take-leave` with `works/wrap-take-leave` for works done away. Its `:observe` should call
+  `(works/add-to-view view world id)`. Every ruleset scenario has it, and the ruleset's rules
   have the `rules/sections/works.md` section after "Things".
 - **The record** in `[:state :work-orders]` by id (`"work-1"`, …, numbered by
   `[:state :work-order-count]`; `[:state :works]` is the architect's): `:planner`, `:kind`

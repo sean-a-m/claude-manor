@@ -320,9 +320,9 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
     - `src/manor/core/items.clj` (1,105L) → move reducers + narration (~600L) into `core/items/events.clj` (required by `core/items.clj` so existing callers need zero require changes).
     - `src/manor/features/visits.clj` (958L) → split lifecycle tick + calendar sync from actions/views.
     - `src/manor/judging/scene.clj` (904L) → split prompt/view formatting from verdict validation/normalization.
-  - **Flatten `ruleset.clj`'s 5 `install` wrappers (`docs/refactor-follow-ups.md`):**
+  - **Flatten `ruleset.clj`'s 5 `install` wrappers (`docs/archived/refactor-follow-ups.md`):**
     - Replace `hiring/install`, `deliveries/install`, `visits/install`, `contacts/install`, `works/install` (and their fragile ordering rules) with explicit data composition in `ruleset.clj`.
-    - Clean up redundant `items/enabled?`/`space/enabled?` guards inside `features/` where the ruleset guarantees them (if still warranted). Move `docs/refactor-follow-ups.md` to `docs/archived/` once resolved.
+    - Clean up redundant `items/enabled?`/`space/enabled?` guards inside `features/` where the ruleset guarantees them (if still warranted). The follow-ups file is now `docs/archived/refactor-follow-ups.md`; the optional-mechanics assessment is under roadmap B28.
   - **Architecture & reference docs overhaul:**
     - Rewrite `DESIGN.md` to accurately reflect the post-refactor engine (no GM, no simultaneous turns, the 4-mode turn state machine diagram, the 22 top-level `world` keys with owning namespaces, the high-water observer pipeline, and current `src/` layout).
     - Split `docs/scenario-authoring.md` (4,595L) into focused topic files under `docs/reference/` (e.g., `world-files.md`, `actions-and-turns.md`, `events-and-visibility.md`, `items-and-judging.md`, `household-features.md`, `testing.md`), keeping `docs/scenario-authoring.md` as a short index with links.

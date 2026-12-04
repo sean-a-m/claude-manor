@@ -13,7 +13,7 @@ silver in the sideboard. They need locations. A scenario
 turns them on with the key `:items`, a map, possibly empty; its optional configuration includes
 `:judge-brief`, `:aspect-keys`, `:act-on?`, `:fixed-hint` and `:steward` (see [Finding](work-and-judges.md#finding), Work and the judge,
 Immediate acts, and The nightly steward), and `:orders` and `:finder-brief`, which
-`deliveries/install` sets (see [Deliveries](shop-and-deliveries.md)). Scenarios without it are unchanged.
+the ruleset sets from `deliveries/items-hooks` (see [Deliveries](shop-and-deliveries.md)). Scenarios without it are unchanged.
 
 An item:
 

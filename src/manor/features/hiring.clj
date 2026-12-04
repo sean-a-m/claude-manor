@@ -165,22 +165,19 @@
                                     (-> % (assoc :visible-to :system) (assoc-in [:data :reference] reference)) %)
                                  ((:effect spec) world actor args))))))))
 
-(defn install
-  "Add hiring's shared state to a scenario: the cap on active people for
-  arrivals, whether people new from elsewhere bring first-arrival belongings
-  (an items-enabled scenario), and `spend-time` able to write a contact's
-  character. People arrive at the meeting place, which the scenario's :init
-  puts at [:state :meeting-place] (manor.ruleset reads it from the world
-  file's :meta :meeting-place)."
+(defn starting-state
+  "Hiring's shared starting state for `scenario`, for [:state]: the cap on
+  active people for arrivals, and whether people new from elsewhere bring
+  first-arrival belongings (an items-enabled scenario, which may have no
+  actual items yet). People arrive at the meeting place, which the
+  scenario's :init puts at [:state :meeting-place] (manor.ruleset reads it
+  from the world file's :meta :meeting-place)."
   [scenario]
-  (let [init (:init scenario)]
-    (-> scenario
-        (assoc :init (fn [opts]
-                       (update (init opts) :state merge
-                               {:hiring-max-agents (get-in scenario [:limits :max-agents] spawn/default-max-agents)
-                                ;; An items-enabled scenario may have no actual items yet.
-                                :hiring-belongings? (boolean (:items scenario))})))
-        (cond-> (:items scenario)
-          (update :actions (fn [actions]
-                             (conj (vec (remove #(= :spend-time (:name %)) actions))
-                                   (reference-activity (first (filter #(= :spend-time (:name %)) (item-actions/actions)))))))))))
+  {:hiring-max-agents (get-in scenario [:limits :max-agents] spawn/default-max-agents)
+   :hiring-belongings? (boolean (:items scenario))})
+
+(def spend-time
+  "The items mechanic's `spend-time`, able to write a contact's character
+  (`reference-activity`); a scenario with items offers it in place of the
+  items one."
+  (reference-activity (first (filter #(= :spend-time (:name %)) (item-actions/actions)))))

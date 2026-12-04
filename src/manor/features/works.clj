@@ -32,8 +32,8 @@
             [manor.core.items :as items]
             [manor.features.works.judge :as judge]
             [manor.features.works.record :as record :refer [as-now away? knows? open-work-on ordered place-alter? place-name price-split where-text work-place]]
-            [manor.features.works.orders :as orders :refer [accept-action answerer calendar-owner cancel-action decline-action open-work-reason order-action plan-action revise-action show-money-in]]
-            [manor.features.works.execution :refer [after-job away-next current-phase do-work-action job-for work-brief]]
+            [manor.features.works.orders :as orders :refer [accept-action answerer cancel-action decline-action open-work-reason order-action plan-action revise-action show-money-in]]
+            [manor.features.works.execution :as execution :refer [away-next current-phase do-work-action job-for work-brief]]
             [manor.features.works.away :refer [leaving-take-leave return-system]]
             [manor.features.works.return :as return]
             [manor.narrate :as n]
@@ -219,29 +219,27 @@
     (open-work-reason world wo)
     (prompts/render world "custody/fixed-hint.md" {:id (:id it)})))
 
-(defn- wrapped
-  "`actions` with the scenario's leaving tools, if it has them, wrapped for
-  works done away."
-  [actions]
-  (mapv #(if (::wrapped %)
-           %
-           (case (:name %)
-             :take-leave (assoc (leaving-take-leave %) ::wrapped true)
-             %))
-        actions))
+(def adjudicators
+  "The works judge and the judge of a return from work away."
+  (merge judge/adjudicators return/adjudicators))
 
-(defn install
-  "Add works to a scenario: its actions, the works judge, the hook that
-  records a phase's job ending, the early reminder of accepted work, and
-  take's hint for a fixed thing (`fixed-hint`); `take-leave` wrapped for
-  works done away (so install it after visits). Idempotent."
-  [scenario]
-  (let [names (set (map :name actions))]
-    (-> scenario
-        (update :actions (fn [as] (into (wrapped (remove #(names (:name %)) as)) actions)))
-        (update :adjudicators merge judge/adjudicators return/adjudicators)
-        (update :systems #(conj (vec (remove (fn [sys] (= :works/returns (:name sys))) %)) return-system))
-        (assoc :early-reminder early-reminder)
-        (cond-> (:calendar scenario) (assoc-in [:calendar :managed :works] calendar-owner))
-        (cond-> (:items scenario) (update :items assoc :work-brief work-brief :fixed-hint fixed-hint))
-        (update :after-job (fn [hooks] (conj (vec (remove #{after-job} hooks)) after-job))))))
+(def system
+  "The system that brings workers back from works done away."
+  return-system)
+
+(def wrap-take-leave
+  "A scenario's `take-leave` wrapped for works done away."
+  leaving-take-leave)
+
+(def after-job
+  "A scenario :after-job hook: records a phase's job ending."
+  execution/after-job)
+
+(def calendar-owner
+  "How works own their calendar entries (see manor.core.calendar)."
+  orders/calendar-owner)
+
+(def items-hooks
+  "Works' part of a scenario's :items: the work judge's brief and take's
+  hint for a fixed thing."
+  {:work-brief work-brief :fixed-hint fixed-hint})

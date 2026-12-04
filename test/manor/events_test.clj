@@ -8,7 +8,8 @@
   The event types are found by reading every form under src/ for literal
   maps with a namespaced :type keyword (an event a constructor builds), and
   from the registered reducers (w/apply-event) for types built by a helper
-  from a variable. An event's audience is read from its literal :visible-to:
+  from a variable, keeping only types written somewhere under src/ (test
+  scenarios register their own in the same JVM). An event's audience is read from its literal :visible-to:
   a keyword (:all, :operator, :system), or anything else, a set of people
   computed when it is built. A missing :visible-to is :operator (w/stamp)."
   (:require [clojure.java.io :as io]
@@ -37,17 +38,22 @@
   (let [v (get m :visible-to :operator)]
     (if (keyword? v) v :people)))
 
-(def ^:private built
-  "{type #{audience kind}} for every literal event map in src/."
+(def ^:private scanned
+  "{:built {type #{audience kind}} for every literal event map in src/,
+   :keywords #{every qualified keyword written in src/}}."
   (delay
-    (let [found (atom {})]
+    (let [found (atom {:built {} :keywords #{}})]
       (doseq [f (sources) form (forms f)]
         (walk/postwalk (fn [x]
+                         (when (qualified-keyword? x)
+                           (swap! found update :keywords conj x))
                          (when (and (map? x) (qualified-keyword? (:type x)))
-                           (swap! found update (:type x) (fnil conj #{}) (audience-kind x)))
+                           (swap! found update-in [:built (:type x)] (fnil conj #{}) (audience-kind x)))
                          x)
                        form))
       @found)))
+
+(def ^:private built (delay (:built @scanned)))
 
 (def ^:private operator-only #{:operator :system})
 
@@ -60,7 +66,7 @@
 (deftest every-readable-event-has-a-narration
   (let [built @built ; loads every namespace, so every method is registered
         described (set (keys (methods narrate/describe)))
-        reduced (disj (set (keys (methods w/apply-event))) :default)
+        reduced (filter (:keywords @scanned) (keys (methods w/apply-event)))
         readable (concat (for [[t audiences] built :when (seq (remove operator-only audiences))] t)
                          (remove (into built-by-helper-for-the-operator (keys built)) reduced))]
     (doseq [t (sort (distinct readable))]

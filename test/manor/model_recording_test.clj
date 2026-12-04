@@ -8,7 +8,7 @@
 
 (use-fixtures :once support/with-runs)
 
-(deftest simultaneous-calls-produce-complete-edn-records
+(deftest concurrent-calls-produce-complete-edn-records
   (let [run (e/start-run :treasure {:llm :mock :offline? true :test? true
                                    :run-id (str "recording-" (random-uuid))})
         gate (CountDownLatch. 1)

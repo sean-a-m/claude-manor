@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phase 0 done (2026-12-03); Phases 1–6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0 and 1 done; Phases 2–6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -196,7 +196,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 1 — Delete `:simultaneous` Turns & Multi-Agent Schedule Groups
 
-- **Status:** Not started
+- **Status:** Done (branch `arch-phase-1-sequential`). Rounds run `round/run-turn!` one agent at a time; `resolve/resolve!` does the structural check and `:admission` itself; `turn/handle-call` applies a final at once (an answer's own turn ends its occupation through `:final-keeps-occupation?`). `(locking (:world run) ...)` remains only in `run/emit!` and `tools.scene/snapshot`.
 - **Depends on:** None (Phase 0 recommended first)
 - **Goal:** Make rounds strictly sequential (single writer thread), removing two-phase action commits, `:commit` callbacks, `:applied?`, and redundant world locks.
 - **Scope:**

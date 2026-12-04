@@ -16,6 +16,7 @@
             [manor.core.builtins :as b]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.engine.resolve :as resolve]
             [manor.engine.turn :as turn]
             [manor.world :as w]))
 
@@ -102,16 +103,16 @@
       (is (= 2 (get-in world [:usage "ana" :calls]))))
     (e/stop-run run)))
 
-(deftest simultaneous-turns-resolve-conflicts
+(deftest turns-run-in-schedule-order-on-the-live-world
   (let [run (rounds! (e/start-run :prize {:llm :mock :test? true :run-id (test-id "prize")}) 1)
         world (e/world run)]
-    (testing "both proposed a claim; the first in schedule order won"
+    (testing "the first in schedule order claimed it; the second saw it claimed"
       (is (= "p1" (get-in world [:state :winner])))
-      (is (= 1 (count (of-type run :prize/claimed)))))
-    (testing "the loser was told, privately"
-      (let [[rej] (of-type run :action/rejected)]
-        (is (= "p2" (:actor rej)))
-        (is (= #{"p2"} (:visible-to rej)))))
+      (is (= 1 (count (of-type run :prize/claimed))))
+      (is (= ["p2"] (map :actor (of-type run :agent/passed)))))
+    (testing "a later claim is checked against the world as it is now"
+      (is (= {:rejected "already claimed"}
+             (resolve/resolve! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
     (e/stop-run run)))
 
 (deftest human-seat
@@ -577,7 +578,7 @@
 
 (def ^:private bell
   "The prize scenario with `ring` in place of `claim`: a query whose
-  result rings a bell and ends the turn, everyone acting at once."
+  result rings a bell and ends the turn."
   (assoc prize/scenario
          :name :bell
          :actions [{:name :ring :kind :final :roles #{:player}
@@ -595,7 +596,7 @@
 
 (deftest a-query-that-ends-the-turn
   (with-redefs [e/load-scenario (constantly bell)]
-    (testing "in a simultaneous group it is applied once, and the turn is not forfeited"
+    (testing "in a round it is applied once, and the turn is not forfeited"
       (let [run (rounds! (bell-run "bell") 1)]
         (is (= ["p1" "p2"] (sort (get-in (e/world run) [:state :rung]))))
         (is (= 2 (count (of-type run :bell/rung))))
@@ -625,7 +626,7 @@
       (let [run (bell-run "bell-on" {})
             st (turn/handle-call
                 run "p1" (a/by-name [(assoc (first (:actions bell)) :ends-turn? (constantly false))])
-                {:max-queries 5 :max-finals 1} {:finals [] :queries 0 :used [] :replies []}
+                {:max-queries 5} {:finals [] :queries 0 :used [] :replies []}
                 {:id "r" :name "ring" :arguments {}})]
         (is (empty? (:finals st)))
         (is (not (:done? st)))

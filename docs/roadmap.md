@@ -450,13 +450,14 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   `last-seen` is empty at the start, so the first turn still searches; Nellie walks room to room
   looking for work; `call` hasn't yet been seen answered.
 - **Conversations within a turn: done.** `converse`, separately from stage 2 and for today's
-  one-after-another rounds; see [the converse brief](archived/converse-brief.md). It doesn't work in
-  simultaneous groups, which stage 2 would have to address.
+  one-after-another rounds; see [the converse brief](archived/converse-brief.md).
 - **Stage 2 (simultaneous rounds and conversations), not started:** every free agent plans in
   parallel on one snapshot, engine code resolves the plans in a fixed order, and only agents
   whose situation changed get a short follow-up call; conversations happen as exchanges within a
   round. The research is in [turn-resolution-research.md](investigations/turn-resolution-research.md), with its
-  recommended design and open questions. The user wants to see how far stage 1 goes first.
+  recommended design and open questions. The user wants to see how far stage 1 goes first. The
+  old `:simultaneous` schedule was removed for good (B35, phase 1): rounds are sequential, so
+  stage 2 would be designed anew.
 
 ### B11. People, positions and hiring
 
@@ -1321,7 +1322,7 @@ rare adjudicators, and the conversation early stop.
 
 ### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
 
-Phase 0 (docs cleanup) done; Phases 1–6 not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
+Phases 0 (docs cleanup) and 1 (sequential rounds, `:simultaneous` deleted) done; the rest not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
 codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
 coding agents hit thinking loops on cross-cutting changes because event data has no convention,
 events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7

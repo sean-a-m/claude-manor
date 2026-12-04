@@ -272,7 +272,7 @@
   handling, with no queries left this turn: [turn-state reply]."
   ([run to] (walk-call run "hale" to {:finals [] :queries 0 :used []}))
   ([run actor to st]
-   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0 :max-finals 1}
+   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0}
                               (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}})]
      [(dissoc st :replies) (:content (first (:replies st)))])))
 
@@ -634,7 +634,7 @@
   reacting: the reply."
   [run to]
   (let [react (fn [action args result before] (ask/run-reactions! run "hale" action args result before))
-        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:max-queries 0 :max-finals 1 :react react}
+        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:max-queries 0 :react react}
                              {:finals [] :queries 0 :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
     (:content (first (:replies st)))))
 

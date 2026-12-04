@@ -68,11 +68,11 @@
         start (count @(:events run))
         tools #(tools-now run asking start)
         opts (:opts run)
-        call-opts {:commit (fn [action args] (resolve/resolve! run asked action args (not turn)))
-                   :max-finals 1 :max-queries (if turn (:max-queries opts) 0)
+        call-opts {:max-queries (if turn (:max-queries opts) 0)
                    ;; free actions and queries never end an occupation here; in a
-                   ;; :turn a turn-ending action does (`commit`), as on their own turn
-                   :keep-occupation? true}]
+                   ;; :turn a turn-ending action does, as on their own turn
+                   :keep-occupation? true
+                   :final-keeps-occupation? (not turn)}]
     (if (= :human (:controller (w/agent world asked)))
       (turn/human-calls run asked tools call-opts closing)
       (turn/run-calls run asked
@@ -138,21 +138,15 @@
    (if-let [reason (a/check action @(:world run) actor args)]
      {:rejected reason}
      (let [_ (when-not keep-occupation? (resolve/stop-interrupted! run actor action))
-           [askings asked] (locking (:world run)
-                             (let [world @(:world run)
-                                   before (count @(:events run))]
-                               (if-let [reason (a/check action world actor args)]
-                                 [{:rejected reason}]
-                                 (let [askings ((:ask action) world actor args)]
-                                   (run/emit! run (a/effect-events action world actor args))
-                                   [askings (subvec @(:events run) before)]))))]
-       (if (:rejected askings)
-         askings
-         (let [_ (judges/check-events-knowledge! run actor asked)
-               before (count @(:events run))]
-           (doseq [asking askings] (answer! run actor action asking))
-           {:summary (or (not-empty (str/join "\n" (seen-since run actor before)))
-                         "You can't tell what answer you were given.")}))))))
+           world @(:world run)
+           before (count @(:events run))
+           askings ((:ask action) world actor args)
+           _ (run/emit! run (a/effect-events action world actor args))
+           _ (judges/check-events-knowledge! run actor (subvec @(:events run) before))
+           before (count @(:events run))]
+       (doseq [asking askings] (answer! run actor action asking))
+       {:summary (or (not-empty (str/join "\n" (seen-since run actor before)))
+                     "You can't tell what answer you were given.")}))))
 
 (defn run-reactions!
   "Have the people `actor`'s query `action` names react to its `result`,

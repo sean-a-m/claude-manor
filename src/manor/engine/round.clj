@@ -2,8 +2,8 @@
   "One round, in order: arrivals, releases, coming to and hibernation; the tidy
   judge; work that ends; the steward; the recent weather, once a game day;
   approved act-bridges; world systems; place reviews; calendar entries now
-  due marked reviewed; each schedule group's turns. See manor.engine for the
-  outline."
+  due marked reviewed; each scheduled agent's turn, one at a time. See
+  manor.engine for the outline."
   (:require [manor.engine.judges :as judges]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
@@ -20,15 +20,14 @@
             [manor.world :as w]))
 
 (defn- schedule
-  "Groups of active agents in spawn order, or the scenario's custom groups.
-  Eligibility is checked when each group runs, allowing mid-round wakings."
+  "The agent ids to take turns this round, in order: active agents in spawn
+  order (:round-robin), or what the scenario's :schedule fn gives. Whether
+  each is due is checked when their turn comes, allowing mid-round wakings."
   [run world]
-  (let [ids (mapv :id (w/active-agents world))
-        s (or (:schedule (:scenario run)) :round-robin)]
-    (cond
-      (fn? s) (s world)
-      (= s :simultaneous) [ids]
-      :else (mapv vector ids))))
+  (let [s (or (:schedule (:scenario run)) :round-robin)]
+    (if (fn? s)
+      (vec (s world))
+      (mapv :id (w/active-agents world)))))
 
 (defn- turn-due?
   "Does `id` take a turn now: active, not travelling or unconscious, and not
@@ -40,41 +39,12 @@
        (let [busy (w/busy world id)]
          (or (nil? busy) (:interrupted-by busy)))))
 
-(defn- run-group!
-  "Agents in a group act on the same snapshot. A group of one commits its
-  action immediately; a larger group's actions are checked during the turn
-  and resolved afterwards in schedule order, so conflicts are rejected.
-  Each queued final rechecks that its actor is still active and conscious."
-  [run ids]
-  (let [ids (filter #(turn-due? @(:world run) %) ids)
-        snapshot @(:world run)
-        simultaneous? (> (count ids) 1)
-        turn (fn [id]
-               (let [commit (if simultaneous?
-                              (fn [action args]
-                                (let [{:keys [action rejected] :as prepared} (resolve/prepare-action run id action args)]
-                                  (when-not rejected (resolve/stop-interrupted! run id action))
-                                  prepared))
-                              (fn [action args] (resolve/resolve! run id action args)))]
-                 {:role (:role (w/agent snapshot id)) :max-finals 1 :commit commit
-                  :simultaneous? simultaneous?}))
-        results (if simultaneous?
-                  (mapv deref (mapv #(future (seat/activate run snapshot % (turn %))) ids))
-                  (mapv #(seat/activate run snapshot % (turn %)) ids))]
-    (when simultaneous?
-      (doseq [{:keys [agent-id finals]} results
-              {:keys [action args applied?]} finals
-              ;; a query that ended the turn (turn/handle-call) was applied when called
-              :when (not applied?)]
-        (let [world @(:world run)
-              reason (cond
-                       (not (w/active? world agent-id)) "you are no longer active"
-                       (physical/unconscious? world agent-id) "you are unconscious"
-                       :else (:rejected (resolve/resolve! run agent-id action args)))]
-          (when reason
-            (run/emit! run [{:type :action/rejected :actor agent-id :visible-to #{agent-id}
-                             :data {:action (name (:name action)) :reason reason}}])))))
-    results))
+(defn- run-turn!
+  "`id`'s turn, if it is due now (seat/activate), on the run's thread.
+  Returns its turn state, or nil when it isn't due."
+  [run id]
+  (when (turn-due? @(:world run) id)
+    (seat/activate run id)))
 
 (defn- run-weather-summary!
   "Write the recent weather once a game day, on its first round, before
@@ -100,12 +70,11 @@
           :when (= status :approved)]
     (let [{:keys [result error cost]} (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) bridge bridge-args)
           on-result (:on-result (run/action-named run action))]
-      (locking (:world run)
-        (run/emit! run [{:type :bridge/completed :actor requester :visible-to #{requester}
-                         :data {:req-id req-id :bridge bridge :result result :error error}}])
-        (run/record-bridge-cost! run requester bridge cost)
-        (when (and result on-result)
-          (run/emit! run (on-result @(:world run) requester args result)))))))
+      (run/emit! run [{:type :bridge/completed :actor requester :visible-to #{requester}
+                       :data {:req-id req-id :bridge bridge :result result :error error}}])
+      (run/record-bridge-cost! run requester bridge cost)
+      (when (and result on-result)
+        (run/emit! run (on-result @(:world run) requester args result))))))
 
 (defn- composed!
   "A system's :compose, given the composed-query services: {:result r}, or
@@ -129,8 +98,7 @@
                                           :result (:result r) :error (:error r)}}])
                   (run/record-bridge-cost! run "system" bridge (:cost r))
                   r))]
-      (locking (:world run)
-        (run/emit! run (tick @(:world run) res))))))
+      (run/emit! run (tick @(:world run) res)))))
 
 (defn- review-calendar!
   "Mark the calendar entries whose time has come as reviewed."
@@ -154,20 +122,18 @@
   (let [round (inc (:round @(:world run)))
         before (count @(:events run))]
     (run/emit! run [{:type :round/started :data {:round round} :visible-to :all}])
-    (let [ending (locking (:world run)
-                   ;; decided before releases, so a worker whose job is due still holds it
-                   (let [ending (item-work/ending-jobs @(:world run))]
-                     (run/emit! run (space/arrivals @(:world run)))
-                     (let [released (occupation/releases @(:world run))
-                           ;; an occupation started alone ends in the routine, not another turn
-                           alone (set (filter #(:started-alone? (w/busy @(:world run) %)) (map :actor released)))
-                           came-to (physical-changes/comings-to @(:world run))]
-                       (run/emit! run released)
-                       (run/emit! run came-to)
-                       (when-let [hibernate (:hibernate (:scenario run))]
-                         (run/emit! run (occupation/hibernations hibernate @(:world run)
-                                                        (set (remove alone (map :actor (concat released came-to))))))))
-                     ending))]
+    ;; decided before releases, so a worker whose job is due still holds it
+    (let [ending (item-work/ending-jobs @(:world run))]
+      (run/emit! run (space/arrivals @(:world run)))
+      (let [released (occupation/releases @(:world run))
+            ;; an occupation started alone ends in the routine, not another turn
+            alone (set (filter #(:started-alone? (w/busy @(:world run) %)) (map :actor released)))
+            came-to (physical-changes/comings-to @(:world run))]
+        (run/emit! run released)
+        (run/emit! run came-to)
+        (when-let [hibernate (:hibernate (:scenario run))]
+          (run/emit! run (occupation/hibernations hibernate @(:world run)
+                                                 (set (remove alone (map :actor (concat released came-to))))))))
       ;; containers changed last round are tidied before the work ending now is judged
       (work/run-tidy! run)
       (work/finish-jobs! run ending))
@@ -181,8 +147,8 @@
     ;; whoever was there; turns are checked per action
     (judges/check-events-knowledge! run :round (subvec @(:events run) before))
     (review-calendar! run)
-    (let [acted (reduce (fn [acted group]
-                          (into acted (map :agent-id (run-group! run group))))
+    (let [acted (reduce (fn [acted id]
+                          (cond-> acted (run-turn! run id) (conj id)))
                         #{} (schedule run @(:world run)))]
       ;; One fixed trailing pass, only for default schedules. A later waking
       ;; during this pass waits until next round.
@@ -191,6 +157,6 @@
                          :when (and (not (contains? acted id)) (turn-due? @(:world run) id))]
                      id)]
           (doseq [id (vec late)]
-            (run-group! run [id])))))
+            (run-turn! run id)))))
     (run/emit! run [{:type :round/ended :data {:round round} :visible-to :all}])
     (pause-reasons run)))

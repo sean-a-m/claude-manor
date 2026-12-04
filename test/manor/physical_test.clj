@@ -177,7 +177,7 @@
     (try
       @(e/afflict! run "will" {:faculty :movement :level :impeded :cause "a twisted ankle"})
       (let [by-name (a/by-name (:actions run))
-            walk (fn [st to] (turn/handle-call run "will" by-name {:max-queries 2 :max-finals 1}
+            walk (fn [st to] (turn/handle-call run "will" by-name {:max-queries 2}
                                                (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}}))
             sts (reductions walk {:used [] :finals [] :queries 0} ["kitchen" "entrance-hall" "dining-room" "entrance-hall"])
             replies (map #(:content (first (:replies %))) (rest sts))]

@@ -157,9 +157,8 @@
         initiator? (= speaker (:initiator conv))]
     (run/set-status! run update :acting conj speaker)
     (try
-      (let [call-opts {:commit (fn [action args] (resolve/resolve! run speaker action args true))
-                       :ask (fn [action args] (ask/run-ask! run speaker action args true))
-                       :max-finals 1 :max-queries queries :keep-occupation? true}
+      (let [call-opts {:ask (fn [action args] (ask/run-ask! run speaker action args true))
+                       :max-queries queries :keep-occupation? true}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts
                                    (human-context run conv speaker turn))
@@ -247,13 +246,12 @@
   "Draw the members in and say the opening line. Keep the last event id
   before the exchange, the boundary in each speaker's visible window."
   [run actor with text]
-  (locking (:world run)
-    (let [world @(:world run)
-          conv {:id (conversation/new-id world) :prior-event (:seq world) :initiator actor
-                :members (conversation/members world actor with)}]
-      (run/emit! run [(conversation/started world actor conv)])
-      (run/emit! run (conversation/line-events @(:world run) actor conv text))
-      conv)))
+  (let [world @(:world run)
+        conv {:id (conversation/new-id world) :prior-event (:seq world) :initiator actor
+              :members (conversation/members world actor with)}]
+    (run/emit! run [(conversation/started world actor conv)])
+    (run/emit! run (conversation/line-events @(:world run) actor conv text))
+    conv))
 
 (defn run-conversation!
   "Start and run a conversation for `actor`'s `converse` call. Returns

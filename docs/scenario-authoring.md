@@ -44,7 +44,7 @@ notes. The shared catalogue includes `:mistress` (of a small house) and `:cook-g
 sort of household.
 
 `test/manor/scenarios/prize.clj` is a 22-line minimal scenario used by the tests (no locations,
-simultaneous turns). `test/manor/scenarios/hamlet.clj` is a small test scenario loaded from a
+one prize claimed in turn order). `test/manor/scenarios/hamlet.clj` is a small test scenario loaded from a
 world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
 
 ## Mental model
@@ -103,7 +103,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :special-instructions (fn [world agent-id] "..." or nil) ; optional, appended to an agent's own (below)
    :observe       (fn [world agent-id] {...})   ; strongly recommended
    :scene         {...}                    ; optional, operator presentation only (below)
-   :schedule      :round-robin             ; or :simultaneous, or (fn [world] [[ids] ...])
+   :schedule      :round-robin             ; or (fn [world] [id ...])
    :pause-when    (fn [world] reason-or-nil)
    :limits        {:max-agents 8}          ; active participants hiring and the operator's spawn may reach (default 50)
    :exclude-actions #{:move}               ; actions to leave out (built-in or scenario)
@@ -294,7 +294,7 @@ cacheable; a change in availability still changes the conditional tail.
 
 | Kind | Ends turn? | When it applies | Notes |
 |---|---|---|---|
-| `:final` | yes | immediately (sequential turns) or after the group (simultaneous) | the normal action |
+| `:final` | yes | immediately | the normal action |
 | `:free` | no | immediately | notes, declining, small side moves |
 | `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited by `:max-queries` per turn unless `:query-limit? false`; no approval |
 | `:act` | yes | creates a pending request; runs after operator approval at the next round start | needs `:bridge` |
@@ -315,8 +315,7 @@ turn and touches nobody's occupation. The asker's tool reply narrates what they 
 asking. Answers are logged in the llm log with `:asked {:by :action}` and shown so in the
 transcript; the cache report counts them with speaking turns. In mock runs the answer's context
 has `:asked {:by :action :mock}` and goes to the scenario's `:mock-asked`, else the asking's
-`:mock`; a policy handed in as `:llm-impl` must answer it itself. `:ask` actions aren't offered
-in a simultaneous group, and may be offered on a line (`:speaking-actions`), where the line gets
+`:mock`; a policy handed in as `:llm-impl` must answer it itself. `:ask` actions may be offered on a line (`:speaking-actions`), where the line gets
 one more call. `ask-along` (Custody and following) is the one so far.
 
 **Reacting to a query (`:react`):** a query may name people who answer its result the same
@@ -335,9 +334,8 @@ the one so far (a walker stopped on the way; see "Locations").
 
 **A query that ends the turn (`:ends-turn?`):** asked once the query's `:on-result` is applied
 and everyone its `:react` named has answered, with `events` the run's events since; when true
-the turn is over as after a final. The call goes into the turn's `:finals` marked `:applied?`:
-it was applied when called, in a simultaneous group too, so the group doesn't apply it again,
-the turn isn't forfeited and no reminder is sent; an occupation set aside ends as with any
+the turn is over as after a final. The call goes into the turn's `:finals`:
+it was applied when called, so the turn isn't forfeited and no reminder is sent; an occupation set aside ends as with any
 turn-ending action. Give such an action `:kind :final` (its tool's hint and the reminders'
 list of turn-ending tools) and a `:kind-for` that makes it a query when it asks. The ruleset's
 `travel` is the one so far.
@@ -739,7 +737,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `journal` | all | free | adds an entry of at most 2 lines (each told 200 characters, accepts 300; none if nothing was notable) to the agent's private `:journal`, shown only to them under `### Your journal`, every entry, oldest first, with the date and time it was written; entries can't be changed. An entry falls due at each of the run's `:journal-at` times (default `["12:00" "21:00"]`; `[]` = no journal and no tool): from then their turn closing asks for one covering the time since their last, until they call it. Nobody is asked while asleep or busy, so the evening's entry is written before bed or on waking, and it covers everything since the last one. The tool is always listed (so the tool list stays the same for the cache) and refused when no entry is due (`manor.core.journal`). Drop it with `:exclude-actions [:journal]` |
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
-| `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
+| `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round |
 | `move` | all | final | follow a route (see Locations); only offered when the agent has a location |
 | `look`, `take`, `put-down`, `give` | all | free | only when the scenario has `:items` (see Items) |
 | `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` (see Items) |
@@ -1274,8 +1272,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   destination or the next timed leg; a longer leg leaves the traveller in transit to its far
   end. Its candidates are a walk's on that stage's path (people in the place left, places
   passed and the place entered, records on every step including the leg), but nobody at the
-  far end of a long leg. With none, `travel` is an ordinary `:final`, deferred in a
-  simultaneous group, with no call; with some, its `:kind-for` makes it a query (not counted
+  far end of a long leg. With none, `travel` is an ordinary `:final`, with no call; with some, its `:kind-for` makes it a query (not counted
   towards `:max-queries`) that asks the decision model once, stops the traveller as a walk
   stops a walker (in a person's place, before a record), has the person who stops them react
   as for a walk (let pass, they go on along the stage, over the leg too), and ends the turn
@@ -1494,7 +1491,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   `:waiting`, `:order-id` and so on) or `:item/drawn` (`items/drawn-item`, `{:in container}`),
   and the action's own `:valid?` and `:effect` move the part, so no action has code of its own
   for amounts (`portion/divisible` wraps them). Before emitting, it checks that everything the
-  judge was shown is unchanged (it matters under the `:simultaneous` schedule); if not, nothing
+  judge was shown is unchanged; if not, nothing
   moves and the reply says the thing changed. The reply names the part's id first.
   - **Refused before any call:** a person (put-down letting go), a fixed thing that isn't a
     container, a written character, an empty container (no contents and no `stock`), and for
@@ -1980,9 +1977,8 @@ Rejection leaves the job unstarted and any interrupted occupation intact, and th
 choose another action in the same turn within its usual step budget. Mixed activities are
 rejected as a whole. Technical failure also starts nothing and returns a neutral error;
 details are recorded as an operator-only `:adjudication/failed` event. The check uses the normal
-judge model, checked-answer retries, usage logging and cost cap. Simultaneous turns check
-before queuing and retain the accepted action without repeating the model call at application;
-ordinary state validation still runs then. Replay makes no check calls. Default mocks accept
+judge model, checked-answer retries, usage logging and cost cap. It runs after the action's
+ordinary validation and before any effect or interruption. Replay makes no check calls. Default mocks accept
 scripted activities; tests supply explicit rejection and failure answers, not prose heuristics.
 
 If travel slips through, the completion judge is still instructed to return no changes of any
@@ -2349,10 +2345,8 @@ people acted on unless unconscious. It interrupts named busy people even if no s
 changed, except those made unconscious or dead. Its tool reply is the summary.
 A failed judgement still spends the final action and records an act with no changes, a
 neutral reply, and a system-only `:item/judge-failed`; there is no occupation.
-In a simultaneous group, proposals run concurrently and acts are rechecked and judged in
-schedule order after the group, like other final actions. Their results are in events, not
-the already-returned proposal replies. A later actor made unconscious by an earlier act is
-rejected before judging. `:mock-judge` handles acts as well as work; inspect `:job :act?`.
+Turns run one at a time, so an actor made unconscious or killed by an earlier act in the
+round takes no turn. `:mock-judge` handles acts as well as work; inspect `:job :act?`.
 The burglary fixture demonstrates both binding and a seizure with a transfer, without
 classifying `doing` prose.
 
@@ -4420,23 +4414,23 @@ on with it. It uses nobody else's turn either.
   they've heard of it so far; it has no call limit and ends only with a speaking tool. A human
   initiator's `converse` runs inside their own turn, which carries on when it ends. A model's
   conversation that draws a human in waits at each of their lines, as a human turn does.
-- It isn't offered in a simultaneous group, where the others are in their own turns. Leave it
-  out with `:exclude-actions #{:converse}`.
+- Leave it out with `:exclude-actions #{:converse}`.
 
 ### Turn order: `:schedule`
 
-- `:round-robin` (default): one agent at a time in spawn order; each sees the previous agents'
-  results.
-- `:simultaneous`: all agents act on the same snapshot. Final actions are re-checked and resolved
-  in spawn order afterwards; losers get a private `:action/rejected` event. Free and query actions
-  still apply immediately.
-- `(fn [world] [[ids ...] ...])`: custom groups. Use `(manor.world/active-agents world)`. Inactive, travelling and occupied agents are filtered out when each group runs.
+Turns are sequential: one agent at a time on the run's single thread, each seeing the previous
+agents' results.
 
-The defaults schedule all active agents, checking travel and occupation at each group
-(not just at round start). After those groups, one trailing pass gives a turn in spawn order
-to agents now free or interrupted, not travelling, who have not acted this round. Its candidates
-are fixed before the pass: someone woken during it waits until next round. Custom schedule
-functions keep control of their groups and get no trailing pass.
+- `:round-robin` (default): every active agent in spawn order.
+- `(fn [world] [id ...])`: a flat, ordered vector of agent ids (empty for no turns). Use
+  `(manor.world/active-agents world)`. Inactive, travelling, unconscious and occupied agents are
+  skipped when their turn comes.
+
+Whether an agent is due (not travelling or unconscious, and free or interrupted) is checked when
+their turn comes, not at round start. After the round-robin, one trailing pass gives a turn in
+spawn order to agents now due who have not acted this round. Its candidates are fixed before the
+pass: someone woken during it waits until next round. Custom schedule functions keep control of
+the order and get no trailing pass.
 
 ### Operator commands
 

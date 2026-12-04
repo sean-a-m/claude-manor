@@ -40,7 +40,7 @@
   "One tool call by `actor` in a fresh turn state (or `st`): the turn state after it."
   ([run actor tool args] (call! run actor tool args {:finals [] :queries 0 :used [] :replies []}))
   ([run actor tool args st]
-   (turn/handle-call run actor (by-name run) {:max-queries 20 :max-finals 1}
+   (turn/handle-call run actor (by-name run) {:max-queries 20}
                      (assoc st :replies []) {:id "c" :name (name tool) :arguments args})))
 
 (defn- reply [st] (:content (last (:replies st))))

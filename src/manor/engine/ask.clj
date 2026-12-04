@@ -59,7 +59,7 @@
   "The turn state of `asked`'s answer to `asking`, put by `asker`'s
   `action`: a human's from the panel, a model's from a short request. An
   asking with a :turn is answered as a turn of the asked person's own is,
-  with the run's step and query limits, but an occupation set aside stays
+  with the run's step limit, but an occupation set aside stays
   set aside through free actions and queries (speaking, looking): only the
   turn-ending action decides it, ending it unless it is carry-on or leaves
   the occupation be."
@@ -68,8 +68,7 @@
         start (count @(:events run))
         tools #(tools-now run asking start)
         opts (:opts run)
-        call-opts {:max-queries (if turn (:max-queries opts) 0)
-                   ;; free actions and queries never end an occupation here; in a
+        call-opts {;; free actions and queries never end an occupation here; in a
                    ;; :turn a turn-ending action does, as on their own turn
                    :keep-occupation? true
                    :final-keeps-occupation? (not turn)}]

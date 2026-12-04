@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0, 1, 2, 4 and 5 done; Phases 3 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0, 1, 2, 4 and 5 done; Phase 3 in progress (3a done); Phase 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -244,7 +244,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 3 — Decoupled Action Spec, Drop `:max-queries`, & Explicit 4-Mode Turn Frames
 
-- **Status:** Not started
+- **Status:** In progress: 3a (drop `:max-queries`) done (branch `arch-phase-3-actions`): the cap, `:query-limit?`, the `:queries` count and the line query budget are gone; a speaking line has a fixed `talk/speaking-line-steps` (10); `turns.md` (both audiences) no longer counts queries, `turns-counted*.md` and the `invite`, `read` and `amount` hints are deleted (the kind hints serve), and `put-down`'s and `query`'s hints lost their counting clause
 - **Depends on:** Phase 2
 - **Goal:** Simplify `actions.clj`, `turn.clj`, `resolve.clj`, `ask.clj`, `talk.clj`, and `seat.clj` to the decoupled action model and 4-mode turn state machine in Sections 2.2–2.3.
 - **Scope:**

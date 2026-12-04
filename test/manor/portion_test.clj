@@ -9,7 +9,6 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
-            [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -388,21 +387,12 @@
         (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben"})))
         (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben" :amount "half"})))
         (is (= :free (a/kind (action run :put-down) world "ada" {:item (:id geese)}))))
-      (testing "a move with an amount counts against the turn's queries; a refusal then replies error:"
+      (testing "a refused move with an amount replies error:"
         (let [by-name (a/by-name (:actions run))
-              st {:finals [] :queries 0 :used [] :replies []}
-              step #(turn/handle-call run "ada" by-name {:max-queries 1} %1 {:id "g" :name "give" :arguments %2})
-              st (step st {:item "clock" :to "ben" :amount "half"})
-              again (step (assoc st :replies []) {:item (:id geese) :to "ben" :amount "one"})]
+              st (turn/handle-call run "ada" by-name {} {:finals [] :used [] :replies []}
+                                   {:id "g" :name "give" :arguments {:item "clock" :to "ben" :amount "half"}})]
           (is (= "error: the Grandfather clock is moved whole; leave out amount" (:content (last (:replies st)))))
-          (is (= 1 (:queries st)))
-          (is (str/starts-with? (:content (last (:replies again))) "error: query limit reached"))
           (is (= "ada" (:custodian (item run (:id geese)))))))
-      (testing "a tool that may be a query counts as one on a line, whatever its :per-turn"
-        (let [line-queries #'talk/line-queries]
-          (is (= 1 (line-queries [give] world "ada")))
-          (is (= 1 (line-queries [(assoc give :per-turn 4)] world "ada")))
-          (is (= 0 (line-queries [(action run :look)] world "ada")))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -426,7 +416,7 @@
         (is (not (w/visible-to? (first (of-type run :item/split)) "ada"))))
       (testing "every new template renders with no parameter left blank (none has a plain/ or interpreter/ variant)"
         (let [params {:id "x" :amount "one" :left "y" :where "you have it" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
-          (doseq [path ["docs/hints/amount.md" "docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
+          (doseq [path ["docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
                         "docs/items/portion/moved.md" "docs/items/portion/left.md" "docs/items/portion/drawn.md"
                         "docs/items/portion/whole.md" "docs/items/portion/refused.md" "docs/items/portion/changed.md"
                         "docs/items/portion/problem.md" "judges/portion.md" "judges/tools/portion.md"]]

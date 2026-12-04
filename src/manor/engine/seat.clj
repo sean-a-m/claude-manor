@@ -57,8 +57,7 @@
         max-steps (:max-steps opts)
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)
-        call-opts {:max-queries (:max-queries opts)
-                   :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+        call-opts {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
                    :ask (fn [action args] (ask/run-ask! run agent-id action args))
                    :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
         remind (fn [st calls-made next-actions]
@@ -97,8 +96,7 @@
   [run agent-id]
   (turn/human-calls run agent-id
                     #(turn-actions run @(:world run) agent-id)
-                    {:max-queries (:max-queries (:opts run))
-                     :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+                    {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
                      :ask (fn [action args] (ask/run-ask! run agent-id action args))
                      :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
                     nil))

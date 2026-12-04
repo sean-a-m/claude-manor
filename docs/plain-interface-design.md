@@ -379,7 +379,7 @@ Where the build fills a gap or differs:
   the agent hasn't, or arguments that don't decode (`actions/decode-args`). Those replies go back
   to the interpreter only, and it calls again. Every other refusal is the world's answer and goes
   to the character: a `rejected:` reply, and also the `error:` replies `turn/handle-call` gives a
-  query the world refuses (its `:valid?` reason, a failed enquiry, the query limit).
+  query the world refuses (its `:valid?` reason, a failed enquiry).
 - *Superseded by section 16 (one call per response, one interpreter call per message unless it
   made its own mistake, no cap of 4):* **Within one interpreter response,** calls are made in order. After an own mistake or a refusal
   the rest are skipped (`ignored: an earlier call in this reply was not done`), and once the turn

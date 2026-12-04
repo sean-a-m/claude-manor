@@ -59,8 +59,8 @@
       (judges/flush-observers! run "test")
       (let [from (count (e/events run))
             react (fn [action args result before] (ask/run-reactions! run "tull" action args result before))]
-        (observing seen #(turn/handle-call run "tull" (a/by-name (:actions run)) {:max-queries 0 :react react}
-                                           {:finals [] :queries 0 :used [] :replies []}
+        (observing seen #(turn/handle-call run "tull" (a/by-name (:actions run)) {:react react}
+                                           {:finals [] :used [] :replies []}
                                            {:id "t" :name "travel" :arguments {:to "market"}}))
         (is (some #(= :traversal/let-pass (:type %)) (subvec (e/events run) from)) "Wren reacted")
         (is (once-each? run seen from)))

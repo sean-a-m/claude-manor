@@ -38,9 +38,9 @@
 
 (defn- call!
   "One tool call by `actor` in a fresh turn state (or `st`): the turn state after it."
-  ([run actor tool args] (call! run actor tool args {:finals [] :queries 0 :used [] :replies []}))
+  ([run actor tool args] (call! run actor tool args {:finals [] :used [] :replies []}))
   ([run actor tool args st]
-   (turn/handle-call run actor (by-name run) {:max-queries 20}
+   (turn/handle-call run actor (by-name run) {}
                      (assoc st :replies []) {:id "c" :name (name tool) :arguments args})))
 
 (defn- reply [st] (:content (last (:replies st))))
@@ -66,7 +66,6 @@
         (is (= "Dear Mother, all is well.\n\nYour loving Ada." (:text (item run "letter")))))
       (testing "reading it is free and shows the words exactly"
         (let [st (call! run "ada" :read {:item "letter"})]
-          (is (= 0 (:queries st)))
           (is (= "The letter (letter): it reads:\nDear Mother, all is well.\n\nYour loving Ada." (reply st)))))
       (testing "others see the writing and the reading, never the words"
         (let [lines (map #(n/describe % (n/names (e/world run))) (concat (of-type run :item/written) (of-type run :item/read)))]
@@ -119,7 +118,6 @@
         run (start {:llm-impl llm})]
     (try
       (let [st (call! run "ada" :read {:item "ledger"})]
-        (is (= 1 (:queries st)) "a judged read is a query")
         (is (= "The ledger (ledger): Columns of the household's accounts, the last entry a week old." (reply st)))
         (is (= "Columns of the household's accounts, the last entry a week old." (:summary-cache (item run "ledger")))))
       (testing "the judge sees the reader's whole record and the thing"
@@ -129,7 +127,6 @@
           (is (str/includes? user "The household's account book."))))
       (testing "later reads are free and the same, for anyone"
         (let [st (call! run "ben" :read {:item "ledger"})]
-          (is (= 0 (:queries st)))
           (is (str/includes? (reply st) "Columns of the household's accounts")))
         (is (= 1 (count (filter #(= :items/read (:task %)) @calls)))))
       (testing "words written on it later come after the summary"

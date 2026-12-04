@@ -51,7 +51,7 @@
   turn as a final does: it is in the turn state's :finals, and an
   occupation set aside is ended as by any turn-ending action, also where
   the call kept it. Returns the updated turn state."
-  [run agent-id by-name {:keys [converse ask react max-queries keep-occupation?] :as call-opts} st {:keys [id name arguments]}]
+  [run agent-id by-name {:keys [converse ask react keep-occupation?] :as call-opts} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)]
     (cond
@@ -83,21 +83,18 @@
                   (reply (if rejected (str "rejected: " rejected) summary))))
 
             :query
-            (if (and (a/query-limited? action) (>= (:queries st) max-queries))
-              (reply st (str "error: query limit reached for this turn (" max-queries "); take your action now, and query again next turn"))
-              (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?
-                                                                             (when (and react (:react action))
-                                                                               (fn [result before] (react action args result before))))
-                    ends? (and result (query-ends-turn? run agent-id action args response))]
-                ;; as any turn-ending action does (already done, unless the occupation was kept)
-                (when ends? (resolve/stop-interrupted! run agent-id action))
-                (-> st
-                    (cond-> (a/query-limited? action) (update :queries inc))
-                    (update :used conj name)
-                    (cond-> (or (not error) (:reply response)) (use-up action))
-                    (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
-                    (cond-> ends? (-> (update :finals conj {:action action :args args})
-                                      (assoc :done? true))))))
+            (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?
+                                                                           (when (and react (:react action))
+                                                                             (fn [result before] (react action args result before))))
+                  ends? (and result (query-ends-turn? run agent-id action args response))]
+              ;; as any turn-ending action does (already done, unless the occupation was kept)
+              (when ends? (resolve/stop-interrupted! run agent-id action))
+              (-> st
+                  (update :used conj name)
+                  (cond-> (or (not error) (:reply response)) (use-up action))
+                  (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
+                  (cond-> ends? (-> (update :finals conj {:action action :args args})
+                                    (assoc :done? true)))))
 
             (:final :act)
             (let [{:keys [rejected] judged :reply}
@@ -121,7 +118,7 @@
   described from the world as the seat knows it (manor.knowledge/world-for);
   `context` (text, or nil) heads the panel's form. Returns the turn state."
   [run agent-id actions-fn call-opts context]
-  (loop [st {:finals [] :queries 0 :used []} feedback nil]
+  (loop [st {:finals [] :used []} feedback nil]
     (let [actions (actions-fn)
           by-name (a/by-name actions)
           p (promise)]
@@ -227,7 +224,7 @@
   The tools' descriptions are rendered from the world as the agent knows it
   (manor.knowledge/world-for). Returns the turn state."
   [run agent-id {:keys [settings messages actions refresh-actions max-steps call-opts remind ctx log]}]
-  (loop [messages messages, actions actions, step 0, st {:finals [] :queries 0 :used [] :nudged false}]
+  (loop [messages messages, actions actions, step 0, st {:finals [] :used [] :nudged false}]
     (if (or (:done? st) (>= step max-steps))
       st
       (let [by-name (a/by-name actions)

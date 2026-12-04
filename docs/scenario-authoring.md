@@ -248,8 +248,6 @@ Each action is a map. Each role's actions become that role's LLM tools.
                                      ; an action free with some and a query (visits' invite, a walk
                                      ; past someone) or final (put-down of a person) with others; give
                                      ; it both kinds' keys (:effect, :query-fn, :judge-job ...) and a :hint
- :query-limit? false                 ; optional, queries only: this query doesn't count towards
-                                     ; :max-queries (the ruleset's walk, limited by its own :per-turn)
  :ends-turn? (fn [world actor args result events] bool) ; optional, queries only: does this call
                                      ; end the turn, as a final would? (the ruleset's travel)
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
@@ -296,7 +294,7 @@ cacheable; a change in availability still changes the conditional tail.
 |---|---|---|---|
 | `:final` | yes | immediately | the normal action |
 | `:free` | no | immediately | notes, declining, small side moves |
-| `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited by `:max-queries` per turn unless `:query-limit? false`; no approval |
+| `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited only by its own `:per-turn` (and the turn's `:max-steps`); no approval |
 | `:act` | yes | creates a pending request; runs after operator approval at the next round start | needs `:bridge` |
 | `:converse` | no | immediately; the engine runs a conversation within the turn | only the built-in `converse` (see Conversations) |
 | `:ask` | no | immediately; each person asked answers within the asker's turn | needs `:ask`; see "Asking within a turn" below |
@@ -326,7 +324,7 @@ they did (its `:events` include the answers'). It is asked again about the event
 answers made, until it names nobody. An asking may carry `:turn {:begun? (fn [events])
 :actions [...]}`: once `begun?` is true of the events since it was put, the person's tools
 are `:actions` and their own ordinary ones (no conversation, no `:ask` action), under the
-run's `:max-steps` and `:max-queries`; free actions and queries leave an interrupted
+run's `:max-steps`; free actions and queries leave an interrupted
 occupation set aside, and the turn-ending action that ends the answer ends it unless it is
 `carry-on` or `:leaves-occupation?`. An asking's `:mock` may be a function of the mock's ctx. An action marked
 `:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
@@ -1031,8 +1029,7 @@ When `:init` returns `:space`, the engine provides:
   meets nobody who could stop the walker, and no record of what lies between two places on its
   way (see "What lies between places" below); with someone (`traversal/asks?`: in the place left, a
   place passed through or the destination, busy, awake, not hibernating or interrupted,
-  conscious, alive and not of the walker's party) its `:kind-for` makes it a query (not counted
-  towards `:max-queries`: `:query-limit? false`; still counted against its own `:per-turn`). It
+  conscious, alive and not of the walker's party) its `:kind-for` makes it a query (counted against its own `:per-turn`). It
   asks the decision model once (`"decision/traversal"`, one noul per candidate; the ctx gives a
   mock `:question-of`, candidate id to question id). The state names each place's `walk`
   (`"leaving"`, `"passing through"`, `"entering"`) and gives the walker and every candidate
@@ -1081,8 +1078,8 @@ When `:init` returns `:space`, the engine provides:
   `:traversal/kept` (same data) and sets the stopper's activity aside as an interruption
   does (`:agent/interrupted`, `:by` the walker); the answer then goes on as a turn of the
   stopper's own (the asking's `:turn`), with their ordinary tools (no conversation, no
-  `:ask` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps` and
-  `:max-queries`. `stop-them` stays among those tools though it is spent (a second call is
+  `:ask` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps`.
+  `stop-them` stays among those tools though it is spent (a second call is
   refused by its `:per-turn`), and its reply repeats any words said with it and says they were
   heard: a model that no longer finds the tool it just called takes the call for a failure and
   says the words again. Free actions and queries leave the activity set aside; the turn-ending
@@ -1136,7 +1133,7 @@ Helpers for your actions and views:
 
 **Finding people** (`manor.judging.find-person`, used by Claudeworth): add
 `find-person/action` to your actions; it asks the run's decision model, so it needs no adjudicator.
-`find-person {who}` is a `:query` (counts against `:max-queries`, 20 by default, once per turn), offered
+`find-person {who}` is a `:query` (once per turn), offered
 wherever the agent has a place. `who` (1-80 characters) describes the person in the seeker's own
 words. One decision call (`"decision/find-person"`, `find-person/request`) has as its state the
 seeker (name, position, nature, situation, place, sight, last 15 notes and last ten narrated
@@ -1298,8 +1295,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   destination or the next timed leg; a longer leg leaves the traveller in transit to its far
   end. Its candidates are a walk's on that stage's path (people in the place left, places
   passed and the place entered, records on every step including the leg), but nobody at the
-  far end of a long leg. With none, `travel` is an ordinary `:final`, with no call; with some, its `:kind-for` makes it a query (not counted
-  towards `:max-queries`) that asks the decision model once, stops the traveller as a walk
+  far end of a long leg. With none, `travel` is an ordinary `:final`, with no call; with some, its `:kind-for` makes it a query that asks the decision model once, stops the traveller as a walk
   stops a walker (in a person's place, before a record), has the person who stops them react
   as for a walk (let pass, they go on along the stage, over the leg too), and ends the turn
   (`:ends-turn?`) once they are past the stage's walkable start; stopped before the leg, they
@@ -1504,7 +1500,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **Moving part of a thing** (`manor.judging.portion`, docs/archived/quantity-split-design.md):
   `give`, `take`, `put-in`, `put-down` and `dispatch` take an optional freeform `amount` (at most
   40 characters, `items/max-amount`: "one", "half", "a dozen eggs"). Without it they are as
-  above. With it the call is a `:query` (`:kind-for`), counted against `:max-queries` (a refusal
+  above. With it the call is a `:query` (`:kind-for`; a refusal
   by `:valid?` then replies "error: …"), put to the portion judge (`:items/portion`, registered
   in every world with items, on `:judge-model`; templates `judges/portion.md` and
   `judges/tools/portion.md`). It sees only the thing (name, desc, aspects) or, for a container
@@ -1525,8 +1521,6 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
     container (larder shelves) is a valid source for `take`, `give` and `put-in`, and so is one
     the taker already carries: it isn't picked up, only drawn from.
   - Parts are ordinary things: no merging back, may be absorbed or mixed up with their other half.
-  - On a conversation line, an action that may be a query (`give`, `dispatch`) counts as one
-    query in `talk/line-queries`, whatever its `:per-turn`.
 - **Views:** the engine adds to every agent's view `:you :carrying [{:id :name :aspects}]`
   (a carried container adds `:contents`, everything inside it, open or closed, nested the same
   way: people know what's in their own things),
@@ -1799,7 +1793,7 @@ shows it or marks that it's there; judges are shown `written: true` and never th
   here, inside something here at any depth). The reply gives what it says; those present see
   `:item/read` ("Ada reads the letter."), never the words. It is free when the thing has `:text`
   or a `:summary-cache`, `:per-turn 4`. A thing with neither (a written character, a ledger, a
-  letter made by `spend-time`) makes it a query (`:kind-for`, counted against `:max-queries`)
+  letter made by `spend-time`) makes it a query (`:kind-for`)
   to the reader judge (`:items/read`), which is shown the reader's whole agent record (every
   field, so new ones reach it), their position and place, the thing (name, desc, aspects, owner,
   what it's in, who carries it, and for a written character the contact's name, line and
@@ -1832,7 +1826,7 @@ here, and taking it is the searcher's own `take` (free within the turn), seen as
 taking a shop's goods unpaid or another person's things is visible to whoever is there.
 Everyday things merely used in work need no finding: name them in `doing` instead. `what` is
 1–60 characters. Offered with `:items` wherever you have a place, not while travelling; it does
-not end the turn, but is a `:query`, counts against `:max-queries`, and has `:per-turn 1`.
+not end the turn, but is a `:query` and has `:per-turn 1`.
 It works everywhere, places of trade included (the `:find-allowed?` hook and Claudeworth's
 `:find-everywhere?` option were removed with the redesign: they existed only because finding
 used to hand things over).
@@ -3800,8 +3794,7 @@ invitation judge, which matches someone in the world or writes someone new.
   `:here` → `:ended`, or `:lapsed` / `:cancelled`. The operator sees it in the world state.
 - **`invite {by, who | person, date time stay reason? via? bedroom?}`** is once a turn. With `who`
   (an id) it's free and calls nothing; with `person` (at most 300 characters, who they are in the
-  inviter's words) it's a query, counted towards the turn's `:max-queries` (`:kind-for`; see
-  Actions). Exactly one of the two. Its tool description and `visits/rules` tell inviters to give
+  inviter's words) it's a query (`:kind-for`; see Actions). Exactly one of the two. Its tool description and `visits/rules` tell inviters to give
   the person's name whenever they know it, with how they stand to them ("my father, Sir Henry
   Vane", not just "my father"); a description without a name is still accepted. Checks are
   structural, with reasons that say what to do: the guest exists, isn't you, dead, retired, or
@@ -4243,9 +4236,7 @@ acceptance (phase 2a).
   - `plan-work`, `order-work`, `revise-work`, `accept-work` and `decline-work` are also
     speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
     or oneself). `plan-work` there has `:per-turn` `works/max-open-plans`, so a line may plan a
-    bundle, and the line's query budget (`talk/line-queries`) counts each query tool's
-    `:per-turn` uses (and one for a tool that is a query only with some arguments, such as
-    `give` or `dispatch` with an `amount`). A line's tools are fixed when it starts, so `order-work` is offered on
+    bundle (a line has at most `talk/speaking-line-steps`, 10, model calls). A line's tools are fixed when it starts, so `order-work` is offered on
     every line (a plan made earlier on the line can be ordered there); the others only while
     there's something for them to act on.
   - Money as shown: a plan reads "Materials £2, labour £1: estimate £3." (household work:

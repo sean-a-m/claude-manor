@@ -69,31 +69,11 @@
   (when-let [read (run/action-named run :read)]
     (when ((:available? read (constantly true)) world speaker) read)))
 
-(defn- may-query?
-  "Is `action` free with some arguments and a query with others (a move
-  with an `amount`, manor.judging.portion)?"
-  [action]
-  (boolean (and (:kind-for action) (not= :query (a/kind action))
-                (or (:adjudicate action) (:query-fn action)))))
-
-(defn- line-queries
-  "How many queries a line with the tools `extra-actions` may make: as many
-  as each query tool offered may be used there (its :per-turn, one unless
-  it allows more, as `plan-work` does), and one for each tool that may be a
-  query with some arguments, whatever its :per-turn (`dispatch`'s 4): one
-  query per such tool."
-  [extra-actions world speaker]
-  (->> extra-actions
-       (keep #(cond (= :query (a/kind %)) (or (a/per-turn % world speaker) 1)
-                    (may-query? %) 1))
-       (reduce + 0)))
-
-(defn- speaking-turn-steps
-  "Three calls for a line and retries; one more for each query it may make,
-  one more when it may `open` something first, and one more when it may
-  ask something of someone (an :ask action) first."
-  [queries open? ask?]
-  (cond-> (+ 3 queries) open? inc ask? inc))
+(def ^:private speaking-line-steps
+  "Model calls for one line: enough for a few of the line's extra actions
+  (each limited by its own :per-turn) and a retry, without letting a line
+  spin."
+  10)
 
 (defn- speaking-reminder
   "The reminder before a speaking turn's last call."
@@ -149,8 +129,6 @@
                         open (conj open)
                         give (conj give)
                         read (conj read))
-        queries (line-queries extra-actions known speaker)
-        max-steps (speaking-turn-steps queries (some? open) (boolean (some #(= :ask (a/kind %)) extra-actions)))
         actions (into (cond-> (conversation/speaking-actions known conv speaker)
                         (run/action-named run :note) (conj (run/action-named run :note)))
                       extra-actions)
@@ -158,7 +136,7 @@
     (run/set-status! run update :acting conj speaker)
     (try
       (let [call-opts {:ask (fn [action args] (ask/run-ask! run speaker action args true))
-                       :max-queries queries :keep-occupation? true}
+                       :keep-occupation? true}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts
                                    (human-context run conv speaker turn))
@@ -167,10 +145,10 @@
                                   :messages (prompt/conversation-messages scenario world @(:events run) speaker opts conv
                                                                           (assoc turn :extra-actions extra-actions))
                                   :actions actions
-                                  :max-steps max-steps
+                                  :max-steps speaking-line-steps
                                   ;; models often write the line as plain text, not as a reply
                                   :call-opts (assoc call-opts :text-as (when (physical/can? world speaker :speech) "reply"))
-                                  :remind (partial speaking-reminder world max-steps)
+                                  :remind (partial speaking-reminder world speaking-line-steps)
                                   :ctx {:role (:role (w/agent world speaker))
                                         :conversation (assoc (select-keys conv [:id :initiator :members])
                                                              :pass (:pass turn) :final? (boolean (:final? turn)))}

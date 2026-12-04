@@ -546,7 +546,7 @@
   (is (empty? (shop/problems {:locations [{:id "test-store" :services #{:general-store}
                                          :hours ["08:00" "18:00"] :store-profile profile}]}))))
 
-(deftest adjudication-model-cost-and-query-limit
+(deftest adjudication-model-cost
   (let [seen (atom [])
         mock (llm/mock (fn [ctx]
                          (if (= :adjudicator (:role ctx)) {:tool :appraise :args {:lines [available]}} (policy ctx))))
@@ -560,12 +560,6 @@
       (is (= ["test-appraiser"] (map :model (filter #(= :adjudicator (get-in % [:ctx :role])) @seen))))
       (is (= 0.012 (w/total-cost (e/world run))))
       (is (= 0.012 (get-in (e/world run) [:usage "adjudicator/shop/appraise" :cost])))
-      (finally (e/stop-run run))))
-  (let [run (start {:opts {:max-queries 0}})]
-    (try
-      (rounds! run 1)
-      (is (empty? (get-in (e/world run) [:state :quotes])))
-      (is (not-any? #(= "adjudicator/shop/appraise" (:agent %)) (store/read-llm (:dir run))))
       (finally (e/stop-run run)))))
 
 (defn- routine-overrides

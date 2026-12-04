@@ -178,9 +178,9 @@
     (try
       @(e/afflict! run "will" {:faculty :movement :level :impeded :cause "a twisted ankle"})
       (let [by-name (a/by-name (:actions run))
-            walk (fn [st to] (turn/handle-call run "will" by-name {:max-queries 2}
+            walk (fn [st to] (turn/handle-call run "will" by-name {}
                                                (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}}))
-            sts (reductions walk {:used [] :finals [] :queries 0} ["kitchen" "entrance-hall" "dining-room" "entrance-hall"])
+            sts (reductions walk {:used [] :finals []} ["kitchen" "entrance-hall" "dining-room" "entrance-hall"])
             replies (map #(:content (first (:replies %))) (rest sts))]
         (is (every? #(not (str/starts-with? % "rejected")) (take 3 replies)))
         (is (= "rejected: you can use walk only 3 times per turn; take your turn-ending action now, and use it again next turn"

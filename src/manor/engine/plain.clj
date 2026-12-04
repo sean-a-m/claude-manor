@@ -164,7 +164,7 @@
    :settings (interpreter-settings (:opts run))
    :view nil
    :calls 0
-   :st {:finals [] :queries 0 :used []}})
+   :st {:finals [] :used []}})
 
 (defn- with-message
   "The session with the character's `text` added as the interpreter's next

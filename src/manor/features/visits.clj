@@ -823,7 +823,6 @@
   [scenario]
   {:name :invite :kind :free :roles :all :per-turn 1
    :kind-for (fn [_ _ args] (if (:person args) :query :free))
-   :hint (prompts/doc "docs/hints/invite.md")
    :doc (fn [world]
            (prompts/render world "docs/visits/invite.md"
                            {:max-person max-person :example-date (prompts/example-date world)

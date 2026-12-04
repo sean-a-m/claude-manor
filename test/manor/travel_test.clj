@@ -61,8 +61,8 @@
   [run actor to]
   (let [react (fn [action args result before] (ask/run-reactions! run actor action args result before))
         st (turn/handle-call run actor (a/by-name (:actions run))
-                             {:max-queries 0 :react react}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
+                             {:react react}
+                             {:finals [] :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
     (assoc st :reply (:content (first (:replies st))))))
 
 (defn- action [run n] (first (filter #(= n (:name %)) (:actions run))))

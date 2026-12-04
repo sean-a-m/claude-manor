@@ -397,8 +397,6 @@
             :kind-for (fn [world actor args]
                         (let [k (plain-kind world actor args)]
                           (if (and (:amount args) (not= :final k)) :query k)))
-            ;; an action's own hint (put-down's) already says what an amount costs
-            :hint (or (:hint action) (prompts/doc "docs/hints/amount.md"))
             :valid? (fn [world actor args]
                       (if (:amount args)
                         (amount-reason action source-reason world actor args)

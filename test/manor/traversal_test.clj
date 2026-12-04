@@ -269,10 +269,10 @@
 
 (defn- walk-call
   "Hale's (or `actor`'s) call of walk to `to` through the turn's tool-call
-  handling, with no queries left this turn: [turn-state reply]."
-  ([run to] (walk-call run "hale" to {:finals [] :queries 0 :used []}))
+  handling: [turn-state reply]."
+  ([run to] (walk-call run "hale" to {:finals [] :used []}))
   ([run actor to st]
-   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0}
+   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {}
                               (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}})]
      [(dissoc st :replies) (:content (first (:replies st)))])))
 
@@ -296,12 +296,11 @@
   (let [run (walk-run {:places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
     (try
       (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
-      (let [[st reply] (walk-call run "study")
+      (let [[_ reply] (walk-call run "study")
             [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))]
         (is (= "study" (space/location-of (e/world run) "hale")))
         (is (= {:from "secretarys-room" :to "study" :via ["gallery" "staircase" "entrance-hall"]} (:data move)))
         (is (str/includes? reply "\"here\""))
-        (is (= 0 (:queries st)) "not counted towards :max-queries, though none were left")
         (is (= 1 (count (decisions-logged run))))
         (is (= "decision/traversal" (:agent (first (decisions-logged run)))))
         (is (zero? (get-in (e/world run) [:usage "decision/traversal" :cost] 0)) "the mock costs nothing")
@@ -634,8 +633,8 @@
   reacting: the reply."
   [run to]
   (let [react (fn [action args result before] (ask/run-reactions! run "hale" action args result before))
-        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:max-queries 0 :react react}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
+        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:react react}
+                             {:finals [] :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
     (:content (first (:replies st)))))
 
 (defn- asked-logged [run] (filter :asked (store/read-llm (:dir run))))

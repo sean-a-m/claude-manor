@@ -625,7 +625,7 @@
       (let [run (bell-run "bell-on" {})
             st (turn/handle-call
                 run "p1" (a/by-name [(assoc (first (:actions bell)) :ends-turn? (constantly false))])
-                {:max-queries 5} {:finals [] :queries 0 :used [] :replies []}
+                {} {:finals [] :used [] :replies []}
                 {:id "r" :name "ring" :arguments {}})]
         (is (empty? (:finals st)))
         (is (not (:done? st)))

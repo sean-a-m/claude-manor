@@ -86,7 +86,7 @@ The agent gets a fresh prompt and its role's tools, then loops for up to `:max-s
 - an action with `:per-turn` can be used only that many times per turn, counting accepted uses;
   actions with the same `:limit-key` share the limit, so `say` and `whisper` together allow one
   utterance per turn
-- **query** tools call a bridge; the result goes back to the model (up to `:max-queries` per turn)
+- **query** tools call a bridge; the result goes back to the model within the turn
 - **converse** runs a whole conversation (other agents' speaking turns included) and returns its
   lines; the turn continues
 - an **ask** tool (`ask-along`) puts something to others present, each of whom answers at once in

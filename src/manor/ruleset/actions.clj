@@ -350,8 +350,7 @@
   passed through or the destination), or a record of what lies between
   two places on its way, is a query instead (:kind-for): the decision
   model is asked once, and the walk ends where the first candidate that
-  stops the walker leaves them (`stopped-events`), or at the destination. Such a query doesn't count towards :max-queries
-  (:query-limit? false): walk has its own :per-turn. The call is made
+  stops the walker leaves them (`stopped-events`), or at the destination. The call is made
   outside the world's lock, so its :on-result checks the walk again on the
   world as it is then (`still-so?`), and makes no move if it no longer
   holds. Whoever stops the walker then answers at once whether they let
@@ -359,7 +358,6 @@
   (let [base (custody/refusing-taken
               {:name :walk
                :kind :free
-               :query-limit? false
                :doc (prompts/doc "docs/walk.md")
                :args [:map [:to :string]]
                :per-turn physical/walks-per-turn
@@ -551,7 +549,6 @@
   (let [base (custody/refusing-taken
               {:name :travel
                :kind :final
-               :query-limit? false
                :doc (prompts/doc "docs/travel.md")
                :args [:map [:to :string]]
                :valid? travel-reason

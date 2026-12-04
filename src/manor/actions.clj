@@ -50,10 +50,7 @@
      :adjudicate  :shop/appraise            ; key in scenario :adjudicators
 
      ;; :query only: compose engine-owned calls instead of either above
-     :query-fn (fn [world actor args services] result)
-     ;; :query only: false for a query that doesn't count towards the turn's
-     ;; :max-queries (a walk that asks; its own :per-turn limits it)
-     :query-limit? false}
+     :query-fn (fn [world actor args services] result)}
      ;; services: :bridge (fn [bridge-id args]), :adjudicate (fn [task-id args]),
      ;; :decide (fn [who state questions ctx]) => checked answers.
      ;; Intermediate records stay operator-only; use :reply to project the result.
@@ -67,7 +64,7 @@
                                        ;; optional: an answer may open a turn of their own.
                                        ;; Once (begun? events-since-asked), their tools are
                                        ;; these and their ordinary ones (no conversation or
-                                       ;; :ask), with the run's step and query limits. Free
+                                       ;; :ask), with the run's step limit. Free
                                        ;; actions and queries leave an interrupted occupation
                                        ;; set aside; the turn-ending action that ends the answer
                                        ;; ends it, unless it is carry-on or :leaves-occupation?
@@ -122,12 +119,6 @@
   call of it?"
   ([action] (#{:final :act} (kind action)))
   ([action world actor args] (#{:final :act} (kind action world actor args))))
-
-(defn query-limited?
-  "Does a query call of `action` count towards the turn's :max-queries? All
-  do but those marked :query-limit? false."
-  [action]
-  (not (false? (:query-limit? action))))
 
 (defn limit-key
   "The key an action's :per-turn uses are counted under. Actions with the

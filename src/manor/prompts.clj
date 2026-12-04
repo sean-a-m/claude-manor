@@ -2,7 +2,7 @@
   "Prompt templates: markdown files under resources/prompts/ on the
   classpath, filled in from parameters.
 
-    (render \"rules/turns.md\" {:turn \"half an hour\" :max-queries 2})
+    (render \"rules/turns.md\" {:turn \"half an hour\"})
 
   A template holds text and `{{key}}` placeholders, nothing else: no
   conditionals or loops. Code chooses which templates to render and join,

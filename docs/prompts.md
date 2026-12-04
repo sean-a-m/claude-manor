@@ -117,7 +117,7 @@ the rules of individual mechanics that it joins in.
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
 | `rules/how-things-work.md` | The section around the parts below | `ruleset.rules/rules` | `sections` (joined by a blank line) |
-| `rules/sections/turns.md` | Turns, time, queries (moving part of a thing with `amount` and reading something with no words written on it among them) | ″ | `turn`, `max-queries`, `counted` (`turns-counted-architect.md` or `turns-counted.md`) |
+| `rules/sections/turns.md` | Turns and time: one turn-ending action a turn, and how to wait | ″ | `turn` |
 | `rules/sections/getting-about.md` | `walk` (and that someone on the way may stop it, the reply saying where and by whom; that something on the way, a locked door or barred gate, may stop it too, leaving them in the place before it; and what `between` under `here` lists), `travel` (one stage a call, which may be stopped as a walk may; travel again from where you arrive), `call`, following, asking someone along (`ask-along`), and taking people along (`take-hold`, `taken`, `in-your-charge`) | ″ | |
 | `rules/sections/sleep.md` | Sleep and being busy | ″ | setting, `lodging` (`sleep-lodging.md` where the world has lodging, else empty) |
 | `rules/sections/sleep-lodging.md` | Anyone without a bed may sleep at the world's lodging | ″ | `lodgings` ("Crown's back chamber (crown-chamber)") |
@@ -151,8 +151,6 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/hints/speaking-turn.md` | The hint of the speaking-turn tools | `conversation` | |
 | `docs/hints/ask.md` | The hint of the `:ask` kind (`ask-along`): free, answered before it returns | `actions/->tool` | |
 | `docs/hints/answer.md` | The hint of the answer tools of an `:ask` action (`come-along`, `stay-behind`) | `custody/answer-actions` | |
-| `docs/hints/invite.md` | `invite`'s own hint (free, or a query with `person`) | `visits` | |
-| `docs/hints/read.md` | `read`'s own hint (free, or a query for a thing nobody has written words on) | `judging.read/read-action` | |
 | `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
 | `docs/builtins/set-goals.md` | The `set-goals` action | `goals/actions` | `goals-max`, `goal-limit` |
 | `docs/builtins/journal.md` | The `journal` action | `journal/actions` | `lines-max`, `line-length` |
@@ -167,8 +165,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/items/act-on.md` | Doing something to people at once (breaking free of someone, pulling someone away from another, pointing to `take-hold` to take someone along) | `items.actions/act-on` | `max-act-on`, `max-act-with`, `advised-doing` |
 | `docs/items/take-hold.md` | Taking people into your charge (custody), or taking hold of a fixed thing to move it, judged at once like `act-on` | `items.actions/take-hold` | `max-act-on`, `max-act-with`, `advised-doing` |
 | `docs/items/put-down.md` | Putting a thing down, or letting go of a person in your charge or setting down something heavy (judged); `docs/items/portion/amount.md` is appended | `items.actions/put-down` | `advised-doing` |
-| `docs/hints/put-down.md` | `put-down`'s own hint (free for a thing, a query with `amount`, turn-ending for a person or something heavy) | `items.actions/put-down` | |
-| `docs/hints/amount.md` | The hint of `give`, `take`, `put-in` and `dispatch`: free, a query with `amount` | `items.portion/divisible` | |
+| `docs/hints/put-down.md` | `put-down`'s own hint (free for a thing, turn-ending for a person or something heavy) | `items.actions/put-down` | |
 | `docs/items/portion/amount.md`, `amount-container.md` | Appended to the docs of `give`, `take`, `put-in`, `put-down` and `dispatch`: `amount`, to move only part of a thing (and for `give`, `take` and `put-in`, with a container as `item`, part of what it holds or its stock) | `items.portion/amount-doc` | |
 | `docs/items/portion/moved.md`, `left.md`, `drawn.md`, `whole.md` | The reply to a move with `amount`: the part's amount and id and where it is now (who has it, what it's in, lying here, sent off), then what is left (still under the old id) and where, or the container whose stock it came from; or that all of it was moved, and where. Said once, of this move. An action's own reply (dispatch's) follows | `items.portion/divisible` | moved: `id`, `amount`, `where`, `left`; left: `id`, `amount`, `where`; drawn: `container`; whole: `id`, `where` |
 | `docs/items/portion/refused.md`, `changed.md`, `problem.md` | The reply when nothing was moved: the judge's reason, the thing changed while it was being divided, or a check that failed afterwards | `items.portion/divisible` | refused, problem: `reason`; changed: `thing` |
@@ -186,7 +183,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/works/order-work.md` | `order-work`: offering a plan to someone here, or taking it on oneself, at a price, paid from the household or one's own purse | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/revise-work.md` | `revise-work`: asking another price for a work on offer (haggling) | `works` | `money-example` (`money/example`: a price in the setting's money) |
 | `docs/works/accept-work.md` | `accept-work`: accepting the price the other side set; pays it, labour to the worker | `works` | |
-| `docs/post/dispatch.md`, `fate.md`, `reply.md` | `dispatch {item to amount?}`: the postmistress sends off something handed in (with `amount`, part of it: `docs/items/portion/amount.md` is appended and `docs/hints/amount.md` is its hint); the fate in `:items-gone` and the narration ("in the post to …"); what she's told | `post` | dispatch: `max-to`, `post-example` (pack); fate and reply: `to` |
+| `docs/post/dispatch.md`, `fate.md`, `reply.md` | `dispatch {item to amount?}`: the postmistress sends off something handed in (with `amount`, part of it: `docs/items/portion/amount.md` is appended); the fate in `:items-gone` and the narration ("in the post to …"); what she's told | `post` | dispatch: `max-to`, `post-example` (pack); fate and reply: `to` |
 | `docs/money/pay.md` | `pay {to amount for from?}`: handing money to someone, here or not; buys and makes nothing (sold goods with `buy`; an existing thing with `give` and `pay`); what pays for itself | `payments` | `money-example`, `max-for` |
 | `docs/works/decline-work.md` | `decline-work`: refusing a work offered | `works` | |
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |

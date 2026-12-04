@@ -64,8 +64,7 @@
 (defn- turn-opts
   "The call options `turn/handle-call` takes, as a seat's turn makes them."
   [run agent-id]
-  {:max-queries (:max-queries (:opts run))
-   :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+  {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
    :ask (fn [action args] (ask/run-ask! run agent-id action args))})
 
 (defn- actions-of [run agent-id]
@@ -77,7 +76,7 @@
   refused, so a situation that no longer fits the world is noticed."
   [run agent-id tool args]
   (let [st (turn/handle-call run agent-id (a/by-name (actions-of run agent-id)) (turn-opts run agent-id)
-                             {:finals [] :queries 0 :used [] :replies []}
+                             {:finals [] :used [] :replies []}
                              {:id "setup" :name tool :arguments (fmt/->json args)})
         reply (:content (last (:replies st)))]
     (when (re-find #"^(rejected|error):" (str reply))

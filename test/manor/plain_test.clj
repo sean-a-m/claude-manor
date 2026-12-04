@@ -192,16 +192,15 @@
       (is (forfeited? run)))
     (e/stop-run run)))
 
-(deftest a-query-refused-by-the-world-goes-back
+(deftest a-call-refused-by-the-world-goes-back
   (let [seen (atom [])
-        run (round! (household (scripted seen (constantly "I look for Hale.")
+        run (round! (household (scripted seen (constantly "I walk to nowhere.")
                                           (fn [step]
                                             (if (zero? step)
-                                              [["find-person" {:who "Hale"}]]
-                                              [["pass" {}]])))
-                               {:max-queries 0}))]
+                                              [["walk" {:to "nowhere"}]]
+                                              [["pass" {}]])))))]
     (testing "the refusal is shown to the character"
-      (is (str/includes? (feedback-after run 0) "`find-person {\"who\":\"Hale\"}`: error: query limit reached")))
+      (is (str/includes? (feedback-after run 0) "`walk {\"to\":\"nowhere\"}`: rejected:")))
     (testing "the interpreter isn't asked again for that message"
       (is (= 2 (count (earl-calls seen))))
       (is (= 2 (count (interpreter-calls seen)))))

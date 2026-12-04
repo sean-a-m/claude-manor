@@ -1,5 +1,5 @@
 (ns manor.taking-people-test
-  "Taking people (manor.core.custody, phase 2 of docs/custody-design.md)
+  "Taking people (manor.core.custody, phase 2 of docs/archived/custody-design.md)
   in the burglary fixture world, with mock judges: take-hold, moving with
   the people taken (walk and travel), their refusals, getting away through
   act-on's moved, letting go with put-down, a helpless custodian, carrying

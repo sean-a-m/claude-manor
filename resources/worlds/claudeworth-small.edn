@@ -14,7 +14,7 @@
         :writing-blank {:name "Letter" :desc "A sheet of writing paper, folded once."} ; what `write` makes with no thing named
         :starting-funds 30000 ; whole pounds here; runtime money is old pence
         :setting-pack "settings/england-1904"
-        :weather {:source "weather/northants-1950.edn" :lat 52.3 :lon -0.9 :utc-offset "+00:00"} ; an analog year of real weather (docs/weather-design.md)
+        :weather {:source "weather/northants-1950.edn" :lat 52.3 :lon -0.9 :utc-offset "+00:00"} ; an analog year of real weather (docs/archived/weather-design.md)
         :architect-prices "architect/prices-1904-medium.edn" ; the sizes and prices Pugh's firm quotes
         :setting "Claudeworth Manor is, for now, a name more than a house. The old hall burned in 1821 and its stone was sold; what the Barons of Claudeworth kept is the manor farmhouse beside the footings: four rooms down, two up, a leaking stable and an overgrown garden, let to tenants for fifty years and lately empty. The present baron, poor all his life, has come into a great legacy, and he and his wife moved in a week ago with one servant, meaning to make it a manor fit for the title. Claudeworth village lies by the gate, a sloping green with shops, a public house, a post office, a forge and tradespeople working from their cottages, as well as the offices of Pugh & Sons, Architects. Hollin Abbey is nearby too, where the monks keep to themselves."}
 

@@ -7,7 +7,7 @@
         :writing-blank {:name "Letter" :desc "A sheet of writing paper, folded once."} ; what `write` makes with no thing named
         :starting-funds 20 ; whole pounds; runtime money is old pence
         :setting-pack "settings/england-1904"
-        :weather {:source "weather/northants-1950.edn" :lat 52.3 :lon -0.9 :utc-offset "+00:00"} ; an analog year of real weather (docs/weather-design.md)
+        :weather {:source "weather/northants-1950.edn" :lat 52.3 :lon -0.9 :utc-offset "+00:00"} ; an analog year of real weather (docs/archived/weather-design.md)
         :setting "Ashby Lodge is a small house on a village street in rural England, 1904. Ashby, a widow, keeps it with her cook-general, Bell. The housemaid gave notice and left last night; a girl is wanted, and the maid's room is empty. Ward keeps the general shop just across the street and knows the village. The front gate is where callers meet the household. House and shop are all within easy walking distance. There is no architect or architect's office here."}
 
  :locations

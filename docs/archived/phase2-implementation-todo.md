@@ -2,8 +2,8 @@
 
 This checklist was written at the WIP checkpoint `4889a33`, when phase 2 stopped at the user's
 usage limit. **Phase 2 is finished (2026-10-16).** The file is kept only as a pointer: the
-authoritative record is `docs/claudeworth-phase2.md` (the brief), `docs/claudeworth-design.md`
-section 10 (what was built, the deviations and the real-run results), and `docs/next-steps.md`
+authoritative record is `docs/archived/claudeworth-phase2.md` (the brief), `docs/claudeworth-design.md`
+section 10 (what was built, the deviations and the real-run results), and `docs/archived/next-steps.md`
 (the current handoff).
 
 Finished after the checkpoint, in `97771ca` and this follow-up:
@@ -23,4 +23,4 @@ Finished after the checkpoint, in `97771ca` and this follow-up:
   tests, 767 assertions, 0 failures, 0 errors (770 after the later `pray` change)
 
 Not done, by the user's decision: architect hibernation (design decision 11) and the curated
-reference-library cleanup (decision 9). See `docs/next-steps.md`.
+reference-library cleanup (decision 9). See `docs/archived/next-steps.md`.

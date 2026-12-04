@@ -1,5 +1,5 @@
 (ns manor.core.relations
-  "Relations: numeric interpersonal axes and belief notes (docs/relations-jev-design.md).
+  "Relations: numeric interpersonal axes and belief notes (docs/archived/relations-jev-design.md).
 
   Opt-in with a scenario `:relations` entry (`true`, `{}`, or a map overriding
   `:axes`, `:axis-order`, or `:tuning` on top of the setting pack's

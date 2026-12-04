@@ -38,7 +38,7 @@
 ;; The most a work may be estimated at, in whole authored units (£500).
 (def max-estimate-authored 500)
 ;; How long a work done away may keep its worker off the map: as far ahead as
-;; anyone taking leave may say they'll be back (docs/works-away-design.md 5.4).
+;; anyone taking leave may say they'll be back (docs/archived/works-away-design.md 5.4).
 (def max-away-days arrivals/max-return-days)
 (def away-kinds #{"fabricate" "alter"})
 

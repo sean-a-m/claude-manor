@@ -870,7 +870,7 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; Selling from supplies (docs/selling-design.md): a shop's profile, or a
+;; Selling from supplies (docs/archived/selling-design.md): a shop's profile, or a
 ;; thing's for-sale aspect where the seller is.
 
 (def basket

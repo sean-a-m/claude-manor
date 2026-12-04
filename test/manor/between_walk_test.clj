@@ -1,5 +1,5 @@
 (ns manor.between-walk-test
-  "A walk meets what lies between two places (docs/between-design.md,
+  "A walk meets what lies between two places (docs/archived/between-design.md,
   phase 3; manor.judging.traversal and the ruleset's walk) on
   test/fixtures/between.edn: yard - passage - hall - chamber, a gate
   between the yard and the passage, nothing between the passage and the

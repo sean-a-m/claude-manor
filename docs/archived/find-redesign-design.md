@@ -355,7 +355,7 @@ the goods over. What is removed:
 - Docs: the `:find-everywhere?` row of `README-FOR-AGENTS.md`; in `docs/scenario-authoring.md`
   the hook and option under "Finding", `:find-allowed?` in the `:items` key list, and the
   sentence on cottage trades and the forge; `things.md`'s row in `docs/prompts.md`; in
-  `docs/settings-design.md`, the same row of its table (≈442) and its other mentions (≈480,
+  `docs/archived/settings-design.md`, the same row of its table (≈442) and its other mentions (≈480,
   the space before `{{find-for-sale}}`; ≈686, `find-allowed?` among the rules' parts; ≈853,
   the "`find` refused at a shop" wording), each as a short note that the refusal went here.
 - `dev/finder_check/variants/v0–v3*.md`, copies of older `finder.md` variants for a dev check,
@@ -579,7 +579,7 @@ The independent review of 2026-11-18 (its findings checked against the code befo
 | **Minor 2:** a `spot` on an existing thing elsewhere unspecified | Fixed: dropped, the ordinary miss (section 3), tested (section 12). |
 | **Minor 3:** the plain `things.md` has no `{{find-for-sale}}` | Corrected (section 8): its `things-find-*.md` files are already unused and still deleted. |
 | **Minor 4:** the reason for no dirty mark | Corrected to quantity-split section 4's: a draw leaves the phrase alone until a judge looks (section 4). |
-| **Minor 5:** stale texts not listed | Added (section 8): `dev/finder_check/variants/v0–v3*.md` get a note, `docs/settings-design.md`'s other mentions, and `claudeworth_test`'s `work.md` check moved, not lost. |
+| **Minor 5:** stale texts not listed | Added (section 8): `dev/finder_check/variants/v0–v3*.md` get a note, `docs/archived/settings-design.md`'s other mentions, and `claudeworth_test`'s `work.md` check moved, not lost. |
 | **Minor 6:** the dead can't be given things | Fixed (decision 17): the dead lying here are among the `people` and may be `with`; `found-on-the-dead` (sections 7 and 12). |
 | **Minor 7:** for-sale baskets left open | Fixed (decision 18): `for-sale` read as `store_profile` is; placed `in` the basket, `with` its carrier or lying here (section 8), `finder-reads-for-sale-things`. |
 | **Minor 8:** two texts now read as conduct | Noted and kept (section 8), under decision 2. |

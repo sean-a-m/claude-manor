@@ -74,7 +74,7 @@
 (defn- way-map
   "The map `mover` finds their own way on: the world as they know it
   (manor.knowledge/world-for), so a route never goes through a place they
-  don't know (docs/hidden-knowledge-design.md, section 5). Only the path
+  don't know (docs/archived/hidden-knowledge-design.md, section 5). Only the path
   is found on it; the events are made on the world as it is."
   [world mover]
   (knowledge/world-for world mover))
@@ -113,7 +113,7 @@
   "`actor` walking from where they are to `place` along `path` (what
   space/walk-path gives, from here): the :agent/moved, seen by the people
   in both places, with the party going along (custody/along). :via, the
-  places passed through before `place` (docs/traversal-design.md), is
+  places passed through before `place` (docs/archived/traversal-design.md), is
   recorded only: nobody there sees the move (3.9). Omitted when `place` is
   next door. The party's moves copy this :data, so they carry it too."
   ([world actor place path] (walk-events world actor place path 0))
@@ -130,9 +130,9 @@
   "`actor`'s walk to `to`, stopped by `stopper` (traversal/decided): they
   and their party go as far as the stopper's :place and stand there, no
   move at all when it is the place they are leaving. For a person that is
-  where they are, always (docs/traversal-design.md, 3.5), so the two are
+  where they are, always (docs/archived/traversal-design.md, 3.5), so the two are
   together; for a record of what lies between, the place before it
-  (docs/between-design.md, 6.2). A :traversal/stopped records it, seen by
+  (docs/archived/between-design.md, 6.2). A :traversal/stopped records it, seen by
   everyone there then."
   [world actor to path stop]
   (stopped-moving world actor to stop #(walk-events %1 %2 %3 path)))
@@ -307,14 +307,14 @@
 
 (defn- reaction
   "walk's :react: whoever last stopped `actor` among `events` answers at
-  once, within the walker's turn (docs/traversal-design.md, section 12):
+  once, within the walker's turn (docs/archived/traversal-design.md, section 12):
   `let-pass`, or `stop-them` and then a turn of their own (an asking's
   :turn, manor.actions) with their ordinary tools and `let-pass` still
   (and `stop-them`, spent: a second call of it is refused).
   With no answer the walker stays stopped. Asked again after each answer,
   so a walker let pass and stopped further on is answered for there too.
   Nobody answers for a stop by a record of what lies between (a plain
-  stop, docs/between-design.md, phase 3). `reacting` does it, for a travel
+  stop, docs/archived/between-design.md, phase 3). `reacting` does it, for a travel
   too."
   [world actor {:keys [to]} result events]
   (reacting world actor result events (fn [world walker later] (onward world walker to later))))
@@ -332,7 +332,7 @@
             :actions [let-pass stop-them]
             ;; stop-them stays among the tools though it is spent (:per-turn 1): a
             ;; model that no longer finds the tool it just called takes the call
-            ;; for a failure and does it over (docs/traversal-design.md, section 17)
+            ;; for a failure and does it over (docs/archived/traversal-design.md, section 17)
             :turn {:begun? (fn [events] (some #(and (= :traversal/kept (:type %)) (= by (:actor %))) events))
                    :actions [let-pass stop-them pass]}
             :closing (traversal/reaction-closing (knowledge/world-for world by) event (:meets stopper)
@@ -387,7 +387,7 @@
 
 ;; ---------------------------------------------------------------------------
 ;; travel: one timed leg a call, its way checked as a walk's is
-;; (docs/traversal-design.md, section 16)
+;; (docs/archived/traversal-design.md, section 16)
 
 (defn- travel-reason
   "Why `actor` can't travel to `to`, or nil."

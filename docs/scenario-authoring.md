@@ -402,7 +402,7 @@ feed a judge what it found. Every run has one: it is required. It is always reac
 OpenRouter, `:pi` runs included, so a real run needs `MANOR_OPENROUTER_API_KEY` once something
 decides (the client is made on the first call, so a run that never decides needs no key); a
 `:mock` run uses the free mock below. The ruleset's `walk` asks one when someone where the walker
-is, on the way or where they are going might stop them (see "Locations"; `docs/traversal-design.md`). A composed query asks
+is, on the way or where they are going might stop them (see "Locations"; `docs/archived/traversal-design.md`). A composed query asks
 through its `services`' `decide`.
 Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
 
@@ -457,7 +457,7 @@ count toward the normal run cost cap. One action invocation uses one query slot 
 adjudicator needs a correction. In mock runs the registered `:mock` handles these calls,
 separately from character `:mock-policy`; supply a responder for every task used offline.
 
-Claudeworth's `manor.features.shop` is an example (see docs/selling-design.md). Goods are sold
+Claudeworth's `manor.features.shop` is an example (see docs/archived/selling-design.md). Goods are sold
 from *supplies* (`shop/supplies`): the seller's place, if it's an open shop (`:services
 #{:general-store}`, a `:store-profile`, open `:hours`), and every item at the seller's place
 (`items/current-place`: carried by anyone there, or lying there) with a `:for-sale` aspect. Anyone
@@ -1003,7 +1003,7 @@ When `:init` returns `:space`, the engine provides:
   fewest, `space/walk-path` without the destination, in order; absent when the destination is
   next door), and its party's moves carry the same `:via`. It is a record only: nobody in those
   places sees the move, and the narration doesn't mention them.
-- **A walk can be stopped** (docs/traversal-design.md). The ruleset's `walk` is free while it
+- **A walk can be stopped** (docs/archived/traversal-design.md). The ruleset's `walk` is free while it
   meets nobody who could stop the walker, and no record of what lies between two places on its
   way (see "What lies between places" below); with someone (`traversal/asks?`: in the place left, a
   place passed through or the destination, busy, awake, not hibernating or interrupted,
@@ -1044,7 +1044,7 @@ When `:init` returns `:space`, the engine provides:
   walk again, speak or act. Everyone who sees the event, the walker in later prompts included,
   reads "<walker> is stopped at <place> by <name> who is <activity>." (`traversal/stopped.md`).
   Both read only the event, so they stay true however the world changes later.
-  **Whoever stops a walker reacts at once** (`walk`'s `:react`; docs/traversal-design.md,
+  **Whoever stops a walker reacts at once** (`walk`'s `:react`; docs/archived/traversal-design.md,
   section 12): within the walker's turn, in a short call of their own that keeps their
   occupation, they answer `let-pass {text?}` or `stop-them {text?}` (the closing of their
   request is `agent/stopped-someone.md`, worded neutrally: one may keep someone to do them a
@@ -1077,7 +1077,7 @@ When `:init` returns `:space`, the engine provides:
   mock day, give them a timed activity or keep them out of `:hibernate`'s routines, and an idle
   person stops nobody. Agents' text says only that someone where they are, on the way or where
   they are going may stop them, and nothing of which way a walk goes or of the places it passes
-  (docs/traversal-design.md, section 6).
+  (docs/archived/traversal-design.md, section 6).
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
 - the operator's map commands (`add-location`, `open-route`, `close-route`), its `place`, and
   spawning at a location
@@ -1133,7 +1133,7 @@ reply "You look about for <who> but don't find them.", so a miss gives nothing a
 run (`find-person/mock-answers`, under the scenario's `:mock-decide`) someone listed whose id,
 name or surname `who` contains is meant and certain to be found.
 
-**Custody and following** (`manor.core.custody`, used by Claudeworth; docs/custody-design.md):
+**Custody and following** (`manor.core.custody`, used by Claudeworth; docs/archived/custody-design.md):
 anything, a thing or a person, may be in one person's custody, and goes where they go. Both items
 and agents record it as `:custodian`, an id: on an item it means carried (see Items); on an agent
 it means following. `(custody/custodian world id)` is whom a person follows, `(custody/party world
@@ -1201,7 +1201,7 @@ it. A world file may give them (checked like an item's); afterwards only work ch
 Work and the judge), and the place reviewer (see Descriptions that change). The per-turn view shows them under `:location :here :aspects`, and `look`
 under `:place`; a place with none shows none.
 
-**What lies between places** (`manor.core.between`, docs/between-design.md): a door, a gate, a
+**What lies between places** (`manor.core.between`, docs/archived/between-design.md): a door, a gate, a
 ford or a window is a record of its own, between two places and belonging to neither, stored
 once and named by its own id. A world file gives them under a top-level `:between`:
 
@@ -1238,7 +1238,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   is shown none, as with the rest of the place (`physical/view-by-sight` keeps only `:here`'s id
   and name). The operator's place inspector lists them, with the other side linked. The rules'
   "Getting about" (both audiences) says in a sentence what `between` under `here` lists.
-- **A walk meets them** (docs/between-design.md, phase 3). Each step of the ruleset's `walk`
+- **A walk meets them** (docs/archived/between-design.md, phase 3). Each step of the ruleset's `walk`
   (the place left to the next, and so on to the destination) meets the records between its
   two places (`between/of`); a record whose two places aren't a step of the way is never met.
   `traversal/candidates` gives them under the place entered, `:connections`, each `{:between
@@ -1266,7 +1266,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   stop by a record is applied only if the walker is where they set off, the way is the same
   and the record is still between those two places on it. `travel` meets them as a walk does
   (below).
-- **`travel` goes one timed leg a call and is checked as a walk is** (docs/traversal-design.md,
+- **`travel` goes one timed leg a call and is checked as a walk is** (docs/archived/traversal-design.md,
   section 16). The way is `space/travel-path` (quickest by total travel, then fewest places,
   then ids from the first; its total is `space/distance`'s), and one call covers
   `space/journey-stage` of it: the walkable stretch to the first timed connection, that leg,
@@ -1290,7 +1290,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   area named is aimed at from where each call starts (its nearest place from there), and is
   reached once the traveller is in it.
 
-**Records changed by what people do** (docs/between-design.md, section 10). A record is judged as
+**Records changed by what people do** (docs/archived/between-design.md, section 10). A record is judged as
 the place is. On every judged act or job (`spend-time`/`work-on` jobs, works' jobs, `act-on`,
 `take-hold`, a judged `put-down`) the scene judge's `place` has `between`, the place's records as
 the view shows them, and they are among the judged things (`item-work/judged-things`, marked
@@ -1767,7 +1767,7 @@ eggs"), `; `-separated: a note against false assumptions, not an inventory.
 
 #### Reading and writing (`manor.judging.read`)
 
-Why and the user's decisions: `docs/written-text-design.md`. An item may carry `:text`, the words
+Why and the user's decisions: `docs/archived/written-text-design.md`. An item may carry `:text`, the words
 written on it, at most 2000 characters in all (`items/max-text`). No view, `look` or `open`
 shows it or marks that it's there; judges are shown `written: true` and never the words.
 
@@ -2599,7 +2599,7 @@ reads it. Opt in with a scenario `:inner` entry:
 
 A person's relations track directional numeric scores along fixed axes toward each other person,
 updated by the run's decision model (`:decision-model`, `~typesafe/jev-latest`) and rendered to the
-holder as belief-framed notes (`docs/relations-jev-design.md`). Opt in with a scenario `:relations`
+holder as belief-framed notes (`docs/archived/relations-jev-design.md`). Opt in with a scenario `:relations`
 entry (independent of `:inner`; `true` or `{}` uses the setting pack's axes and tuning, or a map
 overrides `:axes`, `:axis-order` and `:tuning`):
 
@@ -2834,7 +2834,7 @@ in `:init`:
   on `:tools` whatever it says.
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
-- **Hidden things** (`manor.knowledge`, docs/hidden-knowledge-design.md). `:hidden? true` on a
+- **Hidden things** (`manor.knowledge`, docs/archived/hidden-knowledge-design.md). `:hidden? true` on a
   location or an item (a boolean, checked) marks it as known only to some people. At the start
   of a run the engine emits a `:knowledge/hidden` event for each, once the places, the cast
   and the items exist; the key isn't kept on the place or item in the world, whose `:hidden`
@@ -2874,7 +2874,7 @@ in `:init`:
   the finder rates it, one seeded roll is recorded (`:item/search-rolled`), a hit teaches
   the searcher (`:knowledge/learned`), and a miss is the ordinary "not found".
 
-  **Learning from talk** (`manor.judging.knowledge`, docs/knowledge-jev-design.md, Phase 1).
+  **Learning from talk** (`manor.judging.knowledge`, docs/archived/knowledge-jev-design.md, Phase 1).
   Words heard (any event perceived by hearing that carries its words as `:text`, not
   muffled: something said, whispered or called, including the words said with `ask-along`,
   its answers, and the answers to someone stopped on a walk) can teach a hidden place or
@@ -3065,7 +3065,7 @@ world is like, what pays there, and how to read an unclear sign. A note names no
 no instruction ("you are", "you should"), and the low level describes a world where that
 behaviour makes sense, not a flaw. The medium notes counter the model's own leanings (it is very
 polite, eager and level by default), so a medium person doesn't act like a high or low one. The
-character writer still reads the levels themselves. See `docs/personality-aspects-design.md`.
+character writer still reads the levels themselves. See `docs/archived/personality-aspects-design.md`.
 
 **A judge reads a person's outlook.** The judges that write a person's inner state and relations
 (the work judge, the conversation judge, the steward for sleepers) are sent the same notes, not
@@ -3584,7 +3584,7 @@ and people are shown times, never round numbers. A scenario whose round is a day
 ### Weather (`manor.weather`)
 
 A world may have **outdoor weather**, hour by hour, read from a committed year of real data at
-its rough location (docs/weather-design.md). It is read only: it changes no state and drives no
+its rough location (docs/archived/weather-design.md). It is read only: it changes no state and drives no
 mechanic. A world without it has none at all.
 
 - The world file's optional `:meta :weather {:source "weather/northants-1950.edn" :lat 52.3
@@ -3996,7 +3996,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
   someone who'd carry money to trade with (a seller's change, a dealer's money to buy with): read
   with `money/parse`, it must come to more than nothing and at most `judge/max-purse` (50) authored
   units (£50, 50 taels), and becomes their account when the contact is made
-  (docs/selling-design.md 4). Its instructions, not code, read whether `wanted` is a place in
+  (docs/archived/selling-design.md 4). Its instructions, not code, read whether `wanted` is a place in
   service or a job: for a place it never picks someone in `local`; it decides who is meant, never
   whether it'll happen. Code checks only the shape; a bad answer is sent back once, then the
   query fails neutrally. `judge/mock-judge`, a stand-in and no reader of prose: a contact whose
@@ -4057,7 +4057,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
 ### Works (`manor.features.works`)
 
 [fixtures-design.md](fixtures-design.md), phases 1 and 2, and
-[works-away-design.md](works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
+[works-away-design.md](archived/works-away-design.md) phases 2 and 3: lasting changes to the things of a place,
 fixed ones included (install, fabricate, alter, remove), planned by anyone, given to anyone and carried out
 as an ordinary timed item job whose outcome the scene judge decides. `spend-time` makes only
 passing changes. Moving a thing is no work: anyone takes hold of it with `take-hold`, walks and

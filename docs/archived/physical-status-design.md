@@ -421,7 +421,7 @@ stamping:
 ## 13. Deferred (roadmap follow-ups)
 
 - **Bodies as items:** retire the dead agent and leave a body item that can be carried,
-  hidden, found and given aspects. *Replaced by custody (docs/custody-design.md, phase 2):* the
+  hidden, found and given aspects. *Replaced by custody (docs/archived/custody-design.md, phase 2):* the
   dead stay agents and are carried with `take-hold`, keeping what they carried; hiding and
   finding a body are not built.
 - **GM tools** to set and clear statuses, kill and revive, once the GM is used.

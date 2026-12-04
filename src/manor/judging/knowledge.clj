@@ -1,5 +1,5 @@
 (ns manor.judging.knowledge
-  "Learning of hidden things from what is heard (docs/knowledge-jev-design.md,
+  "Learning of hidden things from what is heard (docs/archived/knowledge-jev-design.md,
   Phase 1): when someone who knows a hidden place or thing speaks, and
   someone who doesn't hears them, the run's decision model is asked whether
   the words disclose it clearly enough for the hearer to know of it and
@@ -40,7 +40,7 @@
 (def disclosed-threshold
   "The `disclosed` score at or above which a hearer learns the subject: the
   calibrated cut between a clear disclosure (1.93 to 2.00) and a vague hint
-  (0.95 to 1.00); docs/knowledge-jev-design.md, section 2."
+  (0.95 to 1.00); docs/archived/knowledge-jev-design.md, section 2."
   1.4)
 
 (def disclosed-levels "The levels of disclosed.md, lowest first." 3)

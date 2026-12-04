@@ -1,4 +1,4 @@
-;; Fixed world for the outdoor weather (manor.weather, docs/weather-design.md), run on
+;; Fixed world for the outdoor weather (manor.weather, docs/archived/weather-design.md), run on
 ;; the :household scenario with {:world-file "test/fixtures/weather.edn" :leave-out []}.
 ;; Its source is the small test/fixtures/weather-source.edn, and its clock starts on
 ;; 19 December at 08:00, a day the source has (light snow, some lying).

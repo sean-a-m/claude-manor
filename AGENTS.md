@@ -27,29 +27,20 @@ user explicitly asks.
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
 | `docs/plain-harness.md` | the plain interface's harnesses: interpreter cases (`clojure -M:plain-cases`), the run report (`clojure -M:plain-report`), approaches, how to add a case, what a tester edits |
 
-Design documents with work still to build or decide. Each one's own status line and phases are
-the authority on how far it has got. When one is finished, take its row out.
+Design documents of work not yet built or still in progress; each one's status line is the
+authority on how far it has got. A design document is archived once its implementation phases
+are built, even if real runs, open questions or follow-ups remain: those go first as short
+bullets under its roadmap item.
 
 | File | What's left in it |
 |---|---|
-| `docs/claudeworth-design.md` | the Claudeworth Manor scenario: phases (section 10) and numbered decisions (section 12); phase 3 (incentives) not started |
-| `docs/household-1904-proposal.md` | the larger household, built as `claudeworth-medium`; income is not built |
-| `docs/containers-as-stores-design.md` | every container is a store, with a tidy judge; widening what may be absorbed and the real run (phase 4) remain; roadmap B24 |
-| `docs/custody-design.md` | one rule for what moves together (`:custodian`, `take-hold`); built, with follow-ups in its section 10 (vehicles, people taken off the map) |
-| `docs/works-away-design.md` | `fabricate`, `alter` and `install` works, and works done away off the map; built and mock-tested, the away flow not yet seen with a real model, and open questions in its section 9; roadmap B20 and B21 |
-| `docs/selling-design.md` | selling from supplies (`quote-goods`, `for-sale`); built, with the first real run and its fixes in sections 12 and 13, and only a shop's keeper selling from it while there (section 14); roadmap B27 |
-| `docs/plain-interface-design.md` | agents act in plain text through an interpreter (`:interface :plain`); trimming the interpreter's rules, conversation lines, the presentation layer and the default mode remain; roadmap B26 |
-| `docs/personality-aspects-design.md` | ten personality aspects shown as notes about the world; built, with open questions and a real run still to do (its "What's next") |
-| `docs/architect-follow-up.md` | the architect's remaining design questions (floors and domains, room kinds, remodelling, commissioning authority); not started; roadmap B22 |
-| `docs/prompt-extraction-design.md` | proposal: moving the model-facing text still in code into templates; not started; roadmap B17 |
-| `docs/traversal-design.md` | a walk follows a path and can be stopped where it starts, on the way or at its destination, judged by a decision model that reads the full route and what each person lately saw; phases 0 to 5 built, stops seen in a real run and route guidance tested on written cases and saved decision inputs; phase 6 (the reaction) built in its simplest form (whoever stops a walker answers at once: let them pass, or keep them, which sets their activity aside and gives them their ordinary tools; mock-tested), a real run of it and a conversation from the reaction left; `travel` checks its way the same way, one timed leg a call (section 16, mock-tested); roadmap B30 |
-| `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phases 1 to 4 built and mock-tested (the data, seen from both places, a walk meets them: the decision model judges whether one stops a walker, who then stays in the place before it; a judged act or job changes a record's aspects); a real run (phase 5) and the open questions in its section 6 remain; roadmap B31 |
-| `docs/hidden-knowledge-design.md` | hidden places and items that only some people know of (a `:hidden?` tag, a knowledge table per person, each agent's world projected before any view is built); design agreed, phases 1 to 7 built and mock-tested (`manor.knowledge`, the world file's `:hidden?` and `:knowledge` on the fixture `test/fixtures/hidden.edn`, learning from state in `emit!`, sub-files, every agent prompt built from what that person knows, with the `hidden: true` mark and its rules sentence, actions checked and answered on the actor's projection, routes and `find-person` on the mover's or seeker's projection, `find` rolling for a hidden thing the searcher doesn't know); `palace-court` has hidden things and two real runs are reviewed (its sections 13 and 14: two faults found and fixed, a knower finding the person in a hidden room seen; a `find` that comes on a hidden thing and learning from talk not yet); the build order is its section 12; roadmap B32 |
-| `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
-| `docs/weather-design.md` | hourly outdoor weather from an analog year of real data, a line in agent and judge prompts; phases 1 to 4 and 1a built (`manor.weather`, units, sources, world-file key; the line in agent and scene-judge requests; the daily recent-weather summary at run time, mock-tested; `:weather` in the six shipped household worlds), a real run (phase 5) and more judges remain; roadmap B36 |
-| `docs/relations-jev-design.md` | Jev-scored numeric-axis relations and belief-framed notes (`manor.core.relations`, `manor.judging.relations`), replacing prose relations and `conversation-judge`; built and real-run verified (`old-test-runs/palace-court-relations-jev-haiku-8r`, section 12), deferred follow-ups in section 11 (revisiting `:inner`, extra triggers, witness updates, temperament tuning); roadmap B33 |
-| `docs/knowledge-jev-design.md` | learning hidden things from talk, written text, what is seen and what is come on at work, each judged by the decision model (`manor.judging.knowledge`, `engine.judges`; calibration `dev/knowledge_eval.clj`); built and mock-tested, a first real run reviewed (its section 5: talk seen, sights missed and `noticed.md` reworded for it); a real run of the reworded sights, of reading and of uncovering remain; extends B32 |
-| `docs/architecture-simplification-design.md` | phased refactoring plan (Phases 0–6) to cut cross-cutting complexity for coding agents: archive finished docs, drop `:simultaneous`, high-water observer cursor, unified scene-judge path, decoupled action spec & 4-mode turn state machine (dropping `:max-queries`), event contract & C18, projected judge view (C19), leaf file splits; roadmap B35 |
+| `docs/claudeworth-design.md` | the Claudeworth scenario: phases (section 10), decisions (section 12); phase 3 (incentives) not started |
+| `docs/household-1904-proposal.md` | the larger household (`claudeworth-medium`); income not built |
+| `docs/containers-as-stores-design.md` | every container a store; widening what may be absorbed and phase 4's real run remain; B24 |
+| `docs/plain-interface-design.md` | acting in plain text through an interpreter; phases 3–6 and the default mode remain; B26 |
+| `docs/architect-follow-up.md` | the architect's open design questions; not started; B22 |
+| `docs/prompt-extraction-design.md` | model-facing text still in code moved to templates; not started; B17 |
+| `docs/architecture-simplification-design.md` | phased refactor (Phases 0–6) to cut cross-cutting complexity; B35 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 
@@ -59,9 +50,9 @@ Everything else is history, kept for why things are as they are; none of it is o
 | `docs/investigations/` | run reviews, investigations and research: evidence and options, nothing decided. What is still open from them is in the roadmap |
 
 Read one when working on its feature, finding it from its roadmap item or from the code that
-cites it. Two design documents of built features stay in `docs/` because live ones lean on
-them: `docs/fixtures-design.md` (works; `docs/works-away-design.md` extends it) and the scene
-page's contracts, `docs/scene-layout-api.md` and `docs/scene-web-api.md`.
+cites it. Three documents of built features stay in `docs/` as live references: works'
+`docs/fixtures-design.md` and the scene page's contracts, `docs/scene-layout-api.md` and
+`docs/scene-web-api.md`.
 
 ## Current state
 
@@ -76,8 +67,10 @@ dates, test counts or "phase N is next" here.
 - **When you finish something,** record the outcome where it belongs: mark the roadmap item or
   design decision done, and update `docs/scenario-authoring.md` for contract changes. Don't start a
   new handoff file; build briefs and notes go to `docs/archived/` once their work is committed.
-  A design document goes there too once nothing in it is left to build or decide: move what is
-  still open to the roadmap, take its row out of the table above, and fix the paths that cite it.
+  A design document goes there too once its implementation phases are built, even if real runs,
+  open questions or follow-ups remain: first add those as short, concrete bullets under its
+  roadmap item (make one if there is none), then `git mv` it, take its row out of the table
+  above, and fix the paths that cite it.
 
 ## The user's requirements and preferences
 
@@ -160,13 +153,11 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   narrate.clj    describe multimethod: event -> text agents read
   recent.clj     what someone saw lately: the event window, who could see it, its narrated lines (prompts and judges)
   clock.clj      game time (rounds <-> times): every world has a clock, and prompts show times, not rounds
-  knowledge.clj  hidden things and who knows of them: subjects, knows?, :knowledge/hidden and :knowledge/learned,
-                 conceal and witnesses (each kind registers its own), world-for (the world as one person knows it),
-                 due-learned (docs/hidden-knowledge-design.md)
+  knowledge.clj  hidden things and who knows of them: subjects, knows?, conceal, witnesses, world-for (the world
+                 as one person knows it), due-learned
   rng.clj        deterministic rolls from seed + key
-  weather.clj    the outdoor weather from an analog year (resources/weather/): the hour, the sun, the line
-                 in the pack's units (resources/weather.edn, a pack's weather.edn), and the recent weather's
-                 digest, request and events (written once a game day by engine.round); docs/weather-design.md
+  weather.clj    the outdoor weather from an analog year (resources/weather/): the hour's line in the pack's
+                 units, and the daily recent-weather summary (written by engine.round)
   format.clj     slug (an id from a name), ->json
   money.clj      the setting pack's currency: integers in its smallest unit, formatting
   adjudication.clj shared checked-tool-response parser (the judges and scenario adjudication queries)
@@ -192,28 +183,25 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     builtins.clj   pass/carry-on/note/say/whisper
     spawn.clj      adding an agent: spawn-events, its id, the cap on active people
     occupation.clj being busy, asleep or hibernating: occupy, free, interrupt, resume, hibernations
-    space.clj      locations graph, positions, travel, move, the map's changes (add-location, open/close a route), pathfinding (walk-path, travel-path,
-                   journey-stage: one call of travel), a journey's private waypoint line
-    between.clj    what lies between two places (a door, a gate): records by id at [:space :between], description
-                   and aspects only (`of`, `at`, :between/added, :between/aspects-changed; docs/between-design.md);
-                   a walk meets them as candidates in judging/traversal
+    space.clj      locations graph, positions, travel, move, the map's changes, pathfinding (walk-path, travel-path,
+                   journey-stage: one call of travel)
+    between.clj    what lies between two places (a door, a gate): records at [:space :between], description and
+                   aspects only; a walk meets them as candidates in judging/traversal
     positions.clj  positions (a shared catalogue plus the world's :roles), posts, capabilities, forms of
                    address, bedroom and routine events
     physical.clj   physical status: faculties and levels, death, impediments, views, reducers, the perception
                    filter emit! applies; physical/changes.clj makes its events and the interrupts they cause
     items.clj      items: accessors, checks, every item event's reducer and narration
     items/         views (look, open, agents' views), work (jobs that end), belongings (what a person brings)
-    custody.clj    custody (:custodian on items and people, :taken? on people taken): custodian, party, along (every
-                   mover takes its party), follow and follow-stop, ask-along (answered at once), the refusals of the taken, leaving, the phrases
-                   (resources/prompts/custody/); take-hold and the judged put-down are in judging/item_actions
+    custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along;
+                   take-hold and the judged put-down are in judging/item_actions
     conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events, its lines as a
                    decision model reads them, with who heard each: `lines`, `line-entry`)
     goals.clj      goals: an agent's private list of aims (set-goals), reviewed every :goals-every rounds
     journal.clj    the journal: an agent's private lasting record, at most two lines at each :journal-at time
     inner.clj      inner state: private keyed phrases judges change (checks, judge view, :person/inner-changed)
-    relations.clj  relations: per person, directional numeric axis scores & hysteresis bands (`resources/relations.edn`,
-                   per-pack overrides), pure modular score math, belief-note prompt rendering (`resources/prompts/relations/`),
-                   `:person/relations-changed`, `:relations/failed` (docs/relations-jev-design.md)
+    relations.clj  relations: directional numeric axis scores and bands (`resources/relations.edn`, per-pack
+                   overrides), pure score math, belief notes (`resources/prompts/relations/`)
     calendar.clj   the in-world schedule: validation, commands, lifecycle and safe projections
     people.clj     people and traits: making a person (the people server's record, then the appearance and
                    polish writers), the prompt's "Your nature", roll-cast!
@@ -227,29 +215,17 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   -- judging: checked model calls about the scene, and the item actions that use them --
   judging/
     scene.clj      the scene judge (its request, tool and checked verdict)
-    relations.clj  Jev-scored interpersonal relation shifts (`request`, `apply-answers`, `mock-answers`,
-                   `conversation-interaction`, `work-interaction`; templates in `resources/prompts/decisions/relations/`;
-                   calibration harness `dev/relations_eval.clj`, behavioral harness `dev/relations_behavior_eval.clj`)
+    relations.clj  relation shifts scored by the decision model after talk and judged work (`dev/relations_eval.clj`)
     find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
     place_review.clj the place reviewer: after works or the operator's review-place, rewrites a place's desc, detail
                    and aspects where now false (docs/archived/descriptions-design.md)
     made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
     item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
     read.clj       reading and writing on things (`read`, `write`, an item's :text) and the reader judge
-    traversal.clj  a walk stopped (docs/traversal-design.md): the candidates a walk meets (people engaged in an
-                   activity in the place left, the places passed through and the destination), the decision request
-                   about them (`state`, with what each lately saw; one noul per candidate from
-                   resources/prompts/decisions/, `ask`), reading the answers into the first candidate met that
-                   stops the walker (`decided`) and :traversal/stopped
-                   (its line for the walker and its narration from resources/prompts/traversal/);
-                   the reaction's events and request (`let-pass`, `kept`, `reaction-closing`; `stoppers`, everyone who would stop them);
-                   the ruleset's `walk` asks it; dev/traversal_eval.clj tries the questions on the written cases in
-                   dev/traversal_cases.edn
-    knowledge.clj  learning of hidden things from what is heard, read, seen or come on at work (docs/knowledge-jev-design.md): words heard (`speech`),
-                   the pruned `disclosed-request` (asked only when a speaker knows a hidden subject a hearer doesn't),
-                   `apply-disclosed-answers`, `mock-answers`, `:knowledge/failed`; `uncovered-request`, `uncovered-rolls`
-                   and `uncovered-learned` (a worker coming on a hidden thing, rolled); the engine's
-                   judges/check-conversation-knowledge!, check-events-knowledge! and ask-uncovered make the call
+    traversal.clj  a walk or travel leg stopped: the candidates met on the route, the decision request about them,
+                   the first that stops the walker, and the stopper's reaction (`dev/traversal_eval.clj`)
+    knowledge.clj  learning of hidden things from what is heard, read, seen or come on at work, judged by the
+                   decision model (`dev/knowledge_eval.clj`)
     find_person.clj find-person: a judge picks whom a seeker means among the people in walking distance, the engine
                    rolls, and the reply says where they are
   -- features: what a household can do; each keeps its own judge beside it --
@@ -271,14 +247,11 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     post.clj       letters and parcels
   -- assembly: engine and ruleset put the parts together, and never require each other --
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands (command!)
-  engine/        its parts, lowest first: prompt (builds agent requests; agent-view = observe + identity +
-                 location), run (the run's state, emit!), commands (the operator's commands as data: spawn, place,
-                 change-post, the calendar, the map ..., plus the scenario's :commands), models (making and recording
-                 model calls), judges (checked narrow calls: work judge, Jev relations updates, learning hidden things from talk, sight and work, steward,
-                 tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
-                 loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations, and their relations and knowledge checks), seat (one seat's turn), plain (the plain
-                 interface: a character's text, made into tool calls by the interpreter), work (the tidy
-                 pass, jobs ending, the steward), round
+  engine/        its parts, lowest first: prompt (agent requests; agent-view), run (the run's state, emit!),
+                 commands (the operator's commands as data), models (making and recording model calls), judges
+                 (checked narrow calls), resolve (applying actions and queries), turn (a turn's tool-call loop),
+                 ask (answers within the asker's turn, :react), talk (conversations), seat (one seat's turn),
+                 plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
                  :defaults :mock-day ...}) installs every mechanic
   ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel: one timed leg a call,
@@ -294,19 +267,11 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     cache_report.clj prompt-cache and cost report from the llm log: report, simulate (offline cache model), compare
     plain_cases.clj interpreter cases (dev/plain_cases.edn): one message to the interpreter per case, checked on structure;
                  plain_cases_report.clj their reports, comparison and CLI; plain_run_report.clj metrics of a plain run's llm log
-  scenarios/     village.clj (full example), treasure.clj (small example), quiz.clj (MCP/pi);
-                 on the ruleset: claudeworth.clj (Claudeworth Manor: daily life, the small test
-                 house), claudeworth_medium.clj (the larger household of
-                 docs/household-1904-proposal.md), claudeworth_small.clj (a
-                 baron, baroness and one butler with a £30,000 legacy and a shabby farmhouse to build
-                 out: a test bed for building, furnishing and hiring), lodge.clj (Ashby Lodge), palace.clj (a Qing palace
-                 skeleton: the second setting), palace_court.clj (two rival consorts' palaces: the same
-                 setting written for intrigue, content only)
-resources/worlds/ world files on the classpath; claudeworth.edn is the small test world,
-                 claudeworth-medium.edn the larger household (see docs/household-1904-proposal.md);
-                 claudeworth-small.edn the build-out test bed (same village and abbey as medium);
-                 palace.edn the Qing palace skeleton, palace-court.edn the rival palaces; claudeworth-day.edn,
-                 lodge-day.edn, palace-day.edn and palace-court-day.edn are mock days
+  scenarios/     village.clj (full example), treasure.clj (small example), quiz.clj (MCP/pi); on the ruleset:
+                 claudeworth.clj (the small test house), claudeworth_medium.clj (the larger household),
+                 claudeworth_small.clj (a build-out test bed), lodge.clj (Ashby Lodge), palace.clj (Qing palace
+                 skeleton), palace_court.clj (rival consorts' palaces, for intrigue)
+resources/worlds/ world files on the classpath, one per scenario above; *-day.edn are mock days
 resources/prompts/ shared prompt templates (see manor.prompts; catalogued in docs/prompts.md); plain/ and
                  interpreter/ are the plain interface's: its own, and audience variants of the others
 resources/settings/ setting packs, one directory each (england-1904/, qing-palace/): setting.edn, money.edn,

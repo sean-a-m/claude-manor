@@ -1,14 +1,14 @@
 # Hidden Knowledge Judging via Jev: Learning from Talk, Text, Work, and Witnessing
 
-**Status:** Phases 0 to 3 built and mock-tested, and a first real run reviewed (Phase 5, section 5): learning from talk seen twice, sights judged twice and both missed, which the run's reworded `noticed.md` fixes on the written cases (`dev/knowledge_eval.clj`, **45/45 checks** across 28 cases at $0.0012 on `typesafe/jev-1.14-20261014`) but not yet in a run; learning from reading and uncovering at work not yet seen with a real model. See "Phase 1 as built", "Phase 2 as built" and "Phase 3 as built" after their specs for where they differ; section 3.6 overrides the phase lists. Extends `docs/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
+**Status:** Phases 0 to 3 built and mock-tested, and a first real run reviewed (Phase 5, section 5): learning from talk seen twice, sights judged twice and both missed, which the run's reworded `noticed.md` fixes on the written cases (`dev/knowledge_eval.clj`, **45/45 checks** across 28 cases at $0.0012 on `typesafe/jev-1.14-20261014`) but not yet in a run; learning from reading and uncovering at work not yet seen with a real model. See "Phase 1 as built", "Phase 2 as built" and "Phase 3 as built" after their specs for where they differ; section 3.6 overrides the phase lists. Extends `docs/archived/hidden-knowledge-design.md` (B32), following the Jev architecture established in `docs/archived/relations-jev-design.md` (B33) and `manor.judging.find-person` (B34).
 
 ---
 
 ## 1. Problem & Goals
 
-`docs/hidden-knowledge-design.md` built hidden locations and hidden items (`manor.knowledge`), world projection (`world-for`), automatic learning from hard state (`emit!` -> `due-learned`: being in a hidden place or directly holding a hidden item), and `find` rolling for hidden items.
+`docs/archived/hidden-knowledge-design.md` built hidden locations and hidden items (`manor.knowledge`), world projection (`world-for`), automatic learning from hard state (`emit!` -> `due-learned`: being in a hidden place or directly holding a hidden item), and `find` rolling for hidden items.
 
-What is still missing — highlighted directly in the second real run (`docs/hidden-knowledge-design.md`, section 14):
+What is still missing — highlighted directly in the second real run (`docs/archived/hidden-knowledge-design.md`, section 14):
 - **Learning from talk (`converse`, `say`, `whisper`, `call`, and speech inside `ask-along`/`stop-them`/`let-pass`):** Sun explicitly told Qiuyue about *"a closed room behind your wardrobe"*, and her thoughts reflected it, yet her `:known` table never updated so she still could not see or enter `closed-room`.
 - **Learning from written text (`read`):** reading a letter/note describing a hidden room or stash does not update `:known`.
 - **Discovering hidden things during `spend-time` / `work-on` / `act-on`:** `item-work/scene` currently passes local hidden items to `scene-judge` unmarked (a latent leak risk) and omits adjacent hidden places completely. We also want to avoid overloading `scene-judge` (an already large ~28k-char LLM prompt with thinking tokens and a 15% retry rate) with hidden-knowledge duties.
@@ -204,7 +204,7 @@ Each phase is self-contained, builds cleanly on the previous one, and must pass 
 - **Files:**
   - `resources/prompts/decisions/knowledge/{disclosed,heard-only,uncovered,noticed}.md`
   - `dev/knowledge_cases.edn`, `dev/knowledge_eval.clj`
-  - `docs/knowledge-jev-design.md`, `docs/prompts.md`, `AGENTS.md`, `docs/roadmap.md`
+  - `docs/archived/knowledge-jev-design.md`, `docs/prompts.md`, `AGENTS.md`, `docs/roadmap.md`
 - **Verified:** 40/40 checks on `typesafe/jev-1.14-20261014`, $0.001041 total.
 
 ---
@@ -460,7 +460,7 @@ Already accommodated by Stage 2 and Stage 4 of `manor.judging.knowledge`:
 
 ### Phase 5 — Real-Model Verification Run
 
-Run a short capped real run (e.g. `palace-court`, 8–10 rounds, `:max-cost 1.00`, `--test`, matching the setup of `docs/hidden-knowledge-design.md` section 14) and verify:
+Run a short capped real run (e.g. `palace-court`, 8–10 rounds, `:max-cost 1.00`, `--test`, matching the setup of `docs/archived/hidden-knowledge-design.md` section 14) and verify:
 - When Sun tells Qiuyue about the closed room behind the wardrobe (or Tunggiya slips into it in front of her), `:knowledge/learned` fires cleanly and Qiuyue's subsequent prompt/actions reflect the room.
 - Routine conversations between non-knowers or between two knowers produce **0** `decision/knowledge` calls.
 - Total `decision/knowledge` spend stays under ~1% of run cost, with 0 `:knowledge/failed` events and clean replay.
@@ -474,7 +474,7 @@ Run a short capped real run (e.g. `palace-court`, 8–10 rounds, `:max-cost 1.00
 11:00, 8 rounds, 121 model calls, $0.25 of a $0.60 limit, no forfeits and no failed checks; kept
 as `old-test-runs/knowledge-jev-haiku-8r-2026-12-03`. It ran on a temporary copy of the world
 (saved in the run as `world-start.edn`), set up as the second run of
-`docs/hidden-knowledge-design.md` section 14 was: the Cloud Brocade people only, no calendar,
+`docs/archived/hidden-knowledge-design.md` section 14 was: the Cloud Brocade people only, no calendar,
 Tunggiya with the consort, Sun and Qiuyue near her bedchamber with goals to go and look at once.
 
 **Cost.** 11 `decision/knowledge` calls, $0.0007 in all: 0.3% of the run.

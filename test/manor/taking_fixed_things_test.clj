@@ -1,6 +1,6 @@
 (ns manor.taking-fixed-things-test
   "Taking fixed things (manor.core.custody, phase 3 of
-  docs/custody-design.md) in the burglary fixture world, with mock
+  docs/archived/custody-design.md) in the burglary fixture world, with mock
   judges: a wardrobe taken hold of, walked to another room and set down
   (still fixed), a barrow used, a failed take-hold, give and put-in
   refused, take's hint, the view marks, the judge's scene and checks, the

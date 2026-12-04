@@ -703,7 +703,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   behaviour/privacy. Those were covered by mock tests, not this ordinary morning run.
 - **Deferred (design section 13):**
   - dead bodies as items that can be carried, hidden and found: replaced by custody phase 2
-    (docs/custody-design.md): the dead stay agents and are carried with `take-hold`; hiding and
+    (docs/archived/custody-design.md): the dead stay agents and are carried with `take-hold`; hiding and
     finding a body aren't built;
   - arrests (a constable, a lockup): taking someone is custody phase 2 (`take-hold`); a lockup
     isn't built;
@@ -731,13 +731,23 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   isn't written.
 - **Not done:** a real-model check of whether agents use `follow` when asked to come along, and
   `ask-along` before setting off. (The
-  village scenario's `move` takes followers along since custody phase 1, docs/custody-design.md.)
-- **Custody** (docs/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
+  village scenario's `move` takes followers along since custody phase 1, docs/archived/custody-design.md.)
+- **Custody** (docs/archived/custody-design.md, section 8): phase 1 (the key) and phase 2 (taking people:
   `take-hold`, `moved` naming people, judged `put-down` of a person, carrying the unconscious
   and the dead) and phase 3 (taking fixed things: `take-hold` and judged `put-down` of a fixed
   thing, `heavy` in `carrying`, "moving the wardrobe" to others) and phase 4 (works: the `move`
   kind and `:loaded` gone, an away alter's thing taken with `take-hold`) built and mock-tested;
-  short real runs of phases 2 to 4 are next.
+  short real runs of phases 2 and 3 done (design section 10). Left (design archived):
+  - A real run of phase 4 (an away alter's thing taken with `take-hold`).
+  - Someone taken off the map with `take-leave`: whether they can be sent for, invited or come
+    back, what their visit and post become, whether the leaver's return brings them.
+  - Furniture taken off the map by someone who leaves: set it down, or refuse the leaving?
+  - Taken people still talk in `converse`; custody isn't consulted there.
+  - Hiding and finding a body (`find-person` finds the living only).
+  - Handing a bound person to another needs `put-down` then the other's `take-hold`; a helper's
+    own `take-hold` of a thing being moved is refused, so help is only words in `doing`.
+  - Whether `take-hold` folds into `act-on` (design decision 5); vehicles, and a custodian that
+    is a thing (design 2.1: `custody/party` walks only through people).
 
 ### B17. The rest of the prompts in templates
 
@@ -805,7 +815,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
 
 ### B20. Works: installing, moving and removing things
 
-*Since custody phase 4 (2026-11-11, docs/custody-design.md) there is no works `move` kind:
+*Since custody phase 4 (2026-11-11, docs/archived/custody-design.md) there is no works `move` kind:
 moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are history.*
 
 - **Why:** fixed things (a piano, a range, a gasolier) could never change: `take` refuses them
@@ -832,7 +842,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   [works-run-review-2026-11-08.md](investigations/works-run-review-2026-11-08.md), for planning fixes.
 - **Works away phase 2 is done** (mock-tested): `alter` and `fabricate` here, `install` with a
   target (a delivered thing brought and fitted), per
-  [works-away-design.md](works-away-design.md) section 8; away (its phase 3) next.
+  [works-away-design.md](archived/works-away-design.md) section 8; away (its phase 3) next.
 - **Works away phase 3 is done** (mock-tested): works done away at the worker's own place
   (loading, leaving with a return time, the return judged once and the thing left fixed at the
   meeting place); the finder's props rule and a short real run (its phase 4) next.
@@ -854,6 +864,9 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   - Judge answers over their length limits, each costing a retry (item 16); also seen in the
     sending-for run (its 12 errors).
 - **Next:** fixes chosen from that list; phase 4 (several phases and workers, lead times) later.
+- **Open from works away** (archived/works-away-design.md section 9): whether everything
+  brought back belongs at the meeting place or a work should name where its result is left; and
+  whether `alter` here should be allowed on a thing that isn't fixed.
 
 ### B21. Sending for people: one path for staff and tradespeople
 
@@ -898,7 +911,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   (fixtures-design decision 13; since custody phases 3 and 4, by `take-hold` and walking, not a work): `fixed` in the view, `take`'s refusal giving the steps, open
   works public in the home and given by anyone, one open work per thing, the judge setting a
   work's length (30–120 minutes). A real-model check is next.
-- **Goods taken or made off the map: built** ([works-away-design.md](works-away-design.md), phases
+- **Goods taken or made off the map: built** ([works-away-design.md](archived/works-away-design.md), phases
   1-4 and follow-up fixes, mock-tested; one real run in `old-test-runs/works-away-quince-first-check`
   that didn't reach the away path; since custody phase 4 an away alter's thing is taken with
 `take-hold`, not loaded by `do-work`). **The away flow itself (taking, leaving, the return) is not
@@ -1036,17 +1049,9 @@ built as a single location whose description promised rooms the map didn't have.
 
 ### B25. Compressed llm log: done (2026-11-11)
 
-The llm log was one uncompressed `llm.edn` holding every call's whole prompt: 245 MB after 65
-rounds of `runs/claudeworth-small-20261111-143230`, against 3.7 MB of `events.edn`. Almost all of
-it repeats the same caller's last prompt. It is now zstd-compressed (zstd-jni, level 3, a 32 MB
-long-range window) in `llm/day-NNN.PP.edn.zst`, one file per game day and a new part each time a
-run opens its log (a new day, or a load), since a part cut off by a kill can't be continued. Every
-entry is flushed as written, so a kill loses at most the entry being written; readers drop a cut-off
-last line, and a shutdown hook closes the log on Ctrl+C. On that run's log: about 3.2 MB in two day
-files (78x), written in well under a second. Readers (`store/read-llm`, the streaming
-`store/reduce-llm`) read an old `llm.edn` first, then the parts; the panel's inspector re-parses
-only files that changed, so past days are parsed once. `clojure -M:llm-log compress <run-dir>`
-converts a stopped old run. `zstdcat runs/<id>/llm/*.zst` gives the plain log.
+The llm log is zstd-compressed in `llm/day-NNN.PP.edn.zst`, one file per game day and a new part
+each time a run opens its log (78x smaller on a 65-round run); `store/read-llm` and
+`store/reduce-llm` read it, `clojure -M:llm-log compress <run-dir>` converts an old `llm.edn`.
 
 Not done: the transcript and cache report still read the whole log (parsing, not decompressing, is
 the cost: about 25 s for 245 MB). If that grows painful, write the transcript per day too.
@@ -1091,7 +1096,7 @@ harnesses are built (docs/plain-interface-design.md, section 18; docs/plain-harn
 
 ### B27. Selling from anywhere: phases 1 and 2 built, a first real run reviewed (2026-11-17)
 
-Design, the user's decisions and the run: [selling-design.md](selling-design.md). Anyone sells
+Design, the user's decisions and the run: [selling-design.md](archived/selling-design.md). Anyone sells
 with `quote-goods` from a supply where they are: an open shop's `:store-profile`, or a thing with
 a `for-sale` aspect (a basket in its seller's custody). The appraiser reads either as a profile
 and sets the price; a thing's sales go to the seller's purse, a shop's still vanish. Someone sent
@@ -1118,7 +1123,11 @@ Left, none started:
   sections 15 and 16).
 - **Left out on purpose** (design section 6), to revisit with the user: orders for later from a
   person (a standing order is still talk), the seller naming a price, `for-sale` running down
-  after sales, vehicles (a seller speaks of a cart and has a basket), shop tills.
+  after sales, vehicles (a seller speaks of a cart and has a basket), shop tills, one exchange
+  tool for sale, barter, `give` and `pay`, and who may set `for-sale` (nothing stops a judge
+  writing one; observe first).
+- **The keeper rule** (design section 14): only a shop's keeper sells from it while there; may
+  be made more flexible later.
 
 ### B28. Namespace tiers: done (2026-11-18); one follow-up to assess
 
@@ -1165,7 +1174,7 @@ someone is a visit) and → `hiring` (place offers), `shop` → `deliveries` (go
 
 ### B29. Written text: built, a first real run reviewed (2026-11-20)
 
-Design and the user's decisions: [written-text-design.md](written-text-design.md). Items may carry
+Design and the user's decisions: [written-text-design.md](archived/written-text-design.md). Items may carry
 `:text` (at most 2000 characters), which no view shows; `read` shows it (free), and for a thing
 with none asks a reader judge once, keeping its summary (`:summary-cache`) for every later
 reader; `write` (once a turn, never on a line) adds words to a thing within reach or makes the
@@ -1195,16 +1204,24 @@ explicit nil makes the first decision call throw, and every real run, `:pi` incl
 `MANOR_OPENROUTER_API_KEY` once something decides; mock runs use the free mock.
 
 Left:
-- **First use:** whether an agent's traversal is interrupted (a quick yes or no before a walk or
-  a journey carries on), perhaps feeding a judge only when the answer is uncertain. Planned in
-  `docs/traversal-design.md`; its request (`manor.judging.traversal/ask`) is built and tried on
-  written cases (`dev/traversal_eval.clj`), `walk` asks it (phase 4) and the stopped walker is
-  told, with the tool and rules text (phase 5), all mock-tested; a first real run on
-  `palace-court` stopped nobody. The place left and the destination now count too, and the
-  state carries the full route and what each person lately saw (design 3.4, 3.5, 3.7). Stops
-  happened in the second real run (section 10); route-aware wording addressed its mistaken
-  stops on departure when re-asking the saved decisions (section 11). Movement within the
-  bounds of a hold is still borderline in the written cases. The reaction (phase 6) is built in its simplest form and mock-tested: whoever stops a walker answers at once, `let-pass` or `stop-them`, the second setting their activity aside and giving them their ordinary tools within the answer, judged turn-ending ones included (design section 12). The decision question asks whether someone would halt the walker for any reason, keeping them or telling or giving them something (design section 13). Next: a real run of it, then a conversation from the reaction. After its first real run (design section 14) free actions in a reaction leave the activity set aside and `pass` there reads as the stop (section 15); a conversation from the reaction and a pass over the prompts are put off. `travel` now checks its way as `walk` does, one timed leg a call, whoever stops a traveller reacting (design section 16); its first real run (section 17) saw the gate asked about and passed while open, a barred gate and a keeper stop travellers who understood, and a two-leg journey travelled on from each waypoint; a stopper's `stop-them` words repeated with `say` in the same answer, and the view's journey lengths, are left from it.
+- **First use, traversal: built** (`docs/archived/traversal-design.md`, phases 0–6,
+  `manor.judging.traversal`, written cases in `dev/traversal_eval.clj`). A walk, and `travel`
+  one timed leg a call (section 16), asks whether anyone or anything on the route stops the
+  walker; whoever stops them reacts at once (`let-pass`, `stop-them`, or their ordinary tools;
+  sections 12, 13, 15). Real runs: stops seen (sections 10, 14, 17); the stopper's words said
+  twice was fixed (section 18). Left:
+  - A real run of the reaction since sections 15 and 18 (free actions keep the activity set
+    aside, `pass` reads as the stop, `stop-them` stays offered).
+  - A conversation from the reaction (put off by the user).
+  - A pass over the reaction prompts: `carry-on` takes no words (words passed with it are
+    dropped), a resumed activity that is no longer true, cases near the threshold.
+  - The reaction's tools grow between its first and later calls, so with Anthropic models none
+    of its thinking is sent back (accepted for now; revisit if words are repeated again).
+  - The view's `journeys` hides a two-leg journey's length; a waypoint line names the area's
+    nearest place rather than the area asked for.
+  - Movement within the bounds of a hold is borderline in the written cases.
+  - Not yet seen in a run: a reaction ending in `let-pass`, a record on a timed leg, a person
+    stopping a traveller after a one-round leg, a party travelling together, `:plain`.
 - **Later:** a judge given a decision model's findings; agents asking one (never named to them).
 - **Not built, by decision (2026-11-30):** one decision model per run, no per-call settings
   beyond `:provider`; no `box` questions or image states, since manor sends no images. A failed
@@ -1213,7 +1230,7 @@ Left:
 ### B31. What lies between places: phases 1 to 4 built, a first real run reviewed (2026-12-01)
 
 Doors, gates, fords and windows as records of their own between two places
-(`manor.core.between`, `docs/between-design.md`): description and aspects only, no mechanics,
+(`manor.core.between`, `docs/archived/between-design.md`): description and aspects only, no mechanics,
 sparse and two-way. Built: phase 1, the world file's `:between`, its checks, the events, the
 lookups and export; phase 2, each place's records in the view, `walk`'s reply and the
 operator's inspector; phase 3, a walk meets them: every walk with a record on its way asks the
@@ -1224,56 +1241,50 @@ new tool or argument (the design's section 10). All mock-tested; no real agent m
 a record. A first real run on `palace-court` (the design's section 11,
 `old-test-runs/between-first-run-2026-12-01`): a locked door stopped the man without its key and
 let its holder by, and a judged act unlocked it. `travel` now meets records as `walk` does
-(traversal design, section 16). Left from it: a key's holder leaves a locked door locked, naming a record in `act-on`'s `on` gets
-the wrong reason, and nobody has yet barred anything themselves (a gate barred by the operator stopped a traveller and a walker in travel's first real run, traversal design section 17). Also
-left: the open questions in the design's section 6, and a judge
-making a record (6.6).
+(traversal design, section 16). Left (design archived):
+- A key's holder passes a locked door and it stays locked.
+- Naming a record in `act-on`'s `on` gets "no one has the id", with nothing about describing it
+  in `doing`.
+- The scene judge unlocked a door for words alone ("I will open it now").
+- Nobody has yet barred or locked anything themselves (an operator-barred gate did stop people,
+  traversal design section 17), nor forced a record or got round one.
+- `claudeworth-medium`'s records (wine cellar, linen room and garden doors; design section 12)
+  not yet seen in a real run.
+- Open questions (design section 6): what a stopped walker is told (6.4: name and aspects, as
+  built), and whether a judge may make a record (6.6: not in this plan).
+- Not in the plan (design section 7): per-side or one-way records, getting in by a way that
+  isn't a connection, hearing or seeing through one, locked containers.
 
 ### B32. Hidden knowledge: built, two real runs reviewed (2026-12-02)
 
-Places and items that only some people know of (`docs/hidden-knowledge-design.md`): a
-`:hidden?` tag on the thing, a table per person of what they know, and each agent's world
-projected without what they don't know before any view, check or reply is made from it.
-Learned by being in a hidden place, holding a hidden thing, or a `find` that hits one. The
-build order, in eight phases, is its section 12. Built and mock-tested: `manor.knowledge`
-(phase 1), the world file's `:hidden?` and `:knowledge` with their checks, starting events and
-export, on the fixture `test/fixtures/hidden.edn` (phase 2), learning from state in `emit!`
-(phase 5), worlds as directories of sub-files (phase 7), and every agent prompt built from the
-agent's projection, with neutral phrases for what they don't know of, `hidden: true` on what
-they do and a rules sentence on it (phase 3), and actions on the projection (phase 4: checks
-on the projection then the true world, `:kind-for` and replies on the projection, routes for
-`walk` and `travel` never through a place the walker doesn't know, `find-person` finding only
-people in places the seeker knows), and `find` rating and rolling for a hidden thing the
-searcher doesn't know, a hit teaching it (phase 6). `palace-court` has hidden things (a closed room with a maid hiding in it, a letter, a
-consort's pills), and a first real run held (the design's section 13,
-`old-test-runs/hidden-knowledge-first-run-2026-12-02`): nobody who didn't know the room was
-shown it. Its two faults are fixed: a hidden place is never in the household's bedroom list, and
-nobody is told that someone was added to the world (`:agent/spawned` is the operator's only, in
-every scenario). A second run (section 14,
-`old-test-runs/hidden-knowledge-second-run-2026-12-02`) saw a knower walk in and find the
-person hiding there, and a real `find-person` judge fail to find someone in a place the seeker
-doesn't know. Left: a `find` that comes on a hidden thing is unseen with a real model (the
-searcher declined to search), and someone told of a hidden place in talk still can't go to it
-(learning from talk, the design's section 7). It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
-hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
-section 10). Learning from talk, written text, activity discovery (`spend-time`/`act-on`), and
-bystander witnessing via Jev is now specced and Phase 0 calibrated (40/40 checks, $0.0010) in
-`docs/knowledge-jev-design.md` (branch/worktree `knowledge-jev`), with Phases 1–4 broken down for
-progressive implementation. Phase 1 (learning from talk: said, whispered, called, a conversation's
-lines, words with `ask-along` and its answers) is built and mock-tested (its "Phase 1 as built");
-learning from written text and from what is seen (Phase 2: a walk into a hidden place, a
-hidden thing used or put down in front of someone) is built and mock-tested (its "Phase 2 as
-built"); the scene judge on the worker's projection and uncovering during work (Phase 3: a
-job's end or an immediate act, rolled at the odds the decision model gives) are built and
-mock-tested (its "Phase 3 as built"). A first real run is reviewed (its section 5,
-`old-test-runs/knowledge-jev-haiku-8r-2026-12-03`): learning from talk seen twice with no leak
-before it; two sights judged and both missed, for which `noticed.md` was reworded and passes
-the written cases. Left: a real run of the reworded sights, and of reading and uncovering,
-which the first run didn't reach.
+Places and items that only some people know of (`docs/archived/hidden-knowledge-design.md`): a
+`:hidden?` tag, a knowledge table per person, and each agent's world projected (`world-for`)
+before any view, check or reply is made from it. Learned by being in a hidden place, holding a
+hidden thing, or a `find` that hits one; and, through the decision model, from talk, reading,
+what is seen and what is come on at work (`docs/archived/knowledge-jev-design.md`,
+`manor.judging.knowledge`). All phases built and mock-tested. Real runs on `palace-court`
+(`old-test-runs/hidden-knowledge-first-run-2026-12-02`, `-second-run-2026-12-02`,
+`knowledge-jev-haiku-8r-2026-12-03`): no leaks, two faults fixed, a knower finding the hidden
+maid, learning from talk seen twice, two sights missed and `noticed.md` reworded so it passes
+the written cases. Left (both designs archived):
+- A real run of the reworded sights (`noticed.md`), and of learning from reading and from
+  uncovering at work, which the first run didn't reach. Watch whether an idle bystander now
+  learns too fast; the lever is what `:doing` says, not the threshold.
+- Not yet seen with a real model: a `find` that comes on a hidden thing (`:item/search-rolled`),
+  a non-knower led into a hidden place.
+- Hidden is sticky: a hidden thing laid on a table stays hidden from everyone; the scene judge
+  returning "now hidden"/"now plain" is the proposed fix (hidden-knowledge section 10).
+- A hidden thing absorbed into stock or an aspect, or given a new id by `send-up`, loses its tag;
+  wanted: it becomes a hidden aspect.
+- Hidden aspects, records between places and facts about people (a `conceal` method each).
+- Someone who knew where a thing was and now can't see it isn't told anything.
+- Optional scaling layers (knowledge-jev Phase 4: a coarse pre-gate past 8 candidates, a
+  small-model tiebreaker for borderline scores), only if real runs need them.
+- Narration and review leaks of hidden names: known issues C18–C20.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 
-Design, calibration, and real-run results: [relations-jev-design.md](relations-jev-design.md)
+Design, calibration, and real-run results: [relations-jev-design.md](archived/relations-jev-design.md)
 (originating from `docs/investigations/jev-cost-audit.md`). Replaced the prose relations queues and
 the `conversation-judge` LLM call with Jev-scored directional numeric axes (`resources/relations.edn`,
 overridable per setting pack such as `resources/settings/qing-palace/relations.edn`'s unipolar
@@ -1310,7 +1321,7 @@ rare adjudicators, and the conversation early stop.
 
 ### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
 
-Not started. Learning hidden things (`docs/knowledge-jev-design.md`) needed five audits of the
+Phase 0 (docs cleanup) done; Phases 1–6 not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
 codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
 coding agents hit thinking loops on cross-cutting changes because event data has no convention,
 events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7
@@ -1324,12 +1335,17 @@ closing C18, C19 and `docs/refactor-follow-ups.md`): [architecture-simplificatio
 The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
 world's rough location, shown as one line beside the time in agent and scene-judge prompts;
 nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
-build order: [weather-design.md](weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
+build order: [weather-design.md](archived/weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
 the sources and the world-file key; the line in agent and scene-judge requests) and the daily
 summary written at run time (1a, mock-tested) are built, and the six shipped household worlds
 have `:weather` (phase 4: the Claudeworth worlds and `lodge` on Northants 1950, `palace` and
-`palace-court` on Beijing 1953). A short real run on `claudeworth` and `palace-court` (phase 5)
-is next.
+`palace-court` on Beijing 1953). Left (design archived):
+- A short real run on `claudeworth` and `palace-court` (phase 5): whether agents and the judge
+  use the weather or are distracted, and the first daily summary written by a real model.
+- More judges after it (the steward and the works judges), as the run shows (phase 6).
+- Open questions (design section 9): Celsius for the Qing palace's judges; showing the line
+  every turn or only on change; fictional calendars (map by share of year); generated weather
+  for a fictional climate; forecasts.
 
 ### B37. An LLM operator
 
@@ -1362,6 +1378,22 @@ is next.
   events are in-world (a decree delivered, a summons), never an out-of-world line.
 - **Files:** `src/manor/core/calendar.clj`, the round start, `resources/worlds/palace-court.edn`,
   docs.
+
+### B39. Personality aspects: built (2026-11-17), a real run with everything in place left
+
+Ten personality aspects shown to an agent as notes about the world, and to the judges of inner
+state as an `outlook` (`docs/archived/personality-aspects-design.md`, `manor.core.people`).
+Left:
+- A short capped real run with everything in place: do feelings and behaviour diverge?
+- If relations or inner state still come out uniformly warm, consider agents writing their own
+  (asked after a conversation, or at their next turn like the goals review); relations have since
+  moved to Jev axes (B33), so re-check the concern first.
+- Only `claudeworth-small` and `claudeworth-medium` are re-rolled; `claudeworth`, `lodge` and
+  `palace` have copied levels and old personas (`roll-cast!`, a paid call).
+- Personas still state character outright; whether the polish should write less disposition.
+- The judges' ten notes per person (about 700 tokens, uncached): would non-medium ones do?
+- The notes say "agents" and "here" in a 1904 household (packs may override them).
+- Faculties back in reputations only, for period flavour: not planned.
 
 ## C. Known issues and small fixes
 
@@ -1593,16 +1625,16 @@ is next.
     narrations print a name stored in the event's data instead of looking it up through the
     reader's projection: `:item/added`, `:item/found`, `:item/work-done` (`:gone`, `:absorbed`,
     `:made`) and a walk stopped at something between. An onlooker can then read the name of a
-    hidden thing they don't know of (docs/knowledge-jev-design.md, "Phase 2 as built").
+    hidden thing they don't know of (docs/archived/knowledge-jev-design.md, "Phase 2 as built").
     *Fix:* name the thing by id through `narrate/names`, as the other narrations do.
 19. **`made-review` and `place-review` read the real world.** The scene judge sees only what
-    the worker knows (docs/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
+    the worker knows (docs/archived/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
     things a job made and the place reviewer are built on the world as it is, so a hidden thing
     can reach their prompts and, through their verdicts, a description others read.
     *Fix:* build them on the worker's projection too, or decide that a review may see it all.
 20. **A job's summary can name a hidden thing to onlookers.** The judge writes a free-prose
     summary (`:item/work-done`, `:person/acted-on`) that onlookers read as written; when the
     worker knows a hidden thing and the judge names it, someone who doesn't know it reads its
-    name (docs/knowledge-jev-design.md, "Phase 3 as built"). The judge is not told who is
+    name (docs/archived/knowledge-jev-design.md, "Phase 3 as built"). The judge is not told who is
     watching. *Fix:* left open; a model would have to judge the summary, or onlookers be shown
     a narration built from ids.

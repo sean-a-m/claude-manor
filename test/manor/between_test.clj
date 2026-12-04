@@ -1,5 +1,5 @@
 (ns manor.between-test
-  "What lies between two places (manor.core.between, docs/between-design.md)
+  "What lies between two places (manor.core.between, docs/archived/between-design.md)
   on test/fixtures/between.edn: a gate between the yard and the passage,
   nothing between the passage and the hall, a door between the hall and the
   chamber, and a window between the chamber and the garden, which no route

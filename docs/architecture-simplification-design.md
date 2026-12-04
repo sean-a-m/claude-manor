@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0–6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phase 0 done (2026-12-03); Phases 1–6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -8,7 +8,7 @@ Each phase in Section 4 is designed to be handed off independently to a coding a
 
 ## 1. Why the Codebase Currently Trips Up Coding Agents
 
-At ~30.4k lines across 123 Clojure namespaces (with clean namespace tiers enforced by `manor.tiers-test`), raw size is not the problem. The problem is that **cross-cutting questions cannot be answered locally**: whenever a task asks for a general rule over *"every event"*, *"every action"*, *"everything a character sees"*, or *"every judged activity"*, a conscientious agent has to read dozens of files to prove it hasn't missed an edge case or created a double-fire. That triggers long verification spirals and context exhaustion (as happened building `docs/knowledge-jev-design.md`, which required five standalone read-only audits in `docs/investigations/knowledge-jev-audits/`).
+At ~30.4k lines across 123 Clojure namespaces (with clean namespace tiers enforced by `manor.tiers-test`), raw size is not the problem. The problem is that **cross-cutting questions cannot be answered locally**: whenever a task asks for a general rule over *"every event"*, *"every action"*, *"everything a character sees"*, or *"every judged activity"*, a conscientious agent has to read dozens of files to prove it hasn't missed an edge case or created a double-fire. That triggers long verification spirals and context exhaustion (as happened building `docs/archived/knowledge-jev-design.md`, which required five standalone read-only audits in `docs/investigations/knowledge-jev-audits/`).
 
 Specifically, seven structural tangles cause almost all of the friction:
 
@@ -178,7 +178,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 0 — Archive Completed Design Docs & Slim `AGENTS.md`
 
-- **Status:** Not started
+- **Status:** Done (2026-12-03, branch `arch-phase-0-docs`): eleven built design docs archived with their leftovers in `docs/roadmap.md` (B16, B20, B27, B30–B32, B36, new B39), `AGENTS.md`'s table and Layout trimmed, the archiving rule reworded.
 - **Depends on:** None (recommended first; pure docs PR)
 - **Goal:** Cut baseline agent context noise by archiving design docs whose features are already built and trimming `AGENTS.md`'s document table.
 - **Scope:**

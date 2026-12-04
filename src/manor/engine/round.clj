@@ -78,7 +78,7 @@
 
 (defn- run-weather-summary!
   "Write the recent weather once a game day, on its first round, before
-  anyone acts (docs/weather-design.md, section 6a): one checked call from
+  anyone acts (docs/archived/weather-design.md, section 6a): one checked call from
   the seven-day digest, kept as :weather/summarised. A failed call is a
   :weather/summary-failed system event, and the day has no \"Lately\" line.
   Either marks the day done, so it isn't asked again. A world without

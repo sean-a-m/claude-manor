@@ -1,5 +1,5 @@
 (ns manor.weather-test
-  "The outdoor weather (manor.weather, docs/weather-design.md): the hour for
+  "The outdoor weather (manor.weather, docs/archived/weather-design.md): the hour for
   a time, the sun, the words in each pack's units, the world file's
   :meta :weather, the line in requests, and the recent weather written once
   a game day. On test/fixtures/weather-source.edn and

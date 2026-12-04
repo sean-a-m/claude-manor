@@ -1,6 +1,6 @@
 (ns manor.hidden-actions-test
   "An agent's action is checked against the world as they know it, and its
-  reply is made from it (phase 4 of docs/hidden-knowledge-design.md,
+  reply is made from it (phase 4 of docs/archived/hidden-knowledge-design.md,
   manor.actions/check and manor.actions/reply), on test/fixtures/hidden.edn
   (manor.scenarios.hidden): Tom knows nothing hidden, Mrs Ashe knows the
   priest hole and the dagger. A walk, a travel and find-person find their

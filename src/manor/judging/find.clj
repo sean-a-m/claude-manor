@@ -61,7 +61,7 @@
 
 (defn- concealed?
   "Is the thing `id` hidden and unknown to `actor`: here, if it is here,
-  but not simply found (docs/hidden-knowledge-design.md, section 7)?"
+  but not simply found (docs/archived/hidden-knowledge-design.md, section 7)?"
   [world actor id]
   (not (knowledge/knows? world actor [:item id])))
 

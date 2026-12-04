@@ -18,11 +18,11 @@ were.
 - Two real runs, one each: `old-test-runs/palace-baseline-2026-11-20`
   (`palace-baseline-run-review.md`) and `old-test-runs/palace-court-haiku-2026-11-20`
   (`palace-court-run-review.md`).
-- Written text (`read`, `write`, the reader judge) merged the same day: `docs/written-text-design.md`,
+- Written text (`read`, `write`, the reader judge) merged the same day: `docs/archived/written-text-design.md`,
   roadmap B29.
 - Since then, for item 6 (2026-12-01): a walk or journey follows a path and can be stopped on it
-  (`docs/traversal-design.md`, roadmap B30), doors and gates exist as records between two places
-  (`docs/between-design.md`, roadmap B31), and `palace-court` has four such records and a key.
+  (`docs/archived/traversal-design.md`, roadmap B30), doors and gates exist as records between two places
+  (`docs/archived/between-design.md`, roadmap B31), and `palace-court` has four such records and a key.
   Real runs: `old-test-runs/traversal-palace-court-2026-11-30`, `traversal-keepers-2026-11-30`,
   `traversal-reaction-2026-12-01`, `between-first-run-2026-12-01` and
   `travel-legs-first-run-2026-12-01`.
@@ -73,7 +73,7 @@ explored. Sneaking (moving or acting unseen) has not been discussed at all.
 
 **Since (2026-12-01):** moving now has a path, and someone engaged in something on it may stop
 the mover (item 6), so there is something to sneak past. Sneaking itself is not built: it is
-left as one more fact for the decision model to weigh (`docs/traversal-design.md`, section 1).
+left as one more fact for the decision model to weigh (`docs/archived/traversal-design.md`, section 1).
 People in the places a walk passes through still don't see the walker go by unless they stop
 them (its 3.9). A record between two places with no way between them (a window) can be written
 and is seen from both; nothing is heard or seen through one.
@@ -108,14 +108,14 @@ was led out of the gate to a market stall (the review's "The consort at the stal
 **Built**, with no access lists and nothing that reads a door's state in code: whether someone is
 stopped is judged each time, from who they are, what they carry and who is with them.
 
-- **A walk follows a path and can be stopped on it** (`docs/traversal-design.md`). The people
+- **A walk follows a path and can be stopped on it** (`docs/archived/traversal-design.md`). The people
   engaged in something in the place left, the places passed and the destination are put to a
   decision model, which says for each whether they would halt this walker. A stopped walker
   stands in the stopper's place, and the stopper answers at once: `let-pass` or `stop-them`. A
   walk with nobody and nothing on its way is as it was, with no model call. Keeping a place is
   a `spend-time` there ("keeping the hall against Cloud Brocade's people"); nothing new is
   authored.
-- **Doors and gates** (`docs/between-design.md`): a record between two places with a
+- **Doors and gates** (`docs/archived/between-design.md`): a record between two places with a
   description and aspects and no mechanics, written only where something turns on it, and seen
   from both places. One on a walk's way is asked about like a person; stopped by one, the walker
   stays in the place before it and nobody reacts. A key is simply carried: the decision model

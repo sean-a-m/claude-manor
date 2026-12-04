@@ -1,5 +1,5 @@
 (ns written-check
-  "A staged real-model check of reading and writing (docs/written-text-design.md)
+  "A staged real-model check of reading and writing (docs/archived/written-text-design.md)
   on Claudeworth at 09:00: Hale in the study with an unopened letter from his
   mother (no :text, so reading it asks the reader judge), Lady Claudeworth in
   the drawing room with a letter from her sister that has real words on it.

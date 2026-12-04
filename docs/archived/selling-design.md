@@ -4,7 +4,7 @@
 mock-tested (sections 9 to 11); phase 3, a first short real run, done (section 12). Branch `selling-design`.
 
 Read `AGENTS.md` first, then `src/manor/features/shop.clj`, `docs/archived/payments-design.md`,
-`docs/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
+`docs/archived/custody-design.md` (what moves together) and `docs/containers-as-stores-design.md`
 (aspects, `stock`).
 
 ## 1. The problem

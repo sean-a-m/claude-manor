@@ -997,7 +997,7 @@ Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
   its contents. Measure its size with the cache report in phase 4. The existing cap of 12 on
   loose things in `also_here` is the same kind of gap and is not addressed here.
 
-**Custody.** `docs/custody-design.md` (branch `custody-design`, another session, not settled)
+**Custody.** `docs/archived/custody-design.md` (branch `custody-design`, another session, not settled)
 changes how holding and ownership work: who holds what, and what moves together. Things inside
 things stay with this design. The two meet in the agent view (`views/add-to-view`), in the
 scene's `carried`, and in the rule that a store must be fixed, which this design removes in

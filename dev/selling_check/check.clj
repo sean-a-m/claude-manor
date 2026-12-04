@@ -1,5 +1,5 @@
 (ns selling-check
-  "A staged check of docs/selling-design.md phase 3: someone sent for to
+  "A staged check of docs/archived/selling-design.md phase 3: someone sent for to
   sell. It starts a claudeworth-small run under test-runs/ (:test? true),
   has Jessop recommend a market gardener to Fenwick at the fish stall (the
   real `recommend`: its judge, the people server and the writer), has

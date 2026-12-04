@@ -1,5 +1,5 @@
 ;; Default relation axes and tuning for pack-less worlds and setting packs
-;; that do not add their own axes (docs/relations-jev-design.md, section 4).
+;; that do not add their own axes (docs/archived/relations-jev-design.md, section 4).
 {:axes
  {:warmth  {:kind :bipolar  :min -10.0 :max 10.0 :default 0.0
             :bands [{:id :very-low  :enter -6.0 :exit -5.0}

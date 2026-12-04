@@ -1,6 +1,6 @@
 # Claudeworth phase 1: finishing and fixes (build brief)
 
-The continuation of `docs/claudeworth-phase1.md`. Read `AGENTS.md`, then that brief (scope and
+The continuation of `docs/archived/claudeworth-phase1.md`. Read `AGENTS.md`, then that brief (scope and
 decisions still apply), then this one. Where they differ, this one wins.
 
 ## State at handoff

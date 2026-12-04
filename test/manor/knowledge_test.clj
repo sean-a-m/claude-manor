@@ -1,6 +1,6 @@
 (ns manor.knowledge-test
   "Hidden things and who knows of them (manor.knowledge, phase 1 of
-  docs/hidden-knowledge-design.md), on a small world built from events here:
+  docs/archived/hidden-knowledge-design.md), on a small world built from events here:
   a hall, a passage and a hidden priest hole off the passage with a door
   between them, a chest lying in the priest hole with a letter in it, and a
   hidden dagger carried by Ada."

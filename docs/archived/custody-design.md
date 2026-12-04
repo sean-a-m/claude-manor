@@ -4,7 +4,7 @@
 phase in section 8 has its own status; update it as work lands.
 
 Read `AGENTS.md` first, then `src/manor/core/custody.clj` (`following.clj` before phase 1), "The held fixed thing" (5.3) of
-`docs/works-away-design.md`, decision 13 of `docs/fixtures-design.md`, and sections 4.6 and 13 of
+`docs/archived/works-away-design.md`, decision 13 of `docs/fixtures-design.md`, and sections 4.6 and 13 of
 `docs/archived/physical-status-design.md`. `docs/containers-as-stores-design.md` (another branch) touches
 the same views and judge scenes; section 7 says where the two meet.
 

@@ -331,10 +331,12 @@ pure request about a sight), 2c (wiring it into the engine).
   hidden subject the reader doesn't know. A reader judge's read is checked the same way.
 - **2b, which events are sights.** One rule, not a list of event types (no
   `move-noticed-request`, no `item-move-noticed-request`): `witnessed` keeps the events seen
-  by a set of people, that aren't words, and whose data names a hidden subject by value
-  (`knowledge/subjects-involved` walks the event's data and takes every string that is the id
-  of a hidden place or item; a thing inside a hidden container doesn't count). Moves, item
-  moves and work done to a hidden thing are therefore all covered.
+  by a set of people, that aren't words, and that name a hidden subject
+  (`knowledge/subjects-involved`; a thing inside a hidden container doesn't count). Moves, item
+  moves and work done to a hidden thing are therefore all covered. Since the architecture
+  simplification's Phase 4 each event type declares its subjects (`knowledge/subjects`, beside its
+  reducer) instead of the event's data being walked for ids, and the bystanders are
+  `manor.core.audience/onlookers`.
 - **2b, bystanders.** The event's audience less its actor, those asleep, hibernating or out of
   play (`attending?`, shared with talk), and the blind (`physical/can? :sight`, checked
   explicitly: the emit! filter keeps whoever an event is done to, and the request may be built
@@ -359,10 +361,9 @@ pure request about a sight), 2c (wiring it into the engine).
   phrases for idle bystanders; the production ones say `idle.md`.
 
 **Known, out of scope (not fixed):**
-- Four narrations print a name stored in the event's data, so an onlooker who doesn't know a
-  hidden thing can read its name in their window: `:item/added`, `:item/found`,
-  `:item/work-done` (`:gone`, `:absorbed`, `:made`) and a walk stopped at something between
-  (roadmap section C).
+- ~~Four narrations print a name stored in the event's data~~ (`:item/added`, `:item/found`,
+  `:item/work-done` and a walk stopped at something between). Fixed (roadmap C18): they name
+  things by id through the reader's names.
 - An onlooker who learns a place by watching still has the earlier line naming it as
   somewhere they don't know of in their window; later prompts name it.
 - An operator's `place!` is seen only where the person lands (`:visible-to` is the people

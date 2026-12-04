@@ -1589,12 +1589,13 @@ is next.
     follows the existing error/pause path, now with the attempt count in the error. Offline
     HTTP-stub tests cover recovery, unchanged requests, exhaustion and non-retryable errors;
     no paid calls were needed.
-18. **Some narrations name a hidden thing to an onlooker who doesn't know it.** Four
-    narrations print a name stored in the event's data instead of looking it up through the
-    reader's projection: `:item/added`, `:item/found`, `:item/work-done` (`:gone`, `:absorbed`,
-    `:made`) and a walk stopped at something between. An onlooker can then read the name of a
-    hidden thing they don't know of (docs/knowledge-jev-design.md, "Phase 2 as built").
-    *Fix:* name the thing by id through `narrate/names`, as the other narrations do.
+18. ~~**Some narrations name a hidden thing to an onlooker who doesn't know it.**~~ Done
+    (architecture simplification, Phase 4): `:item/added`, `:item/found`, `:item/work-done`
+    (`:gone`, `:absorbed`, `:made`, and what was fetched) and a walk stopped at something between
+    name things by id through the reader's `narrate/names`; a record between places that leads to
+    a hidden place the reader doesn't know reads as a neutral phrase. The name an event recorded
+    is only the fallback for an id the reader's world never had. Tested on
+    `test/fixtures/hidden.edn` (`test/manor/hidden_narration_test.clj`).
 19. **`made-review` and `place-review` read the real world.** The scene judge sees only what
     the worker knows (docs/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
     things a job made and the place reviewer are built on the world as it is, so a hidden thing

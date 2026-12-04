@@ -237,9 +237,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   -- features: what a household can do; each keeps its own judge beside it --
   features/
     hiring.clj     the positions that can be filled, place offers and posts, reputations, a contact's character (spend-time)
-    visits.clj     visits: invite, operator visits, the tick, calendar entries it manages, keeps-awake?,
+    visits.clj     visits: invite, operator visits, keeps-awake?, take-leave, views, install,
                    guests from elsewhere (away agents, arrival at the meeting place, take-leave, you.visit)
-    visits/        judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
+    visits/        lifecycle.clj: the record, times, calendar entries, events, the tick, making and cancelling;
+                   judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
     contacts.clj   contacts: `recommend {wanted for}` makes a contact (contacts/judge.clj: the recommendation judge),
                    `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
                    decline-place and send-away for someone sent for; its arrival situation and the rules section

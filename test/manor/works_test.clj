@@ -25,6 +25,7 @@
             [manor.core.space :as space]
             [manor.features.contacts :as contacts]
             [manor.features.visits :as visits]
+            [manor.features.visits.lifecycle :as visits-lifecycle]
             [manor.features.works :as works]
             [manor.features.works.away :as works-away]
             [manor.features.works.execution :as works-execution]
@@ -1766,7 +1767,7 @@
             (is (contains? (:visible-to (first evs)) "lady-claudeworth"))
             (is (< (.indexOf (mapv :type evs) :works/away) (.indexOf (mapv :type evs) :people/departed)))
             (is (= {:status :away :due-label "Monday 17 October at 13:30"} (select-keys wo [:status :due-label])))
-            (is (= (visits/round-of (:clock after) (java.time.LocalDateTime/parse "1904-10-17T13:30")) (:due wo)))
+            (is (= (visits-lifecycle/round-of (:clock after) (java.time.LocalDateTime/parse "1904-10-17T13:30")) (:due wo)))
             (is (= "Hale takes work work-1 away, with the Kitchen chairs, due back about Monday 17 October at 13:30."
                    (narrate/describe (first evs) (narrate/names after)))))
           (testing "the chairs are with the away Hale and at no place"

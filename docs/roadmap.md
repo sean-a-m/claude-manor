@@ -1322,7 +1322,7 @@ rare adjudicators, and the conversation early stop.
 
 ### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
 
-Phases 0 (docs cleanup), 1 (sequential rounds, `:simultaneous` deleted), 2 (post-commit observer cursor, one scene-judge path, `engine/mock.clj`) and 4 (event contract, C18) done; the rest not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
+Phases 0 (docs cleanup), 1 (sequential rounds, `:simultaneous` deleted), 2 (post-commit observer cursor, one scene-judge path, `engine/mock.clj`), 4 (event contract, C18) and 5 (projected judge view, C19) done; the rest not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
 codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
 coding agents hit thinking loops on cross-cutting changes because event data has no convention,
 events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7
@@ -1629,11 +1629,13 @@ Left:
     a hidden place the reader doesn't know reads as a neutral phrase. The name an event recorded
     is only the fallback for an id the reader's world never had. Tested on
     `test/fixtures/hidden.edn` (`test/manor/hidden_narration_test.clj`).
-19. **`made-review` and `place-review` read the real world.** The scene judge sees only what
-    the worker knows (docs/archived/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
-    things a job made and the place reviewer are built on the world as it is, so a hidden thing
-    can reach their prompts and, through their verdicts, a description others read.
-    *Fix:* build them on the worker's projection too, or decide that a review may see it all.
+19. ~~**`made-review` and `place-review` read the real world.**~~ Done (architecture
+    simplification, Phase 5): the scene judge's request is built from one projected view,
+    `manor.core.items.work/judge-view` on the worker's `knowledge/world-for`; the made review's
+    candidates and `inspect` read the same projection; the place reviewer sees a world without
+    any hidden subject (`place-review/public-world`, the hidden place under review kept), and a
+    reason naming one is left out of what happened. Verdicts are still applied to the world as
+    it is. Tested on `test/fixtures/hidden.edn` (`test/manor/judge_view_test.clj`).
 20. **A job's summary can name a hidden thing to onlookers.** The judge writes a free-prose
     summary (`:item/work-done`, `:person/acted-on`) that onlookers read as written; when the
     worker knows a hidden thing and the judge names it, someone who doesn't know it reads its

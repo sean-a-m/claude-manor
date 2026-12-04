@@ -112,9 +112,9 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mock-judge    (fn [ctx] {:tool :judge :args {..}})  ; optional, the judge in mock runs (see Items)
    :mock-steward  (fn [ctx] {:tool :steward :args {..}})  ; optional, the nightly steward in mock runs
    :mock-tidy     (fn [ctx] {:tool :tidy :args {..}})     ; optional, the tidy judge in mock runs (see Items)
-   :speaking-actions (fn [world speaker conv] actions)    ; optional free/query tools in conversations
+   :speaking-actions (fn [world speaker conv] actions)    ; optional tools for a line in conversations (not turn-ending)
    :mock-conversation (fn [ctx] {:tool :reply :args {..}})  ; optional, speaking turns in mock runs (see Conversations)
-   :mock-asked (fn [ctx] {:tool :come-along})               ; optional, answers to an :ask action in mock runs (see Kinds)
+   :mock-asked (fn [ctx] {:tool :come-along})               ; optional, answers to an asking (:react) in mock runs (see "Answers within the turn")
    :mock-conversation-judge (fn [ctx] {:tool :react :args {..}})  ; optional, the conversation judge in mock runs (see Inner state)
    :mock-decide (fn [request] {:question-id answer})           ; optional, decision models in mock runs (see Decision models)
    :offline-stubs {:bridge/name (fn [args ctx] result)}})
@@ -235,39 +235,40 @@ There is no game master: nothing in the world stands for the operator. Every par
 
 ### `:actions`
 
-Each action is a map. Each role's actions become that role's LLM tools.
+Each action is a map. Each role's actions become that role's LLM tools. The full spec is the
+docstring of `manor.actions`; `manor.actions/spec-schema` checks it (a closed map: a misspelt
+key fails `manor.actions-spec-test`, which checks every action a scenario can offer).
 
 ```clojure
 {:name    :dig                       ; tool name: plain keyword, [a-z0-9-], unique
- :doc     "Dig for the treasure where you are."
+ :doc     "Dig for the treasure where you are."   ; or (fn [world] text)
  :args    [:map [:depth [:int {:min 1 :max 3}]]]   ; malli schema, default [:map]
  :roles   #{:explorer}               ; or :all (every role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
- :kind    :final                     ; :final (default) | :free | :query | :act | :ask (| :converse, built in)
- :kind-for (fn [world actor args] kind) ; optional: the kind of this actor's call with these args, for
-                                     ; an action free with some and a query (visits' invite, a walk
-                                     ; past someone) or final (put-down of a person) with others; give
-                                     ; it both kinds' keys (:effect, :query-fn, :judge-job ...) and a :hint
- :ends-turn? (fn [world actor args result events] bool) ; optional, queries only: does this call
-                                     ; end the turn, as a final would? (the ruleset's travel)
+ :kind    :final                     ; :final (default) | :free | :act | :converse (built in only)
  :available? (fn [world actor] bool) ; optional: leave the tool out of this model step
  :valid?  (fn [world actor args] nil-or-reason-string)
- :admission :your/task ; optional final-action adjudicator, before any effects
- :effect  (fn [world actor args] [events])
+ :admission :your/task               ; optional adjudicator asked before anything happens
+ :effect  (fn [world actor args] [events])         ; what a plain action does
+ :run     (fn [world actor args services] {:events [...] :result r}) ; or: what it does
+                                     ; through the engine's services (below)
+ :react   (fn [world actor args result events] askings-or-nil)  ; optional: who answers at once
+ :handoff :react                     ; optional: the call's whole point is its :react
+ :ends-turn? (fn [world actor args result events] bool)          ; optional: decides per call
  :per-turn  1                        ; optional: at most this many accepted uses per turn, or
                                      ; (fn [world actor]) => n or nil (no limit)
  :limit-key :speech                  ; optional: actions with the same key share :per-turn
- :hint    "..."                      ; optional: replaces the kind's hint ("Ends your turn.") in the tool description
- :reply   (fn [world actor args] data)}   ; optional: the tool result instead of "ok" ("done" for a final),
-                                     ; from the world after the effect; a :final's only on a sequential turn
+ :leaves-occupation? true            ; optional: accepted, it doesn't end an interrupted occupation
+ :hint    "..."                      ; optional: replaces the kind's hint ("Ends your turn.")
+ :reply   (fn [world actor args] data)}  ; optional: the tool result (see Replies)
 ```
 
 **Which world each function gets** (hidden things, see "Hidden things" under World files): `:valid?`
 is called on the actor's projection (`manor.knowledge/world-for`: the world without the hidden
 things they don't know) and then on the world as it is, the first reason winning, so it must be
-pure. `:kind-for` and `:reply` receive the actor's projection. `:effect` and `:on-result`
-receive the world as it is, so events never record a half-seen world; an effect that finds a
-way for its actor asks for the path on their projection (the ruleset's `walk` and `travel`).
+pure. `:reply` receives the actor's projection. `:effect`, `:run` and `:on-result` receive the
+world as it is, so events never record a half-seen world; an action that finds a way for its
+actor asks for the path on their projection (the ruleset's `walk` and `travel`).
 
 **Roles and capabilities:** an agent gets an action as a tool when its `:roles` admits their role
 and, if it has `:needs`, their position gives that capability (`:capabilities` in
@@ -279,107 +280,170 @@ should ask the same way, `(manor.core.positions/capable? world id :architect)`, 
 
 **Availability within a turn:** agent turns start with the snapshot's tools,
 then refresh availability and capabilities from the live world between model steps. A free
-`walk`, a query result or a completed `converse` can therefore add or remove tools for the
+`walk`, an enquiry's result or a completed `converse` can therefore add or remove tools for the
 next call. Calls in one response still use the tools that response was offered, with current
-`:valid?` checks before effects. Refreshing never resets query/free limits, the step budget or
+`:valid?` checks before effects. Refreshing never resets per-turn limits, the step budget or
 turn completion. Reminders name the refreshed turn-ending tools. Speaking turns keep their
 separate, restricted line tools; Claudeworth's include `engage`, `accept-place` and `decline-place`
 (see Hiring), so a bargain can be struck on the lines where it's agreed.
 Tool ordering remains stable, with conditional tools last so the unconditional prefix stays
 cacheable; a change in availability still changes the conditional tail.
 
-**Kinds:**
+**Kinds:** `:kind` says only whether a call ends the turn and how it is shown to the model.
 
-| Kind | Ends turn? | When it applies | Notes |
-|---|---|---|---|
-| `:final` | yes | immediately | the normal action |
-| `:free` | no | immediately | notes, declining, small side moves |
-| `:query` | no | immediately; bridge or internal adjudication result comes back within the turn | either `:bridge` or `:adjudicate`; limited only by its own `:per-turn` (and the turn's `:max-steps`); no approval |
-| `:act` | yes | creates a pending request; runs after operator approval at the next round start | needs `:bridge` |
-| `:converse` | no | immediately; the engine runs a conversation within the turn | only the built-in `converse` (see Conversations) |
-| `:ask` | no | immediately; each person asked answers within the asker's turn | needs `:ask`; see "Asking within a turn" below |
+| Kind | Ends turn? | What happens |
+|---|---|---|
+| `:final` (default) | yes | the agent's action for the round, applied at once |
+| `:free` | no | applied at once; notes, looking, enquiries whose result goes back to the agent |
+| `:act` | yes | a real-world bridge with side effects: a pending request, run after operator approval at the next round start; needs `:bridge` |
+| `:converse` | no | the built-in `converse` only: the engine runs a conversation within the turn (see Conversations) |
 
-**Asking within a turn (`:ask`, `manor.engine.ask`):** an action that puts something to other
-people and gets their answers before the asker's next call. Its `:valid?` and `:effect` are
-ordinary (the effect is the asking itself, an event the others see). `:ask (fn [world actor
-args])` returns one map per person asked, in the order they answer: `:of` (their id), `:actions`
-(their answer tools, each `:final`, with ordinary `:valid?` and `:effect`; they also get
-`note`), `:closing` (the end of their request: what is asked and how to answer), `:unanswered`
-(events recorded when they give no answer in 3 calls, the cost limit is reached or the call
-fails; a failed call also asks the run to pause) and `:mock` (the mock's answer). Each answer is
-a short model call by the person asked, with their usual request (rendered for `:tools`, as a
-speaking turn's is) and only those tools; a human seat answers from the panel. It uses nobody's
-turn and touches nobody's occupation. The asker's tool reply narrates what they saw after the
-asking. Answers are logged in the llm log with `:asked {:by :action}` and shown so in the
-transcript; the cache report counts them with speaking turns. In mock runs the answer's context
-has `:asked {:by :action :mock}` and goes to the scenario's `:mock-asked`, else the asking's
-`:mock`; a policy handed in as `:llm-impl` must answer it itself. `:ask` actions may be offered on a line (`:speaking-actions`), where the line gets
-one more call. `ask-along` (Custody and following) is the one so far.
+Whatever the kind, an action may call out (`:run` or the shorthand), have others answer it
+(`:react`) or decide per call whether it ends the turn (`:ends-turn?`).
 
-**Reacting to a query (`:react`):** a query may name people who answer its result the same
-way. `:react (fn [world actor args result events])` gives askings in the shape `:ask` gives
-(or nil); `events` are the run's events since the query's `:on-result` was applied. Each
-person named answers at once, before the query's `:reply` is made, so the reply can say what
-they did (its `:events` include the answers'). It is asked again about the events those
-answers made, until it names nobody. An asking may carry `:turn {:begun? (fn [events])
-:actions [...]}`: once `begun?` is true of the events since it was put, the person's tools
-are `:actions` and their own ordinary ones (no conversation, no `:ask` action), under the
-run's `:max-steps`; free actions and queries leave an interrupted
-occupation set aside, and the turn-ending action that ends the answer ends it unless it is
-`carry-on` or `:leaves-occupation?` (and an answer given with none resumes it). An asking's `:mock` may be a function of the mock's ctx. An action marked
-`:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
-the one so far (a walker stopped on the way; see "Locations").
+**What a call does: `:effect` or `:run`.** A plain action has an `:effect`, a pure function
+returning events. An action that needs the engine's I/O within the turn (a bridge, an
+adjudicator, the decision model, the scene judge) has a `:run` instead:
+`(fn [world actor args services] {:events [...] :result r})`. The engine emits the returned
+`:events` (actor filled in) and the result goes to `:reply` (or back as JSON). `services`:
+
+- `(bridge bridge-id args)`: the bridge's data; the call is recorded operator-only.
+- `(adjudicate task-id args)`: the registered adjudicator's checked verdict (see "Adjudicators" below).
+- `(decide who state questions ctx)`: the run's decision model's checked `:answers` (see
+  "Decision models").
+- `(recent)`: the caller's own last ten narrated lines (`recent/lines`), for a judge that reads
+  what they mean (the invitation judge); `(events)`: the run's events so far, each read through
+  `manor.recent` by its own visibility.
+- `(world)`: the live world, for a `:run` that checks again after a model call.
+- `(judge-job job work outcome-events-fn)`: the scene judge judges the job and applies its
+  outcome, `(outcome-events-fn world judged)`, at once; returns `{:verdict :failure :job :work
+  :events}` (the work judge's `act-on`; see "Immediate acts").
+
+Every service checks the run's cost cap first and throws on failure. A `:run` must not mutate
+anything or do I/O itself. Its calls are made outside the world's lock, so the world may have
+changed when they return: build the events on `(world)` and check again whatever they rely on
+(the ruleset's `walk` checks that the walker is still where they set off from, on the same path).
+Services may emit their own records while it runs; its `:agent/moved` events wake hibernators as
+any action's do. A thrown exception is a failed enquiry: an operator-only `:adjudication/failed`
+event and the reply `error: The enquiry failed; try again later.` (or the adjudicator's
+`:failure-reply`), with no events. An action may keep an `:effect` beside its `:run` for a plain
+outcome its `:run` gives when it needs no service (`walk` and `travel` do, for a move nobody is
+asked about). `manor.features.hiring/recommend!` is a longer example: generate a record, write a
+public appearance from visible fields, polish privately, and obtain a private sampled reputation.
+
+```clojure
+{:name :consult-almanac
+ :kind :free :hint a/query-hint
+ :doc "Ask the almanac what the season holds."
+ :run (fn [world actor _ {:keys [bridge adjudicate]}]
+        (let [raw (bridge :almanac/season {:date (get-in world [:state :date])})
+              verdict (adjudicate :almanac/summarise {:raw raw})]
+          {:result (:summary verdict)
+           :events [{:type :almanac/consulted :visible-to #{actor}}]}))
+ :reply (fn [_ _ _ {:keys [result]}] result)}
+```
+
+**The shorthand: `:bridge` or `:adjudicate`.** A `:free` action that calls one bridge or one
+adjudicator needs no `:run`:
+
+```clojure
+{:name :check-forecast
+ :kind :free :hint a/query-hint
+ :doc "Check the weather forecast for the next three days."
+ :bridge      :open-meteo/daily                        ; key in :bridges, or
+ ;; :adjudicate :your/task                             ; key in :adjudicators
+ :bridge-args (fn [world actor args] bridge-args)      ; default: the action args
+ :on-result   (fn [world actor args result] [events])} ; optional, on the world after the call
+```
+
+The engine makes the call (a bridge's as a `:bridge/called` event the caller sees, its cost
+counted), then emits the `:on-result` events. A failed adjudication replies its `:failure-reply`
+or `error: The enquiry failed; try again later.`; a failed bridge replies its error. An action
+has at most one way of calling out: `:run`, `:bridge` or `:adjudicate`. An `:act` uses `:bridge`,
+`:bridge-args` and `:on-result` too, once the operator approves: `:valid?` runs when the request
+is made, not when it is executed, and `:on-result` events should set `:actor` explicitly.
+
+Give a free action that returns information it calls out for `:hint a/query-hint` (the
+`docs/hints/query.md` hint text), so the model knows it gets an answer and its turn goes on.
+The hint is only text: the kind stays `:free`.
+
+**Answers within the turn (`:react`, `manor.engine.ask`):** any action may name people who
+answer it at once, within the caller's turn, once it has succeeded.
+`:react (fn [world actor args result events])` returns askings, one per person, in the order
+they answer, or nil for nobody; `events` are the run's events from the call's start. Each asking:
+`:of` (their id), `:actions` (their answer tools, each `:final`, with ordinary `:valid?` and
+`:effect`; they also get `note`), `:closing` (the end of their request: what is asked and how to
+answer), `:unanswered` (events recorded when they give no answer in 3 calls, the cost limit is
+reached or the call fails; a failed call also asks the run to pause) and `:mock` (the mock's
+answer, or a function of the mock's ctx). Each answer is a short model call by the person asked,
+with their usual request and only those tools; a human seat answers from the panel. Answers are
+logged with `:asked {:by :action}` and shown so in the transcript; in mock runs the answer's
+context has `:asked {:by :action :mock}` and goes to the scenario's `:mock-asked`, else the
+asking's `:mock`; a policy handed in as `:llm-impl` must answer it itself. `:react` is asked again
+about the events those answers made, until it names nobody, so it names people only for the
+events that call for them. The answers come before the call's `:reply` is made, so the reply can
+say what they did (its `outcome`'s `:events` include theirs).
+
+An asking may carry `:turn {:begun? (fn [events]) :actions [...]}`: once `begun?` is true of the
+events since it was put, the person's answer becomes a turn of their own (`:reaction-turn`, below)
+whose tools are `:actions` and their ordinary ones (no conversation and no `:handoff` action).
+`ask-along` (Custody and following) asks with plain answers; the ruleset's `walk` and `travel`
+ask a stopper with a `:turn` (see "Locations").
+
+**`:handoff :react`:** give it to an action whose whole point is others' answers (`ask-along`).
+A turn mode that runs no `:react` answers doesn't offer it at all. An action whose `:react` is
+incidental (a walk that may meet a stopper) leaves it out: it is offered everywhere, and where
+the mode runs no answers nobody is asked. `:handoff` takes only `:react`, and only with a `:react`.
+
+**`:ends-turn?`:** without it, `:kind` decides (`:final` and `:act` end the turn). With it,
+`(fn [world actor args result events])` decides for each call, after the call ran and everyone
+its `:react` named has answered (`events` from the call's start). A call that ends the turn this
+way was applied when made, so the turn isn't forfeited and no reminder is sent; an interrupted
+occupation ends as with any turn-ending action. Give such an action `:kind :final`, so its tool's
+hint and the reminders name it among the turn-ending tools (the ruleset's `travel`, which ends
+the turn unless it was stopped before its leg). An action that ends the turn only in a rare case
+may stay `:free` with a `:hint` that says so: `put-down` ends it only when it lets go of a person.
 
 **Turn modes:** every model or human turn runs in one of four modes, data in
-`manor.engine.turn/modes`: `:turn` (an agent's own turn: the run's `:max-steps`, may run a
-conversation and answers; any accepted action ends an interrupted occupation, a forfeit
-resumes it), `:speaking` (a line: 10 calls, may run answers, never touches an occupation),
-`:answer` (an answer to an asking: 3 calls, nothing runs within it, never touches an
-occupation) and `:reaction-turn` (an answer to an asking with a `:turn`: the run's
-`:max-steps`, nothing runs within it, only its turn-ending action ends an interrupted
-occupation, and none resumes it). The occupation policies are applied by
-`manor.engine.resolve/apply-occupation-policy!`; `carry-on` and `:leaves-occupation?` actions
-never end an occupation.
+`manor.engine.turn/modes`. A mode fixes its step limit, which handoffs (a conversation, others'
+answers) may run within it, and its occupation policy:
 
-**A query that ends the turn (`:ends-turn?`):** asked once the query's `:on-result` is applied
-and everyone its `:react` named has answered, with `events` the run's events since; when true
-the turn is over as after a final. The call goes into the turn's `:finals`:
-it was applied when called, so the turn isn't forfeited and no reminder is sent; an occupation set aside ends as with any
-turn-ending action. Give such an action `:kind :final` (its tool's hint and the reminders'
-list of turn-ending tools) and a `:kind-for` that makes it a query when it asks. The ruleset's
-`travel` is the one so far.
+| Mode | Is | Model calls | Runs within it | Interrupted occupation |
+|---|---|---|---|---|
+| `:turn` | an agent's own turn | the run's `:max-steps` | `converse`, `:react` answers | `:end-on-action` |
+| `:speaking` | one line in a conversation | 10 | `:react` answers | `:preserve` |
+| `:answer` | an answer to an asking | 3 | nothing | `:preserve` |
+| `:reaction-turn` | an answer to an asking with a `:turn` | the run's `:max-steps` | nothing | `:end-on-final` |
 
-**Per-turn limits:** `:per-turn n` caps how often an action can be used in one turn; it suits
-free and query actions (a turn has only one final action anyway). Only accepted uses count: a call
-rejected by `:valid?` or with bad arguments leaves the limit untouched. Actions with the same
-`:limit-key` (by default each action's own `:name`) share one count. Once it's spent, a further
-call gets `rejected: you can use say or whisper only once per turn; take your turn-ending action
-now, and use them again next turn`. The tool description ends with "Once per turn." or "At most n
-times per turn."; say in the `:doc` which other actions share the limit. The count is turn state,
-not world state, so it leaves no events and replay is unaffected. A `:per-turn` function of the
-world and actor gives a limit that depends on who is acting now (Claudeworth's `walk` uses
-`physical/walks-per-turn`: 3 with movement impeded, else none); it isn't told in the tool
-description, so say it in the rules.
+The policies (`manor.engine.resolve/apply-occupation-policy!`): `:end-on-action`, any accepted
+action ends an interrupted occupation, and a turn that ends with no accepted turn-ending action
+resumes it; `:end-on-final`, only the turn-ending action ends it, and a forfeit resumes it;
+`:preserve`, nothing touches it. `carry-on` and actions with `:leaves-occupation? true` never end
+it (their own effect resumes it, or they have nothing to do with it).
 
-Every model call in a turn counts towards `:max-steps` (default 40): free and query actions, and
-retries after an error or rejection. A turn with no turn-ending action by then is forfeited. To
-avoid that, the engine reminds an agent with no turn-ending action yet, after its second call and
-again before its last, naming the turn-ending actions it has.
+**Limits:** `:per-turn` and `:max-steps` are the only ones. `:per-turn n` caps how often an
+action is used in one turn; it suits non-final actions (a turn has only one turn-ending action
+anyway). Only accepted uses count: a call rejected by `:valid?` or with bad arguments leaves the
+limit untouched, and a failed enquiry that replies an adjudicator's `:failure-reply` counts as
+used. Actions with the same `:limit-key` (by default each action's own `:name`) share one count.
+Once it's spent, a further call gets `rejected: you can use say or whisper only once per turn;
+take your turn-ending action now, and use them again next turn`. The tool description ends with
+"Once per turn." or "At most n times per turn."; say in the `:doc` which other actions share the
+limit. The count is turn state, not world state, so it leaves no events and replay is unaffected.
+A `:per-turn` function of the world and actor gives a limit that depends on who is acting now
+(Claudeworth's `walk` uses `physical/walks-per-turn`: 3 with movement impeded, else none); it
+isn't told in the tool description, so say it in the rules.
 
-Query and act actions also take:
-```clojure
- :bridge      :open-meteo/daily                          ; key in :bridges
- :bridge-args (fn [world actor args] bridge-args)        ; default: the action args
- :on-result   (fn [world actor args result] [events])    ; optional
-```
-For query actions the bridge result is returned to the model as JSON. `:effect` is not used.
-For act actions, set `:actor` explicitly on `:on-result` events. `:valid?` runs when the request is
-made, not when it is executed.
+Every model call in a turn counts towards its mode's step limit (`:max-steps`, default 40, for
+an agent's own turn): every call, and retries after an error or rejection. A turn with no
+turn-ending action by then is forfeited. To avoid that, the engine reminds an agent with no
+turn-ending action yet, after its second call and again before its last, naming the turn-ending
+actions it has.
 
-#### Internal adjudication queries
+#### Adjudicators
 
-A query can use `:adjudicate :your/task` **instead of** `:bridge`. Register its adapter in the
-scenario:
+An action reaches an adjudicator through the `:adjudicate :your/task` shorthand, a `:run`'s
+`adjudicate` service or `:admission :your/task`. Register its adapter in the scenario:
 
 ```clojure
 :adjudicators
@@ -396,7 +460,7 @@ context needed for that judgement; never dump the world or unrelated private sta
 The engine adds `:role :adjudicator`, `:task` and `:step` (attempt 0–3) to that context.
 A request may return its own `:check` closure (overriding the adapter's checker) to check
 against its narrow scene. It may instead return `{:result checked-data}` for a deterministic
-answer: no model call is made, and that result goes straight to `:on-result`. With `:items`
+answer: no model call is made, and that result is the verdict. With `:items`
 enabled the engine registers `item-find/adjudicators` automatically; scenario adapters override
 entries with the same key.
 
@@ -409,7 +473,7 @@ feed a judge what it found. Every run has one: it is required. It is always reac
 OpenRouter, `:pi` runs included, so a real run needs `MANOR_OPENROUTER_API_KEY` once something
 decides (the client is made on the first call, so a run that never decides needs no key); a
 `:mock` run uses the free mock below. The ruleset's `walk` asks one when someone where the walker
-is, on the way or where they are going might stop them (see "Locations"; `docs/archived/traversal-design.md`). A composed query asks
+is, on the way or where they are going might stop them (see "Locations"; `docs/archived/traversal-design.md`). An action's `:run` asks
 through its `services`' `decide`.
 Code asks with `(manor.engine.models/decide! run who state questions ctx)`:
 
@@ -443,24 +507,17 @@ supplies the tool name and raw-argument checker. The work judge uses the same ru
 but keeps its own prompts and domain checks (round-start work and immediate `act-on`), as does the
 conversation judge (see Inner state).
 
-Only a checked `:verdict` (or the request's direct result) reaches the action's `:on-result`
-and the caller's JSON tool reply.
-The callback returns events with `:actor` filled in automatically. Record everything that must
-persist as events here; replay never calls the model. A valid negative answer is a verdict too.
-Repeated invalid output or provider failure runs no callback: the caller gets a neutral error,
+Only a checked `:verdict` (or the request's direct result) reaches the shorthand's `:on-result`,
+the `adjudicate` service's caller and the tool reply. Record everything that must persist as
+events; replay never calls the model. A valid negative answer is a verdict too.
+Repeated invalid output or provider failure gives no verdict: the caller gets a neutral error,
 and an operator-only `:adjudication/failed` event records the task/caller/reason. There is no
 arbitrary model-to-world patch. An adapter may set `:failure-reply` to neutral in-world text
 instead of the default enquiry error. An invocation returning this neutral reply counts as an
 accepted use for `:per-turn`.
 
-A query action may supply `:reply (fn [world actor args result] data)`, called after its
-`:on-result` events. `world` is the resulting world; `result` is the checked/direct result with
-`:events` added: the stamped `:on-result` events actually emitted (not usage or bridge events).
-Return a string as is, or other data as JSON. This lets a tool report an allocated item id
-without exposing internal odds. With no `:reply`, queries still return their result as JSON.
-
 Every returned model response and its usage are logged under `adjudicator/<namespace>/<task-name>` and
-count toward the normal run cost cap. One action invocation uses one query slot even if the
+count toward the normal run cost cap. One action call is one use for `:per-turn` even if the
 adjudicator needs a correction. In mock runs the registered `:mock` handles these calls,
 separately from character `:mock-policy`; supply a responder for every task used offline.
 
@@ -482,7 +539,7 @@ sets its goods down where the sale is made, with no `:waiting` marker. A shop sa
 leaves the world. `send-up`, deliveries, couriers, the shop books and `kept-shops` still go by the
 `:shop-clerk` capability and the position's workplace. It refuses unsuitable stock before pricing. The checked
 response creates a buyer-bound quote for each line of a request (`quote-goods {for goods}` takes
-up to 10 lines `{item amount deliver?}` in one appraisal and one query; its `:reply` tells the clerk each quote id or
+up to 10 lines `{item amount deliver?}` in one appraisal and one call; its `:reply` tells the clerk each quote id or
 refusal). `amount` is free text, at most 40 characters, the amount as the customer put it ("a stone",
 "2 lb", "3"); the appraiser sees `{item amount}` and gives back, for an available line, `qty` (a
 whole number, 1 to 20) and `unit` that express it, a stone of sugar as 14 × `1 lb` or 1 × `1 stone`,
@@ -605,8 +662,8 @@ conversation judge's scene, and `judges/conversation-orders.md` to its instructi
 **`send-up {items? goods? for? within-hours?}`** is the shop's keeper's tool for sending goods
 up whenever they choose: from their own shop (`shop/sending-reason`: someone who can keep a
 shop, at a general store with a delivery profile, open or not, since `due-round` moves a late
-order to the next opening), with or without the customer there. It's a `:query` (the
-`:shop/send-up` adjudicator). It takes either or both of:
+order to the next opening), with or without the customer there. It's a free action that calls
+the `:shop/send-up` adjudicator and returns its result. It takes either or both of:
 
 - `items`, goods bought and left at the shop (up to 10, each once, shown as waiting at this
   shop, with nothing in them), due within `within-hours`, 1 to `deliveries/send-up-max-hours`
@@ -633,7 +690,7 @@ when due with nothing to make up, pack or carry. At a shop without a profile it'
 doesn't send goods out; hand them over when they're collected"). Claudeworth's
 `speaking-actions` offers `send-up` on a line to the keeper of a delivering shop at it, as it
 offers `buy` to a customer with unspent quotes at the shop, so "he'll have it up within the
-hour" can be done as it's said. A line may use each query tool once, so the keeper can quote
+hour" can be done as it's said. A line may use each tool that calls out once, so the keeper can quote
 the counter goods and send up a line refused as too much to carry before speaking.
 
 The `deliveries/arrivals` system, at round start, adds each due order's parcel
@@ -667,37 +724,29 @@ they're a guest here (`visitors/visiting?`), who decides for himself. With no ro
 under the agent cap, or a retired courier, the goods come without one; a person made but not
 yet spawned is kept for the next delivery.
 
-#### Composed queries
-
-A query needing several dependent bridge/adjudicator calls may supply
-`:query-fn (fn [world actor args services] result)` instead of `:bridge` or `:adjudicate`.
-`services` contains four engine-owned callbacks: `(bridge bridge-id args)` returns bridge data;
-`(adjudicate task-id args)` builds the registered request and returns only a checked verdict;
-`(decide who state questions ctx)` asks the run's decision model (`models/decide!`, see
-"Decision models") and returns its checked `:answers`;
-`(recent)` returns the caller's own last ten narrated lines (`recent/lines`, their own
-view), for a judge that reads what they mean (the invitation judge).
-They throw on failure, check the run budget before each component, and record all calls and
-usage. Intermediate bridge events are **operator-only**, not visible to the calling character.
-Composed adjudicators use `:judge-model` like the rest, and character writers (`:writer? true`)
-the run's `:model`. One composed action uses one query slot; each adjudicator allows four total attempts.
-
-The function must not mutate world state or do I/O directly. Its calls are made outside the
-world's lock, so the world may have changed when they return: `:on-result` gets the world as it
-is then, and should check again whatever it relies on (the ruleset's `walk` checks that the
-walker is still where they set off from, on the same path). Its result goes to the usual
-`:on-result`, whose `:agent/moved` events wake hibernators as a free action's do, and its `:reply` should project only what the caller may know. An exception
-emits an operator-only `:adjudication/failed` and returns a neutral error without running
-`:on-result`. `manor.features.hiring/recommend!` is the example: generate a record, write a public
-appearance from visible fields, polish privately, and obtain a private sampled reputation.
-
 #### Replies and arguments
 
-An accepted free action replies `"ok"`, or, if it has a `:reply`, whatever that returns: a string
-as is, anything else as JSON. `:reply` is called with the world after the action's effect (if it
-has one), so it can report what changed or simply show something (`look`). A rejected action
-still replies `rejected: <reason>`. The reply goes only to the caller and is kept in the llm log;
-it isn't an event, so anything that must be remembered or replayed belongs in `:effect`.
+**Replies.** Without a `:reply`, an accepted call replies its result as JSON when it has one
+(a `:run` or the shorthand), else `"ok"` for one that doesn't end the turn and `"done"` for one
+that does; an `:act` replies that it waits for the operator. `:reply` has one signature per form:
+
+- a plain `:effect` action: `(fn [world actor args] data)`;
+- an action with `:run`, `:react` or the shorthand: `(fn [world actor args outcome] data)`, where
+  `outcome` is `{:result r :events [...]}`: the stamped events emitted since the call began (for
+  the shorthand, its `:on-result` events; with `:react`, the answers' events too).
+
+`world` is the world after the call, as the actor knows it, so a reply can report what changed
+(an allocated item id) or simply show something (`look`) without exposing internal odds. A string
+is sent as is, anything else as JSON. The reply goes only to the caller and is kept in the llm
+log; it isn't an event, so anything that must be remembered or replayed belongs in the events.
+
+Refusals and errors:
+
+- `rejected: <reason>`: the call was refused and nothing happened: a `:valid?` reason, an
+  `:admission` that didn't allow it, a spent `:per-turn` limit, a tool not offered in this turn.
+- `error: ...`: only for malformed arguments (`invalid arguments: ...`), an unknown tool, and a
+  failed enquiry (`error: The enquiry failed; try again later.`, unless the adjudicator has a
+  `:failure-reply`).
 
 **Arguments:**
 - Use plain malli types that convert to JSON Schema: `:string`, `:int`, `:double`, `:boolean`,
@@ -949,7 +998,7 @@ A system needing several dependent calls out, or model calls, gives `:compose` i
  :tick (fn [world compose-response] [events])}           ; pure, as always
 ```
 
-`services` are those of a composed query ("Composed queries"): `bridge` and `adjudicate`,
+`services` are those of an action's `:run` (see `:actions`): `bridge` and `adjudicate`,
 with the run's budget checked before each call and every call recorded, as agent `"system"`
 (adjudicators use `:judge-model`, character writers the run's `:model`). `compose-response` is `{:result r}`, or `{:error msg}`
 if compose threw, which also records an operator-only `:adjudication/failed`. Compose runs
@@ -1040,13 +1089,13 @@ When `:init` returns `:space`, the engine provides:
   meets nobody who could stop the walker, and no record of what lies between two places on its
   way (see "What lies between places" below); with someone (`traversal/asks?`: in the place left, a
   place passed through or the destination, busy, awake, not hibernating or interrupted,
-  conscious, alive and not of the walker's party) its `:kind-for` makes it a query (counted against its own `:per-turn`). It
+  conscious, alive and not of the walker's party) its `:run` (counted against its own `:per-turn`)
   asks the decision model once (`"decision/traversal"`, one noul per candidate; the ctx gives a
   mock `:question-of`, candidate id to question id). The state names each place's `walk`
   (`"leaving"`, `"passing through"`, `"entering"`) and gives the walker and every candidate
   `recent`: what that person lately saw (this round and the one before, at most 15 lines, the
   narrated lines their own prompt shows; `traversal/recent-rounds`, `recent-cap`), read through
-  the query's `services` `(events)`. The state also gives the walk's `route`, the names
+  the `:run`'s `services` `(events)`. The state also gives the walk's `route`, the names
   of its places in the order walked. The judge asks whether the candidate would halt the walker as the
   walk meets them, for either of two kinds of reason: this route makes a movement they have
   reason to prevent (not simply whether the walker is welcome; denying access does not imply
@@ -1089,7 +1138,7 @@ When `:init` returns `:space`, the engine provides:
   `:traversal/kept` (same data) and sets the stopper's activity aside as an interruption
   does (`:agent/interrupted`, `:by` the walker); the answer then goes on as a turn of the
   stopper's own (the asking's `:turn`), with their ordinary tools (no conversation, no
-  `:ask` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps`.
+  `:handoff` action), `let-pass` and the reaction's own `pass`, under the run's `:max-steps`.
   `stop-them` stays among those tools though it is spent (a second call is
   refused by its `:per-turn`), and its reply repeats any words said with it and says they were
   heard: a model that no longer finds the tool it just called takes the call for a failure and
@@ -1144,7 +1193,7 @@ Helpers for your actions and views:
 
 **Finding people** (`manor.judging.find-person`, used by Claudeworth): add
 `find-person/action` to your actions; it asks the run's decision model, so it needs no adjudicator.
-`find-person {who}` is a `:query` (once per turn), offered
+`find-person {who}` is free and returns its result at once (once per turn), offered
 wherever the agent has a place. `who` (1-80 characters) describes the person in the seeker's own
 words. One decision call (`"decision/find-person"`, `find-person/request`) has as its state the
 seeker (name, position, nature, situation, place, sight, last 15 notes and last ten narrated
@@ -1188,7 +1237,7 @@ from ..."), preceded by `:agent/freed` (`:by` the custodian) for one who was bus
 and is judged on the time done. A follower who isn't in the place the mover leaves gets
 `:stopped-following` (`:apart`, seen only by them); one asleep, hibernating, travelling or whose
 movement can't make the journey (`physical/movement-reason`) is left behind (`:left-behind`, seen
-by everyone there), and so are their followers. `ask-along {who, text?}` (an `:ask` action, once
+by everyone there), and so are their followers. `ask-along {who, text?}` (free, `:handoff :react`: its answers are its point; once
 a turn, also in `custody/actions` and so on a line) asks up to 3 people here to come along: it
 needs each of them able to be drawn into talk (`conversation/reason-not-drawn-in`), not already
 following the actor, and not followed by the actor; `text`, if given, is said aloud
@@ -1306,7 +1355,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   destination or the next timed leg; a longer leg leaves the traveller in transit to its far
   end. Its candidates are a walk's on that stage's path (people in the place left, places
   passed and the place entered, records on every step including the leg), but nobody at the
-  far end of a long leg. With none, `travel` is an ordinary `:final`, with no call; with some, its `:kind-for` makes it a query that asks the decision model once, stops the traveller as a walk
+  far end of a long leg. With none, `travel` is its plain leg (its `:effect`), with no call; with some, its `:run` asks the decision model once, stops the traveller as a walk
   stops a walker (in a person's place, before a record), has the person who stops them react
   as for a walk (let pass, they go on along the stage, over the leg too), and ends the turn
   (`:ends-turn?`) once they are past the stage's walkable start; stopped before the leg, they
@@ -1499,7 +1548,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
      :people [{:name "Hale" :doing "dusting the china cabinet"
                :carrying [{:id "pocket-notebook" :name "Pocket notebook" :desc "..." :aspects {:amount "half full"}}]}]}
     ```
-  - `find {what}`: once per turn, counts as a query; see Finding below.
+  - `find {what}`: once per turn, free, returns its result at once; see Finding below.
   - `take {item}`: the item lies where you are, directly or in a container (at any depth, open
     or closed, without opening it first), and isn't fixed. Taking something you don't own is
     allowed; everyone here sees it.
@@ -1804,7 +1853,7 @@ shows it or marks that it's there; judges are shown `written: true` and never th
   here, inside something here at any depth). The reply gives what it says; those present see
   `:item/read` ("Ada reads the letter."), never the words. It is free when the thing has `:text`
   or a `:summary-cache`, `:per-turn 4`. A thing with neither (a written character, a ledger, a
-  letter made by `spend-time`) makes it a query (`:kind-for`)
+  letter made by `spend-time`) is asked through its `:run`
   to the reader judge (`:items/read`), which is shown the reader's whole agent record (every
   field, so new ones reach it), their position and place, the thing (name, desc, aspects, owner,
   what it's in, who carries it, and for a written character the contact's name, line and
@@ -1837,7 +1886,7 @@ here, and taking it is the searcher's own `take` (free within the turn), seen as
 taking a shop's goods unpaid or another person's things is visible to whoever is there.
 Everyday things merely used in work need no finding: name them in `doing` instead. `what` is
 1–60 characters. Offered with `:items` wherever you have a place, not while travelling; it does
-not end the turn, but is a `:query` and has `:per-turn 1`.
+not end the turn; it calls out through `:run` and has `:per-turn 1`.
 It works everywhere, places of trade included (the `:find-allowed?` hook and Claudeworth's
 `:find-everywhere?` option were removed with the redesign: they existed only because finding
 used to hand things over).
@@ -2313,14 +2362,14 @@ classification has not yet been checked.
 #### Immediate acts: `act-on`
 
 Opt in with `:items {:act-on? true}` (Claudeworth does). `act-on {on, with?, doing}`
-is a final action, not a query or an occupation. `on` names 1–3 other people here, alive or
+is a final action, judged at once, not an occupation. `on` names 1–3 other people here, alive or
 dead; `with` names up to 2 items here or carried by the actor; `doing` has the same bounds
 as `spend-time`. The actor must be alive, conscious and at a place. Bound hands, a gag or
 blindness do not forbid an act: the judge sees the statuses and decides what is possible.
 Use it for immediate acts on people (seizing, binding, freeing, striking, searching, reviving);
 use `spend-time` for longer care. Work's effects still wait until it ends.
 
-The final action's `:judge-job` hook builds a deterministic `"act-<seq>"` job-like map with
+Its `:run` calls the `judge-job` service with a deterministic `"act-<seq>"` job-like map with
 `:act? true`, people from `on`, focus from `with`, and the actor's place. The work judge is
 called inside the turn, before the next actor, with "An immediate act, a few minutes", no
 time-worked line, and the usual luck roll. The judged people's `carrying` lists item ids and
@@ -2353,11 +2402,11 @@ refuse something built into the house, pointing to a `remove` work; a failed att
 leaves `moved` out. Its job carries `:custody :take`, which adds a line to
 the judge's activity (`judges/custody-take.md`) saying to put each in the actor's charge with
 `moved` if it succeeds. **`put-down {item, doing?}`** naming a person the actor has taken lets
-go of them: its `:kind-for` makes that call final, and `resolve` judges it (`:judge-job`, job
+go of them: that call is judged through its `:run` (the `judge-job` service, job
 `:custody :let-go`, `judges/custody-let-go.md`, `doing` defaulting to `custody/letting-go.md`);
 a fixed thing in the actor's custody is set down the same way, judged (its job's `:items`,
 `doing` defaulting to `custody/setting-down.md`), and stays fixed where it is set down; an
-ordinary thing is put down free, as before. A follower can't be put down. `give` and `put-in`
+ordinary thing is put down free. Its `:ends-turn?` ends the turn only for the judged call. A follower can't be put down. `give` and `put-in`
 refuse a fixed thing someone has with `custody/fixed-carried.md` (set it down with `put-down`),
 and `take` refuses any fixed thing, even from a helpless person (whose fixed things may be taken
 hold of). In views a fixed thing in someone's custody is in their `you.carrying` with `heavy:
@@ -2879,7 +2928,7 @@ in `:init`:
   hidden things lying in it.
 
   **What agents are shown.** Every agent prompt (the turn request, speaking turns, answers
-  to an `:ask`, the plain interface's interpreter) is built from the world as that person
+  to an asking, the plain interface's interpreter) is built from the world as that person
   knows it (`knowledge/world-for`): a hidden place or thing they don't know of isn't in it,
   nor are routes to an unknown place or what lies in it. A hidden thing they do know of is
   shown with `hidden: true` (the place they are in, an exit, the place list, a thing here, a
@@ -2892,8 +2941,7 @@ in `:init`:
 
   **What agents can do.** An action is checked first on the world as its actor knows it and
   then on the world as it is (`a/check`), so a hidden place or thing they don't know of is
-  refused as one that doesn't exist; its reply is made from what they know (`a/reply`), and
-  so is its kind (`:kind-for`). A walk or a travel finds its way on the mover's map: a route
+  refused as one that doesn't exist; its reply is made from what they know (`a/reply`). A walk or a travel finds its way on the mover's map: a route
   never goes through a place they don't know, so a known place reachable only through an
   unknown one is listed and can't be walked to (accepted by design). Whoever goes along
   (followers, people taken) goes where their leader goes and learns a hidden place by
@@ -2917,7 +2965,7 @@ in `:init`:
   (`:knowledge/learned`, re-checked on the live world after the call, so nobody learns twice
   and a thing hidden again since isn't learned). A conversation's lines are judged once, at
   its end, all together (`judges/check-conversation-knowledge!`, beside the relations
-  update), and not one by one; other words after the action, query or asking that made
+  update), and not one by one; other words after the action or asking that made
   them (`judges/check-events-knowledge!`, run by `judges/flush-observers!` on every event
   once), outside the world's lock. Nothing is asked once
   the run's cost limit is reached or when a conversation was cut short; a failed call
@@ -2949,7 +2997,7 @@ in `:init`:
   ends) get a request for each place. Each bystander is described with what they are doing
   (their activity, or `decisions/knowledge/idle.md`). It is checked by
   `judges/check-events-knowledge!` through `judges/flush-observers!`, which gives it every
-  event once, from a cursor on the run: after an action, a query or an asking, each job as it
+  event once, from a cursor on the run: after an action or an asking, each job as it
   ends, a turn, once a round over everything else the round emitted before turns (journeys
   arriving, routines, the tidy judge, the steward, approved bridges, systems, place reviews),
   at the round's end, and after each operator command, always outside the lock, with the same cost limit and failure handling as talk.
@@ -3805,7 +3853,7 @@ invitation judge, which matches someone in the world or writes someone new.
   `:here` → `:ended`, or `:lapsed` / `:cancelled`. The operator sees it in the world state.
 - **`invite {by, who | person, date time stay reason? via? bedroom?}`** is once a turn. With `who`
   (an id) it's free and calls nothing; with `person` (at most 300 characters, who they are in the
-  inviter's words) it's a query (`:kind-for`; see Actions). Exactly one of the two. Its tool description and `visits/rules` tell inviters to give
+  inviter's words) its `:run` asks the invitation judge (see Actions). Exactly one of the two. Its tool description and `visits/rules` tell inviters to give
   the person's name whenever they know it, with how they stand to them ("my father, Sir Henry
   Vane", not just "my father"); a description without a name is still accepted. Checks are
   structural, with reasons that say what to do: the guest exists, isn't you, dead, retired, or
@@ -3824,7 +3872,7 @@ invitation judge, which matches someone in the world or writes someone new.
   inviter and the messenger).
   In person needs speech and a conscious guest who can hear. With speech impeded, only muffled
   noise is emitted: no visit or calendar entries are made, and the reply says no invitation was
-  arranged (with `person`, no judge is called). Disabled speech is refused before the query.
+  arranged (with `person`, no judge is called). Disabled speech is refused before the judge is asked.
   Post and messenger retain their existing abstract message handling. In-person invitations are
   heard; posting and entrusting are sight-filtered for their existing audiences.
 - **The invitation judge** (`manor.features.visits.judge`, task `:visits/invitee`, tool
@@ -3840,13 +3888,13 @@ invitation judge, which matches someone in the world or writes someone new.
   anything of who invited them, when or why). It answers `{existing id}` (a listed id), `{new
   {name sex age from known-as situation}}` (`judge/new-person-fields`' limits; a listed person's
   name is refused, "answer existing") or `{impossible reason}` (≤ 300). A bad answer is sent back
-  once; a second fails the query neutrally ("The enquiry failed; try again later.", an
+  once; a second fails the call neutrally ("The enquiry failed; try again later.", an
   operator-only `:adjudication/failed`, no other events). Its instructions say to decide who is
   meant, never willingness, and to answer impossible only for physical impossibility (dead, or
   the inviter), never for unlikelihood, rank, distance, inconvenience, propriety or
   unwillingness; that's prompt guidance, and code checks only the answer's shape. `existing`
-  invites that person (all of `invite`'s checks, on the world when the query's done); `new` is
-  checked first (not in person, and the lead time from away), then written in the same query
+  invites that person (all of `invite`'s checks, on the world when the call's done); `new` is
+  checked first (not in person, and the lead time from away), then written in the same call
   (`write-new-person`) and made an away agent (`away-guest-events`) before the visit is
   scheduled, all from the recorded result; `impossible` replies with the reason and schedules
   nothing. `judge/mock-judge` stands in under `--mock`: the inviter's own name is impossible, a
@@ -3914,12 +3962,12 @@ invitation judge, which matches someone in the world or writes someone new.
   ever evicted, never agents:
   world-file characters with `:away? true` (see World files), and **someone new**, made from the
   fields `visits/new-person-keys` (`name sex age from known-as situation`). `(write-new-person world
-  services fields)` is the I/O, for a `:query-fn` or a system's `:compose`: the people server's
+  services fields)` is the I/O, for an action's `:run` or a system's `:compose`: the people server's
   record for that sex and exact age, with the name kept and `:lives` set to `from`, then
   `people/write-person` with `situation` as the polish's notes. `(away-guest-events scenario world
   p fields)` turns its result into events, all `:system`: the spawn as a `:guest` (no household),
   `:agent/updated` with `:lives`, the public `:known-as` and `:age`, and `:people/departed`. Returns
-  `{:id :events}`. Everything is recorded from the query's result, so replay never calls out.
+  `{:id :events}`. Everything is recorded from the call's result, so replay never calls out.
 - **The operator.** The scenario's commands `schedule-visit {who date time stay reason? bedroom?
   known-to?}` and `cancel-visit {id}`, `(engine/command! run :schedule-visit spec)` (REPL:
   `schedule-visit!`, `cancel-visit!`), queued between rounds; a refusal comes back with the
@@ -4009,13 +4057,13 @@ section in every ruleset world, covering all four steps, papers and belongings.
   `wanted` is refused.
 - **`recommend {wanted for}`**: `wanted` is 1-120 characters, who or what is wanted in the
   recommender's words ("a servant wanting a place", "a carpenter to mend a door"). The
-  person asking (`for`) must be someone else, present (`hiring/recipient-reason`); then a query:
+  person asking (`for`) must be someone else, present (`hiring/recipient-reason`); then its `:run`:
   the recommendation judge, then for someone new `people/person-record` (position = the judge's
   line, the judge's sex and age, living where they're based) and `people/write-person` (the
   judge's situation as notes, and in a scenario with items first-arrival belongings with
   `:arrival-context {:kind :sent-for :line :wanted}`), and for anyone from
   elsewhere the people server's reputation (`acquaintance`, cached per recommender). Events, on
-  the world when the query's done: for someone new, their away agent (`:agent/spawned` with role
+  the world when the call's done: for someone new, their away agent (`:agent/spawned` with role
   `:caller`, `:agent/updated` with `:lives`, `:known-as` and `:age`, `:people/departed`, and
   `:contacts/purse-given {id amount}` when the judge gave a purse, whose reducer sets their account
   to it; all `:system`); `:contacts/made` (`:system`) for someone new or someone on the map the first time;
@@ -4038,7 +4086,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
   (docs/archived/selling-design.md 4). Its instructions, not code, read whether `wanted` is a place in
   service or a job: for a place it never picks someone in `local`; it decides who is meant, never
   whether it'll happen. Code checks only the shape; a bad answer is sent back once, then the
-  query fails neutrally. `judge/mock-judge`, a stand-in and no reader of prose: a contact whose
+  call fails neutrally. `judge/mock-judge`, a stand-in and no reader of prose: a contact whose
   line, or a local person whose position, `wanted` contains is them; if `wanted` contains a
   catalogue position's title, a listed contact with the line "<title> seeking a place", else
   someone new from Ely of that position's sex and youngest age with that line; anyone else is
@@ -4157,7 +4205,7 @@ acceptance (phase 2a).
   household work, and an install, fabricate or alter as a gas fitter's, carpenter's or
   upholsterer's, at no cost but their materials, and refuses a request starting with "refuse".
 - **Actions** (tool docs in `docs/works/`):
-  - `plan-work {kind request target? place?}`, a query, anyone, from anywhere (planning takes
+  - `plan-work {kind request target? place?}`, free, returning its result at once, anyone, from anywhere (planning takes
     no time and only starts the work off, so the planner needn't be where it's done): the
     work's place is `judge/plan-place`, where the target lies for an alter or removal of a
     thing, otherwise `place` (an existing location) or, without it, where the planner stands;
@@ -4423,15 +4471,17 @@ on with it. It uses nobody else's turn either.
   tools is dropped.
 - **Extra tools:** optional `:speaking-actions (fn [world speaker conv] actions)` adds tools after
   the speaking tools and `note`; `conv` has `:id`, `:initiator` and `:members`. The scenario decides
-  who gets them. The engine accepts only `:free`, `:query` and `:ask`, applies their `:available?` checks,
-  and drops names reserved for the speaking tools or `note`. Normal argument decoding and
-  `:valid?` still apply. Turn-ending actions (including `buy`) and nested `converse` aren't allowed.
+  who gets them. The engine keeps only those that don't end the turn and that a `:speaking` turn
+  offers (no `converse`; a `:handoff :react` action such as `ask-along` is allowed), applies their
+  `:available?` checks, and drops names reserved for the speaking tools or `note`. Normal argument
+  decoding and `:valid?` still apply. Turn-ending actions (including `buy`) aren't offered.
   To offer one of the scenario's own actions on a line, build the hook from the installed
   `:actions` (as `ruleset/scenario` does, last), so the line's spec is the turn's.
-  A speaking turn may use each query tool offered once (it gets `:per-turn 1` unless it has a
-  limit of its own), so it has one query slot per query tool and 3 model calls plus one per
-  slot: a keeper of a delivering shop can quote and send goods up on one line, and a clerk can
-  recommend someone and quote on one. Query usage and appraisal cost are recorded normally; queries preserve occupations too.
+  A speaking turn may use each tool that calls out (`:run` or the shorthand) once (it gets
+  `:per-turn 1` unless it has a limit of its own), within the `:speaking` mode's 10 model calls:
+  a keeper of a delivering shop can quote and send goods up on one line, and a clerk can
+  recommend someone and quote on one. Usage and appraisal cost are recorded normally; nothing on
+  a line touches an occupation (the `:preserve` policy).
   Each speaking turn has fresh limits, separate from the speaker's own turn. Its prompt names
   the extra tools actually offered: use them first if needed, then finish with a speaking tool.
   Speakers without extras keep their usual prompt.
@@ -4509,7 +4559,7 @@ Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
 ```
 
 - `step` is the model-call index within this turn. `used` is the tool names already called this
-  turn: after a free or query call, return a turn-ending action next. `say` and `whisper` are
+  turn: after a call that doesn't end the turn, return a turn-ending action next. `say` and `whisper` are
   free and once per turn, so guard them with `(not (used "say"))` and pass afterwards.
 - On the plain interface (`:interface :plain`), the character's own request has no tools and the
   mock answers it with fixed text; the interpreter's request reaches this policy instead, with
@@ -4519,13 +4569,13 @@ Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
   scenario's `:mock-judge`, or `manor.judging.scene/mock-judge` (see Items). Nor does the nightly steward
   (`role :steward`): it goes to `:mock-steward`, or `manor.judging.steward/mock-steward`.
 - Internal adjudication calls (`role :adjudicator`) go to the task's registered `:mock`,
-  not this policy (see Internal adjudication queries).
+  not this policy (see Adjudicators).
 - Nor do speaking turns in a conversation (the context has `:conversation {:id :initiator
   :members :pass :final?}`): they go to the scenario's `:mock-conversation`, and when that is
   missing or returns nil, to `manor.core.conversation/mock-default` (the initiator ends it, the others
   stay silent). The conversation judge (`role :conversation-judge`) goes to
   `:mock-conversation-judge` (see Inner state).
-- Nor do answers to an `:ask` action (the context has `:asked {:by :action :mock}`): they go to
+- Nor do answers to an asking (an action's `:react`; the context has `:asked {:by :action :mock}`): they go to
   the scenario's `:mock-asked`, and when that is missing or returns nil, to the asking's own
   `:mock` (`ask-along`: stay behind).
 - Only choose valid actions. The scenario smoke test fails on forfeited turns.

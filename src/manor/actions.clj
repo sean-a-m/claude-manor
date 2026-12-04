@@ -126,6 +126,57 @@
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
+(def ^:private fn-or-string [:or :string fn?])
+
+(def ^:private spec-map
+  [:map
+   [:name :keyword]
+   [:doc fn-or-string]
+   [:args {:optional true} [:fn {:error/message "should be a malli schema"} #(try (m/schema %) true (catch Exception _ false))]]
+   [:roles {:optional true} [:or [:= :all] [:set :keyword]]]
+   [:needs {:optional true} :keyword]
+   [:leaves-occupation? {:optional true} :boolean]
+   [:kind {:optional true} [:enum :final :free :act :converse]]
+   [:handoff {:optional true} [:= :react]]
+   [:available? {:optional true} fn?]
+   [:valid? {:optional true} fn?]
+   [:effect {:optional true} fn?]
+   [:admission {:optional true} :keyword]
+   [:per-turn {:optional true} [:or pos-int? fn?]]
+   [:limit-key {:optional true} :keyword]
+   [:hint {:optional true} fn-or-string]
+   [:run {:optional true} fn?]
+   [:bridge {:optional true} :keyword]
+   [:bridge-args {:optional true} fn?]
+   [:adjudicate {:optional true} :keyword]
+   [:on-result {:optional true} fn?]
+   [:reply {:optional true} fn?]
+   [:react {:optional true} fn?]
+   [:ends-turn? {:optional true} fn?]])
+
+(def ^:private spec-keys (set (map first (m/children (m/schema spec-map)))))
+
+(defn- unknown-keys [action] (remove #(or (qualified-keyword? %) (spec-keys %)) (keys action)))
+
+(def spec-schema
+  "An action spec, as the namespace docstring describes it, with the rules
+  that join its keys. Closed: a key it doesn't know (misspelt or removed)
+  fails, except a namespace-qualified one, a mechanic's own marker."
+  [:and
+   spec-map
+   [:fn {:error/fn (fn [{:keys [value]} _] (str "unknown keys " (pr-str (vec (unknown-keys value)))))}
+    #(empty? (unknown-keys %))]
+   [:fn {:error/message "calls out one way only: :run, :bridge or :adjudicate"}
+    #(>= 1 (count (filter % [:run :bridge :adjudicate])))]
+   [:fn {:error/message ":bridge-args only with :bridge"}
+    #(or (not (:bridge-args %)) (:bridge %))]
+   [:fn {:error/message ":on-result only with the :bridge or :adjudicate shorthand, or on an :act"}
+    #(or (not (:on-result %)) (:bridge %) (:adjudicate %) (= :act (:kind %)))]
+   [:fn {:error/message "the :bridge or :adjudicate shorthand only on a :free or :act action"}
+    #(or (not (or (:bridge %) (:adjudicate %))) (#{:free :act} (:kind %)))]
+   [:fn {:error/message ":handoff :react needs a :react"}
+    #(or (not (:handoff %)) (:react %))]])
+
 (defn kind
   "The action's kind: :final unless it says otherwise."
   [action]

@@ -84,7 +84,6 @@
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
    :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
-   :max-queries 20                  ; bridge/adjudication queries per agent turn (a guard, like :max-steps)
    :event-window 90                 ; recent events shown to each agent
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
    :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.core.journal); [] = never

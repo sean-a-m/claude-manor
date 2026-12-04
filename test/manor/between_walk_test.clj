@@ -64,8 +64,8 @@
   reacting: the reply."
   [run actor to]
   (let [react (fn [action args result before] (ask/run-reactions! run actor action args result before))
-        st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0 :react react}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
+        st (turn/handle-call run actor (a/by-name (:actions run)) {:react react}
+                             {:finals [] :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
     (:content (first (:replies st)))))
 
 (defn- action [run n] (first (filter #(= n (:name %)) (:actions run))))
@@ -108,7 +108,7 @@
           (let [opened (w/apply-event world {:type :between/aspects-changed
                                              :data {:id "yard-gate" :aspects {:state "standing wide open"}}})]
             (is (traversal/asks? opened "tull" "passage")))
-          (is (= :query (a/kind (action run :walk) world "tull" {:to "passage"})))))
+          (is (= :free (a/kind (action run :walk))))))
       (finally (e/stop-run run)))))
 
 (deftest the-state-shows-each-record
@@ -136,7 +136,7 @@
 (deftest a-walk-with-nothing-on-the-way-asks-nothing
   (let [run (walk-run)]
     (try
-      (is (= :free (a/kind (action run :walk) (e/world run) "wren" {:to "hall"})))
+      (is (= :free (a/kind (action run :walk))))
       (let [reply (walk! run "wren" "hall")]
         (is (= "hall" (where run "wren")))
         (is (= "Hall" (get-in (json/read-value reply json/keyword-keys-object-mapper) [:here :name])))
@@ -176,7 +176,7 @@
   (testing "further on: the walker and their party stand in the place before it"
     (let [run (walk-run {:stoppers [[:between "chamber-door"]] :places {"tull" "passage"}})]
       (try
-        (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+        (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
         (let [reply (walk! run "tull" "chamber")
               [stopped] (of-type run :traversal/stopped)]
           (is (= ["hall" "hall"] (map #(where run %) ["tull" "wren"])))

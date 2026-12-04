@@ -1,1 +1,1 @@
-Query: returns information and does not end your turn (limited per turn).
+Query: returns information and does not end your turn.

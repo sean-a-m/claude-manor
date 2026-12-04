@@ -14,6 +14,7 @@
             [manor.core.custody :as custody]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.engine.turn :as turn]
             [manor.world :as w]))
 
 (use-fixtures :once support/with-runs)
@@ -29,7 +30,7 @@
     run))
 
 (defn- act! [run actor tool args]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) tool) args))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) tool) args))
 
 (defn- where [run id] (get-in (e/world run) [:agents id :location]))
 
@@ -287,7 +288,7 @@
         (is (str/starts-with? (reason world "hale" ["lord-claudeworth"]) "you are following Lord Claudeworth")))
       (testing "it is offered on a turn and on a line, and a single id is accepted"
         (let [ask-along (get (a/by-name (:actions run)) "ask-along")]
-          (is (= :ask (a/kind ask-along)))
+          (is (= :react (turn/handoff ask-along)))
           (is (= {:args {:who ["hale"]}} (a/decode-args ask-along "{\"who\": \"hale\"}")))
           (is (some #(= :ask-along (:name %)) ((:speaking-actions (:scenario run)) world "hale" nil)))))
       (finally (e/stop-run run)))))

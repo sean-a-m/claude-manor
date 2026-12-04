@@ -61,8 +61,8 @@
   [run actor to]
   (let [react (fn [action args result before] (ask/run-reactions! run actor action args result before))
         st (turn/handle-call run actor (a/by-name (:actions run))
-                             {:max-queries 0 :react react}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
+                             {:react react}
+                             {:finals [] :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
     (assoc st :reply (:content (first (:replies st))))))
 
 (defn- action [run n] (first (filter #(= n (:name %)) (:actions run))))
@@ -71,7 +71,7 @@
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- where [run id] (space/location-of (e/world run) id))
-(defn- kind [run actor to] (a/kind (action run :travel) (e/world run) actor {:to to}))
+(defn- kind [run _actor _to] (a/kind (action run :travel)))
 (defn- waypoints [run id] (map :data (filter #(= id (:actor %)) (of-type run :travel/waypoint))))
 
 (defn- view-here [reply]
@@ -99,7 +99,7 @@
   (testing "stops the traveller, who keeps their turn, and the keeper reacts"
     (let [run (journey-run {:stoppers ["wren"] :doing {"wren" "keeping the lane"} :answer {:tool :stop-them}})]
       (try
-        (is (= :query (kind run "tull" "green")))
+        (is (= :final (kind run "tull" "green")) "described among the turn-ending tools; its :ends-turn? decides")
         (let [{:keys [reply finals done?]} (travel! run "tull" "green")]
           (is (not done?))
           (is (empty? finals))
@@ -225,7 +225,7 @@
 (deftest a-party-travels-together
   (let [run (journey-run {:places {"wren" "yard"}})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "barn")
       (is (= "market" (where run "tull") (where run "wren")))
       (travel! run "tull" "barn")
@@ -238,7 +238,7 @@
                           :places {"wren" "yard"}
                           :records [{:id "market-chain" :places ["green" "market"] :name "Market chain" :desc "A chain."}]})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "market")
       (is (= "green" (where run "tull") (where run "wren")))
       (is (replays? run))

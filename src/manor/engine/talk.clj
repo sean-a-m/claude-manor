@@ -22,18 +22,18 @@
             [manor.world :as w]))
 
 (defn- once-per-line
-  "A query tool on a line is used at most once there, unless it has a
-  stricter limit of its own."
+  "A tool on a line that calls out (a/calls-out?) is used at most once
+  there, unless it has a stricter limit of its own."
   [action]
-  (cond-> action (and (= :query (a/kind action)) (nil? (:per-turn action))) (assoc :per-turn 1)))
+  (cond-> action (and (a/calls-out? action) (nil? (:per-turn action))) (assoc :per-turn 1)))
 
 (defn- extra-speaking-actions
-  "Scenario tools for this line: only available free, query and ask
-  actions, never replacements for the conversation's tools or note; each
-  query at most once."
+  "Scenario tools for this line: only available ones a speaking turn
+  offers (turn/offers?) that don't end the turn, never replacements for
+  the conversation's tools or note; each that calls out at most once."
   [scenario world speaker conv]
   (let [extras (->> ((:speaking-actions scenario (constantly [])) world speaker conv)
-                    (filter #(#{:free :query :ask} (a/kind %)))
+                    (filter #(and (turn/offers? :speaking %) (not (a/ends-turn? %))))
                     (remove #(#{:reply :stay-silent :leave :end-conversation :note :give} (:name %))))]
     (mapv once-per-line (a/available extras world speaker))))
 
@@ -68,32 +68,6 @@
   [run world speaker]
   (when-let [read (run/action-named run :read)]
     (when ((:available? read (constantly true)) world speaker) read)))
-
-(defn- may-query?
-  "Is `action` free with some arguments and a query with others (a move
-  with an `amount`, manor.judging.portion)?"
-  [action]
-  (boolean (and (:kind-for action) (not= :query (a/kind action))
-                (or (:adjudicate action) (:query-fn action)))))
-
-(defn- line-queries
-  "How many queries a line with the tools `extra-actions` may make: as many
-  as each query tool offered may be used there (its :per-turn, one unless
-  it allows more, as `plan-work` does), and one for each tool that may be a
-  query with some arguments, whatever its :per-turn (`dispatch`'s 4): one
-  query per such tool."
-  [extra-actions world speaker]
-  (->> extra-actions
-       (keep #(cond (= :query (a/kind %)) (or (a/per-turn % world speaker) 1)
-                    (may-query? %) 1))
-       (reduce + 0)))
-
-(defn- speaking-turn-steps
-  "Three calls for a line and retries; one more for each query it may make,
-  one more when it may `open` something first, and one more when it may
-  ask something of someone (an :ask action) first."
-  [queries open? ask?]
-  (cond-> (+ 3 queries) open? inc ask? inc))
 
 (defn- speaking-reminder
   "The reminder before a speaking turn's last call."
@@ -149,16 +123,17 @@
                         open (conj open)
                         give (conj give)
                         read (conj read))
-        queries (line-queries extra-actions known speaker)
-        max-steps (speaking-turn-steps queries (some? open) (boolean (some #(= :ask (a/kind %)) extra-actions)))
         actions (into (cond-> (conversation/speaking-actions known conv speaker)
                         (run/action-named run :note) (conj (run/action-named run :note)))
                       extra-actions)
         initiator? (= speaker (:initiator conv))]
     (run/set-status! run update :acting conj speaker)
     (try
-      (let [call-opts {:ask (fn [action args] (ask/run-ask! run speaker action args true))
-                       :max-queries queries :keep-occupation? true}
+      (let [;; a line's max-steps: enough for a few of its extra actions (each
+            ;; limited by its own :per-turn) and a retry, without letting it spin
+            max-steps (turn/max-steps :speaking opts)
+            call-opts {:mode :speaking
+                       :react (fn [action args result before] (ask/run-reactions! run speaker action args result before))}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts
                                    (human-context run conv speaker turn))
@@ -260,7 +235,8 @@
   (let [world @(:world run)]
     (if-let [reason (a/check action world actor args)]
       {:rejected reason}
-      (let [_ (resolve/stop-interrupted! run actor action)
+      (let [;; only an agent's own turn hands off to a conversation (manor.engine.turn/modes)
+            _ (resolve/apply-occupation-policy! run actor (:occupation-policy (turn/mode :turn)) :action action)
             conv (start-conversation! run actor with text)
             ending (converse! run conv)]
         (run/emit! run [(conversation/ended @(:world run) conv ending)])

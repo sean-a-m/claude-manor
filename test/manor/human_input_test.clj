@@ -41,9 +41,9 @@
                      {:name :before-note :kind :free :roles #{:player}
                       :doc "Available until making a note."
                       :available? (fn [world actor] (not (unlocked? world actor)))}
-                     {:name :form-query :kind :query :roles #{:player}
+                     {:name :form-query :kind :free :roles #{:player}
                       :doc "Return a test result."
-                      :query-fn (fn [_ _ _ _] {:value "queried"})}])]
+                      :run (fn [_ _ _ _] {:result {:value "queried"}})}])]
     @(e/update-agent! run "p2" {:controller :human})
     (e/step! run)
     (assert (= :awaiting-human (e/wait-idle run 10000)))

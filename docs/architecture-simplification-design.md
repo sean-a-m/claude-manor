@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0, 1, 2, 4 and 5 done; Phases 3 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0–5 done; Phase 6 in progress (the `core/items` and `judging/scene` splits done). Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -244,7 +244,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 3 — Decoupled Action Spec, Drop `:max-queries`, & Explicit 4-Mode Turn Frames
 
-- **Status:** Not started
+- **Status:** Done (branch `arch-phase-3-actions`): no `:max-queries`; four turn modes with occupation policies (`turn/modes`, `resolve/apply-occupation-policy!`); `:kind` is only `:free`, `:final`, `:act` or `:converse`; `:run` with the engine's services (`resolve/execute!`) and the `:bridge`/`:adjudicate` shorthand; `:react` on any action; `:ends-turn?`; one `:reply` signature per form; the spec checked by `actions/spec-schema` (`test/manor/actions_spec_test.clj`). Where it differs from the design as written: a stopped walker's whole answer runs as a `:reaction-turn` (not a 3-step `:answer` first); `:handoff :react` was added to the spec, so modes that run no answers don't offer an action whose point is answers; `walk` and `travel` keep a plain `:effect` beside `:run`, for the move nobody is asked about; a `:world` service gives a `:run` the live world after a model call; a refused check or admission replies `rejected:` (`error:` is only for malformed arguments, an unknown tool and a failed enquiry).
 - **Depends on:** Phase 2
 - **Goal:** Simplify `actions.clj`, `turn.clj`, `resolve.clj`, `ask.clj`, `talk.clj`, and `seat.clj` to the decoupled action model and 4-mode turn state machine in Sections 2.2–2.3.
 - **Scope:**
@@ -311,7 +311,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 6 — Leaf Cleanup, `ruleset/install` Flattening, & Reference Docs Overhaul
 
-- **Status:** Not started
+- **Status:** In progress: the `core/items` and `judging/scene` splits are done.
 - **Depends on:** Phases 1–5 (run last, once action and event conventions are settled)
 - **Goal:** Cut everyday file-read context load by splitting the 4 oversized leaf files, removing mutating `install` wrappers, updating `DESIGN.md`, and breaking up `docs/scenario-authoring.md`.
 - **Scope:**

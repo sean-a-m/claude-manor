@@ -72,7 +72,7 @@ docs/            scenario authoring guide, roadmap
 The post-commit observers (the knowledge checks: what was heard, read or seen) run on every
 event exactly once: the run keeps a cursor, `:observed-through`, and `judges/flush-observers!`
 hands them the events past it, moving it first, at clean boundaries outside the world's lock
-(after an action, a query, a judged job, a turn, the round's pre-turn phase, its end, and an
+(after an action, a judged job, a turn, the round's pre-turn phase, its end, and an
 operator command). A loaded run's history is never observed again. Conversation lines are left
 to the check made once a conversation ends. Timed jobs ending and immediate judged acts share one
 path to the scene judge: `judges/prepare-job` (read-only, safe in a future, records deferred)
@@ -86,16 +86,21 @@ The agent gets a fresh prompt and its role's tools, then loops for up to `:max-s
 - an action with `:per-turn` can be used only that many times per turn, counting accepted uses;
   actions with the same `:limit-key` share the limit, so `say` and `whisper` together allow one
   utterance per turn
-- **query** tools call a bridge; the result goes back to the model (up to `:max-queries` per turn)
+- an action that calls out (its `:run`, or the `:bridge`/`:adjudicate` shorthand) gets its
+  result back within the turn
 - **converse** runs a whole conversation (other agents' speaking turns included) and returns its
   lines; the turn continues
-- an **ask** tool (`ask-along`) puts something to others present, each of whom answers at once in
-  a short call of their own; the answers come back and the turn continues
-- a **final** or **act** tool ends the turn if valid; if rejected, the model is told why and can retry
+- an action's `:react` may name people who answer it at once in short calls of their own
+  (`ask-along`, a stopped walker's stopper); the answers come back and the turn continues
+- a **final** or **act** tool ends the turn if valid (an action with `:ends-turn?` decides per call);
+  if rejected (`rejected: <reason>`), the model is told why and can retry
 - no valid action by the end of the loop means the turn is forfeited; an agent with no
   turn-ending action yet is reminded after its second call and before its last
 - an interrupted agent (roused while busy) takes this turn to decide: `carry-on` keeps the
   occupation, anything else ends it before the action applies
+- each turn runs in one of four modes (`manor.engine.turn/modes`: `:turn`, `:speaking`,
+  `:answer`, `:reaction-turn`), data giving its step limit, what may run within it
+  (conversations, answers) and its occupation policy (`resolve/apply-occupation-policy!`)
 
 ## Writing a scenario
 

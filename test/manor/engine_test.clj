@@ -112,7 +112,7 @@
       (is (= ["p2"] (map :actor (of-type run :agent/passed)))))
     (testing "a later claim is checked against the world as it is now"
       (is (= {:rejected "already claimed"}
-             (resolve/resolve! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
+             (resolve/execute! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
     (e/stop-run run)))
 
 (deftest human-seat
@@ -230,7 +230,7 @@
                      (= decision :query) {:tool :test-query}
                      :else {:tool decision}))
           run (hamlet {:llm-impl (llm/mock policy) :max-steps 1})
-          query {:name :test-query :kind :query :roles :all :args [:map]
+          query {:name :test-query :kind :free :roles :all :args [:map]
                  :bridge :test/query}
           run (-> run (update :actions conj query)
                   (assoc-in [:opts :bridge-stubs :test/query]
@@ -577,15 +577,13 @@
   (update-in world [:state :rung] (fnil conj []) actor))
 
 (def ^:private bell
-  "The prize scenario with `ring` in place of `claim`: a query whose
-  result rings a bell and ends the turn."
+  "The prize scenario with `ring` in place of `claim`: a call whose
+  :run rings a bell and ends the turn."
   (assoc prize/scenario
          :name :bell
          :actions [{:name :ring :kind :final :roles #{:player}
                     :doc "Ring the bell."
-                    :kind-for (fn [_ _ _] :query)
-                    :query-fn (fn [_ _ _ _] {:rang true})
-                    :on-result (fn [_ _ _ _] [{:type :bell/rung :visible-to :all}])
+                    :run (fn [_ _ _ _] {:result {:rang true} :events [{:type :bell/rung :visible-to :all}]})
                     :reply (fn [_ _ _ _] "You ring the bell.")
                     :ends-turn? (fn [_ _ _ result events]
                                   (and (:rang result) (some #(= :bell/rung (:type %)) events)))}]
@@ -625,7 +623,7 @@
       (let [run (bell-run "bell-on" {})
             st (turn/handle-call
                 run "p1" (a/by-name [(assoc (first (:actions bell)) :ends-turn? (constantly false))])
-                {:max-queries 5} {:finals [] :queries 0 :used [] :replies []}
+                {} {:finals [] :used [] :replies []}
                 {:id "r" :name "ring" :arguments {}})]
         (is (empty? (:finals st)))
         (is (not (:done? st)))

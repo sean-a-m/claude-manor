@@ -98,7 +98,7 @@
             (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
             (is (= (str "Mrs Bell sends off the Envelope: " (fate after "Mrs Hale, Dudley") ".") (n/describe ev names)))
             (is (= (prompts/render after "docs/post/reply.md" {:to "Mrs Hale, Dudley"})
-                   ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"})))
+                   ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"} {})))
             (is (= after (w/replay (store/read-events (:dir run)))) "replay"))))
       (testing "the rules say how posting works"
         (is (str/includes? (rules/rules (e/world run)) (prompts/render (e/world run) "rules/sections/post.md" {}))))
@@ -111,7 +111,7 @@
         (e/emit! run (items/init-events [{:id "stamps" :name "Postage stamps" :desc "Penny stamps." :custodian "mrs-bell"
                                           :aspects {:amount "5 × one"}}]))
         (at-counter! run)
-        (let [{:keys [reply]} (resolve/run-query! run "mrs-bell" (action run :dispatch)
+        (let [{:keys [reply]} (resolve/execute! run "mrs-bell" (action run :dispatch)
                                                   {:item "stamps" :to "Mrs Hale, Dudley" :amount "two"})
               after (e/world run)
               [ev] (filter #(= :post/dispatched (:type %)) (e/events run))]

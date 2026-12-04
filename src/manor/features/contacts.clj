@@ -21,6 +21,7 @@
   (manor.core.arrivals/first-arrival-events). Install after hiring and
   visits."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.features.hiring :as hiring]
@@ -216,8 +217,8 @@
               " hours later, if they're willing.")
          (str "they arrive at the " (:at data) " " (:lead-hours data) " hours later."))))
 
-(defn- wanted-reply [_ _ _ {:keys [verdict events]}]
-  (cond (seq events)
+(defn- wanted-reply [_ _ _ {{:keys [verdict]} :result :keys [events]}]
+  (cond (some #(= :contacts/recommended (:type %)) events)
         (str/join "\n" (map #(n/describe % {}) (filter #(#{:contacts/recommended :people/reputation-known} (:type %)) events)))
         (:impossible verdict) (str "No recommendation was made: " (:impossible verdict))
         :else "No recommendation was made: the person meant can't be had now."))
@@ -387,12 +388,14 @@
   "`recommend`, `send-for`, `engage`, `accept-place`, `decline-place` and
   `send-away`. `scenario` spawns the new people recommendations make."
   [scenario]
-  [{:name :recommend :kind :query :roles :all
+  [{:name :recommend :kind :free :hint a/query-hint :roles :all
     :doc (prompts/doc "docs/contacts/recommend.md" {:max-wanted judge/max-wanted})
     :args [:map [:wanted [:string {:min 1 :max judge/max-wanted}]] [:for :string]]
     :valid? wanted-reason
-    :query-fn recommend-wanted!
-    :on-result (partial wanted-recommendation-events scenario)
+    :run (fn [world actor args services]
+           (let [result (recommend-wanted! world actor args services)]
+             {:result result
+              :events (wanted-recommendation-events scenario ((:world services)) actor args result)}))
     :reply wanted-reply}
    {:name :send-for :kind :free :roles :all
     :doc (prompts/doc "docs/contacts/send-for.md" {:lead-hours lead-hours})

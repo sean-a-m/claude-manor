@@ -261,7 +261,7 @@
         world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
         check (fn [args] (a/check (action run :draw-plans) world "pugh" (scheme args)))]
     (is (= prices (get-in world [:state :architect-prices])))
-    (is (= prices ((:query-fn (action run :price-list)) world "lord-claudeworth" {} nil)))
+    (is (= prices (:result ((:run (action run :price-list)) world "lord-claudeworth" {} nil))))
     (is (= "Library: size must be one of: cottage" (check draft)))
     (is (nil? (check (assoc draft :size "cottage"))))
     (is (= (money/authored->units (money/spec world) 50)
@@ -410,11 +410,11 @@
 (deftest a-walk-records-the-places-passed-through
   (let [run (start)
         moves #(filter (fn [ev] (= :agent/moved (:type ev))) (e/events run))
-        walk! (fn [actor to] (resolve/resolve! run actor (action run :walk) {:to to}))]
+        walk! (fn [actor to] (resolve/execute! run actor (action run :walk) {:to to}))]
     (try
       @(e/place! run "pugh" "staircase")
       @(e/place! run "lady-claudeworth" "secretarys-room")
-      (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+      (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
       (testing "through the gallery, the staircase and the hall, in order; the party's moves carry it too"
         (is (:ok (walk! "hale" "study")))
         (let [[own along] (take-last 2 (moves))]
@@ -486,7 +486,7 @@
       (let [[shop] (perform run (at world "hale" "village-green") "hale" :walk {:to "general-store"})]
         (is (= {:open "08:00-18:00" :open-now? true} (select-keys (:here (ruleset-actions/arrival shop "hale")) [:open :open-now?])))))
     (testing "it's walk's reply"
-      (is (= reply ((:reply (action run :walk)) arrived "hale" {:to "dining-room"}))))
+      (is (= reply ((:reply (action run :walk)) arrived "hale" {:to "dining-room"} {}))))
     (e/stop-run run)))
 
 (deftest calling-out
@@ -918,9 +918,6 @@
                     [brief reference] (str/split system #"\n\n## Reference\n")]]
         (is (not (re-find #"\d\d:\d\d-\d\d:\d\d|09:00|18:00" brief)) id)
         (is (str/includes? reference "\"id\":\"architects-office\",\"name\":\"Architect's office\",\"open\":\"09:00-18:00\"") id)))
-    (testing "the rules quote the query limit from the world, not a literal"
-      (doseq [n [37 73]]
-        (is (str/includes? (rules/rules (assoc-in world [:state :max-queries] n)) (str n)))))
     (e/stop-run run)))
 
 (deftest move-the-abbey
@@ -961,7 +958,7 @@
                            (fn [ctx] (swap! seen conj ctx) {:tool :check-plan :args @verdict}))
         run (with-redefs [e/load-scenario (constantly scenario)] (start))
         world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
-        draw! #(resolve/run-query! run "pugh" (action run :draw-plans) (scheme %))]
+        draw! #(resolve/execute! run "pugh" (action run :draw-plans) (scheme %))]
     (try
       (reset! (:world run) world) ; office hours and the client present, without playing rounds
       (testing "an allowed plan is checked, then drawn"
@@ -1024,7 +1021,7 @@
                {:name "Linen room" :floor "first" :desc "Shelves for linen, beside the cook's room."
                 :connects-to ["cook's room" "gallery"] :size "small"}]
         decoded (:args (a/decode-args (action run :draw-plans) {:for "lord-claudeworth" :rooms rooms}))
-        draw! (fn [args] (reset! (:world run) world) (resolve/run-query! run "pugh" (action run :draw-plans) args))]
+        draw! (fn [args] (reset! (:world run) world) (resolve/execute! run "pugh" (action run :draw-plans) args))]
     (try
       (testing "nested keys are normalised, and later rooms may join earlier ones by name"
         (is (= ["Back stair"] (get-in decoded [:rooms 1 :connects-to])))

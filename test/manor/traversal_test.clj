@@ -269,10 +269,10 @@
 
 (defn- walk-call
   "Hale's (or `actor`'s) call of walk to `to` through the turn's tool-call
-  handling, with no queries left this turn: [turn-state reply]."
-  ([run to] (walk-call run "hale" to {:finals [] :queries 0 :used []}))
+  handling: [turn-state reply]."
+  ([run to] (walk-call run "hale" to {:finals [] :used []}))
   ([run actor to st]
-   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {:max-queries 0}
+   (let [st (turn/handle-call run actor (a/by-name (:actions run)) {}
                               (assoc st :replies []) {:id "w" :name "walk" :arguments {:to to}})]
      [(dissoc st :replies) (:content (first (:replies st)))])))
 
@@ -283,7 +283,7 @@
 (deftest a-walk-with-nobody-on-the-way-asks-nothing
   (let [run (walk-run {:places {"pugh" "study"}})]
     (try
-      (is (= :free (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (is (= :free (a/kind (action run :walk))))
       (let [[_ reply] (walk-call run "study")]
         (is (= "study" (space/location-of (e/world run) "hale")))
         (is (str/includes? reply "\"here\""))
@@ -295,13 +295,12 @@
 (deftest a-walk-past-someone-asks-once-and-arrives-when-let-by
   (let [run (walk-run {:places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
     (try
-      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
-      (let [[st reply] (walk-call run "study")
+      (is (traversal/asks? (e/world run) "hale" "study"))
+      (let [[_ reply] (walk-call run "study")
             [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))]
         (is (= "study" (space/location-of (e/world run) "hale")))
         (is (= {:from "secretarys-room" :to "study" :via ["gallery" "staircase" "entrance-hall"]} (:data move)))
         (is (str/includes? reply "\"here\""))
-        (is (= 0 (:queries st)) "not counted towards :max-queries, though none were left")
         (is (= 1 (count (decisions-logged run))))
         (is (= "decision/traversal" (:agent (first (decisions-logged run)))))
         (is (zero? (get-in (e/world run) [:usage "decision/traversal" :cost] 0)) "the mock costs nothing")
@@ -370,7 +369,7 @@
                        :places {"pugh" "staircase" "lady-claudeworth" "secretarys-room"}
                        :doing {"pugh" "keeping the stairs"}})]
     (try
-      (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+      (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
       (walk-call run "study")
       (is (= "staircase" (space/location-of (e/world run) "hale")))
       (is (= "staircase" (space/location-of (e/world run) "lady-claudeworth")))
@@ -391,7 +390,7 @@
                        :places {"lord-claudeworth" "secretarys-room" "pugh" "entrance-hall"}
                        :doing {"lord-claudeworth" "keeping his secretary at his letters"}})]
     (try
-      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (is (traversal/asks? (e/world run) "hale" "study"))
       (let [[st reply] (walk-call run "study")
             [stopped] (of-type run :traversal/stopped)
             world (e/world run)]
@@ -462,7 +461,7 @@
                          :places {"lord-claudeworth" "secretarys-room" "lady-claudeworth" "secretarys-room"}
                          :doing {"lord-claudeworth" "keeping the door"}})]
       (try
-        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
         (walk-call run "study")
         (is (= ["secretarys-room" "secretarys-room"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
         (is (empty? (of-type run :agent/moved)))
@@ -473,7 +472,7 @@
                          :places {"pugh" "study" "lady-claudeworth" "secretarys-room"}
                          :doing {"pugh" "keeping the study closed"}})]
       (try
-        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
         (walk-call run "study")
         (is (= ["study" "study"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
         (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))
@@ -634,8 +633,8 @@
   reacting: the reply."
   [run to]
   (let [react (fn [action args result before] (ask/run-reactions! run "hale" action args result before))
-        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:max-queries 0 :react react}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
+        st (turn/handle-call run "hale" (a/by-name (:actions run)) {:react react}
+                             {:finals [] :used [] :replies []} {:id "w" :name "walk" :arguments {:to to}})]
     (:content (first (:replies st)))))
 
 (defn- asked-logged [run] (filter :asked (store/read-llm (:dir run))))

@@ -7,9 +7,50 @@
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
-            [manor.format :as fmt]
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
+
+(def modes
+  "The four kinds of turn (docs/architecture-simplification-design.md, 2.2),
+  each named by its key in a turn's call options (:mode):
+  :turn, an agent's own turn; :speaking, one line in a conversation;
+  :answer, a short answer to an asking (ask-along, or a stopped walker
+  before the stopper decides); :reaction-turn, an answer to an asking with
+  a :turn (a stopper's turn of their own within the walker's).
+  :max-steps is the model calls allowed (:run: the run's :max-steps).
+  :handoffs are the other people's calls it may run within it: :converse
+  (a conversation) and :react (the answers of the people an action's
+  :react names). :occupation-policy says what its calls do to an interrupted
+  occupation (manor.engine.resolve/apply-occupation-policy!)."
+  {:turn {:max-steps :run :handoffs #{:converse :react} :occupation-policy :end-on-action}
+   :speaking {:max-steps 10 :handoffs #{:react} :occupation-policy :preserve}
+   :answer {:max-steps 3 :handoffs #{} :occupation-policy :preserve}
+   :reaction-turn {:max-steps :run :handoffs #{} :occupation-policy :end-on-final}})
+
+(defn mode
+  "The mode named `k` (a key of `modes`)."
+  [k]
+  (or (get modes k) (throw (ex-info (str "no turn mode " (pr-str k)) {:mode k}))))
+
+(defn max-steps
+  "The model calls a turn in mode `k` allows, with the run's `opts`."
+  [k opts]
+  (let [n (:max-steps (mode k))]
+    (if (= :run n) (:max-steps opts) n)))
+
+(defn handoff
+  "The handoff a call of `action` is, or nil: :converse for a conversation
+  (manor.actions kind :converse), else the action's :handoff (:react for
+  one whose whole point is others' answers within the turn)."
+  [action]
+  (if (= :converse (a/kind action)) :converse (:handoff action)))
+
+(defn offers?
+  "May a turn in mode `k` offer `action`: it runs no handoff the mode
+  doesn't allow?"
+  [k action]
+  (let [h (handoff action)]
+    (or (nil? h) (contains? (:handoffs (mode k)) h))))
 
 (defn- limit-reached
   "Why `actor` can't use `action` again this turn, or nil: its :per-turn
@@ -28,32 +69,23 @@
   [st action]
   (cond-> st (:per-turn action) (update-in [:uses (a/limit-key action)] (fnil inc 0))))
 
-(defn- query-ends-turn?
-  "Did this query call of `action` end the turn (its :ends-turn?, given
-  the world after it, its result and the run's events since it was
-  applied, `response`'s :events)?"
-  [run agent-id action args {:keys [result events]}]
-  (when-let [f (:ends-turn? action)]
-    (boolean (f @(:world run) agent-id args result events))))
-
 (defn handle-call
-  "Process one tool call within a turn. A turn-ending action is applied at
-  once (resolve/resolve!) and ends the turn. `converse` (fn [action args])
-  runs a conversation (manor.engine.talk/run-conversation!); it's needed
-  only where a conversation is offered. `ask` (fn [action args]) puts an
-  :ask action to the people it asks (manor.engine.ask/run-ask!). `react`
-  (fn [action args result before]) has the people a query's :react names
-  answer its result (manor.engine.ask/run-reactions!); without it nobody
-  reacts. With `keep-occupation?` an interrupted occupation goes on through
-  the calls; `final-keeps-occupation?` (default `keep-occupation?`) says the
-  same of a turn-ending action (an answer's own turn ends it there, as on
-  their own turn). A query whose :ends-turn? says so of its result ends the
-  turn as a final does: it is in the turn state's :finals, and an
-  occupation set aside is ended as by any turn-ending action, also where
-  the call kept it. Returns the updated turn state."
-  [run agent-id by-name {:keys [converse ask react max-queries keep-occupation?] :as call-opts} st {:keys [id name arguments]}]
+  "Process one tool call within a turn. A call other than a conversation
+  is carried out at once (resolve/execute!); one that ends the turn ends
+  it. `converse` (fn [action args]) runs a conversation
+  (manor.engine.talk/run-conversation!); it's needed only where a
+  conversation is offered. `react` (fn [action args result before]) has
+  the people an action's :react names answer its call
+  (manor.engine.ask/run-reactions!), as execute! takes it; without it, or
+  where the mode allows no :react handoff, nobody reacts. `mode` (a key of
+  `modes`, by default :turn) is the kind of turn: its :occupation-policy
+  says what each accepted call does to an interrupted occupation. A call
+  execute! says ends the turn (:ends?) is in the turn state's :finals.
+  Returns the updated turn state."
+  [run agent-id by-name {:keys [converse react] :as call-opts} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
-        action (get by-name name)]
+        action (get by-name name)
+        {:keys [handoffs] policy :occupation-policy} (mode (:mode call-opts :turn))]
     (cond
       (:done? st) (reply st "ignored: your turn is already over")
       (nil? action) (reply st (str "error: there is no tool called " name))
@@ -64,55 +96,32 @@
           error (reply st (str "error: " error))
           spent (reply st (str "rejected: " spent))
           :else
-          (case (a/kind action @(:world run) agent-id args)
-            :free
-            (let [{:keys [rejected world]} (resolve/resolve! run agent-id action args keep-occupation?)]
-              (-> st
-                  (update :used conj name)
-                  (cond-> (not rejected) (use-up action))
-                  (reply (if rejected
-                           (str "rejected: " rejected)
-                           (resolve/free-reply action world agent-id args)))))
-
-            (:converse :ask)
-            (let [run-it (if (= :ask (a/kind action @(:world run) agent-id args)) ask converse)
-                  {:keys [rejected summary]} (run-it action args)]
+          (case (a/kind action)
+            :converse
+            (let [{:keys [rejected summary]} (converse action args)]
               (-> st
                   (update :used conj name)
                   (cond-> (not rejected) (use-up action))
                   (reply (if rejected (str "rejected: " rejected) summary))))
 
-            :query
-            (if (and (a/query-limited? action) (>= (:queries st) max-queries))
-              (reply st (str "error: query limit reached for this turn (" max-queries "); take your action now, and query again next turn"))
-              (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args keep-occupation?
-                                                                             (when (and react (:react action))
-                                                                               (fn [result before] (react action args result before))))
-                    ends? (and result (query-ends-turn? run agent-id action args response))]
-                ;; as any turn-ending action does (already done, unless the occupation was kept)
-                (when ends? (resolve/stop-interrupted! run agent-id action))
+            (let [final? (a/ends-turn? action)
+                  {:keys [rejected error ends?] :as response}
+                  (resolve/execute! run agent-id action args
+                                    {:policy policy
+                                     :react (when (and react (:react handoffs))
+                                              (fn [action args result before] (react action args result before)))})]
+              (cond
+                ;; a rejected turn-ending call isn't counted among those used
+                (and rejected final?) (reply st (str "rejected: " rejected))
+                :else
                 (-> st
-                    (cond-> (a/query-limited? action) (update :queries inc))
                     (update :used conj name)
-                    (cond-> (or (not error) (:reply response)) (use-up action))
-                    (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
+                    (cond-> (or (not (or rejected error)) (:reply response)) (use-up action))
+                    (reply (cond rejected (str "rejected: " rejected)
+                                 (:reply response) (:reply response)
+                                 :else (str "error: " error)))
                     (cond-> ends? (-> (update :finals conj {:action action :args args})
-                                      (assoc :done? true))))))
-
-            (:final :act)
-            (let [{:keys [rejected] judged :reply}
-                  (resolve/resolve! run agent-id action args
-                                    (boolean (get call-opts :final-keeps-occupation? keep-occupation?)))]
-              (if rejected
-                (reply st (str "rejected: " rejected))
-                (-> st
-                    (use-up action)
-                    (update :finals conj {:action action :args args})
-                    (update :used conj name)
-                    (reply (cond (= :act (a/kind action)) "requested; it will happen if the operator approves"
-                                 judged judged
-                                 :else "done"))
-                    (assoc :done? true))))))))))
+                                      (assoc :done? true))))))))))))
 
 (defn human-calls
   "A human seat's turn or speaking turn: wait for `act!` input and handle
@@ -121,7 +130,7 @@
   described from the world as the seat knows it (manor.knowledge/world-for);
   `context` (text, or nil) heads the panel's form. Returns the turn state."
   [run agent-id actions-fn call-opts context]
-  (loop [st {:finals [] :queries 0 :used []} feedback nil]
+  (loop [st {:finals [] :used []} feedback nil]
     (let [actions (actions-fn)
           by-name (a/by-name actions)
           p (promise)]
@@ -227,7 +236,7 @@
   The tools' descriptions are rendered from the world as the agent knows it
   (manor.knowledge/world-for). Returns the turn state."
   [run agent-id {:keys [settings messages actions refresh-actions max-steps call-opts remind ctx log]}]
-  (loop [messages messages, actions actions, step 0, st {:finals [] :queries 0 :used [] :nudged false}]
+  (loop [messages messages, actions actions, step 0, st {:finals [] :used [] :nudged false}]
     (if (or (:done? st) (>= step max-steps))
       st
       (let [by-name (a/by-name actions)

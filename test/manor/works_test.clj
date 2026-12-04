@@ -1854,7 +1854,7 @@
     (try
       (away-run-setup! run step! restuffed-away)
       (testing "take-hold, judged at once by the mock scene judge, puts the chairs in Hale's custody"
-        (is (:ok (resolve/resolve! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
+        (is (:ok (resolve/execute! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
         (is (= "hale" (:custodian (items/item (e/world run) "kitchen-chairs"))))
         (is (= :accepted (:status (works/work-order (e/world run) "work-1")))))
       (step! "hale" :take-leave {:return-date "1904-10-17" :return-time "13:30"})
@@ -2001,7 +2001,7 @@
                   (e/emit! run (a/effect-events (action run tool) world actor (:args (a/decode-args (action run tool) args))))))]
     (try
       (away-run-setup! run step! (assoc restuffed-away :away-days 1))
-      (is (:ok (resolve/resolve! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
+      (is (:ok (resolve/execute! run "hale" (action run :take-hold) {:of ["kitchen-chairs"] :doing "lifting the chairs onto my cart"})))
       (step! "hale" :take-leave {:return-date "1904-10-16" :return-time "08:00"})
       (let [due (:due (works/work-order (e/world run) "work-1"))]
         (is (= :away (:status (works/work-order (e/world run) "work-1"))))

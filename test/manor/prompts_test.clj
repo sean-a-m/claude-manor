@@ -133,11 +133,10 @@
                                                          (prompts/render (str "docs/hints/" n ".md") (or params {}))))))]
     (is (= (hint "final") (tool {})))
     (is (= (hint "free" {} "once-per-turn") (tool {:kind :free :per-turn 1})))
-    (is (= (hint "query" {} "times-per-turn" {:n 2}) (tool {:kind :query :per-turn 2})))
-    (is (str/includes? (tool {:kind :query :per-turn 2}) "2"))
+    (is (= (hint "query" {} "times-per-turn" {:n 2}) (tool {:kind :free :hint a/query-hint :per-turn 2})))
+    (is (str/includes? (tool {:kind :free :hint a/query-hint :per-turn 2}) "2"))
     (is (= (hint "act") (tool {:kind :act})))
     (is (= (hint "converse") (tool {:kind :converse})))
-    (is (= (hint "ask" {} "once-per-turn") (tool {:kind :ask :per-turn 1})))
     (testing "an action's own :hint, a string or a function of the world"
       (is (= "Do it. Mine." (tool {:hint "Mine."})))
       (is (= (hint "speaking-turn") (tool {:hint (prompts/doc "docs/hints/speaking-turn.md")}))))))

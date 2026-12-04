@@ -214,7 +214,7 @@
     (try
       (e/emit! run [{:type :item/put-in :actor "slade" :visible-to #{"slade"}
                     :data {:item "silver-salver" :into "sack"}}])
-      (is (:ok (resolve/resolve! run "ivy" item-actions/act-on
+      (is (:ok (resolve/execute! run "ivy" item-actions/act-on
                                 {:on ["slade" "albert"] :doing "taking the case and handing over the keys"})))
       (let [world (e/world run)
             [acted] (events-of run :person/acted-on)]
@@ -237,7 +237,7 @@
       (place! run "mrs-bell" "dining-room")
       (e/emit! run [{:type :agent/occupied :actor "will" :visible-to #{"will"}
                     :data {:activity "sleeping" :until 8 :asleep? true}}])
-      (is (:ok (resolve/resolve! run "slade" item-actions/act-on {:on ["will" "mrs-bell"] :doing "shaking them awake"})))
+      (is (:ok (resolve/execute! run "slade" item-actions/act-on {:on ["will" "mrs-bell"] :doing "shaking them awake"})))
       (is (= #{"slade" "will"} (:visible-to (first (events-of run :person/acted-on))))
           "an unconscious target still perceives nothing")
       (is (= "slade" (:interrupted-by (w/busy (e/world run) "will"))))
@@ -249,20 +249,19 @@
   (let [calls (atom 0)
         run (start {:llm-impl (policy {} (fn [_] (swap! calls inc) {:tool :judge :args {:summary "No." :died [{:person "will"}]}}))})
         act item-actions/act-on
-        opts {:max-queries 0}
+        opts {}
         call {:id "act" :name "act-on" :arguments {:on ["ivy"] :doing "helping her up"}}]
     (try
-      (let [st (turn/handle-call run "slade" {"act-on" act} opts {:finals [] :queries 0 :used [] :replies []} call)
+      (let [st (turn/handle-call run "slade" {"act-on" act} opts {:finals [] :used [] :replies []} call)
             after (turn/handle-call run "slade" {"act-on" act} opts st call)]
         (is (:done? st))
-        (is (= 0 (:queries st)))
         (is (= 4 @calls) "three correction attempts, no repeated acts")
         (is (= "ignored: your turn is already over" (:content (last (:replies after)))))
         (is (= 1 (count (events-of run :person/acted-on))))
         (is (= 1 (count (events-of run :item/judge-failed))))
         (is (w/active? (e/world run) "will")))
       (doseq [id ["albert" "mrs-bell"]]
-        (is (:rejected (resolve/resolve! run id act {:on ["ivy"] :doing "helping her up"}))))
+        (is (:rejected (resolve/execute! run id act {:on ["ivy"] :doing "helping her up"}))))
       (is (= 4 @calls) "dead and unconscious actors cause no judge calls or effects")
       (is (replays? run))
       (finally (stop! run)))))

@@ -30,7 +30,7 @@
                         :llm-impl (llm/mock (constantly {:tool :finder :args args}))}))
 
 (defn- find! [run actor what]
-  (resolve/run-query! run actor (run/action-named run :find) {:what what}))
+  (resolve/execute! run actor (run/action-named run :find) {:what what}))
 
 (defn- learned [run actor]
   (filter #(and (= :knowledge/learned (:type %)) (= actor (get-in % [:data :agent]))

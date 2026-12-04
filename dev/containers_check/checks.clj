@@ -134,7 +134,7 @@
   whole time, with the engine's luck roll. Prints the check's reply or the
   work's result."
   [r actor args]
-  (let [res (resolve/resolve! r actor (action r :spend-time) args)]
+  (let [res (resolve/execute! r actor (action r :spend-time) args)]
     (show "spend-time" (select-keys res [:ok :rejected]))
     (when (:ok res)
       (let [world (e/world r)
@@ -176,7 +176,7 @@
   "`actor` asks `find` for `what`; prints the reply and the events."
   [r actor what]
   (let [before (count (e/events r))
-        res (resolve/run-query! r actor (action r :find) {:what what})]
+        res (resolve/execute! r actor (action r :find) {:what what})]
     (show (str actor " finds " (pr-str what)) (select-keys res [:reply :error]))
     (doseq [ev (subvec (e/events r) before) :when (#{:item/found :item/not-found} (:type ev))]
       (show "event" (:data ev))

@@ -63,7 +63,7 @@
                          10 java.util.concurrent.TimeUnit/SECONDS)))
 
 (defn- act! [run actor tool args]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) tool) args))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) tool) args))
 
 (defn- it [run id] (items/item (e/world run) id))
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
@@ -114,8 +114,7 @@
         (is (= "will" (:custodian (it run "wardrobe"))))
         (is (= "entrance-hall" (get-in (e/world run) [:agents "will" :location]))))
       (testing "put-down of it is judged and ends the turn; it stays fixed where it's set down"
-        (is (= :final (a/kind (get (a/by-name (:actions run)) "put-down") (e/world run) "slade" {:item "wardrobe"})))
-        (is (:ok (act! run "will" "put-down" {:item "wardrobe"})))
+        (is (:ends? (act! run "will" "put-down" {:item "wardrobe"})))
         (let [acted (last (of-type run :person/acted-on))]
           (is (= (wardrobe-phrase run "setting-down") (get-in acted [:data :doing])))
           (is (= [{:item "wardrobe" :from "will" :place "entrance-hall"}] (get-in acted [:data :moved]))))

@@ -244,7 +244,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    `send-for` with a contact (and `about`) is a visit by :sent-for; engage, accept-place,
                    decline-place and send-away for someone sent for; its arrival situation and the rules section
                    (rules/sections/sending-for.md)
-    works.clj      work plans and orders (works/judge.clj, works/return.clj)
+    works.clj      works: actions, views, install; works/ record, orders, execution (do-work, outcome),
+                   away (done away and the return), judge.clj, return.clj
     appointments.clj changing and ending posts (appointments/post_check.clj)
     building.clj   household money, plans, the architect and construction (building/plan_check.clj)
     shop.clj       selling from supplies (an open shop's profile, a thing's `for-sale`): grounded appraisal,

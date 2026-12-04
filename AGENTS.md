@@ -253,7 +253,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                  commands (the operator's commands as data), models (making and recording model calls), judges
                  (checked narrow calls), resolve (applying actions and queries), turn (a turn's tool-call loop),
                  ask (answers within the asker's turn, :react), talk (conversations), seat (one seat's turn),
-                 plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round
+                 plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round,
+                 mock (the free model and decider of a :mock run)
   ruleset.clj    the shared ruleset of the household scenarios: (ruleset/scenario {:name :doc
                  :defaults :mock-day ...}) installs every mechanic
   ruleset/       its parts: places (areas, bedrooms), actions (walk, call, travel: one timed leg a call,

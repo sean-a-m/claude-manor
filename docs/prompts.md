@@ -142,15 +142,16 @@ the rules of individual mechanics that it joins in.
 ## Tool descriptions (`docs/`)
 
 The `:doc` of each action: the tool description a model reads. `actions/->tool` appends a hint
-for the action's kind and its per-turn limit (`docs/hints/`).
+for the action's kind (or its own `:hint`) and its per-turn limit (`docs/hints/`).
 
 | Template | Tool | Defined in | Parameters |
 |---|---|---|---|
-| `docs/hints/final.md`, `free.md`, `query.md`, `act.md`, `converse.md` | The hint for each action kind | `actions/->tool` | |
+| `docs/hints/final.md`, `free.md`, `act.md`, `converse.md` | The hint for each action kind | `actions/->tool` | |
+| `docs/hints/query.md` | The hint of a free action that returns information it calls out for (`find`, `find-person`, `check-forecast`...), given as its `:hint` through `actions/query-hint`; a hint text, not a kind | `actions/query-hint` | |
 | `docs/hints/once-per-turn.md`, `times-per-turn.md` | The per-turn limit | ″ | `n` |
 | `docs/hints/speaking-turn.md` | The hint of the speaking-turn tools | `conversation` | |
-| `docs/hints/ask.md` | The hint of the `:ask` kind (`ask-along`): free, answered before it returns | `actions/->tool` | |
-| `docs/hints/answer.md` | The hint of the answer tools of an `:ask` action (`come-along`, `stay-behind`) | `custody/answer-actions` | |
+| `docs/hints/ask.md` | The `:hint` of `ask-along` (free, `:handoff :react`): the people asked answer before it returns; a hint text, not a kind | `custody/actions` | |
+| `docs/hints/answer.md` | The hint of answer tools given in an asking (an action's `:react`): `come-along`, `stay-behind`, `let-pass` | `custody/answer-actions`, `ruleset.actions` | |
 | `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
 | `docs/builtins/set-goals.md` | The `set-goals` action | `goals/actions` | `goals-max`, `goal-limit` |
 | `docs/builtins/journal.md` | The `journal` action | `journal/actions` | `lines-max`, `line-length` |
@@ -271,7 +272,7 @@ it is (audience `:tools`). Wording is tried against written cases before it is u
 | `decisions/knowledge/heard-only.md` | Appended to `decisions/knowledge/disclosed.md` when the lines judged have `heard_by` (not everyone heard every line), instructing the decision model to judge only from lines `listener` heard | ″ | `listener` |
 | `decisions/knowledge/written-on.md` | The speaker of each line judged when someone reads a thing: the writing on `thing` (its kept summary, then its text), so `disclosed.md` judges what the reader was shown (docs/archived/knowledge-jev-design.md, Phase 2a) | `judging.knowledge/read-lines` | `thing` |
 | `decisions/knowledge/uncovered.md` | 5-level `:score` (`Impossible` to `Certain`) for how likely `worker`'s activity (`doing`, `minutes`) at `place` is to physically uncover local `hidden_thing` before `scene-judge` runs (docs/archived/knowledge-jev-design.md, Phase 3) | `knowledge-eval` (Phase 0, its questions from `judging.knowledge/uncovered-question`); `judging.knowledge/uncovered-request` (Phase 3: one question per hidden subject local to the job's place that the worker doesn't know), asked by `engine.judges/ask-uncovered` before the scene judge, for a job when it ends and for an immediate act alike (`engine.judges/prepare-job`) | `worker` |
-| `decisions/knowledge/noticed.md` | 3-level `:score` (`Unnoticed` / `Glimpsed vaguely` / `Clearly noticed`) for whether an awake, sighted `bystander` clearly saw `hidden_thing` from an event at `place`; it says the event is a plain record taken as done openly, and that someone not busy is free to see it, since the first real run missed sights in the engine's terse lines (walking into/out of a hidden place, openly using/setting down a hidden item; docs/archived/knowledge-jev-design.md, Phases 2–3) | `knowledge-eval` (Phase 0, its questions from `judging.knowledge/noticed-question`); `judging.knowledge/noticed-request` (Phase 2b: an event seen that names a hidden place or thing, one question per subject and bystander), asked by `engine.judges/check-events-knowledge!`, run on every event once by `engine.judges/flush-observers!` (after an action, a query or an asking, a judged job, a turn, the round's sweep before turns and its end, and an operator command) | `bystander` |
+| `decisions/knowledge/noticed.md` | 3-level `:score` (`Unnoticed` / `Glimpsed vaguely` / `Clearly noticed`) for whether an awake, sighted `bystander` clearly saw `hidden_thing` from an event at `place`; it says the event is a plain record taken as done openly, and that someone not busy is free to see it, since the first real run missed sights in the engine's terse lines (walking into/out of a hidden place, openly using/setting down a hidden item; docs/archived/knowledge-jev-design.md, Phases 2–3) | `knowledge-eval` (Phase 0, its questions from `judging.knowledge/noticed-question`); `judging.knowledge/noticed-request` (Phase 2b: an event seen that names a hidden place or thing, one question per subject and bystander), asked by `engine.judges/check-events-knowledge!`, run on every event once by `engine.judges/flush-observers!` (after an action or an asking, a judged job, a turn, the round's sweep before turns and its end, and an operator command) | `bystander` |
 | `decisions/knowledge/idle.md` | A bystander's `doing` in a `noticed.md` request when they aren't busy (docs/archived/knowledge-jev-design.md, Phase 2b); asked in runs since Phase 2c | `judging.knowledge/noticed-request` | |
 
 ## A journey made a stage at a time (`travel/`)

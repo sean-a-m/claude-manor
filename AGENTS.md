@@ -149,7 +149,8 @@ These came from the design conversation; respect them unless told otherwise.
 src/manor/       in tiers, lowest first; a namespace requires only its own tier and those below (see "Namespace tiers")
   -- base: knows of no mechanic --
   world.clj      world value, apply-event multimethod (reducers), visibility rules
-  actions.clj    action specs -> tools; arg decoding (kebab normalisation, unknown keys dropped)
+  actions.clj    action specs (the spec in its docstring, spec-schema) -> tools; arg decoding (kebab normalisation,
+                 unknown keys dropped)
   narrate.clj    describe multimethod: event -> text agents read
   recent.clj     what someone saw lately: the event window, who could see it, its narrated lines (prompts and judges)
   clock.clj      game time (rounds <-> times): every world has a clock, and prompts show times, not rounds
@@ -197,7 +198,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     items/         events (every item event's reducer, subjects and narration), access (the accessors the reducers
                    need, re-exposed by items.clj), views (look, open, agents' views), work (jobs that end; judge-view,
                    the scene judge's projected view), belongings (what a person brings)
-    custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along;
+    custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along (:react, :handoff :react);
                    take-hold and the judged put-down are in judging/item_actions
     conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events, its lines as a
                    decision model reads them, with who heard each: `lines`, `line-entry`)
@@ -254,7 +255,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands (command!)
   engine/        its parts, lowest first: prompt (agent requests; agent-view), run (the run's state, emit!),
                  commands (the operator's commands as data), models (making and recording model calls), judges
-                 (checked narrow calls), resolve (applying actions and queries; occupation policies), turn (a turn's tool-call loop;
+                 (checked narrow calls), resolve (applying actions: :effect, :run and its services; occupation policies), turn (a turn's tool-call loop;
                  the four turn modes),
                  ask (answers within the asker's turn, :react), talk (conversations), seat (one seat's turn),
                  plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round,

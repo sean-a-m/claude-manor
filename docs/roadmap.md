@@ -1322,7 +1322,7 @@ rare adjudicators, and the conversation early stop.
 
 ### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
 
-Phases 0 (docs cleanup), 1 (sequential rounds, `:simultaneous` deleted) and 4 (event contract, C18) done; the rest not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
+Phases 0 (docs cleanup), 1 (sequential rounds, `:simultaneous` deleted), 2 (post-commit observer cursor, one scene-judge path, `engine/mock.clj`) and 4 (event contract, C18) done; the rest not started. Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
 codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
 coding agents hit thinking loops on cross-cutting changes because event data has no convention,
 events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7

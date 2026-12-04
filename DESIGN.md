@@ -47,7 +47,7 @@ src/manor/       in tiers, lowest first: a namespace requires only its own tier 
   features/      what a household can do: hiring, visits, contacts, works, building, shop, deliveries
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
   engine/        its parts: prompt (builds agent requests), run (state, emit!), commands (operator commands), models, judges,
-                 resolve, turn, talk, seat, work, round
+                 resolve, turn, talk, seat, work, round, mock (the free model of a :mock run)
   ruleset.clj    the shared household ruleset (+ ruleset/), which installs every mechanic
   main.clj       CLI entry point
   tools/         for the operator: web (control panel), cache_report
@@ -68,6 +68,15 @@ docs/            scenario authoring guide, roadmap
 3. World systems tick in order (each may first call a bridge, e.g. weather)
 4. Each scheduled agent takes a turn, one at a time (below)
 5. `:round/ended`; check pause conditions
+
+The post-commit observers (the knowledge checks: what was heard, read or seen) run on every
+event exactly once: the run keeps a cursor, `:observed-through`, and `judges/flush-observers!`
+hands them the events past it, moving it first, at clean boundaries outside the world's lock
+(after an action, a query, a judged job, a turn, the round's pre-turn phase, its end, and an
+operator command). A loaded run's history is never observed again. Conversation lines are left
+to the check made once a conversation ends. Timed jobs ending and immediate judged acts share one
+path to the scene judge: `judges/prepare-job` (read-only, safe in a future, records deferred)
+then `judges/apply-job!` (sequential).
 
 ### A turn
 

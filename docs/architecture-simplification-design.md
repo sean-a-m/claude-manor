@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0, 1 and 4 done; Phases 2, 3, 5 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0, 1, 2 and 4 done; Phases 3, 5 and 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -222,7 +222,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 2 — High-Water Post-Commit Observer Cursor, Unified Scene-Judge Path, & `engine/mock.clj`
 
-- **Status:** Not started
+- **Status:** Done (branch `arch-phase-2-observers`). `manor.engine.mock` holds the mock model and decider. `judges/flush-observers!` runs the knowledge observer from the run's `:observed-through` cursor (set to the event count on start, load and branch) after an action, a query's result and its reactions, an asking and its answers, `judges/apply-job!`, each turn, the round's pre-turn phase and its end, and `engine/command!`; `test/manor/observers_test.clj` checks once-each. `judges/prepare-job` / `judges/apply-job!` are the one scene-judge path for `work/finish-jobs!` and `resolve/resolve-judged!` (now a thin wrapper); `:after-job` hooks run only for timed jobs, as before.
 - **Depends on:** Phase 1
 - **Goal:** Guarantee every emitted event is seen by post-commit observers exactly once (audit #3), unify timed jobs and immediate judged acts onto one scene-judge pipeline (audit #5), and reduce `engine.clj` fan-out.
 - **Scope:**

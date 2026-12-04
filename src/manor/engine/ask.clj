@@ -129,22 +129,21 @@
   "Carry out `actor`'s :ask `action`: its effect (the asking), then each
   answer in turn. Returns {:rejected reason} or {:summary text}, the tool
   reply: what the asker saw of the answers. With `keep-occupation?` (a line
-  in a conversation) the asker's interrupted occupation goes on. Words
-  heard in the asking are checked for a hidden thing disclosed
-  (judges/check-events-knowledge!) before anyone answers; each answer's as
-  it is applied."
+  in a conversation) the asker's interrupted occupation goes on. The
+  post-commit observers see the asking (judges/flush-observers!) before
+  anyone answers, and what the answers left at the end."
   ([run actor action args] (run-ask! run actor action args false))
   ([run actor action args keep-occupation?]
    (if-let [reason (a/check action @(:world run) actor args)]
      {:rejected reason}
      (let [_ (when-not keep-occupation? (resolve/stop-interrupted! run actor action))
            world @(:world run)
-           before (count @(:events run))
            askings ((:ask action) world actor args)
            _ (run/emit! run (a/effect-events action world actor args))
-           _ (judges/check-events-knowledge! run actor (subvec @(:events run) before))
+           _ (judges/flush-observers! run actor)
            before (count @(:events run))]
        (doseq [asking askings] (answer! run actor action asking))
+       (judges/flush-observers! run actor)
        {:summary (or (not-empty (str/join "\n" (seen-since run actor before)))
                      "You can't tell what answer you were given.")}))))
 

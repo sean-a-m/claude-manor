@@ -13,41 +13,26 @@
 
 (defn- job-result
   "Prepare a job's ending on a snapshot, with model calls and their records
-  deferred from the world. Applying results stays on the round thread.
-  First whether the worker came on a hidden thing in its course
-  (judges/ask-uncovered, under :uncovered); the judge then sees the world
-  in which they know it, and is told so."
+  deferred from the world (judges/prepare-job); applying it stays on the
+  round thread. A job dropped or ended with no time worked isn't judged."
   [run world {:keys [job outcome minutes] :as work}]
   (cond
     (= :dropped outcome) {:ended :retired}
     (zero? minutes) {:ended :no-time}
-    :else (let [uncovered (judges/ask-uncovered run world job work)
-                world (:world uncovered)]
-            (assoc (judges/ask-judge run world job (assoc work :uncovered (:uncovered uncovered))
-                                     (item-work/judged-things world job))
-                   :uncovered (dissoc uncovered :world)))))
+    :else (judges/prepare-job run world job work)))
 
 (defn- finish-job!
-  "Record and apply a prepared ending in job order: first what the worker
-  uncovered (judges/emit-uncovered!), then the judge's records and the
-  ending. Build new item ids on
-  the live world, so independent jobs making identically named things agree
-  with sequential judging too. Changes to inner state and bodies follow the
-  public :item/work-done as their own events (item-work/result-events).
-  Then the scenario's :after-job hooks, each (fn [world job work result])
-  on the world after those events, may add events of their own (works
-  record progress on a work order this way)."
-  [run {:keys [job] :as work} {:keys [ended records uncovered] :as result}]
-  (when uncovered (judges/emit-uncovered! run uncovered))
-  (doseq [record! records] (record!))
-  (let [world @(:world run)]
-    (run/emit! run (if ended
-                     [(item-work/work-ended world job ended)]
-                     (item-work/result-events world job (item-work/work-done world job work (:verdict result)) result))))
-  (when (and (not ended) (:verdict result))
-    (judges/update-work-relations! run @(:world run) job (:verdict result)))
-  (doseq [hook (get-in run [:scenario :after-job])]
-    (run/emit! run (hook @(:world run) job work result))))
+  "Apply a prepared ending in job order (judges/apply-job!): its
+  :item/work-ended, or its public :item/work-done with the changes to inner
+  state and bodies following as their own events (item-work/result-events).
+  New item ids are built on the live world, so independent jobs making
+  identically named things agree with sequential judging too."
+  [run {:keys [job] :as work} {:keys [ended] :as result}]
+  (judges/apply-job! run job work result
+                     (fn [world]
+                       (if ended
+                         [(item-work/work-ended world job ended)]
+                         (item-work/result-events world job (item-work/work-done world job work (:verdict result)) result)))))
 
 (defn- independent-prefix
   "The longest consecutive prefix with disjoint scopes. Never move a job

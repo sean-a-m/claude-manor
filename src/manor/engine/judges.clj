@@ -287,6 +287,76 @@
       (doseq [ev (knowledge-judge/witnessed @(:world run) events)]
         (check-noticed! run ev)))))
 
+(defn- conversation-line?
+  "Is `event` part of a conversation (tagged :conversation)? Those are
+  judged once, with the whole conversation (manor.engine.talk)."
+  [event]
+  (some? (get-in event [:data :conversation])))
+
+(defn flush-observers!
+  "Run the post-commit observers on every event emitted since the last
+  flush: the run's events from its :observed-through cursor on. The cursor
+  is moved to the end first, so what the observers emit (a
+  :knowledge/learned, a failure) is left to the next flush and no event is
+  observed twice or missed. The only observer is
+  `check-events-knowledge!`, given `source` (an agent id, :round or
+  \"operator\") and the events outside a conversation. Called outside the
+  world's lock at the engine's clean boundaries: after an action, a query's
+  result or an asking, an answer, a judged job, a turn, the round's
+  pre-turn phase and an operator command."
+  [run source]
+  (let [events @(:events run)
+        from @(:observed-through run)]
+    (when (< from (count events))
+      (reset! (:observed-through run) (count events))
+      (check-events-knowledge! run source (filterv (complement conversation-line?) (subvec events from))))))
+
+;; ---------------------------------------------------------------------------
+;; The scene judge's one path: timed jobs ending (manor.engine.work) and
+;; immediate judged acts (manor.engine.resolve) alike
+
+(defn prepare-job
+  "Judge `job` with its `work` (its outcome) on the snapshot `world`,
+  emitting nothing, so a job's future may call it: first whether the worker
+  came on a hidden thing in its course (`ask-uncovered`), then the scene
+  judge (`ask-judge`) on the world in which they know it, told so. Every
+  call's records are deferred. {:verdict v} or {:failure reason}, with
+  :records and :uncovered, for `apply-job!`."
+  [run world job work]
+  (let [uncovered (ask-uncovered run world job work)
+        world (:world uncovered)]
+    (assoc (select-keys (ask-judge run world job (assoc work :uncovered (:uncovered uncovered))
+                                   (item-work/judged-things world job))
+                        [:verdict :failure :records])
+           :uncovered (dissoc uncovered :world))))
+
+(defn apply-job!
+  "Apply `prepared` (from `prepare-job`, or {:ended reason} for a job ended
+  unjudged) on the live run, on the round's or the turn's thread: what the
+  worker uncovered (`emit-uncovered!`), the deferred records, then the
+  events `outcome-events-fn` makes of the live world (a job's
+  :item/work-done or :item/work-ended, an act's :person/acted-on), the
+  relations a verdict shifts (`update-work-relations!`), and the
+  post-commit observers (`flush-observers!`). Last, for a timed job (not
+  an act), the scenario's :after-job hooks, each (fn [world job work
+  prepared]) on the world after those events, may add events of their own
+  (works record progress on a work order this way). Returns the outcome's
+  events as emitted."
+  [run job work {:keys [uncovered records verdict] :as prepared} outcome-events-fn]
+  (when uncovered (emit-uncovered! run uncovered))
+  (doseq [record! records] (record!))
+  (let [before (count @(:events run))
+        _ (run/emit! run (outcome-events-fn @(:world run)))
+        emitted (subvec @(:events run) before)]
+    (when verdict
+      (update-work-relations! run @(:world run) job verdict))
+    ;; an act is its actor's; a timed job ending is the round's own change
+    (flush-observers! run (if (:act? job) (:actor job) :round))
+    (when-not (:act? job)
+      (doseq [hook (get-in run [:scenario :after-job])]
+        (run/emit! run (hook @(:world run) job work prepared))))
+    emitted))
+
 (defn adjudicate
   "Ask the scenario's adjudicator for `task` about `args`, on `world`:
   {:verdict v}, or {:failure reason}. The request also gets the run's

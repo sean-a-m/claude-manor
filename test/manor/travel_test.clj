@@ -99,7 +99,7 @@
   (testing "stops the traveller, who keeps their turn, and the keeper reacts"
     (let [run (journey-run {:stoppers ["wren"] :doing {"wren" "keeping the lane"} :answer {:tool :stop-them}})]
       (try
-        (is (= :query (kind run "tull" "green")))
+        (is (= :final (kind run "tull" "green")) "described among the turn-ending tools; its :ends-turn? decides")
         (let [{:keys [reply finals done?]} (travel! run "tull" "green")]
           (is (not done?))
           (is (empty? finals))

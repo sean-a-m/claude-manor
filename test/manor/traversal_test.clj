@@ -295,7 +295,7 @@
 (deftest a-walk-past-someone-asks-once-and-arrives-when-let-by
   (let [run (walk-run {:places {"pugh" "staircase"} :doing {"pugh" "sweeping the stairs"}})]
     (try
-      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (is (traversal/asks? (e/world run) "hale" "study"))
       (let [[_ reply] (walk-call run "study")
             [move] (filter #(= "hale" (:actor %)) (of-type run :agent/moved))]
         (is (= "study" (space/location-of (e/world run) "hale")))
@@ -390,7 +390,7 @@
                        :places {"lord-claudeworth" "secretarys-room" "pugh" "entrance-hall"}
                        :doing {"lord-claudeworth" "keeping his secretary at his letters"}})]
     (try
-      (is (= :query (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (is (traversal/asks? (e/world run) "hale" "study"))
       (let [[st reply] (walk-call run "study")
             [stopped] (of-type run :traversal/stopped)
             world (e/world run)]

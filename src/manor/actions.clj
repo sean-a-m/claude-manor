@@ -43,7 +43,9 @@
 
      ;; any action, optional: what it does through the engine's services
      ;; (a bridge, an adjudicator, the decision model, the scene judge),
-     ;; instead of an :effect. The engine emits the returned :events (actor
+     ;; instead of an :effect (an action may keep an :effect for its plain
+     ;; outcome, which its :run gives when it needs no service; the engine
+     ;; runs the :run). The engine emits the returned :events (actor
      ;; filled in); services may emit their own records while it runs. A
      ;; thrown exception is a failed enquiry: an :adjudication/failed system
      ;; event, and the reply \"error: The enquiry failed; try again later.\"

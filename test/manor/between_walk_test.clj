@@ -108,7 +108,7 @@
           (let [opened (w/apply-event world {:type :between/aspects-changed
                                              :data {:id "yard-gate" :aspects {:state "standing wide open"}}})]
             (is (traversal/asks? opened "tull" "passage")))
-          (is (= :query (a/kind (action run :walk) world "tull" {:to "passage"})))))
+          (is (= :free (a/kind (action run :walk) world "tull" {:to "passage"})))))
       (finally (e/stop-run run)))))
 
 (deftest the-state-shows-each-record

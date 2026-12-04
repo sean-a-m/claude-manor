@@ -246,42 +246,50 @@
   (a/check, then its :admission) and carry it out. `policy` (default
   :end-on-action) is the turn's occupation policy
   (`apply-occupation-policy!`): a turn-ending call ends an interrupted
-  occupation as :turn-ending, any other as :action (and as :turn-ending
-  after it, if its :ends-turn? says it ended the turn). `react` (fn [action
+  occupation as :turn-ending, any other as :action; for an action with
+  :ends-turn?, as :action before the call and as :turn-ending after it,
+  if that call ended the turn. `react` (fn [action
   args result before], optional) has the people the action's :react names
   answer a successful call (manor.engine.ask/run-reactions!); the
   post-commit observers see the call (judges/flush-observers!) before the
-  reactions and again after them. A turn-ending :effect call's reply is
-  made before the observers see it.
+  reactions and again after them. A turn-ending call's reply (by its
+  :kind; not a judged act's :run without :ends-turn?) is made before the
+  observers see it, unless others then answered it.
   Returns {:rejected reason} (a query's check: {:error reason}),
   {:error text :failure reason} (a failed enquiry, with :reply when the
   adjudicator has a :failure-reply), or {:ok true :reply text :ends? bool
   :world world-after :result r :events [..]}: :events the run's events
-  from the outcome's start, :ends? whether the call ends the turn (a
-  :final or :act, or its :ends-turn? says so of a result)."
+  from the outcome's start, :ends? whether the call ends the turn: when
+  the action has :ends-turn?, that decides for each call after it ran
+  (given its result and events); otherwise its :kind (:final or :act)."
   ([run actor action args] (execute! run actor action args nil))
   ([run actor action args {:keys [policy react] :or {policy :end-on-action}}]
    (let [action (a/for-call action @(:world run) actor args)
-         final? (a/ends-turn? action)]
+         final? (a/ends-turn? action)
+         decides? (some? (:ends-turn? action))]
      (if-let [reason (a/check action @(:world run) actor args)]
        (if (:query? action) {:error reason} {:rejected reason})
        (if-let [reason (admitted run actor action args)]
          {:rejected reason}
-         (let [_ (apply-occupation-policy! run actor policy (if final? :turn-ending :action) action)
+         (let [_ (apply-occupation-policy! run actor policy (if (and final? (not decides?)) :turn-ending :action) action)
                {:keys [result error failure since]} (carry-out! run actor action args)
-               ;; a turn-ending :effect's reply is made before the observers see it, as it always was
-               early (when (and final? (not (:run action)) (not error))
+               ;; a turn-ending call's reply is made before the observers see it, as it always was
+               ;; (not a judged act's, whose :run the observers follow)
+               early (when (and final? (or (not (:run action)) decides?) (not error))
                        (outcome-reply action @(:world run) actor args {:result result :events (subvec @(:events run) since)}))
                _ (judges/flush-observers! run actor)
+               flushed (count @(:events run))
                _ (when (and react (:react action) (not error))
                    (react action args result since)
                    (judges/flush-observers! run actor))
+               ;; once others have answered, the reply tells of their answers
+               early (when (= flushed (count @(:events run))) early)
                events (subvec @(:events run) since)
-               ends? (boolean (or final?
-                                  (and result (:ends-turn? action)
-                                       ((:ends-turn? action) @(:world run) actor args result events))))
+               ends? (if decides?
+                       (boolean (and (not error) ((:ends-turn? action) @(:world run) actor args result events)))
+                       (boolean final?))
                world @(:world run)]
-           (when (and ends? (not final?))
+           (when (and ends? (or decides? (not final?)))
              (apply-occupation-policy! run actor policy :turn-ending action))
            (if error
              (cond-> {:error error :failure failure}

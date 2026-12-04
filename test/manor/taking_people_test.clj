@@ -339,7 +339,7 @@
         (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
         @(e/place! run "ivy" "entrance-hall")
         @(e/afflict! run "ivy" {:faculty :sight :level :normal})
-        (let [reply (a/reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {})]
+        (let [reply (a/reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {} {})]
           (is (str/includes? reply (phrase run "with-taken" "slade" "will" "will")))
           (is (str/includes? reply (phrase run "has-taken" "slade" "will" "will")))))
       (is (replays? run))

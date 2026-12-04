@@ -486,7 +486,7 @@
       (let [[shop] (perform run (at world "hale" "village-green") "hale" :walk {:to "general-store"})]
         (is (= {:open "08:00-18:00" :open-now? true} (select-keys (:here (ruleset-actions/arrival shop "hale")) [:open :open-now?])))))
     (testing "it's walk's reply"
-      (is (= reply ((:reply (action run :walk)) arrived "hale" {:to "dining-room"}))))
+      (is (= reply ((:reply (action run :walk)) arrived "hale" {:to "dining-room"} {}))))
     (e/stop-run run)))
 
 (deftest calling-out

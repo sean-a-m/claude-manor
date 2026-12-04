@@ -169,7 +169,7 @@
          (contains? (space/present world (:place stopper)) (:id stopper)))))
 
 (defn- ask-on-the-way
-  "walk's :query-fn: ask the decision model about the candidates the walk
+  "walk's :run, for a walk asked about: ask the decision model about the candidates the walk
   meets (manor.judging.traversal: in the place left, the places passed
   through and the destination), from the world as it is now. The result
   says where the walker set off from and what was decided; with no
@@ -348,13 +348,14 @@
   "`walk` anywhere in the current area, free. A walk that meets someone
   who might stop the walker (traversal/asks?: in the place left, a place
   passed through or the destination), or a record of what lies between
-  two places on its way, is a query instead (:kind-for): the decision
-  model is asked once, and the walk ends where the first candidate that
-  stops the walker leaves them (`stopped-events`), or at the destination. The call is made
-  outside the world's lock, so its :on-result checks the walk again on the
-  world as it is then (`still-so?`), and makes no move if it no longer
-  holds. Whoever stops the walker then answers at once whether they let
-  them pass (:react, `reaction`)."
+  two places on its way, asks the decision model once (`ask-on-the-way`),
+  and ends where the first candidate that stops the walker leaves them
+  (`stopped-events`), or at the destination. The call is made outside the
+  world's lock, so the walk is then checked again on the live world
+  (`still-so?`), and makes no move if it no longer holds. Whoever stops
+  the walker then answers at once whether they let them pass (:react,
+  `reaction`). A walk with nobody to ask about is its plain move, with no
+  result."
   (let [base (custody/refusing-taken
               {:name :walk
                :kind :free
@@ -362,27 +363,29 @@
                :args [:map [:to :string]]
                :per-turn physical/walks-per-turn
                :valid? walk-reason
+               ;; the plain move, which :run gives when nobody is asked about
+               ;; (and what applying a walk purely gives)
                :effect (fn [world actor {:keys [to]}]
-                         (walk-events world actor to (space/walk-path (way-map world actor) (space/location-of world actor) to)))
-               :query-fn ask-on-the-way})
+                         (walk-events world actor to (space/walk-path (way-map world actor) (space/location-of world actor) to)))})
         ok? (fn [world actor args] (nil? (a/check base world actor args)))]
     (assoc base
-           ;; an invalid walk stays free, so it's refused as one, with no call
-           :kind-for (fn [world actor {:keys [to] :as args}]
-                       (if (and (ok? world actor args) (traversal/asks? world actor to)) :query :free))
+           :run (fn [world actor {:keys [to] :as args} services]
+                  (if (and (ok? world actor args) (traversal/asks? (knowledge/world-for world actor) actor to))
+                    (let [result (ask-on-the-way world actor args services)
+                          live ((:world services))]
+                      {:result result
+                       :events (when (and (ok? live actor args) (still-so? live actor to result))
+                                 (if (:stopper result)
+                                   (stopped-events live actor to (:path result) result)
+                                   (walk-events live actor to (:path result))))})
+                    {:events ((:effect base) world actor args)}))
            :react reaction
-           :on-result (fn [world actor {:keys [to] :as args} result]
-                        (when (and (ok? world actor args) (still-so? world actor to result))
-                          (if (:stopper result)
-                            (stopped-events world actor to (:path result) result)
-                            (walk-events world actor to (:path result)))))
-           :reply (fn
-                    ([world actor _] (arrival world actor))
-                    ([world actor args {:keys [events]}]
-                     ;; a stop comes first: a walker stopped where they are makes no move
-                     (cond (stop-of actor events) (stopped-reply world actor events)
-                             (moved? actor events) (arrival world actor)
-                           :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way))))))))
+           :reply (fn [world actor args {:keys [result events]}]
+                    ;; a stop comes first: a walker stopped where they are makes no move
+                    (cond (nil? result) (arrival world actor)
+                          (stop-of actor events) (stopped-reply world actor events)
+                          (moved? actor events) (arrival world actor)
+                          :else (str "rejected: " (or (a/check base world actor args) changed-on-the-way)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; travel: one timed leg a call, its way checked as a walk's is
@@ -487,7 +490,7 @@
                 (stage-events world walker stage)))))))
 
 (defn- ask-on-the-journey
-  "travel's :query-fn: ask the decision model about the candidates the
+  "travel's :run, for a stage asked about: ask the decision model about the candidates the
   stage meets, as a walk's are, from the world as it is now: the result
   has where they set off from (:from), the :stage and what was decided."
   [world actor {:keys [to]} {:keys [decide events]}]
@@ -539,11 +542,11 @@
   again to go on.
 
   The stage is checked as a walk is: with nothing on it that could stop
-  them (traversal/asks-along?), it is an ordinary turn-ending action, as
-  travel always was; otherwise a query (:kind-for) asking the decision
-  model once, its candidates a walk's (nobody at the far end of a long
-  leg), whoever stops them reacting (:react) as a walker's stopper does. A
-  query travel ends the turn once it has got as far as the leg
+  them (traversal/asks-along?), it is its plain leg, with no result, and
+  ends the turn, as travel always did; otherwise the decision model is
+  asked once (`ask-on-the-journey`), the stage checked again on the live
+  world, and whoever stops them reacts (:react) as a walker's stopper
+  does. Such a travel ends the turn once it has got as far as the leg
   (:ends-turn?): stopped before it, no time has passed and the turn goes
   on, as a stopped walker's does."
   (let [base (custody/refusing-taken
@@ -552,35 +555,38 @@
                :doc (prompts/doc "docs/travel.md")
                :args [:map [:to :string]]
                :valid? travel-reason
-               :effect (fn [world actor {:keys [to]}] (stage-events world actor (stage-of world actor to)))
-               :query-fn ask-on-the-journey})
+               ;; the plain leg, which :run gives when nobody is asked about
+               ;; (and what applying a travel purely gives)
+               :effect (fn [world actor {:keys [to]}] (stage-events world actor (stage-of world actor to)))})
         ok? (fn [world actor args] (nil? (a/check base world actor args)))]
     (assoc base
-           ;; an invalid travel stays final, so it's refused as one, with no call
-           :kind-for (fn [world actor {:keys [to] :as args}]
-                       (if (and (ok? world actor args)
-                                (let [stage (stage-of world actor to)]
-                                  (traversal/asks-along? world actor (:path stage) (candidate-opts stage))))
-                         :query
-                         :final))
+           :run (fn [world actor {:keys [to] :as args} services]
+                  (if (and (ok? world actor args)
+                           (let [known (knowledge/world-for world actor)
+                                 stage (stage-of known actor to)]
+                             (traversal/asks-along? known actor (:path stage) (candidate-opts stage))))
+                    (let [{:keys [stage stopper] :as result} (ask-on-the-journey world actor args services)
+                          live ((:world services))]
+                      {:result result
+                       :events (when (and (ok? live actor args) (journey-still-so? live actor to result))
+                                 (if stopper
+                                   (travel-stopped-events live actor stage result)
+                                   (stage-events live actor stage)))})
+                    {:events ((:effect base) world actor args)}))
            :react (fn [world actor _ {:keys [stage] :as result} events]
                     (reacting world actor result events (partial travel-onward stage)))
-           :on-result (fn [world actor {:keys [to] :as args} {:keys [stage stopper] :as result}]
-                        (when (and (ok? world actor args) (journey-still-so? world actor to result))
-                          (if stopper
-                            (travel-stopped-events world actor stage result)
-                            (stage-events world actor stage))))
-           ;; past the leg's start (or in transit): time has passed
-           :ends-turn? (fn [world actor _ {:keys [stage]} _]
+           ;; a plain leg ends the turn; one asked about once past the leg's
+           ;; start (or in transit): time has passed
+           :ends-turn? (fn [world actor _ {:keys [stage] :as result} _]
                          (let [here (space/location-of world actor)]
-                           (boolean (and stage (or (nil? here) (not (some #{here} (:before stage))))))))
-           :reply (fn
-                    ([world actor {:keys [to]}] (travel-view world actor to))
-                    ([world actor args {:keys [events]}]
-                     (cond (stop-of actor events) (stopped-reply world actor events)
-                           (or (moved? actor events) (space/in-transit? world actor)) (travel-view world actor (:to args))
-                           :else (str "rejected: " (or (a/check base world actor args)
-                                                       "things changed while you set off, and you haven't gone; travel again"))))))))
+                           (boolean (or (nil? result)
+                                        (and stage (or (nil? here) (not (some #{here} (:before stage)))))))))
+           :reply (fn [world actor args {:keys [result events]}]
+                    (cond (nil? result) (travel-view world actor (:to args))
+                          (stop-of actor events) (stopped-reply world actor events)
+                          (or (moved? actor events) (space/in-transit? world actor)) (travel-view world actor (:to args))
+                          :else (str "rejected: " (or (a/check base world actor args)
+                                                      "things changed while you set off, and you haven't gone; travel again")))))))
 
 (def actions
   [;; overrides the built-in, which everyone sees: here only people present notice

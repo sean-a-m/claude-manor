@@ -193,9 +193,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    physical/changes.clj makes its events and the interrupts they cause
     audience.clj   who took an event in: the perception filter emit! applies (perceivable), and who is attending
                    now (attending?, took-in?, onlookers) for judges and decision models
-    items.clj      items: accessors, checks, every item event's reducer and narration
-    items/         views (look, open, agents' views), work (jobs that end; judge-view, the scene judge's projected view),
-                   belongings (what a person brings)
+    items.clj      items: accessors, checks, event constructors; requires items/events so its reducers always load
+    items/         events (every item event's reducer, subjects and narration), access (the accessors the reducers
+                   need, re-exposed by items.clj), views (look, open, agents' views), work (jobs that end; judge-view,
+                   the scene judge's projected view), belongings (what a person brings)
     custody.clj    custody (:custodian, :taken?): party, along (every mover takes its party), follow, ask-along;
                    take-hold and the judged put-down are in judging/item_actions
     conversation.clj converse: conversations within a turn (rules, speaking-turn tools, events, its lines as a

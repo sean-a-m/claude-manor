@@ -14,6 +14,7 @@
             [manor.core.items :as items]
             [manor.judging.find :as item-find]
             [manor.judging.scene :as item-judge]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
 (defn fresh
@@ -39,9 +40,13 @@
   "The follow-up to a work judge's checked `verdict`: the conversation so
   far is `messages` (ending with the judge's answer and its replies); the
   new user message lists the fresh made things and the candidates, and
-  offers `inspect` once and `review`."
+  offers `inspect` once and `review`. The candidates and what `inspect`
+  tells are read from the world as the worker knows it
+  (manor.knowledge/world-for), as the scene judge's scene is: a hidden
+  thing they don't know of is never a candidate."
   [world job verdict messages events]
-  (let [candidates (item-find/finder-candidates world (:actor job))
+  (let [seen (knowledge/world-for world (:actor job))
+        candidates (item-find/finder-candidates seen (:actor job))
         made (vec (for [[i m] (fresh verdict)] {:index i :name (:name m) :desc (:desc m)}))]
     {:messages (conj (vec messages)
                      {:role "user"
@@ -53,7 +58,7 @@
                                           :description (prompts/render world "judges/tools/review.md" {})
                                           :parameters (mjs/transform review-schema)}}
              (item-find/inspect-tool world "review")]
-     :lookups {"inspect" #(item-find/inspect-lookup world events (:actor job) candidates %)}
+     :lookups {"inspect" #(item-find/inspect-lookup seen events (:actor job) candidates %)}
      :max-lookups 1
      :candidates candidates
      :made made}))

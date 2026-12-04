@@ -19,7 +19,6 @@
             [manor.core.space :as space]
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
-            [manor.weather :as weather]
             [manor.world :as w]))
 
 (def max-physical
@@ -232,74 +231,75 @@
                            (str (:name it) " (" id ")")))))
 
 (defn judge-request
-  "The scene judge's request, including only the worker's shared recent lines
-  supplied by the engine through recent/scene-lines, the place's
-  store-profile when it has one (what a shop keeps for sale), and the worker's
-  order books and pending orders from the scenario's :items :orders (a map
-  of scene keys, see deliveries/judge-orders), if any. For a work's job,
-  the scenario's :items :work-brief, (fn [world job] {:instructions
-  :section}), adds its instructions to the system message and its section
-  (headed The work) after the activity, and the tool asks for `work`. The
-  scene, what lies between and people's custody are shown as the worker
-  knows them (manor.knowledge/world-for); `uncovered`, the names of hidden
-  things the worker has just come on, adds a line after what they're doing."
-  [scenario world job {:keys [minutes stopped-early? luck recent uncovered]}]
+  "The scene judge's request, built from the worker's judge view
+  (manor.core.items.work/judge-view on `world` and the run's `events`):
+  the scene, what lies between, people and their custody, what the worker
+  carries, the weather and their shared recent lines, all as the worker
+  knows them (manor.knowledge/world-for); also the place's store-profile
+  when it has one (what a shop keeps for sale), and the worker's order
+  books and pending orders from the scenario's :items :orders (a map of
+  scene keys, see deliveries/judge-orders), if any. For a work's job, the
+  scenario's :items :work-brief, (fn [world job] {:instructions :section}),
+  adds its instructions to the system message and its section (headed The
+  work) after the activity, and the tool asks for `work`. The scenario's
+  hooks are given the projected world too. `uncovered`, the names of
+  hidden things the worker has just come on, adds a line after what
+  they're doing."
+  [scenario world job {:keys [minutes stopped-early? luck events uncovered]}]
   (let [act? (:act? job)
-        seen (knowledge/world-for world (:actor job))
+        {seen :world :keys [location seen-from held weather recent
+                            place focus carried also-here containers people]} (item-work/judge-view world events job)
         work? (work-job? job)
-        work-brief (when work? (when-let [f (get-in scenario [:items :work-brief])] (f world job)))
-        worker (w/agent world (:actor job))
-        brief (when-let [f (get-in scenario [:items :judge-brief])] (f world))
+        work-brief (when work? (when-let [f (get-in scenario [:items :work-brief])] (f seen job)))
+        worker (w/agent seen (:actor job))
+        brief (when-let [f (get-in scenario [:items :judge-brief])] (f seen))
         suggested (get-in scenario [:items :aspect-keys])
         inner-config (:inner scenario)
-        {:keys [place focus carried also-here containers people]} (item-work/scene world job)
-        loc (space/location world (:place job))
         place (cond-> place
-                (:detail loc) (assoc :detail (:detail loc))
-                (not (str/blank? (:store-profile loc))) (assoc :store_profile (:store-profile loc))
-                (seq (between/at seen (:place job))) (assoc :between (between/seen-from seen (:place job))))
+                (:detail location) (assoc :detail (:detail location))
+                (not (str/blank? (:store-profile location))) (assoc :store_profile (:store-profile location))
+                (seq seen-from) (assoc :between seen-from))
         scene-json (cond-> {:place (dissoc place :room?)
                             :focus (judged-json focus (map :id containers))}
                      (seq carried) (assoc :carried (judged-json carried)))
         scene-json (assoc scene-json
                           :also_here (judged-json also-here)
                           :containers (containers-json (:place job) containers)
-                          :people (people-json seen inner-config people) :recent (vec (take-last 10 recent)))
-        orders (when-let [f (get-in scenario [:items :orders])] (f world (:actor job)))
+                          :people (people-json seen inner-config people) :recent recent)
+        orders (when-let [f (get-in scenario [:items :orders])] (f seen (:actor job)))
         scene-json (cond-> scene-json
                      (:reference job) (assoc :reference (:reference job))
                      (seq orders) (merge orders))]
-    {:tools [(judge-tool world inner-config act? work?)]
+    {:tools [(judge-tool seen inner-config act? work?)]
      :messages
      [{:role "system"
-       :content (str (judge-instructions world)
+       :content (str (judge-instructions seen)
                      (when (seq suggested)
                        (str "\n\n## Suggested aspect keys\n"
                             (str/join "\n" (for [[k gloss] (sort-by key suggested)] (str "- " (name k) ": " gloss)))))
-                     (when inner-config (str "\n\n" (inner/instructions world inner-config)))
+                     (when inner-config (str "\n\n" (inner/instructions seen inner-config)))
                      (when-not (str/blank? (:instructions work-brief)) (str "\n\n" (:instructions work-brief)))
                      (when-not (str/blank? brief) (str "\n\n## The setting\n" brief)))}
       {:role "user"
        :content (str "# The activity\n\n"
-                     "- Time: " (clock/world-label world (:round world)) "\n"
-                     (apply str (map #(str % "\n") (weather/lines world "judges/scene-weather.md" "judges/scene-weather-lately.md")))
+                     "- Time: " (clock/world-label seen (:round seen)) "\n"
+                     (apply str (map #(str % "\n") weather))
                      (when act? "- An immediate act, a few minutes: done to the people named, judged at once\n")
                      (if act? "- Actor: " "- Worker: ") (:name worker) (when-not (str/blank? (:persona worker)) (str ". " (:persona worker))) "\n"
-                     "- Place: " (:name (space/location world (:place job)) (:place job)) "\n"
+                     "- Place: " (:name location (:place job)) "\n"
                      "- Doing: " (:doing job) "\n"
                      (when (seq uncovered)
-                       (str (prompts/render world "judges/scene-uncovered.md" {:things (str/join ", " uncovered)}) "\n"))
+                       (str (prompts/render seen "judges/scene-uncovered.md" {:things (str/join ", " uncovered)}) "\n"))
                      (when (and act? (seq (:people job)))
-                       (str "- On: " (str/join ", " (map #(str (:name (w/agent world %)) " (" % ")") (:people job))) "\n"))
+                       (str "- On: " (str/join ", " (map #(str (:name (w/agent seen %)) " (" % ")") (:people job))) "\n"))
                      (when-let [c (:custody job)]
-                       (str (prompts/render world (str "judges/custody-" (name c) ".md")
+                       (str (prompts/render seen (str "judges/custody-" (name c) ".md")
                                             {:actor (:actor job)
-                                             :people (custody-named world job)})
+                                             :people (custody-named seen job)})
                             "\n"))
-                     "- Carrying: " (let [held (items/by-name (items/held-by world (:actor job)))]
-                                      (if (seq held)
-                                        (str/join ", " (map #(str (:name %) " (" (:id %) (when (:fixed? %) ", fixed: they are moving it") ")") held))
-                                        "nothing"))
+                     "- Carrying: " (if (seq held)
+                                      (str/join ", " (map #(str (:name %) " (" (:id %) (when (:fixed? %) ", fixed: they are moving it") ")") held))
+                                      "nothing")
                      "\n"
                      (when-not act? (str "- Time worked: " minutes " minutes" (if stopped-early? "; they stopped early" ", as planned") "\n"))
                      "- Luck: " luck "\n\n"

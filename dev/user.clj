@@ -15,6 +15,7 @@
     (afflict! \"hale\" {:impediment :hand :value \"a cut finger\"})  (afflict! \"hale\" {:died \"a fall\"})
     (schedule-visit! {:who \"mrs-bell\" :date \"1904-10-16\" :time \"15:00\" :stay \"to tea\"})  (cancel-visit! \"visit-1\")
     (approve! \"req-63\")  (deny! \"req-63\")
+    (commands)  (command! :open-route {:from \"square\" :to \"farm\" :travel 1})  ; any operator command
     (act! \"eva\" :plant {:grain 3})       ; for a seat with :controller :human
     (load! \"village-20261014-...\")  (branch! 3)
     (export-map! \"resources/worlds/grown.edn\")  ; the live map as a world file
@@ -132,26 +133,38 @@
     (println "--- response" (:finish-reason c))
     (pprint (:response c))))
 
-(defn spawn! [spec] @(e/spawn! (run) spec))
-(defn retire! [id reason] @(e/retire! (run) id reason))
-(defn update-agent! [id changes] @(e/update-agent! (run) id changes))
-(defn announce! [text] @(e/announce! (run) text))
-(defn place! [id loc-id] @(e/place! (run) id loc-id))
+(defn command!
+  "Run any operator command (manor.engine.commands) on the current run and
+  wait for its events: (command! :place {:id \"eva\" :to \"square\"}).
+  Throws the refusal's reason."
+  ([cmd] (command! cmd {}))
+  ([cmd args] @(e/command! (run) cmd args)))
+
+(defn commands
+  "The current run's operator commands, each with its doc."
+  []
+  (doseq [c (e/commands (run))]
+    (println (str (name (:name c)) ": " (:doc c)))))
+
+(defn spawn! [spec] (command! :spawn spec))
+(defn retire! [id reason] (command! :retire {:id id :reason reason}))
+(defn update-agent! [id changes] (command! :update-agent {:id id :changes changes}))
+(defn place! [id loc-id] (command! :place {:id id :to loc-id}))
 (defn change-post!
-  ([id position] @(e/change-post! (run) id position))
-  ([id position opts] @(e/change-post! (run) id position opts)))
+  ([id position] (change-post! id position {}))
+  ([id position opts] (command! :change-post (merge (select-keys opts [:household :terms]) {:id id :position position}))))
 (defn afflict!
   "Change someone's physical status as the operator: a faculty, an
   impediment, or death (see manor.engine/afflict!)."
   [id change]
-  @(e/afflict! (run) id change))
-(defn add-calendar-entry! [entry] @(e/add-calendar-entry! (run) entry))
-(defn update-calendar-entry! [id changes] @(e/update-calendar-entry! (run) id changes))
-(defn cancel-calendar-entry! [id] @(e/cancel-calendar-entry! (run) id))
-(defn schedule-visit! [spec] @(e/command! (run) :schedule-visit spec))
-(defn cancel-visit! [id] @(e/command! (run) :cancel-visit id))
-(defn approve! [req-id] @(e/approve! (run) req-id))
-(defn deny! [req-id] @(e/deny! (run) req-id))
+  (command! :afflict (assoc change :id id)))
+(defn add-calendar-entry! [entry] (command! :add-calendar-entry entry))
+(defn update-calendar-entry! [id changes] (command! :update-calendar-entry (assoc changes :id id)))
+(defn cancel-calendar-entry! [id] (command! :cancel-calendar-entry {:id id}))
+(defn schedule-visit! [spec] (command! :schedule-visit spec))
+(defn cancel-visit! [id] (command! :cancel-visit {:id id}))
+(defn approve! [req-id] (command! :approve {:req-id req-id}))
+(defn deny! [req-id] (command! :deny {:req-id req-id}))
 (defn act! [id action args] (e/act! (run) id action args))
 
 (defn export-map!

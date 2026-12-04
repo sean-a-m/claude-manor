@@ -49,7 +49,7 @@
     (try
       (testing "the world file's cast is the run's cast"
         (is (= (set (map (comp fmt/slug :name) (:agents wf)))
-               (set (map :id (remove #(= :gm (:role %)) (w/active-agents (e/world run))))))))
+               (set (map :id (w/active-agents (e/world run)))))))
       (e/auto! run 48)
       (is (= :idle (e/wait-idle run 300000)))
       (let [w (e/world run)

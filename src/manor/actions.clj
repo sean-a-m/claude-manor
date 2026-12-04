@@ -7,7 +7,7 @@
     {:name    :plant                        ; tool name
      :doc     \"Plant grain in your field.\"  ; string or (fn [world] text)
      :args    [:map [:grain pos-int?]]      ; malli schema (default [:map])
-     :roles   #{:farmer} | :all             ; :all = every non-GM role
+     :roles   #{:farmer} | :all             ; :all = every role
      :needs   :shop-clerk                   ; optional: a capability the agent's
                                             ; position must give (manor.core.positions)
      :leaves-occupation? true               ; optional: accepted while interrupted, it doesn't
@@ -152,9 +152,7 @@
   ([action role capabilities]
    (let [roles (or (:roles action) :all)
          needs (:needs action)]
-     (and (if (= roles :all)
-            (not= role :gm)
-            (contains? roles role))
+     (and (or (= roles :all) (contains? roles role))
           (or (nil? needs) (contains? (set capabilities) needs))))))
 
 (defn merge-actions

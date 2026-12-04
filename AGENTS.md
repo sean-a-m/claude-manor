@@ -46,7 +46,7 @@ the authority on how far it has got. When one is finished, take its row out.
 | `docs/between-design.md` | what lies between two places (doors, gates, windows) as records of their own, description and aspects only; phases 1 to 4 built and mock-tested (the data, seen from both places, a walk meets them: the decision model judges whether one stops a walker, who then stays in the place before it; a judged act or job changes a record's aspects); a real run (phase 5) and the open questions in its section 6 remain; roadmap B31 |
 | `docs/hidden-knowledge-design.md` | hidden places and items that only some people know of (a `:hidden?` tag, a knowledge table per person, each agent's world projected before any view is built); design agreed, phases 1 to 7 built and mock-tested (`manor.knowledge`, the world file's `:hidden?` and `:knowledge` on the fixture `test/fixtures/hidden.edn`, learning from state in `emit!`, sub-files, every agent prompt built from what that person knows, with the `hidden: true` mark and its rules sentence, actions checked and answered on the actor's projection, routes and `find-person` on the mover's or seeker's projection, `find` rolling for a hidden thing the searcher doesn't know); `palace-court` has hidden things and two real runs are reviewed (its sections 13 and 14: two faults found and fixed, a knower finding the person in a hidden room seen; a `find` that comes on a hidden thing and learning from talk not yet); the build order is its section 12; roadmap B32 |
 | `docs/written-text-design.md` | `:text` on items, `read` (with a reader judge for things without text) and `write`; built, a first real run reviewed (section 11), later work in section 9; roadmap B29 |
-| `docs/weather-design.md` | hourly outdoor weather from an analog year of real data, a line in agent, GM and judge prompts; phases 1 to 4 and 1a built (`manor.weather`, units, sources, world-file key; the line in agent, GM and scene-judge requests; the daily recent-weather summary at run time, mock-tested; `:weather` in the six shipped household worlds), a real run (phase 5) and more judges remain; roadmap B36 |
+| `docs/weather-design.md` | hourly outdoor weather from an analog year of real data, a line in agent and judge prompts; phases 1 to 4 and 1a built (`manor.weather`, units, sources, world-file key; the line in agent and scene-judge requests; the daily recent-weather summary at run time, mock-tested; `:weather` in the six shipped household worlds), a real run (phase 5) and more judges remain; roadmap B36 |
 | `docs/relations-jev-design.md` | Jev-scored numeric-axis relations and belief-framed notes (`manor.core.relations`, `manor.judging.relations`), replacing prose relations and `conversation-judge`; built and real-run verified (`old-test-runs/palace-court-relations-jev-haiku-8r`, section 12), deferred follow-ups in section 11 (revisiting `:inner`, extra triggers, witness updates, temperament tuning); roadmap B33 |
 | `docs/knowledge-jev-design.md` | learning hidden things from talk, written text, what is seen and what is come on at work, each judged by the decision model (`manor.judging.knowledge`, `engine.judges`; calibration `dev/knowledge_eval.clj`); built and mock-tested, a first real run reviewed (its section 5: talk seen, sights missed and `noticed.md` reworded for it); a real run of the reworded sights, of reading and of uncovering remain; extends B32 |
 
@@ -91,12 +91,16 @@ These came from the design conversation; respect them unless told otherwise.
   The user's key use case: an agent sends a message to its own persistent pi instance through
   the pi MCP server and gets the reply in the same turn. The user's decisions: replies are
   instant (within the turn), no approval, safety is the MCP server's job, results go only to the
-  calling agent (sharing takes an in-game action), the GM/orchestrator deals with pi state on
+  calling agent (sharing takes an in-game action), the operator deals with pi state on
   branches later, and pi runs a cheap model (deepseek v4.1 flash) by default.
 - **Private information matters.** Never put the full world in an agent prompt. Be careful that
   bridges don't create shared side channels.
-- **The GM is an LLM by default but hands-off:** it's only called when triggered, and it is unseen
-  by the characters (agents reach it only through the diegetic `pray`, not a named GM tool).
+- **No game master in the world.** Nothing in the simulation stands for the operator or speaks
+  out of the world: no seat, person or tool for one, and no out-of-world lines to characters.
+  Manual changes are operator commands, one list in `manor.engine.commands` (run with
+  `engine/command!`); automatic ones are engine systems, judges or decision models. A future LLM
+  operator would act out of the simulation, between rounds, through the same operator commands
+  (roadmap B37). Don't add GM-like seats, tools for one, or scenario content that relies on one.
 - **A minimal web UI:** a control panel and simple diagrams, nothing graphical.
 - **Cost-conscious.** Default model `deepseek/deepseek-v4.1-flash` (about $0.002 per agent per
   round). Always cap real runs with `:max-cost`.
@@ -184,10 +188,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     transcript.clj readable run record: <run-dir>/transcript.md from events.edn and the llm log
   -- core: what exists in the world and its rules --
   core/
-    builtins.clj   pass/carry-on/note/say/whisper/pray + GM spawn/retire/announce/ask-human/done
+    builtins.clj   pass/carry-on/note/say/whisper
     spawn.clj      adding an agent: spawn-events, its id, the cap on active people
     occupation.clj being busy, asleep or hibernating: occupy, free, interrupt, resume, hibernations
-    space.clj      locations graph, positions, travel, move + GM route tools, pathfinding (walk-path, travel-path,
+    space.clj      locations graph, positions, travel, move, the map's changes (add-location, open/close a route), pathfinding (walk-path, travel-path,
                    journey-stage: one call of travel), a journey's private waypoint line
     between.clj    what lies between two places (a door, a gate): records by id at [:space :between], description
                    and aspects only (`of`, `at`, :between/added, :between/aspects-changed; docs/between-design.md);
@@ -226,7 +230,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
                    `conversation-interaction`, `work-interaction`; templates in `resources/prompts/decisions/relations/`;
                    calibration harness `dev/relations_eval.clj`, behavioral harness `dev/relations_behavior_eval.clj`)
     find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
-    place_review.clj the place reviewer: after works or the GM's review-place, rewrites a place's desc, detail
+    place_review.clj the place reviewer: after works or the operator's review-place, rewrites a place's desc, detail
                    and aspects where now false (docs/archived/descriptions-design.md)
     made_review.clj, activity_check.clj, portion.clj (moving part of a thing)
     item_actions.clj the item actions (carrying, work-on, take-hold, put-down)
@@ -250,7 +254,7 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   -- features: what a household can do; each keeps its own judge beside it --
   features/
     hiring.clj     the positions that can be filled, place offers and posts, reputations, a contact's character (spend-time)
-    visits.clj     visits: invite, GM/operator visits, the tick, calendar entries it manages, keeps-awake?,
+    visits.clj     visits: invite, operator visits, the tick, calendar entries it manages, keeps-awake?,
                    guests from elsewhere (away agents, arrival at the meeting place, take-leave, you.visit)
     visits/        judge.clj: the invitation judge (who invite's `person` means: existing, new or impossible)
     contacts.clj   contacts: `recommend {wanted for}` makes a contact (contacts/judge.clj: the recommendation judge),
@@ -265,9 +269,10 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     deliveries.clj orders sent up
     post.clj       letters and parcels
   -- assembly: engine and ruleset put the parts together, and never require each other --
-  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands
-  engine/        its parts, lowest first: prompt (builds agent/GM requests; agent-view = observe + identity +
-                 location), run (the run's state, emit!), models (making and recording
+  engine.clj     the engine's interface: start/load/branch runs, run control, operator commands (command!)
+  engine/        its parts, lowest first: prompt (builds agent requests; agent-view = observe + identity +
+                 location), run (the run's state, emit!), commands (the operator's commands as data: spawn, place,
+                 change-post, the calendar, the map ..., plus the scenario's :commands), models (making and recording
                  model calls), judges (checked narrow calls: work judge, Jev relations updates, learning hidden things from talk, sight and work, steward,
                  tidy judge, adjudicators), resolve (applying actions and queries), turn (a turn's tool-call
                  loop), ask (an :ask action's answers, and reactions to a query's result (:react), within the asker's turn), talk (conversations, and their relations and knowledge checks), seat (one seat's turn), plain (the plain
@@ -459,7 +464,7 @@ tier and the tiers below it. Lowest first:
 1. The world changes only via `engine/emit!` → `world/apply-stamped` → `apply-event` reducers.
    Reducers are pure (no rng, clock or I/O).
 2. Replaying `events.edn` must reproduce the live world exactly. The tests check this.
-3. Events default to `:visible-to :gm`. Agent prompts are built only from `prompt/agent-view` plus
+3. Events default to `:visible-to :operator` (seen only by the operator). Agent prompts are built only from `prompt/agent-view` plus
    events where `world/visible-to?` is true. `:llm/usage` and `:system` events never reach prompts.
 4. Bridge results are recorded as events; replay never calls out.
 5. Operator commands go through the run's single-thread executor, so they land between rounds.

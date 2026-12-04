@@ -50,10 +50,10 @@
 
 (defn interface
   "Which interface `agent` acts through: :tools or :plain. The agent's own
-  :interface (a world-file key), else the run's. The GM and human seats are
-  always on :tools (decisions 7 and 11 of the design)."
+  :interface (a world-file key), else the run's. Human seats are
+  always on :tools (decision 11 of the design)."
   [opts agent]
-  (if (or (= :gm (:role agent)) (= :human (:controller agent)))
+  (if (= :human (:controller agent))
     :tools
     (or (:interface agent) (:interface opts) :tools)))
 

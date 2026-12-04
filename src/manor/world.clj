@@ -7,15 +7,15 @@
 
   Event shape:
     {:id 12 :round 3 :type :village/planted :actor \"ana\"
-     :data {...} :visible-to :all | #{\"ana\" \"bruno\"} | :gm | :system}
+     :data {...} :visible-to :all | #{\"ana\" \"bruno\"} | :operator | :system}
 
   Visibility:
     :all      everyone
-    #{ids}    only those agents (plus the GM and the operator)
-    :gm       the GM and the operator
+    #{ids}    only those agents (plus the operator)
+    :operator the operator only; hidden from characters
     :system   the operator only; never put into any prompt
 
-  Engine-owned keys: :round :seq :agents :space :gm :pending-bridges
+  Engine-owned keys: :round :seq :agents :space :pending-bridges
   :pause-requests :usage, :clock (manor.clock), and :calendar when opted in."
   (:refer-clojure :exclude [agent]))
 
@@ -25,7 +25,6 @@
    :agents {}
    :space {:locations {} :routes {}}
    :state {}
-   :gm {:inbox [] :last-intervention 0}
    :pending-bridges {}
    :pause-requests []
    :usage {}})
@@ -45,7 +44,7 @@
   [world event]
   (cond-> (assoc event :id (inc (:seq world))
                  :round (if (= :round/started (:type event)) (get-in event [:data :round]) (:round world)))
-    (not (contains? event :visible-to)) (assoc :visible-to :gm)))
+    (not (contains? event :visible-to)) (assoc :visible-to :operator)))
 
 (defmulti perceived-by
   "The sense an event of this type is perceived by: :sight, :hearing, or nil
@@ -89,12 +88,9 @@
   (sort-by :spawned-at (vals (:agents world))))
 
 (defn active-agents
-  "Active non-GM agents in spawn order."
+  "Active agents in spawn order."
   [world]
-  (filter #(and (= :active (:status %)) (not= :gm (:role %))) (agents-in-order world)))
-
-(defn gm [world]
-  (first (filter #(= :gm (:role %)) (vals (:agents world)))))
+  (filter #(= :active (:status %)) (agents-in-order world)))
 
 (defn busy
   "What `id` is occupied with, {:activity \"asleep\" :until 47 :asleep? true}, or nil.
@@ -105,13 +101,11 @@
   (:busy (agent world id)))
 
 (defn visible-to?
-  "Can `viewer` (an agent id, :gm, or :operator) see `event`?"
+  "Can `viewer` (an agent id, or :operator) see `event`?"
   [event viewer]
   (let [v (:visible-to event)]
     (cond
       (= viewer :operator) true
-      (= v :system)        false
-      (= viewer :gm)       true
       (= v :all)           true
       (set? v)             (contains? v viewer)
       :else                false)))
@@ -198,17 +192,6 @@
 
 (defmethod apply-event :agent/noted [world {:keys [actor round data]}]
   (update-in world [:agents actor :notes] conj {:round round :text (:text data)}))
-
-(defmethod apply-event :gm/requested [world {:keys [id actor round data]}]
-  (update-in world [:gm :inbox] conj {:event id :from actor :round round :text (:text data)}))
-
-(defmethod apply-event :gm/intervened [world {:keys [round data]}]
-  ;; Calendar review is a separate pre-turn intervention, not consumption of
-  ;; requests or a replacement for the ordinary after-turn check-in.
-  (if (:calendar? data) world
-      (-> world
-          (assoc-in [:gm :inbox] [])
-          (assoc-in [:gm :last-intervention] round))))
 
 (defmethod apply-event :bridge/requested [world {:keys [data actor]}]
   (assoc-in world [:pending-bridges (:req-id data)]

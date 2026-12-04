@@ -314,7 +314,7 @@ To add or override in the world file's `:roles` (an entry needs at least `:about
 - `:garden-boy` (new, `:outdoor`, lives out): boots, knives and coals in the morning, then the garden.
 - `:coachman` and `:head-gardener`: `:about` overrides for a one-man stable and a one-man garden,
   or say so in their situations.
-- `:workplace` entries for the staff and villagers, and the GM's `:about`.
+- `:workplace` entries for the staff and villagers.
 
 ### 8.4 Characters
 
@@ -330,8 +330,6 @@ with `git diff`, and move its run record from `test-runs/` to `old-test-runs/` a
 - `:starting-funds` is the bank balance on 15 October 1904. A balance well under the largest
   price on the architect's list keeps the first winter modest; the user should pick the figure
   (section 9).
-- The GM brief in `claudeworth.clj` says "This slice has no rents or other income": true until
-  income lands, and it then needs changing.
 - The architect's prices come from the world (`:meta :architect-prices`). The current list
   (`resources/architect/prices-1904.edn`: small £200, medium £500, large £1,200, grand £3,000)
   could be kept or replaced with one for this scenario (a bathroom, a wing and so on cost
@@ -342,8 +340,8 @@ with `git diff`, and move its run record from `test-runs/` to `old-test-runs/` a
 Timed arrivals are visits (`docs/archived/visits-design.md`). The son is in the world file, away at
 school (`:away? true`), and comes home by an authored visit in the file's `:visits`: 20 December
 1904 at 14:00, for the Christmas holidays, known to the baron and baroness, to the son's room.
-His family can also invite him home earlier, and the GM or the operator can bring him
-(`schedule-visit`, the operator's `:schedule-visit` command). The Dowager isn't in the file yet: when her suite
+His family can also invite him home earlier, and the operator can bring him
+(the `schedule-visit` command). The Dowager isn't in the file yet: when her suite
 exists she can be written in as an away character with an authored visit of her own, or added by
 the operator with `(spawn! {...})` at the REPL (`dev/user.clj`).
 

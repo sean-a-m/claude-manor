@@ -15,7 +15,7 @@
 (defn- sentence [world] (prompts/render world "rules/sections/things-hidden.md" {}))
 
 (deftest the-mark-is-explained-only-to-knowers
-  (let [run (e/start-run :hidden {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :hidden {:llm :mock :offline? true :test? true
                                   :run-id (str (gensym "hidden-rules-"))})]
     (try
       (let [world (e/world run)]

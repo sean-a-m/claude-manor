@@ -103,11 +103,18 @@
 (deftest the-graph-can-change
   (let [run (village)
         world (e/world run)
-        [world _] (perform run world "gm" :close-route {:from "square" :to "lisbon"})]
+        _ (is (nil? (space/close-route-problem world {:from "square" :to "lisbon"})))
+        world (w/apply-event world (space/route-closed world {:from "square" :to "lisbon"}))]
     (is (= "the route to lisbon is closed" (a/check (action run :move) world "duarte" {:to "lisbon"})))
     (is (nil? (space/path world "square" "lisbon")))
-    (let [[world _] (perform run world "gm" :add-location {:id "porto" :name "Porto"})
-          [world _] (perform run world "gm" :open-route {:from "square" :to "porto" :travel 3})]
+    (is (= "there is no route from square to porto" (space/close-route-problem world {:from "square" :to "porto"})))
+    (is (= "square already exists" (space/add-location-problem world {:id "square" :name "Square"})))
+    (is (some? (space/add-location-problem world {:id "Porto!" :name "Porto"})))
+    (is (nil? (space/add-location-problem world {:id "porto" :name "Porto"})))
+    (let [world (w/apply-event world (space/location-added {:id "porto" :name "Porto"}))
+          _ (is (= "a route needs two different locations" (space/route-problem world {:from "porto" :to "porto"})))
+          _ (is (nil? (space/route-problem world {:from "square" :to "porto"})))
+          world (w/apply-event world (space/route-opened world {:from "square" :to "porto" :travel 3}))]
       (is (= ["porto"] (space/path world "square" "porto")))
       (is (= 3 (:travel (space/route world "porto" "square")))))
     (testing "operator can place an agent directly"
@@ -131,9 +138,9 @@
       (let [[world [moved]] (perform run world "ben" :move {:to "porch"})]
         (is (= :agent/moved (:type moved)))
         (is (= "porch" (space/location-of world "ben")))))
-    (testing "the GM can open next-door routes"
-      (is (= {:from "shop" :to "farm" :travel 0}
-             (:args (a/decode-args (action run :open-route) {:from "shop" :to "farm" :travel 0})))))
+    (testing "a next-door route can be opened"
+      (let [world (w/apply-event world (space/route-opened world {:from "shop" :to "farm" :travel 0}))]
+        (is (contains? (space/area world "shop") "farm"))))
     (e/stop-run run)))
 
 ;; ---------------------------------------------------------------------------

@@ -36,8 +36,9 @@
             (is (str/includes? (:body (request "/panel")) "href=\"/\""))
             (is (str/includes? (:body (request "/world")) "href=\"/panel\""))
             (let [agent (first (w/active-agents (:world before)))]
-              (when agent (is (str/includes? (:body (request (str "/agent/" (:id agent)))) "href=\"/panel\""))))
-            (is (str/includes? (:body (request "/panel" "as=gm")) "Events visible to gm"))
+              (when agent
+                (is (str/includes? (:body (request (str "/agent/" (:id agent)))) "href=\"/panel\""))
+                (is (str/includes? (:body (request "/panel" (str "as=" (:id agent)))) (str "Events visible to " (:id agent))))))
             (let [state (json/read-value (:body (request "/partial/scene-state")) json/keyword-keys-object-mapper)]
               (is (= #{:scene :toolbar :navigation :away :feed} (set (keys state))))
               (is (str/includes? (:toolbar state) "Step"))

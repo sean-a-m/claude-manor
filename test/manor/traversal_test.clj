@@ -259,7 +259,7 @@
   free mock by default), Hale in the secretary's room, each of `places`
   placed and each of `doing` occupied."
   [& [{:keys [decider places doing]}]]
-  (let [run (e/start-run :household (cond-> {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :household (cond-> {:llm :mock :offline? true :test? true
                                              :run-id (str (gensym "traversal-walk-"))}
                                       decider (assoc :decider-impl decider)))]
     (doseq [[id place] places] @(e/place! run id place))
@@ -622,7 +622,7 @@
   "`walk-run` with the people asked answering as `answers` says (`reacting`)."
   [answers opts]
   (let [run (e/start-run :household {:llm :mock :llm-impl (llm/mock (reacting answers)) :offline? true :test? true
-                                     :gm :off :decider-impl (:decider opts)
+                                     :decider-impl (:decider opts)
                                      :run-id (str (gensym "traversal-reaction-"))})]
     (doseq [[id place] (:places opts)] @(e/place! run id place))
     (doseq [[id activity] (:doing opts)]
@@ -834,7 +834,7 @@
                    (cond asked {:tool :let-pass :args {:text "Go on, then."}}
                          (and (= "hale" agent-id) (= 0 step)) {:tool :walk :args {:to "study"}}
                          :else {:tool :pass}))
-          run (e/start-run :household {:llm :mock :llm-impl (llm/mock policy) :offline? true :test? true :gm :off
+          run (e/start-run :household {:llm :mock :llm-impl (llm/mock policy) :offline? true :test? true
                                        :decider-impl (decisions/mock (stops-policy ["pugh"]))
                                        :run-id (str (gensym "traversal-reaction-turn-"))})]
       (try

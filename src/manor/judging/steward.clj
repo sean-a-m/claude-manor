@@ -324,22 +324,22 @@
 
 (defn eased-events
   "The steward's checked changes to bodies ([[id change] ...]) as their
-  events, GM-only as the rest of its night is, and interrupting nobody: the
+  events, seen by nobody as the rest of its night is, and interrupting nobody: the
   night passing doesn't wake anyone."
   [world changes]
   (second (reduce (fn [[world evs] [id {:keys [physical impediments]}]]
                     (let [more (cond-> []
                                  (seq physical) (conj (physical-changes/physical-changed world id physical))
                                  (seq impediments) (conj (physical-changes/impediments-changed world id impediments)))
-                          more (mapv #(assoc % :visible-to :gm) more)]
+                          more (mapv #(assoc % :visible-to :operator) more)]
                       [(reduce w/apply-event world more) (into evs more)]))
                   [world []] changes)))
 
 (defn stewarded
-  "A checked nightly result, GM-only; no character sees it happen. It holds
+  "A checked nightly result, seen by nobody; no character sees it happen. It holds
   only item and aspect changes: inner and physical ones are their own events."
   [world place verdict]
-  {:type :items/stewarded :visible-to :gm
+  {:type :items/stewarded :visible-to :operator
    :data (merge {:place place :changes (vec (:changes verdict))
                  :summary (or (:summary verdict) "Everything was left as it was.")}
                 (item-work/removal-data world verdict))})

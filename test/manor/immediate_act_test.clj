@@ -41,7 +41,7 @@
 (defn- events-of [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- place! [run id to]
-  (e/emit! run [{:type :agent/placed :visible-to :gm :data {:id id :to to}}]))
+  (e/emit! run [{:type :agent/placed :visible-to :operator :data {:id id :to to}}]))
 
 (defn- scene-json [request]
   (let [content (get-in request [:messages 1 :content])
@@ -54,7 +54,6 @@
                 :adjudicator {:tool :check-activity :args {:allowed true}}
                 :judge (judge-fn ctx)
                 :steward (steward/mock-steward ctx)
-                :gm {:tool :done}
                 (or (get-in script [agent-id (:round world) step]) {:tool :pass})))))
 
 (defn- answer [world job args]
@@ -68,7 +67,6 @@
         args {:on ["ivy"] :doing "helping her up"}]
     (try
       (is (= :final (a/kind act)))
-      (is (not (a/allowed? act :gm)))
       (is (not-any? #(= :act-on (:name %)) (item-actions/actions)))
       (is (some #(= :act-on (:name %)) (item-actions/actions {:act-on? true})))
       (doseq [bad [{:doing "helping Ivy up"} (assoc args :on []) (assoc args :on (repeat 4 "ivy"))
@@ -200,7 +198,7 @@
         (is (= {:calls 1 :cost 0.01} (select-keys (get-in world [:usage "judge"]) [:calls :cost])))
         (is (empty? (items/jobs world)))
         (is (nil? (w/busy world "slade")))
-        (is (= [:gm] (map :visible-to (events-of run :person/inner-changed))))
+        (is (= [:operator] (map :visible-to (events-of run :person/inner-changed))))
         (is (not (str/includes? (pr-str (prompt/agent-messages (:scenario run) world (e/events run) "slade" {}))
                                 "secret private judgement")))
         (is (not-any? #(= (:id acted) (:id %)) (recent/visible-events (e/events run) "crane" 1000))))
@@ -332,7 +330,7 @@
             run (assoc run :scenario (assoc (:scenario run) :schedule (constantly [["slade" "ivy" "will"]])))]
         (try
           (place! run "will" "dining-room")
-          (e/emit! run [{:type :space/route-opened :visible-to :gm
+          (e/emit! run [{:type :space/route-opened :visible-to :operator
                         :data {:from "carriage-sweep" :to "village-green" :travel travel}}])
           (rounds! run 1)
           (let [world (e/world run)

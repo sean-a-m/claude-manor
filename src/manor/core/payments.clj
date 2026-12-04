@@ -52,11 +52,11 @@
 
 (defn- payee-reason
   "Why `actor` can't pay `to`, or nil: someone in the world (here or not,
-  even away), not the GM, the dead or the retired, and not themselves."
+  even away), not the dead or the retired, and not themselves."
   [world actor to]
   (let [a (w/agent world to)]
     (cond (= to actor) "you can't pay yourself; give `to` another person's id"
-          (or (nil? a) (= :gm (:role a)) (not (#{:active :away} (:status a))))
+          (or (nil? a) (not (#{:active :away} (:status a))))
           (str "no one with id " to " can be paid; use a person's id"))))
 
 (defn- amount-reason [world amount]

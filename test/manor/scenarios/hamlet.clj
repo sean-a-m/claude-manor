@@ -39,10 +39,9 @@
     :doc "Look at the clock: the time now."
     :reply (fn [world _ _] (str "It is " (clock/label (:clock world) (:round world)) "."))}])
 
-(defn mock-policy [{:keys [world agent-id role]}]
+(defn mock-policy [{:keys [world agent-id]}]
   (let [here (space/location-of world agent-id)]
     (cond
-      (= role :gm) {:tool :done}
       (and (= agent-id "ada") (not= here "bedroom")) {:tool :move :args {:to "bedroom"}}
       (= agent-id "ada") {:tool :sleep :args {:until "07:00"}}
       :else {:tool :pass})))
@@ -57,8 +56,7 @@
                                   "an hour, and it is evening. Talk with your housemate, and when you are tired, go to the "
                                   "bedroom and sleep until morning (sleep with a time like \"07:00\"). Someone asleep can "
                                   "be woken with rouse.")
-                      :spawnable? true}
-           :gm {:brief "Test GM."}}
+                     }}
    :actions actions
    :items {}
    :mock-policy mock-policy})

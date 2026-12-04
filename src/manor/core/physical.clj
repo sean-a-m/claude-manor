@@ -262,7 +262,7 @@
   "`event` with its audience, when that's a set of ids, left without those
   who can't perceive it: anyone unconscious, and those lacking the sense its
   type is perceived by (w/perceived-by), except the people it was done to
-  (w/done-to). The actor is always kept. :all, :gm and :system are left
+  (w/done-to). The actor is always kept. :all, :operator and :system are left
   alone. `run/emit!` applies it before stamping, so the stored audience is
   the trimmed one."
   [world event]
@@ -279,7 +279,7 @@
 (defn spoken
   "The events of speech `event` by `actor` (something said, whispered or
   called out): just `event`, unless `actor`'s speech is impeded. Then its
-  words reach only the speaker, marked :muffled (the GM sees every event),
+  words reach only the speaker, marked :muffled (the operator sees every event),
   and the rest of its audience gets a :person/muffled event instead, whose
   :sound (:speech, :whisper or :call) says what it sounded like."
   [world actor sound event]

@@ -22,7 +22,7 @@
 
 (def new-person-fields
   "The fields of someone new from elsewhere and their limits, for the judge's
-  `new` answer and the GM's `schedule-visit`."
+  `new` answer."
   [[:name [:string {:min 1 :max 40}]]
    [:sex [:enum "male" "female"]]
    [:age [:int {:min 1 :max 110}]]
@@ -47,7 +47,7 @@
   "The title of `id`'s position, or nil for none."
   [world id]
   (let [p (:position (positions/post world id))]
-    (when-not (#{nil :none :gm} p) (get-in world [:state :positions p :title] (name p)))))
+    (when-not (#{nil :none} p) (get-in world [:state :positions p :title] (name p)))))
 
 (defn- lives
   "Where `id` lives, as far as anyone can say: their :lives, the house for
@@ -59,11 +59,11 @@
       (some->> (get-in world [:state :bedrooms id]) (space/location world) :name)))
 
 (defn- can-come?
-  "Could `id` be the person meant: someone in the world, not the inviter, the
-  GM or retired?"
+  "Could `id` be the person meant: someone in the world, not the inviter or
+  retired?"
   [world actor id]
   (let [a (w/agent world id)]
-    (and a (not= actor id) (not= :gm (:role a)) (not= :retired (:status a)))))
+    (and a (not= actor id) (not= :retired (:status a)))))
 
 (defn- known-ids
   "The people `actor` knows of: everyone active, their household away

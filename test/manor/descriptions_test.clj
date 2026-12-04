@@ -1,12 +1,11 @@
 (ns manor.descriptions-test
   "Descriptions that change (docs/archived/descriptions-design.md): the scene judge's
   `redescribed`, its checks and the work-target refusal; the place reviewer
-  after works and on the GM's request; replay. The hamlet world (a hall with
+  after works and on the operator's request; replay. The hamlet world (a hall with
   a detail) and the test household (works moving the piano)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [jsonista.core :as json]
-            [manor.actions :as a]
             [manor.engine :as e]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
@@ -97,7 +96,7 @@
 (defn- start-household [day mock-review]
   (with-redefs [e/load-scenario (constantly (cond-> (assoc household/scenario :mock-policy #(mock/scripted-policy day %))
                                               mock-review (assoc :mock-place-review mock-review)))]
-    (e/start-run :household {:test? true :llm :mock :offline? true :gm :off :max-cost 0.20
+    (e/start-run :household {:test? true :llm :mock :offline? true :max-cost 0.20
                              :run-id (str (gensym "place-review-"))})))
 
 (def carry-day
@@ -131,7 +130,7 @@
         (is done)
         (is (= #{"drawing-room" "dining-room"} (set @asked)) "the place it left and the one it came to, once each")
         (is (= 2 (count reviewed)))
-        (is (every? #(= :gm (:visible-to %)) reviewed))
+        (is (every? #(= :operator (:visible-to %)) reviewed))
         (is (= "A drawing room, the space by the window bare where the piano stood."
                (:desc (space/location world "drawing-room"))))
         (is (= "dust stirred up" (get-in (space/location world "drawing-room") [:aspects :air])))
@@ -146,14 +145,13 @@
           (is (= (e/world run) (w/replay (store/read-events (:dir run)))))))
       (finally (e/stop-run run)))))
 
-(deftest the-gm-asks-for-a-review
+(deftest a-review-asked-for
   (let [run (start-household {} nil)
-        world (e/world run)
-        act (first (filter #(= :review-place (:name %)) (:actions run)))]
+        world (e/world run)]
     (try
-      (is (= "there is no location attic" (a/check act world "gm" {:place "attic"})))
-      (is (nil? (a/check act world "gm" {:place "kitchen" :why "a new range put in"})))
-      (e/emit! run (a/effect-events act world "gm" {:place "kitchen" :why "a new range put in"}))
+      (is (= "there is no location attic" (place-review/review-problem world "attic")))
+      (is (nil? (place-review/review-problem world "kitchen")))
+      (e/emit! run [(place-review/review-requested "kitchen" "a new range put in")])
       (is (= {"kitchen" 1} (update-vals (place-review/due (e/world run) (e/events run)) count)))
       (e/auto! run 1)
       (is (= :idle (e/wait-idle run 60000)))
@@ -232,9 +230,8 @@
               shown (place-review/things-shown world "kitchen" [(done 9 {:place "kitchen" :item {:id "zz-range"}})])]
           (is (= place-review/max-things (count shown)))
           (is (= "zz-range" (:id (first shown))))))
-      (testing "with reviews off, none run and the GM has no review-place"
-        (is (not (place-review/enabled? (assoc-in household/scenario [:items :place-review?] false))))
-        (is (not-any? #(= :review-place (:name %)) (e/all-actions (assoc-in household/scenario [:items :place-review?] false)))))
+      (testing "with reviews off, none run"
+        (is (not (place-review/enabled? (assoc-in household/scenario [:items :place-review?] false)))))
       (finally (e/stop-run run)))))
 
 (deftest duplicate-aspect-changes-count-once

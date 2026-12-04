@@ -32,7 +32,6 @@ The scenario boundary is already clean: the engine only reads the keys listed in
     - action `:args` schemas convert with `malli.json-schema/transform`
     - `:start-location`s and agent `:location`s exist in `:init`'s `:space`
     - routes reference known locations
-    - a `:gm` role exists (warning)
   - Run `:init` with default options and check the result's shape.
   - Warnings (not errors): the scenario overrides a built-in action; no `:mock-policy`; no
     `:observe`.
@@ -50,8 +49,7 @@ The scenario boundary is already clean: the engine only reads the keys listed in
   - `manor.io.llm/random-policy`: picks a random *available* tool for the agent and generates
     arguments from its malli schema with `malli.generator`. That needs the
     `org.clojure/test.check` dependency; seed it from the run seed so runs are reproducible.
-    Prefer turn-ending tools after a free or query call. For the GM, choose `done` most of the
-    time.
+    Prefer turn-ending tools after a free or query call.
   - Random arguments will mostly be rejected by `:valid?`. That's fine: the purpose is to find
     exceptions, not to play well. Optionally bias string fields toward known ids (agent ids,
     location ids, ids found in the observation).
@@ -76,24 +74,22 @@ The scenario boundary is already clean: the engine only reads the keys listed in
 - **Why:** some scenarios need different framing (a debate, a game without speech, a non-human
   world). Today the preamble and built-ins are fixed.
 - **Now:**
-  - `prompt/agent-preamble`, `prompt/gm-preamble`, `prompt/turn-closing` and the conversation
+  - `prompt/agent-preamble`, `prompt/turn-closing` and the conversation
     rules are constants. The agent preamble is shared by turns and conversations so they share the
     prompt cache; keep it so with any override.
-  - Built-ins (`builtins/agent-actions`, `space/actions`, `builtins/gm-actions`) are always merged
+  - Built-ins (`builtins/agent-actions`, `space/actions`) are always merged
     in. Scenarios can override them by name, and remove them with `:exclude-actions` (done
     2026-10-15).
-  - The GM is always named "GM" with an empty persona.
   - **Partly done (2026-10-29, `docs/archived/settings-design.md`):** the agent preamble is now the template
     `resources/prompts/agent/preamble.md`, and a setting pack can replace it (or any other shared
-    template) with a file at the same path under its `prompts/`. The GM preamble
-    (`gm/preamble.md`) and the turn closing (`agent/turn-closing.md`) are templates too
+    template) with a file at the same path under its `prompts/`. The turn closing
+    (`agent/turn-closing.md`) is a template too
     (2026-10-29); the conversation rules are still code in `prompt.clj`
     (`docs/prompt-extraction-design.md` 3.1). The settings design's last phase, a short real
     run of the palace, was done 2026-11-20 (`investigations/palace-baseline-run-review.md`);
     what it and the `palace-court` run leave open is in `investigations/intrigue-open-items.md`.
 - **Approach:** optional scenario keys:
-  - `:prompts {:agent-preamble "..." :gm-preamble "..." :turn-instruction "..."}`
-  - `:gm {:name "Narrator" :persona "..."}` (used by `engine/init!`)
+  - `:prompts {:agent-preamble "..." :turn-instruction "..."}`
 
   Keep the defaults identical to today.
 - **Files:** `src/manor/engine/prompt.clj`, `src/manor/engine.clj`, the authoring guide, the validator.
@@ -117,7 +113,7 @@ The scenario boundary is already clean: the engine only reads the keys listed in
 - **Why:** reducers and descriptions are global multimethods, so two scenarios defining
   `:moved` would clash.
 - **Approach:** a validator or smoke warning when a scenario emits non-namespaced event types or
-  types namespaced with another scenario's name. Engine types (`agent/`, `round/`, `gm/`,
+  types namespaced with another scenario's name. Engine types (`agent/`, `round/`,
   `bridge/`, `space/`, `item/`, `run/`, `llm/`, `action/`, `world/`) are allowed. Fold this into
   A1/A2.
 
@@ -160,7 +156,7 @@ contestants, pi through a sandbox wrapper) cost $0.003.
 
 Decisions from the user: replies come back instantly (within the turn); no approval (safety is
 the MCP server's job); results go to the calling agent only (sharing takes an in-game action);
-pi state on branches is for the GM/orchestrator to handle later; no cost limits for pi yet.
+pi state on branches is for the operator to handle later; no cost limits for pi yet.
 
 ### B1a. MCP follow-ups (by need)
 
@@ -170,8 +166,8 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
   event in a later round. The user explicitly deferred this.
 - **pi state on branch and load.** pi sessions live in `<run-dir>/pi/`, outside the event log, so
   they can't be rewound: `load-run` resumes them as they are, and a branch starts fresh sessions
-  (new run directory). Options: copy or fork session files on branch (pi has `--fork`), or a GM
-  or orchestrator tool to reset or seed a session.
+  (new run directory). Options: copy or fork session files on branch (pi has `--fork`), or an
+  operator command to reset or seed a session.
 - **Validator (A1):** check that every `:mcp` bridge names a configured server, and optionally
   that the tool exists (`tools/list`) when a run starts.
 - **Per-server cost limits**, if pi spending needs a cap separate from `:max-cost`.
@@ -206,26 +202,29 @@ pi state on branches is for the GM/orchestrator to handle later; no cost limits 
   `:version` key to scenarios.
 - **Files:** `src/manor/engine.clj`, `src/manor/io/store.clj`.
 
-### B4. Calendar events and GM review — done
+### B4. Calendar events — done
 
 Implemented; see [the calendar design and outcome](archived/events-design.md) and the scenario-authoring
 contract. Parent validation and independent review passed, including the incomplete-review regression.
 Focused offline calendar tests and the full suite pass; no real-model run was made.
 
-- **Why:** an in-world schedule of holidays, expected visitors, rent dates and private GM events,
+- **Why:** an in-world schedule of holidays, expected visitors, rent dates and private events,
   distinct from the engine's event log and from confirmation that an outcome happened.
-- **Agreed scope:** one-off specific dates/times; public, explicit selected-agent or GM-only
-  knowledge; optional GM-only notes; scenario/operator/GM management. No recurrence, approximate
+- **Agreed scope:** one-off specific dates/times; public, explicit selected-agent or
+  operator-only knowledge; scenario and operator management. No recurrence, approximate
   dates, character scheduling or judge scheduling in the first version.
 - **Context:** a date-refreshed calendar before recent events, defaulting to today through 30 days
   ahead, with only permitted descriptions/dates/times. Date-only entries never display 05:00.
-- **Review:** batch due entries into a pre-turn GM intervention; date-only entries use 05:00
-  internally, with today's missed review queued by fresh-run initialization. Doing nothing counts
-  as reviewed. Preserve lifecycle state through replay/load/branch. Existing requests stay after
+- **Review:** an entry is marked reviewed by one `:calendar/reviewed` event when its time comes
+  (at the start of that round, or at a fresh run's initialization); date-only entries use 05:00
+  internally. Being reviewed changes nothing else and is no proof the occasion happened. (The
+  first version batched due entries into a GM call before turns; the GM was removed on
+  2026-12-03, and deciding an occasion's outcome is B38.) Preserve lifecycle state through
+  replay/load/branch. Existing requests stay after
   turns. Calendar entries do not directly emit arbitrary state-changing payloads.
 - **Bundled holiday seed:** both Claudeworth scenarios initialize the shared, explicitly dated
   `resources/settings/england-1904/calendar.edn` catalogue: English holidays, quarter days and seasonal
-  observances, public to all characters. The normal rolling view and GM review apply; no annual
+  observances, public to all characters. The normal rolling view and review apply; no annual
   generation or automatic holiday effects. Other worlds and the fixed household fixture opt out.
 - **Separate work:** household income/account credits (B7 below). Existing travel, delivery and
   work timing remain on their current paths, rather than migrating to a universal scheduler.
@@ -233,19 +232,6 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
   support, operator/REPL helpers and focused fixtures/tests; scenario-authoring and README updated.
 - **Export limitation:** audiences remain exact IDs. Existing map export excludes spawned people;
   supply their cast records before starting that map, or use saved load/branch for full continuation.
-
-### B5. GM adjudication of actions
-
-- **Why:** some outcomes are fuzzy ("persuade the guard").
-- **Done so far (2026-10-16):** the GM is no longer named to the characters. The built-in
-  `request-gm` (whose description said "the game master, who runs the world") became the
-  diegetic `pray`, which emits the same `:gm/requested` event; only the GM's own brief and the
-  GM-only `:gm/called` narration speak of a game master (`docs/claudeworth-design.md` decision
-  22). Any general adjudication tool should keep the GM out of the characters' view.
-- **Approach:** an action flag `:resolve :gm` plus `:outcomes {:success (fn ...) :failure (fn ...)}`.
-  The action is checked as usual. Then, instead of `:effect`, the engine asks the GM (one
-  structured call: choose an outcome key plus a one-line reason) and applies the chosen outcome's
-  events. Code still defines every possible state change.
 
 ### B6. Cost and context controls
 
@@ -332,11 +318,11 @@ Follow-ups, by need:
   but no supported action for crediting rent, royalties or other income. Add an engine-validated,
   event-recorded way to credit it, with an amount and reason, and decide who may invoke it.
   Calendar entries may describe expected payments before this exists; neither a due date nor
-  a GM announcement should be treated as money received. Income mechanics remain separate
+  anything a character says should be treated as money received. Income mechanics remain separate
   from the calendar/timed-events work.
 
 **[Stores, aspects and the scene judge](archived/stores-and-aspects-design.md): phases 0–7 done**
-(phase 7 mock-tested; its next real-model check needs the user's go-ahead). It answers the meals, room-conditions and GM-tools
+(phase 7 mock-tested; its next real-model check needs the user's go-ahead). It answers the meals, room-conditions and item-tools
 follow-ups below, replaces item conditions with keyed aspects (done), and removes the unused
 provisions counter (done). Its open questions, none pressing: the finder's likelihood thresholds
 (100/75/50/25/0) are a guess; the steward's `:idle-hours` and whether it should also rewrite room
@@ -358,7 +344,7 @@ aspects overnight; whether `find`'s deterministic match should be fuzzier than a
   consumables and rewrites what's left of the rest.
 - The shop appraiser's `consumable` flag isn't yet seen against a real model; check its choices
   in the next real run with purchases.
-- Items getting dirty or wearing out over time: a GM job later, not automatic decay yet.
+- Items getting dirty or wearing out over time: not automatic decay yet (the steward or a judge, later).
 - Room conditions: places have `:aspects` and work on the room is judged (stores design phase 1,
   done); Claudeworth's rooms get starting aspects in phase 5. The earlier
   [room-conditions brief](archived/room-conditions-brief.md) is superseded.
@@ -368,7 +354,6 @@ aspects overnight; whether `find`'s deterministic match should be fuzzier than a
   unsupported and untested (their contents don't show in `carrying`); views list every open
   container's contents, which may need a count instead if shelves fill up; narration always says
   "puts X in the Y", which reads oddly for shelves.
-- GM tools to create or alter items.
 - **Deferred, low priority: expose item restrictions to the scene judge.** Project existing
   fixed-item and identity-preservation restrictions so the judge can avoid invalid removals.
   No mechanic changes; review the shared steward projection too. The user prefers leaving this
@@ -448,7 +433,7 @@ latest snapshot plus subsequent events. Only needed once logs get long.
 
 A snapshot must be the whole world value plus the id of the last event it includes, not the
 world-file form of `map.edn`. `map.edn` only knows the starting agents. It names item holders by
-name, so an agent the GM spawned (who may carry items), or a name that got a `-2` id, doesn't
+name, so an agent spawned during a run (who may carry items), or a name that got a `-2` id, doesn't
 round-trip through it. `map.edn` stays an output for reading; nothing resumes from it (the user
 confirmed on 2026-10-16 that runs are never started fresh from exported world data for now).
 
@@ -515,7 +500,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   cast refresh, retrieval feature or new leave mechanics were added.
 - **Changing posts (built, mock-tested):** `docs/archived/role-change-design.md`. Appointers (a
   position capability, `:appoints`) can `appoint` and `dismiss` through a light judge that
-  refuses only the absurd, and `assign-bedroom` without one; the GM has `change-post`; the
+  refuses only the absurd, and `assign-bedroom` without one; the operator has `change-post`; the
   dismissed `take-leave` from anywhere; everyone's rules say the mechanism exists. The short
   real run of the design's phase 4 waits for the user's go-ahead.
 - **Dismissal's edge cases (later):** dismissal is supported simply: post `:none`, household
@@ -578,7 +563,7 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   **Done (all three phases), mock-tested only:** the fixture is `test/fixtures/dressing.edn`
   with `test/manor/scenarios/dressing.clj` and `test/manor/person_aspects_test.clj`. The design's
   defaults were taken as written (the name aspects, the cap of 4, only the judge, steward, views
-  and GM see them, people made during a run start with none). Every activity with time worked is
+  and operator see them, people made during a run start with none). Every activity with time worked is
   now judged, even at an empty place, because the worker can change. Not yet seen: how a real
   judge and steward handle people (a short real run of the fixture or Claudeworth, with the
   user's go-ahead).
@@ -641,16 +626,16 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   have anyone to dine or to stay, and the medium household's son had no way to come home
   (household proposal, decision 6).
 - **Design:** [visits-design.md](archived/visits-design.md), written and revised with the user's
-  answers on 2026-10-23. **Phase 1 is done** (guests in the world: `invite` with `who`, GM and
+  answers on 2026-10-23. **Phase 1 is done** (guests in the world: `invite` with `who`,
   operator visits, managed calendar entries, the all-day hibernation guard), and so is **phase 2
-  part A** (guests from elsewhere: world-file `:away?` characters and the son, the GM's new people,
+  part A** (guests from elsewhere: world-file `:away?` characters and the son, the operator's new people,
   arrival at the meeting place, `you.visit`, the shared `take-leave`, `away-acquaintances`) and
   **part B** (`invite`'s `person` and the invitation judge), and **phase 3** (authored visits: a
   world file's `:visits`, made at a fresh run's start; the medium household's son comes home from
   Eton on 20 December). **All three phases are done, mock-tested only:** a short real-model check,
   including the design's one look at a judge-made guest, waits for the user's go-ahead. It covers:
   - an `invite` action for anyone (in person, by post from the post office, or by any
-    messenger present) and a GM `schedule-visit` for secret visits, making one visit record,
+    messenger present) and an operator `schedule-visit` for secret visits, making one visit record,
     scheduled by code with configurable lead times;
   - an invitation judge that settles who a description means ("my father, Baron von
     Visitsworth"): an existing person, or a new one written and spawned `:away`;
@@ -720,7 +705,6 @@ confirmed on 2026-10-16 that runs are never started fresh from exported world da
   - dead bodies as items that can be carried, hidden and found: replaced by custody phase 2
     (docs/custody-design.md): the dead stay agents and are carried with `take-hold`; hiding and
     finding a body aren't built;
-  - GM tools for statuses;
   - arrests (a constable, a lockup): taking someone is custody phase 2 (`take-hold`); a lockup
     isn't built;
   - impeded sight and hearing;
@@ -841,7 +825,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   and `send-for` with the work's id, a tradesperson from elsewhere staying while a work is offered
   to them, mock days with a gas fitter sent for and paid, and a housemaid botching the gasolier.
 - **Phase 3 is done** as far as the user wants it: works in the panel's scene view (a works
-  panel, room badges, inspectors). GM and operator tools are left out.
+  panel, room badges, inspectors). Operator tools are left out.
 - **First real runs (2026-11-08):** works were planned, tradespeople found and sent for, and a
   work ordered, haggled and paid; nothing carried out yet. Two guidance fixes followed (where a
   work goes, prices agreed in talk). The problems found are listed in
@@ -897,7 +881,7 @@ moving a thing is `take-hold`, walking and `put-down`. Notes below on moves are 
   someone seeking a place, tools for a tradesperson), the marker is `:reference?` and the item key
   `:contact-id`, the mock polish varies with the line (mock-tested). Phase 3
   done: one rules section (`rules/sections/sending-for.md`, `contacts/rules`) in every ruleset world,
-  the docs, worlds' comments and GM texts, `scenario-authoring.md` ("Sending for people") and
+  the docs, worlds' comments and (then) GM texts, `scenario-authoring.md` ("Sending for people") and
   `prompts.md` brought into line (mock-tested). Merged to master 2026-11-09.
 - **First real run (2026-11-09):** the path worked end to end (four recommendations, two hired, a
   tradesperson came and left by himself). Problems found, with the user's first thoughts, are in
@@ -1020,7 +1004,7 @@ built as a single location whose description promised rooms the map didn't have.
 
 - **Done (branch `descriptions`, mock-tested):** [descriptions-design.md](archived/descriptions-design.md).
   Writing rules (no state in names; each fact in one place); the scene judge's `redescribed`;
-  the place reviewer after works and on the GM's `review-place`; claudeworth-small's gate and
+  the place reviewer after works and on the operator's `review-place`; claudeworth-small's gate and
   rooms rewritten. Next: a short real-model check, and works `alter` on a place (goods-off-map).
 
 ### B24. Containers as stores: phases 0 to 2, the steward's half of 3 and the revisions after the real checks done, the rest designed
@@ -1038,7 +1022,7 @@ built as a single location whose description promised rooms the map didn't have.
   container with stock never vanishes unaccounted for, works may target containers, the 43
   bundled stores migrated. Phase 2 is built and mock-tested: the reducers mark a container
   dirty when a deterministic action changes its contents, and at the next round start a tidy
-  judge (one call per place, GM-only `:items/tidied`, nothing narrated) may fold minor things
+  judge (one call per place, operator-only `:items/tidied`, nothing narrated) may fold minor things
   into `stock` and correct `stock` and `lacking` on any container there; the quick put-away job
   is gone. Phase 3's steward half is built and mock-tested: the nightly steward sees every
   container at the place with all it holds, takes old things inside any of them as candidates,
@@ -1264,7 +1248,7 @@ searcher doesn't know, a hit teaching it (phase 6). `palace-court` has hidden th
 consort's pills), and a first real run held (the design's section 13,
 `old-test-runs/hidden-knowledge-first-run-2026-12-02`): nobody who didn't know the room was
 shown it. Its two faults are fixed: a hidden place is never in the household's bedroom list, and
-nobody is told that someone was added to the world (`:agent/spawned` is the GM's only, in
+nobody is told that someone was added to the world (`:agent/spawned` is the operator's only, in
 every scenario). A second run (section 14,
 `old-test-runs/hidden-knowledge-second-run-2026-12-02`) saw a knower walk in and find the
 person hiding there, and a real `find-person` judge fail to find someone in a place the seeker
@@ -1339,14 +1323,46 @@ of events and emit sites). Decide the order with the user before building.
 ### B36. Weather: phases 1 to 4 and the daily summary built (2026-12-03)
 
 The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
-world's rough location, shown as one line beside the time in agent, GM and scene-judge prompts;
+world's rough location, shown as one line beside the time in agent and scene-judge prompts;
 nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
 build order: [weather-design.md](weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
-the sources and the world-file key; the line in agent, GM and scene-judge requests) and the daily
+the sources and the world-file key; the line in agent and scene-judge requests) and the daily
 summary written at run time (1a, mock-tested) are built, and the six shipped household worlds
 have `:weather` (phase 4: the Claudeworth worlds and `lodge` on Northants 1950, `palace` and
 `palace-court` on Beijing 1953). A short real run on `claudeworth` and `palace-court` (phase 5)
 is next.
+
+### B37. An LLM operator
+
+- **Why:** the user wants a model that steers a run from outside it, given operator instructions
+  ("make more conflict every five rounds", "clean up the stray things in the hall").
+- **Now:** nothing in the simulation stands for the operator (the GM seat, `pray` and
+  announcements were removed on 2026-12-03). Every manual change is an operator command in one
+  list, `manor.engine.commands`; `engine/commands` lists them, `engine/command-tools` gives them
+  as tools (doc and JSON-schema arguments), and `engine/command!` runs one between rounds,
+  refusing bad arguments with a reason.
+- **Approach:** a model called between rounds (every N rounds, or when the operator asks) with
+  its instructions, a read-only view of the world and the command tools; its calls go through
+  `command!` as a person's would. It is never an agent: not in `:agents`, no seat, nothing
+  characters can address, and nothing it decides reaches them except through a command's events.
+  It has its own cost cap, separate from the characters'.
+- **Files:** `src/manor/engine.clj` (when to call it), a new `engine/` part, the panel, docs.
+- **Done when:** a mock run with an operator model following a scripted instruction changes the
+  world only through commands, and replay reproduces it.
+
+### B38. Off-stage decisions for calendar entries
+
+- **Why:** some dated occasions have an outcome nobody in the world decides by acting:
+  palace-court's chrysanthemum viewing (which lady is chosen), the audit, the rank decree.
+  Palace-court lost its GM-driven decisions when the GM was removed (2026-12-03): the GM read the
+  entries' notes and posted out-of-world announcements, which the user considers wrong. Now the
+  entries only come and go.
+- **Approach (to decide with the user):** an entry lists its possible outcomes, each one's events
+  defined in code; when the entry falls due, a judge or a decision model chooses one from what the
+  world holds, or the run pauses for the operator to choose with a command. The chosen outcome's
+  events are in-world (a decree delivered, a summons), never an out-of-world line.
+- **Files:** `src/manor/core/calendar.clj`, the round start, `resources/worlds/palace-court.edn`,
+  docs.
 
 ## C. Known issues and small fixes
 
@@ -1354,11 +1370,9 @@ is next.
    bridge runs after approval at a later round start, when the world may have changed.
    *Fix:* re-run the action's `:valid?` against the current world in
    `engine/run-approved-bridges!` and emit `:bridge/completed` with an error if it now fails.
-2. **Operator `spawn!` ignores `:limits :max-agents`.** Only the GM's spawn tool checks it
-   (default 50 active agents since people phase 2; retired ones don't count).
-   Probably fine (the operator is god), but document or enforce it.
-3. **GM triggers fire every round while true.** Each firing costs a GM call. A built-in "edge
-   trigger" helper (fire once until the condition clears) would help.
+2. ~~**Operator `spawn!` ignores `:limits :max-agents`.**~~ Done: the operator's `spawn` command
+   (`manor.engine.commands`) refuses at the limit.
+3. ~~**GM triggers fire every round while true.**~~ Gone with the GM (2026-12-03).
 4. **Simultaneous arrivals don't see each other.** `space/arrivals` computes everyone's visibility
    from the same world, so two agents arriving at the same place in the same round don't see each
    other's arrival events (they do see each other in `:people-here` afterwards). *Fix:* compute

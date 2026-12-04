@@ -43,7 +43,7 @@
             spec (money/spec world)
             ids (set (map (comp fmt/slug :name) (:agents wf)))]
         (testing "the world file's cast is the run's cast, and the mock day names only them"
-          (is (= ids (set (map :id (remove #(= :gm (:role %)) (w/active-agents world))))))
+          (is (= ids (set (map :id (w/active-agents world)))))
           (is (every? ids (keys day))))
         (testing "starting goals, relations and inner state are the world file's"
           (doseq [{:keys [name] :as a} (:agents wf) :let [id (fmt/slug name)]]

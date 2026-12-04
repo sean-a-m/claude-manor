@@ -52,7 +52,7 @@
 (defn- start
   ([] (start {}))
   ([opts]
-   (e/start-run :hidden (merge {:llm :mock :offline? true :test? true :gm :off
+   (e/start-run :hidden (merge {:llm :mock :offline? true :test? true
                                 :run-id (str (gensym "knowledge-jev-"))}
                                opts))))
 
@@ -458,7 +458,7 @@
             said (line "mrs-ashe" "The dagger is behind the books." ["mrs-ashe" "tom"])]
         (is (= [(into-hole ["tom"]) (dagger-down ["tom"])]
                (knowledge-judge/witnessed world [(into-hole ["tom"]) said (dagger-down ["tom"])
-                                                 (assoc (into-hole []) :visible-to :gm)
+                                                 (assoc (into-hole []) :visible-to :operator)
                                                  {:type :agent/moved :actor "tom" :visible-to #{"tom"}
                                                   :data {:from "kitchen" :to "library"}}]))))
       (finally (e/stop-run run)))))
@@ -634,8 +634,9 @@
         @(e/place! run "mrs-ashe" "library")
         (reset! seen [])
         (let [from (count (e/events run))
-              with-command (assoc-in run [:scenario :commands :drop-dagger]
-                                     (fn [_] [(assoc (dagger-down ["tom"]) :actor "mrs-ashe")]))]
+              with-command (update-in run [:scenario :commands] (fnil conj [])
+                                      {:name :drop-dagger :doc "Drop the dagger in front of Tom."
+                                       :events (fn [_ _] [(assoc (dagger-down ["tom"]) :actor "mrs-ashe")])})]
           @(e/command! with-command :drop-dagger)
           (is (= 1 (count @seen)))
           (is (= #{["tom" dagger]} (learned run from)))))
@@ -757,7 +758,7 @@
             rolled (knowledge-judge/uncovered-rolls world (library-job) asked (answered request certain))]
         (testing "certain always uncovers"
           (is (= [:uncovered :uncovered] (mapv #(get-in % [:data :outcome]) rolled)))
-          (is (every? #(and (= :knowledge/uncovered-rolled (:type %)) (= :gm (:visible-to %)) (= "tom" (:actor %)))
+          (is (every? #(and (= :knowledge/uncovered-rolled (:type %)) (= :operator (:visible-to %)) (= "tom" (:actor %)))
                       rolled))
           (is (= (mapv :subject asked) (mapv #(get-in % [:data :subject]) rolled)))
           (is (every? string? (map #(narrate/describe % (narrate/names world)) rolled))))
@@ -897,7 +898,7 @@
             types (types-from run from)
             world (e/world run)]
         (is (:ok result))
-        (is (= [:uncovered] (map #(get-in % [:ctx :mode]) @seen)) "no sight check: the rolls are the GM's")
+        (is (= [:uncovered] (map #(get-in % [:ctx :mode]) @seen)) "no sight check: the rolls are the operator's")
         (is (= #{["tom" dagger] ["tom" hole]} (learned run from)))
         (is (< (index-of types :knowledge/uncovered-rolled) (index-of types :knowledge/learned)
                (index-of types :person/acted-on)))

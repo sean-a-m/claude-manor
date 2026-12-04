@@ -115,11 +115,11 @@ Each axis also has its Jev question/criteria templates under `resources/prompts/
 
 ### Event (`:person/relations-changed`)
 
-Remains GM-only (`:visible-to :gm`) and self-contained for pure replay (no config lookup in the reducer):
+Remains operator-only (`:visible-to :operator`) and self-contained for pure replay (no config lookup in the reducer):
 
 ```clojure
 {:type :person/relations-changed
- :visible-to :gm
+ :visible-to :operator
  :data {:person "xiaoyun"
         :source {:act "act-4"}       ; {:conversation id}, {:job id}, {:act id}, or {:start true}
         :updates [{"niohuru-yuzhen" {:scores {:warmth -3.5 :trust -2.3 :fear 3.8}
@@ -239,7 +239,7 @@ Moving relations out of `:you :feelings-toward` JSON and adding **`### Your view
   - Remove `:relations` schema, prompt text, `feelings_toward` in `people-json`, and `with-relations` from `src/manor/judging/scene.clj` and `src/manor/core/items/work.clj:273`.
   - Remove `:conversation/judged` / `:conversation/judge-failed` emission from `src/manor/engine/talk.clj` (keep `narrate/describe` stubs only if needed for reading old transcripts, or remove cleanly since backwards compatibility isn't required).
 - **Traversal (`src/manor/judging/traversal.clj:171-199`):** Delete the `feelings` helper and stop attaching `:feelings` to `moving-agent`. Removes code and cuts ~1,400+ chars from every traversal Jev request.
-- **GM view (`src/manor/engine/prompt.clj:373`):** Show compact `{target-id {:warmth -5.0 ...}}` (non-neutral only, or all tracked) via `relations/gm-view`.
+- **GM view:** (as built: compact `{target-id {:warmth -5.0 ...}}` via `relations/gm-view`; removed with the GM on 2026-12-03.)
 - **Operator Web UI (`src/manor/tools/web.clj` `/relations`) & Scene Inspector (`src/manor/tools/scene_inspect.clj`):**
   - Replace the sprawling prose matrix with a compact sticky-header (`position: sticky`) table where each cell shows terse axis scores/bands (e.g. `W:-5 T:-6 R:+3` or color-coded badges, tooltip with exact floats & band names).
   - Show compact axis scores + band labels in `scene_inspect.clj` (folded under private section).
@@ -266,7 +266,7 @@ Moving relations out of `:you :feelings-toward` JSON and adding **`### Your view
    - Strip `:relations` from `judging/scene.clj` and delete `judging/conversation.clj` + obsolete judge templates.
    - Drop `:feelings` from `judging/traversal.clj`.
    - Convert `resources/worlds/palace-court.edn` starting relations to numeric scores + `:situation` sentences.
-   - Update `tools/web.clj` (`/relations` sticky-header compact matrix), `tools/scene_inspect.clj`, and `prompt.clj` GM view.
+   - Update `tools/web.clj` (`/relations` sticky-header compact matrix), `tools/scene_inspect.clj`, and (then) `prompt.clj`'s GM view.
    - Update affected tests, run `clojure -M:lint`, `clojure -M:test -n manor.tiers-test`, and full `clojure -M:test`.
 5. **Phase 5 — Short real-model verification run:**
    - Run a short capped run (e.g. 8–10 rounds, `:max-cost 1.00`, `--test`) on Anthropic Haiku (`anthropic-direct/claude-haiku-5-5`, matching `run.edn`) on `palace-court` or `claudeworth-medium` to inspect actual score trajectories, verify zero `conversation-judge` calls, confirm belief notes influence dialogue, and move the run to `old-test-runs/`.

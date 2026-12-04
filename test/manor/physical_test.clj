@@ -38,7 +38,7 @@
 
 (defn- scripted
   "A mock: `script` maps agent id -> round -> the calls of that turn, in
-  order; other turns carry on if interrupted, else pass (the GM is done).
+  order; other turns carry on if interrupted, else pass.
   The judge and steward are the default mocks."
   [script]
   (llm/mock (fn [{:keys [world agent-id role step] :as ctx}]
@@ -46,7 +46,6 @@
                 :adjudicator {:tool :check-activity :args {:allowed true}}
                 :judge (item-judge/mock-judge ctx)
                 :steward (item-steward/mock-steward ctx)
-                :gm {:tool :done}
                 (or (get-in script [agent-id (:round world) step])
                     (when (:interrupted-by (w/busy world agent-id)) {:tool :carry-on})
                     {:tool :pass})))))
@@ -271,8 +270,7 @@
                 (person "dead" :dead 4 1)
                 (person "retired" :retired 5 1)
                 (person "not-due" :away 6 3)
-                (person "untimed" :away 7 nil)
-                (assoc (person "gm" :active 8 1) :role :gm)]
+                (person "untimed" :away 7 nil)]
         world (assoc (w/new-world) :round 2 :agents (into {} (map (juxt :id identity)) (reverse agents)))
         events (changes/comings-to world)
         after (reduce w/apply-event world events)]
@@ -280,7 +278,7 @@
     (is (= #{"away"} (:visible-to (second events))))
     (is (= (dissoc (w/agent world "away") :physical) (w/agent after "away"))
         "coming to neither moves nor reactivates an away person")
-    (doseq [id ["dead" "retired" "not-due" "untimed" "gm"]]
+    (doseq [id ["dead" "retired" "not-due" "untimed"]]
       (is (= (w/agent world id) (w/agent after id))))))
 
 (deftest the-unconscious-get-no-turns-and-come-to-on-time
@@ -333,8 +331,8 @@
         (is (nil? (w/busy world "slade")))
         (is (= "slade" (:custodian (items/item world "jewel-case"))) "what they held stays held")
         (is (= #{"albert" "slade"} (physical/dead-at world "dining-room")))
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no living participant"
-                              (e/afflict! run "slade" {:died true}))))
+        (is (thrown-with-msg? Exception #"no living participant"
+                              @(e/afflict! run "slade" {:died true}))))
       (rounds! run 1)
       (testing "their job is judged on the time worked"
         (is (= {:stopped-early? true :minutes 30}
@@ -364,12 +362,12 @@
       @(e/afflict! run "will" {:impediment :head :value "a split lip"})
       (is (= "will" (:interrupted-by (w/busy (e/world run) "will"))))
       (is (= {:head "a split lip"} (get-in (view run (e/world run) "will") [:you :impediments])))
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"impediments"
+      (is (thrown-with-msg? Exception #"impediments"
                             (doseq [k [:a :b :c]] @(e/afflict! run "will" {:impediment k :value "a bruise"}))))
       @(e/afflict! run "will" {:impediment :head})
       (is (nil? (get-in (e/world run) [:agents "will" :impediments :head])))
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"speech can be impeded, disabled, normal"
-                            (e/afflict! run "will" {:faculty :speech :level :numb})))
+      (is (thrown-with-msg? Exception #"speech can be impeded, disabled, normal"
+                            @(e/afflict! run "will" {:faculty :speech :level :numb})))
       (is (replays? run))
       (finally (e/stop-run run)))))
 
@@ -390,7 +388,7 @@
         "someone handed something knows it")
     (is (= #{"slade" "ivy"} (trimmed {:type :agent/passed :actor "slade" :visible-to #{"slade" "ivy" "mrs-bell"}}))
         "untagged events still miss the unconscious")
-    (doseq [v [:all :gm :system]]
+    (doseq [v [:all :operator :system]]
       (is (= v (trimmed (assoc moved :visible-to v)))))))
 
 (deftest completed-work-keeps-only-publicly-affected-blind-people
@@ -445,7 +443,7 @@
 ;; Speech
 
 (defn- place! [run id to]
-  (e/emit! run [{:type :agent/placed :data {:id id :to to} :visible-to :gm}]))
+  (e/emit! run [{:type :agent/placed :data {:id id :to to} :visible-to :operator}]))
 
 (defn- act!
   "Emit the events of `id`'s action `n` with `args`, after checking it."
@@ -471,7 +469,6 @@
                                                  :made [{:name "Folded cloth" :desc "A neatly folded cloth."
                                                          :consumable false :held false}]}}
                                   :steward (item-steward/mock-steward ctx)
-                                  :gm {:tool :done}
                                   {:tool :pass})))})]
     (try
       (doseq [id ["will" "crane" "mrs-bell" "tom"]]
@@ -577,9 +574,8 @@
       (finally (e/stop-run run)))))
 
 (deftest a-gagged-member-of-a-conversation-is-muffled
-  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id role step conversation]}]
-                                          (cond (= role :gm) {:tool :done}
-                                                conversation (if (= "crane" agent-id)
+  (let [run (start {:llm-impl (llm/mock (fn [{:keys [world agent-id step conversation]}]
+                                          (cond conversation (if (= "crane" agent-id)
                                                                {:tool :reply :args {:text "It was Slade, the cook's cousin!"}}
                                                                {:tool :end-conversation})
                                                 (and (= "will" agent-id) (= 1 (:round world)) (zero? step))

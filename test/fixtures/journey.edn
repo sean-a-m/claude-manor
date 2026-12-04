@@ -31,9 +31,6 @@
  :routes [["lane" "green" 1]
           ["market" "farm" 3]]
 
- :roles
- {:gm {:about "A lane and its journeys."}}
-
  :agents
  [{:name "Tull" :role :hall-boy :location "yard" :bedroom "loft"}
   {:name "Wren" :role :footman :location "lane" :bedroom "loft"}

@@ -120,18 +120,17 @@
   call, just the system and user messages), :turn-follow-up, :conversation (a
   speaking turn, or an answer to an :ask action), :judge, :tidy (the tidy judge), :adjudicator (scenario
   adjudication, the steward, the conversation judge and the recent weather's writer), :interpreter (the
-  plain interface's, manor.engine.plain) or :gm."
+  plain interface's, manor.engine.plain)."
   [{:keys [agent conversation asked messages]}]
   (cond (= agent "judge") :judge
         (= agent "tidy") :tidy
         (or (str/starts-with? (str agent) "adjudicator/") (#{"steward" "conversation-judge" "weather"} agent)) :adjudicator
-        (= agent "gm") :gm
         (= agent "interpreter") :interpreter
         (or conversation asked) :conversation
         (= ["system" "user"] (mapv :role messages)) :turn-first
         :else :turn-follow-up))
 
-(def kinds [:turn-first :turn-follow-up :conversation :judge :tidy :adjudicator :interpreter :gm])
+(def kinds [:turn-first :turn-follow-up :conversation :judge :tidy :adjudicator :interpreter])
 
 (defn- usage-of [entry]
   (let [u (:usage entry)]

@@ -25,7 +25,7 @@
 (defn- start
   "A run of the fixture whose finder always answers `args`."
   [args]
-  (e/start-run :hidden {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :hidden {:llm :mock :offline? true :test? true
                         :run-id (str (gensym "hidden-find-"))
                         :llm-impl (llm/mock (constantly {:tool :finder :args args}))}))
 

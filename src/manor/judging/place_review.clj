@@ -1,11 +1,11 @@
 (ns manor.judging.place-review
   "The place reviewer: after a work changes a place (a :works/done there,
-  or one moving a thing out of it or into it), or when the GM asks for one
-  (`review-place`), a narrow call looks at the place's description, detail
+  or one moving a thing out of it or into it), or when the operator asks for
+  one (`review-requested`), a narrow call looks at the place's description, detail
   and aspects beside the things now there and the works just done, and
   rewrites what has become false or repeats what the things say. It never
   changes items: their text is left to the judges of the work done on
-  them. Nobody in the world sees it happen; its events are GM-only and
+  them. Nobody in the world sees it happen; its events are seen by nobody and
   reduced in manor.core.items. See docs/archived/descriptions-design.md."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
@@ -59,7 +59,7 @@
 
 (defn due
   "The places due for review among `events` not yet reviewed (see
-  `unreviewed`): those a work changed, and those the GM asked for, each
+  `unreviewed`): those a work changed, and those a review was asked for, each
   once, in the order they came, with the work and request events that made
   each due. Places that no longer exist are left out."
   [world events]
@@ -98,11 +98,11 @@
     (:in it) (assoc :in (:in it))))
 
 (defn- reason-text
-  "What made the place due, for the reviewer: a work's line, or the GM's
-  request."
+  "What made the place due, for the reviewer: a work's line, or a request
+  for a review."
   [world event]
   (if (= :items/place-review-requested (:type event))
-    (str "The GM asked for a review" (when-let [why (get-in event [:data :why])] (str ": " why)))
+    (str "A review was asked for" (when-let [why (get-in event [:data :why])] (str ": " why)))
     (n/describe event (n/names world))))
 
 (defn- named-ids
@@ -180,11 +180,11 @@
                            (if error {:error error} (let [v (checked world place args)] (if (string? v) {:error v} v)))))))
 
 (defn reviewed
-  "The GM-only event of a checked review: its summary, the aspects it
+  "The event of a checked review, seen by nobody: its summary, the aspects it
   changed, and the place's new desc and detail with the old ones under :was."
   [world place verdict]
   (let [loc (space/location world place)]
-    {:type :items/place-reviewed :visible-to :gm
+    {:type :items/place-reviewed :visible-to :operator
      :data (cond-> {:place place :summary (:summary verdict) :changes (:changes verdict)}
              (:desc verdict) (assoc :desc (:desc verdict))
              (contains? verdict :detail) (assoc :detail (:detail verdict))
@@ -199,18 +199,16 @@
   {:tool :review_place :args {:summary "The place's description still holds."}})
 
 ;; ---------------------------------------------------------------------------
-;; The GM's tool
+;; Asking for a review (the operator's, between rounds)
 
-(def action
-  "`review-place {place why?}`: the GM asks for a review of a place, done as
+(defn review-problem
+  "Why `place` can't be reviewed, or nil."
+  [world place]
+  (when-not (space/location world place) (str "there is no location " place)))
+
+(defn review-requested
+  "Event: a review of `place` is asked for, with an optional `why`, done as
   the next round starts."
-  {:name :review-place
-   :roles #{:gm}
-   :kind :free
-   :doc (prompts/doc "docs/gm/review-place.md")
-   :args [:map [:place :string] [:why {:optional true} [:string {:max 300}]]]
-   :valid? (fn [world _ {:keys [place]}]
-             (when-not (space/location world place) (str "there is no location " place)))
-   :effect (fn [_ _ {:keys [place why]}]
-             [{:type :items/place-review-requested :visible-to :gm
-               :data (cond-> {:place place} (not (str/blank? why)) (assoc :why why))}])})
+  [place why]
+  {:type :items/place-review-requested :visible-to :operator
+   :data (cond-> {:place place} (not (str/blank? why)) (assoc :why why))})

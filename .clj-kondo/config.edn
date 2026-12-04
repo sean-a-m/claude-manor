@@ -6,7 +6,8 @@
   :locking-suspicious-lock {:level :off}}
 
  ;; (with-run [run opts] body...) binds a name as let does.
- :lint-as {manor.calendar-test/with-run clojure.core/let}
+ :lint-as {manor.calendar-test/with-run clojure.core/let
+           manor.commands-test/with-run clojure.core/let}
 
  ;; The scripts under dev/*_check/ are loaded with load-file and name their
  ;; namespaces for the command line (containers-check/main), not for their paths.

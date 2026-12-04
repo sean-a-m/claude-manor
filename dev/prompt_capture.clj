@@ -16,8 +16,8 @@
   group and jobs judged together call at once. `rendered/` holds prompts a
   mock day may never build (the judges', the writers', every tool), rendered
   against the Claudeworth world at its start, and Lodge's for the rules
-  without an architect; `rendered/engine/` the judges', steward's, finder's,
-  GM's and turn reminders' prompts that a mock day may miss; `rendered/palace/`
+  without an architect; `rendered/engine/` the judges', steward's, finder's
+  and turn reminders' prompts that a mock day may miss; `rendered/palace/`
   the same as `rendered/` against the palace, for reading what another
   setting sends. Nothing nondeterministic is written:
   no times, run ids or costs."
@@ -206,12 +206,10 @@
      "shop-request.md" (request-text "appraise" (shop/request world "han-baoshan"
                                                               {:goods [{:item "skein of red silk thread" :amount "2"}
                                                                        {:item "basket of charcoal" :amount "1" :deliver true}]}))
-     "tools.md" (all-tools run world)
-     "gm-request.md" (request-text "gm" {:messages (prompt/gm-messages (:scenario run) world [] ["a test"] (:opts run))
-                                         :tools (mapv #(a/->tool % world) (a/for-role (:actions run) :gm))})}))
+     "tools.md" (all-tools run world)}))
 
 (defn- rendered-engine
-  "Name -> text: the judges', the steward's, the tidy judge's, the GM's and the turn's prompts
+  "Name -> text: the judges', the steward's, the tidy judge's and the turn's prompts
   that a mock day doesn't always build, against Claudeworth at its start."
   []
   (let [[run world] (start-world :claudeworth)
@@ -224,8 +222,6 @@
      "steward-inner.md" (request-text "steward" (item-steward/steward-request world "kitchen" [] [] inner []))
      "tidy.md" (request-text "tidy" (tidy/request world [] "pantry" ["pantry-shelves"]))
      "finder.md" (request-text "finder" (item-find/finder-request world "mrs-finch" {:what "a blue umbrella"}))
-     "gm-request.md" (request-text "gm" {:messages (prompt/gm-messages scenario world [] ["a test"] (:opts run))
-                                         :tools (mapv #(a/->tool % world) (a/for-role (:actions run) :gm))})
      "turn-reminders.md" (str/join "\n\n" [(turn/turn-reminder world 2 8 ["pass" "walk"])
                                           (turn/turn-reminder world 7 8 ["pass" "walk"])
                                           (turn/turn-reminder world 2 8 ["sleep"])

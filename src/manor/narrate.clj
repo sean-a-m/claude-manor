@@ -139,18 +139,6 @@
 (defmethod describe :agent/passed [{:keys [actor]} names]
   (str (who names actor) " waits."))
 
-(defmethod describe :gm/requested [{:keys [actor data]} names]
-  (str (who names actor) " prays: \"" (:text data) "\""))
-
-(defmethod describe :gm/announced [{:keys [data]} _]
-  (str "Announcement: " (:text data)))
-
-(defmethod describe :gm/called [{:keys [data]} _]
-  (str "The game master is called (" (str/join "; " (:reasons data)) ")."))
-
-(defmethod describe :gm/intervened [_ _]
-  "The game master finishes intervening.")
-
 (defn subject-name
   "A hidden-knowledge subject (manor.knowledge) as a name: [:location id] or
   [:item id] by its display name, else its id."

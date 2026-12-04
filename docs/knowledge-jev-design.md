@@ -63,7 +63,7 @@ clojure -M:dev -e "(require 'knowledge-eval) (do (knowledge-eval/evaluate {}) ni
 | `manor.core.items` | `:core` | Implement `describe-subject` and `local-to?` for `:item`; add `:knowledge-mentions` text-cache support (Phase 2). |
 | `manor.core.items.work` | `:core` | Filter unknown hidden items out of `scene` for the worker (Phase 3) so `scene-judge` never leaks them. |
 | `manor.judging.knowledge` | `:judging` | **Pure** pruners, candidate-card builders, request builders (`disclosed-request`, `uncovered-request`, `noticed-request`), answer appliers, deterministic roll logic, mock answers, and the 4-stage pipeline abstraction. Requires only `:base` and `:core` (never `:engine` or `:ruleset`). |
-| `manor.engine.judges` | `:assembly` | Imperative orchestrators calling `models/decide!` as `"decision/knowledge"` and emitting `:knowledge/learned` (plus GM-only roll/failure audit events) under `(locking (:world run) ...)`. |
+| `manor.engine.judges` | `:assembly` | Imperative orchestrators calling `models/decide!` as `"decision/knowledge"` and emitting `:knowledge/learned` (plus operator-only roll/failure audit events) under `(locking (:world run) ...)`. |
 | `manor.engine.talk` | `:assembly` | **Choke Point 1:** call `judges/check-conversation-knowledge!` in `judge!` beside `update-conversation-relations!`. |
 | `manor.engine.resolve` | `:assembly` | **Choke Point 2:** call `judges/check-events-knowledge!` outside the world lock after `apply-action!` and `run-query!`. Also **Choke Point 3a** (`resolve-judged!`) for `act-on`/`take-hold`/judged `put-down`. |
 | `manor.engine.work` | `:assembly` | **Choke Point 3b:** pre-`scene-judge` `uncovered` check + post-`scene-judge` `noticed` check in `job-result` / `finish-job!`. |
@@ -124,12 +124,12 @@ Every check flows through the same 4 conceptual stages so later optimizations ne
    - **`uncovered` (5-level `:score`, `0..4`):**
      - Map most probable level (using `:probabilities`, identical to `manor.judging.find-person/level`) to `["impossible" "unlikely" "even" "likely" "certain"]` and odds `{"impossible" 0 "unlikely" 25 "even" 50 "likely" 75 "certain" 100}`.
      - Perform a deterministic seeded roll `(rng/roll world [:knowledge-uncovered seq idx] 100)` — **never roll if level is `"impossible"` (0%)**.
-     - Record a GM-only `:knowledge/uncovered-rolled` audit event (mirroring `:item/search-rolled` in `judging/find.clj`) with `{:worker :place :subject :likelihood :roll :roll-key :outcome}` so replay and debugging are 100% transparent!
+     - Record a operator-only `:knowledge/uncovered-rolled` audit event (mirroring `:item/search-rolled` in `judging/find.clj`) with `{:worker :place :subject :likelihood :roll :roll-key :outcome}` so replay and debugging are 100% transparent!
 
 ### 3.4 Events & Failure Safety
 
-- **Learning events:** standard `(knowledge/learned world agent-id subject)` (`:knowledge/learned`, `:visible-to :gm`). No new reducer needed for learning itself.
-- **Discovery roll audit event (Phase 3):** `:knowledge/uncovered-rolled` (`:visible-to :gm`, no reducer, `narrate/describe` method for GM/transcript).
+- **Learning events:** standard `(knowledge/learned world agent-id subject)` (`:knowledge/learned`, `:visible-to :operator`). No new reducer needed for learning itself.
+- **Discovery roll audit event (Phase 3):** `:knowledge/uncovered-rolled` (`:visible-to :operator`, no reducer, `narrate/describe` method for the operator/transcript).
 - **Failure event:** `:knowledge/failed` (`:visible-to :system`, `{:source ... :reason ...}`), matching `:relations/failed` in `engine/judges.clj:153-155`. A failed decision call never crashes a turn or pauses a run; it logs the failure and leaves `:known` unchanged.
 - **Cost cap & mock runs:**
   - Skip whenever `(run/cost-reached? run)`.
@@ -188,8 +188,8 @@ Made on review before the build. Where a phase's file list says otherwise, this 
    and its `plain/` counterpart are checked against the new behaviour in the phase that changes
    it (told of it, read of it, saw it used, came on it while working), and `docs/prompts.md` and
    `docs/scenario-authoring.md` kept current in the same commit.
-10. **`:visible-to :gm` for audit events for now.** The `remove-gm` branch renames it to
-    `:operator` and merges after this one; it will rename our sites.
+10. **Audit events are operator-only** (`:visible-to :operator`; written as `:gm` and renamed
+    when the `remove-gm` branch merged).
 11. **Margins to watch in the real run.** `noticed` true cases scored 1.53 to 1.55 against a
     threshold of 1.4; that is the thinnest margin in the calibration and the first thing to
     read in Phase 5.
@@ -282,7 +282,7 @@ model has made a `decision/knowledge` call in a run yet.
 - **Answers are applied at the revision asked about.** `disclosed-request`'s `:asked` records
   each subject's revision; a subject hidden again during the call is not learned (the draft
   checked only that it was still hidden).
-- **Who heard.** Recorded `:visible-to`, less people asleep or hibernating, the GM and anyone
+- **Who heard.** Recorded `:visible-to`, less people asleep or hibernating and anyone
   not active (3.6 item 3; the extra check is `listening?` in `judging/knowledge`).
 - **`:knowledge/failed` is `:system`**, as `:relations/failed` is and section 3.4 says; it is an
   operator's record, not an audit event the GM reads.
@@ -302,7 +302,7 @@ model has made a `decision/knowledge` call in a run yet.
 
 **Files to touch:**
 1. **`src/manor/core/items.clj`** (`:core`):
-   - Add optional `:knowledge-cache` (engine/GM-only, stripped from all views, like `:summary-cache`) on items, updated by a GM-only event `:knowledge/text-indexed {:item id :text-hash h :subjects [...]}` (or `:hidden-rev` map `{subject rev}` so re-hiding or adding new hidden things invalidates stale cache entries cleanly).
+   - Add optional `:knowledge-cache` (engine/operator-only, stripped from all views, like `:summary-cache`) on items, updated by a operator-only event `:knowledge/text-indexed {:item id :text-hash h :subjects [...]}` (or `:hidden-rev` map `{subject rev}` so re-hiding or adding new hidden things invalidates stale cache entries cleanly).
    - **Cache invalidation rule:** key the cache by `[text-hash (set (keys (:hidden world)))]` (or simply store `:text-hash` + `:checked-subjects` set, so if a *new* hidden subject is added later only unchecked subjects are asked, and if `write` appends to `:text`, `text-hash` changes!).
 2. **`src/manor/judging/knowledge.clj`** (`:judging`):
    - `read-interaction` / `read-request`: builds a `disclosed-request` from an item's `:text` + `:summary-cache` against hidden subjects unknown to the reader (using the exact same `decisions/knowledge/disclosed.md` prompt!).
@@ -380,7 +380,7 @@ pure request about a sight), 2c (wiring it into the engine).
    - `uncovered-request`: given `world` and `job` (`:actor`, `:place`, `:doing`, `minutes`), finds all hidden subjects where `(local-to? world place s)` and `(not (knowledge/knows? world actor s))`. Builds a single batched `uncovered.md` request (5-level `:score`).
    - `apply-uncovered-answers`: maps each candidate's most probable level (`:probabilities`, same helper as `find-person/level`) to `["impossible" "unlikely" "even" "likely" "certain"]` and odds `{0, 25, 50, 75, 100}`. For non-`"impossible"` levels, performs deterministic `(rng/roll world [:knowledge-uncovered seq idx] 100)`, returning `{:events [... :knowledge/uncovered-rolled ... :knowledge/learned ...] :discovered [subject ...]}`.
    - `work-noticed-request`: after `scene-judge` produces `:verdict`, if `(:summary verdict)` is non-blank and there are local hidden subjects known to the worker and unknown to eligible bystanders at `:place`, builds a `noticed.md` request on `{:place :event (:summary verdict) :bystanders [...] :hidden_things [...]}`.
-   - `narrate/describe` method for `:knowledge/uncovered-rolled` (GM-only, mirroring `:item/search-rolled`).
+   - `narrate/describe` method for `:knowledge/uncovered-rolled` (operator-only, mirroring `:item/search-rolled`).
 2. **`src/manor/core/items/work.clj`** (`:core`):
    - In `scene` (lines 91–122): project `world` through `(knowledge/world-for world (:actor job))` when gathering `also-here`, `containers`, and `carried` (or filter out items where `(not (knowledge/knows? world (:actor job) [:item (:id it)]))`) so `scene-judge` never sees or leaks hidden items the worker doesn't know! *(Verify carefully: `focus` and `carried` of a worker already belong to things they know, because actions validate on the actor's projection and holding an item teaches it; filtering `also-here` and `containers` keeps hidden items in the room/boxes out of `scene-judge`'s view until uncovered!)*
 3. **`src/manor/judging/scene.clj`** (`:judging`):
@@ -415,7 +415,7 @@ in three steps: 3a (the scene judge), 3b (the pure request and rolls), 3c (the e
   act's activity has no `:minutes`. `uncovered-rolls` takes each answer's most probable level
   (`prompts/most-probable-level`), never rolls "impossible", and rolls the rest against
   `prompts/likelihood-odds` at `[:uncovered job-id subject]` (not `[seq idx]`: jobs in one
-  batch share a snapshot), one `:knowledge/uncovered-rolled` (GM only, no reducer) each.
+  batch share a snapshot), one `:knowledge/uncovered-rolled` (operator only, no reducer) each.
   `uncovered-learned` makes the `:knowledge/learned` for each hit still hidden at the revision
   asked about and still unknown to the worker.
 - **3c, the engine.** `models/decide-deferred!` is `decide!` with its usage event and llm-log

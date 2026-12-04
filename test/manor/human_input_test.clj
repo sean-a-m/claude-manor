@@ -31,7 +31,7 @@
 (defn start-human-run
   "Free fixture shared with the real-browser check; no panel opened here."
   []
-  (let [run (e/start-run :prize {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :prize {:llm :mock :offline? true :test? true
                                 :run-id (str "human-ui-" (random-uuid))})
         unlocked? (fn [world actor] (seq (:notes (w/agent world actor))))
         run (update run :actions concat

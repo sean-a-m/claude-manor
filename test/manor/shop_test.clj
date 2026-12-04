@@ -42,7 +42,7 @@
 
 (defn scenario [cast]
   {:name :store-fixture
-   :roles (into {} (for [role [:earl :countess :secretary :housemaid :architect :shopkeeper :bystander :gm]]
+   :roles (into {} (for [role [:earl :countess :secretary :housemaid :architect :shopkeeper :bystander]]
                      [role {:brief (fn [_ _] "Test role.")}]))
    :init (fn [_]
            {:agents cast
@@ -66,7 +66,7 @@
               policy (assoc :mock-policy policy))]
      (with-redefs [e/load-scenario (constantly sc)]
        (e/start-run :store-fixture
-                    (merge {:test? true :llm :mock :offline? true :gm :off
+                    (merge {:test? true :llm :mock :offline? true
                             :run-id (str (gensym "store-mechanics-"))} opts))))))
 
 (defn rounds! [run n]
@@ -489,8 +489,6 @@
         (is (shop/quote-reason world "customer" purchase))
         (is (shop/quote-reason world "clerk" (assoc purchase :for "missing")))
         (is (nil? (shop/quote-reason (assoc-in world [:agents "customer" :role] :bystander) "clerk" purchase)))
-        (is (shop/quote-reason (assoc-in world [:agents "customer" :role] :gm) "clerk" purchase))
-        (is (shop/buy-reason (assoc-in world [:agents "customer" :role] :gm) "customer" args))
         (is (shop/buy-reason (assoc-in world [:agents "customer" :status] :retired) "customer" args))
         (is (shop/service-reason (update-in world [:space :locations "counter"] dissoc :services) "clerk"))
         (is (shop/service-reason (update-in world [:space :locations "counter"] dissoc :store-profile) "clerk")))
@@ -516,8 +514,7 @@
           (is (= 594 (get-in world [:state :accounts "household"])) (name role))
           (is (= 1 (count (items/items-where world #(= "customer" (:custodian %))))))
           (is (= world (w/replay (e/events run)))))
-        (finally (e/stop-run run)))))
-  (is (empty? (a/for-role shop/actions :gm))))
+        (finally (e/stop-run run))))))
 
 (deftest clerk-routine-does-not-depend-on-the-village-cast
   (let [run (start)]
@@ -713,7 +710,7 @@
                           (assoc-in ((:init household/scenario) opts) [:state :routines "briggs"]
                                     [{:from "00:00" :at "general-store" :doing "tending the shop"}])))
         run (with-redefs [e/load-scenario (constantly sc)]
-              (e/start-run :household {:test? true :offline? true :llm :mock :gm :off
+              (e/start-run :household {:test? true :offline? true :llm :mock
                                        :start "1904-10-15T10:00" :run-id (str (gensym "counter-visit-"))}))]
     (try
       @(e/place! run "lord-claudeworth" "village-green")
@@ -835,7 +832,7 @@
   (let [query (assoc (action :quote-goods)
                     :on-result (fn [world actor args result]
                                  (into (shop/offer-events world actor args result)
-                                       (for [[audience text] [[#{"clerk"} "private line"] [:gm "GM line"]
+                                       (for [[audience text] [[#{"clerk"} "private line"] [:operator "operator line"]
                                                               [:system "system line"] [#{"customer"} "visible line"]]]
                                          {:type :agent/said :visible-to audience :data {:text text}}))))
         run (start {:policy counter-customer
@@ -848,7 +845,7 @@
       (let [summary (converse-reply run)]
         (is (str/includes? summary "cannot offer packet of needles to Customer: Not stocked."))
         (is (str/includes? summary "visible line"))
-        (doseq [hidden ["private line" "GM line" "system line" "earlier line"]]
+        (doseq [hidden ["private line" "operator line" "system line" "earlier line"]]
           (is (not (str/includes? summary hidden)))))
       (finally (e/stop-run run)))))
 

@@ -5,7 +5,6 @@
   (:require [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
-            [manor.core.spawn :as spawn]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -71,67 +70,4 @@
                         :else (physical/hearing-reason world to))))
     :effect (fn [world actor {:keys [to text]}]
               (physical/spoken world actor :whisper
-                               {:type :agent/whispered :data {:to to :text text} :visible-to #{actor to}}))}
-
-   {:name :pray
-    :kind :free
-    :doc (prompts/doc "docs/builtins/pray.md")
-    :args [:map [:text [:string {:min 1 :max 500}]]]
-    ;; The diegetic stand-in for reaching the GM; the event still fills the GM's inbox.
-    :effect (fn [_ actor {:keys [text]}]
-              [{:type :gm/requested :data {:text text} :visible-to #{actor}}])}])
-
-(defn gm-actions
-  "The GM's tools. `spawn-agent` is left out when no role is :spawnable?
-  (its role enum would be empty, which isn't a valid schema)."
-  [scenario]
-  (let [spawnable (->> (:roles scenario)
-                       (filter (comp :spawnable? val))
-                       (map (comp name key)))
-        max-agents (get-in scenario [:limits :max-agents] spawn/default-max-agents)]
-    (cond->> [{:name :spawn-agent
-      :roles #{:gm}
-      :doc (prompts/doc "docs/gm/spawn-agent.md")
-      :args [:map
-             [:role (into [:enum] spawnable)]
-             [:name [:string {:min 1 :max 40}]]
-             [:persona {:optional true} [:string {:max 1200}]]
-             [:location {:optional true} :string]]
-      :valid? (fn [world _ {:keys [location]}]
-                (cond (>= (count (w/active-agents world)) max-agents)
-                      (str "the world is at its limit of " max-agents " participants")
-                      (and location (nil? (space/location world location)))
-                      (str "there is no location " location)))
-      :effect (fn [world _ {:keys [role name persona location]}]
-                (spawn/spawn-events scenario world {:role (keyword role) :name name :persona persona
-                                              :location location}))}
-
-     {:name :retire-agent
-      :roles #{:gm}
-      :doc (prompts/doc "docs/gm/retire-agent.md")
-      :args [:map [:id :string] [:reason [:string {:max 300}]]]
-      :valid? (fn [world _ {:keys [id]}]
-                (when-not (contains? (active-ids world) id) (str "no active participant with id " id)))
-      :effect (fn [_ _ {:keys [id reason]}]
-                [{:type :agent/retired :data {:id id :reason reason} :visible-to :all}])}
-
-     {:name :announce
-      :roles #{:gm}
-      :doc (prompts/doc "docs/gm/announce.md")
-      :args [:map [:text [:string {:min 1 :max 800}]] [:to {:optional true} [:vector :string]]]
-      :effect (fn [_ _ {:keys [text to]}]
-                [{:type :gm/announced :data {:text text}
-                  :visible-to (if (seq to) (set to) :all)}])}
-
-     {:name :ask-human
-      :roles #{:gm}
-      :doc (prompts/doc "docs/gm/ask-human.md")
-      :args [:map [:question [:string {:min 1 :max 800}]]]
-      :effect (fn [_ _ {:keys [question]}]
-                [{:type :run/pause-requested :data {:reason (str "GM asks: " question)} :visible-to :gm}])}
-
-     {:name :done
-      :roles #{:gm}
-      :doc (prompts/doc "docs/gm/done.md")
-      :effect (fn [_ _ _] [])}]
-      (empty? spawnable) (filterv #(not= :spawn-agent (:name %))))))
+                               {:type :agent/whispered :data {:to to :text text} :visible-to #{actor to}}))}])

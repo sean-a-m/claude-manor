@@ -1,1 +1,0 @@
-Ask for a review of a place's description, detail and aspects against what is there now, done as the next round starts. Use it when a place's description no longer matches it (something built, removed or changed there outside a work); `why` says what changed.

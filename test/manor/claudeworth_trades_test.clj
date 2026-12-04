@@ -88,7 +88,7 @@
                    {:tool :buy :args {:quote-ids (vec (keys (get-in world [:state :quotes]))) :hand-over "take"}}
                    :else {:tool :pass}))
         run (with-redefs [e/load-scenario (constantly (assoc household/scenario :mock-policy policy))]
-              (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+              (e/start-run :household {:llm :mock :offline? true :test? true
                                        :world-file "test/fixtures/household-staff.edn" :leave-out []
                                        :start "1904-10-15T12:00"
                                        :run-id (str (gensym "butcher-delivery-"))}))]

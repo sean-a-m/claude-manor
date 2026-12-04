@@ -146,7 +146,7 @@
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "carriage-sweep"})))
         (is (= "carriage-sweep" (where run "lord-claudeworth") (where run "hale"))))
       (testing "a journey of two legs, a call each, together on each"
-        (e/emit! run [{:type :space/route-closed :data {:from "carriage-sweep" :to "abbey-gatehouse"} :visible-to :gm}])
+        (e/emit! run [{:type :space/route-closed :data {:from "carriage-sweep" :to "abbey-gatehouse"} :visible-to :operator}])
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
         (is (= "village-green" (where run "lord-claudeworth") (where run "hale")))
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
@@ -154,8 +154,8 @@
         @(e/place! run "lord-claudeworth" "carriage-sweep")
         @(e/place! run "hale" "carriage-sweep"))
       (testing "a longer journey leaves them both travelling, to arrive together"
-        (e/emit! run [{:type :space/route-closed :data {:from "abbey-gatehouse" :to "village-green"} :visible-to :gm}
-                      {:type :space/route-opened :data {:from "carriage-sweep" :to "abbey-gatehouse" :travel 3} :visible-to :gm}])
+        (e/emit! run [{:type :space/route-closed :data {:from "abbey-gatehouse" :to "village-green"} :visible-to :operator}
+                      {:type :space/route-opened :data {:from "carriage-sweep" :to "abbey-gatehouse" :travel 3} :visible-to :operator}])
         (is (:ok (act! run "lord-claudeworth" "travel" {:to "abbey-gatehouse"})))
         (let [world (e/world run)]
           (is (= (get-in world [:agents "lord-claudeworth" :travel])
@@ -204,9 +204,8 @@
 (defn- come-along
   "A policy: the earl asks Hale to come to the study, then walks there; in
   the conversation Hale follows him and answers; other turns pass."
-  [{:keys [agent-id role step conversation used]}]
-  (cond (= role :gm) {:tool :done}
-        conversation (cond (= agent-id "lord-claudeworth") {:tool :end-conversation}
+  [{:keys [agent-id step conversation used]}]
+  (cond conversation (cond (= agent-id "lord-claudeworth") {:tool :end-conversation}
                            (not (some #{"follow"} used)) {:tool :follow :args {:who "lord-claudeworth"}}
                            :else {:tool :reply :args {:text "At once, my lord."}})
         (and (= agent-id "lord-claudeworth") (= 0 step))
@@ -233,9 +232,8 @@
   "A policy: the earl asks Hale and the countess along with a word, then
   walks to the study; Hale comes, with a word; the countess gets the
   asking's own mock answer (she stays). Other turns pass."
-  [{:keys [agent-id role step asked]}]
-  (cond (= role :gm) {:tool :done}
-        asked (if (= agent-id "hale") {:tool :come-along :args {:text "At once, my lord."}} (:mock asked))
+  [{:keys [agent-id step asked]}]
+  (cond asked (if (= agent-id "hale") {:tool :come-along :args {:text "At once, my lord."}} (:mock asked))
         (and (= agent-id "lord-claudeworth") (= 0 step))
         {:tool :ask-along :args {:who ["hale" "lady-claudeworth"] :text "To the study, both of you."}}
         (and (= agent-id "lord-claudeworth") (= 1 step)) {:tool :walk :args {:to "study"}}
@@ -297,9 +295,8 @@
 (defn- asking-on-a-line
   "A policy: the earl draws Hale into conversation and asks him along on
   his own line; Hale comes."
-  [{:keys [agent-id role step conversation asked used]}]
-  (cond (= role :gm) {:tool :done}
-        asked {:tool :come-along}
+  [{:keys [agent-id step conversation asked used]}]
+  (cond asked {:tool :come-along}
         conversation (cond (not= agent-id "lord-claudeworth") {:tool :reply :args {:text "My lord?"}}
                            (not (some #{"ask-along"} used)) {:tool :ask-along :args {:who ["hale"]}}
                            :else {:tool :end-conversation})

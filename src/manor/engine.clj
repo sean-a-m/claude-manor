@@ -13,10 +13,10 @@
        the scenario's :hibernate puts agents out of play or wakes
        them; work on items that ends now is judged and its results applied
        (manor.core.items); run act-bridges the operator approved
-    3. run world systems (ticks, possibly fed by bridges), then batched calendar GM review
+    3. run world systems (ticks, possibly fed by bridges), then mark calendar
+       entries that have fallen due as reviewed
     4. for each schedule group: activate its agents, resolve their actions
-    5. call the GM if anything triggers it
-    6. :round/ended, then check pause conditions
+    5. :round/ended, then check pause conditions
 
   Whenever the run stops running rounds (a pause, the end of `auto!`'s
   rounds, a manual step, `pause!`, `stop-run`) it writes
@@ -34,6 +34,7 @@
             [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
+            [manor.engine.commands :as commands]
             [manor.engine.judges :as judges]
             [manor.engine.round :as round]
             [manor.engine.run :as run]
@@ -66,8 +67,6 @@
             [manor.judging.tidy :as tidy]
             [manor.judging.place-review :as place-review]
             [manor.core.physical :as physical]
-            [manor.core.physical.changes :as physical-changes]
-            [manor.core.positions :as positions]
             [manor.core.space :as space]
             [manor.core.spawn :as spawn]
             [manor.knowledge :as knowledge]
@@ -82,7 +81,6 @@
    :model "deepseek/deepseek-v4.1-flash-1017"
    :provider nil                    ; OpenRouter's provider routing object, sent as is, e.g.
                                     ; {:order ["inference-net/us"] :allow_fallbacks false}
-   :gm-model nil                    ; defaults to :model
    :judge-model nil                 ; narrow adjudicators (work and scenario queries); defaults to :model
    :decision-model "~typesafe/jev-latest" ; typed answers to closed questions (manor.io.decisions); required:
                                     ; nil makes the first decision call throw. Always on OpenRouter, even with
@@ -91,15 +89,12 @@
    :interface :tools                ; or :plain: agents act in plain text, read by an interpreter (manor.engine.plain)
    :interpreter nil                 ; the interpreter's model, an id or a map like an agent's :model; defaults to :model
    :plain-calls :first              ; on :plain, the calls of one interpreter response carried out: :first, or :chain (experimental)
-   :gm :llm                         ; who fills the GM seat: :llm, :human or :off
    :reasoning {:effort "low"}
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
    :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
    :max-queries 20                  ; bridge/adjudication queries per agent turn (a guard, like :max-steps)
-   :gm-max-actions 4
    :event-window 90                 ; recent events shown to each agent
-   :gm-check-in-every 0             ; 0 = only when triggered
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
    :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.core.journal); [] = never
    :max-cost 5.0                    ; USD; pauses the run when reached
@@ -161,8 +156,7 @@
      (remove #(excluded (:name %))
              (a/merge-actions (b/agent-actions) (goals/actions) (journal/actions (:journal-at opts)) [conversation/converse] (custody/with-move-along (space/actions))
                               (when (:items scenario) (item-actions/actions (:items scenario)))
-                              (when (place-review/enabled? scenario) [place-review/action])
-                              (b/gm-actions scenario) (when (:calendar scenario) (calendar/actions)) (:actions scenario))))))
+                              (:actions scenario))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Making a run
@@ -274,8 +268,12 @@
            ^Callable (fn []
                        (try (f)
                             (catch Throwable t
-                              (run/set-status! run assoc :state :idle :mode :manual :error (ex-message t))
-                              (run/write-transcript! run)
+                              ;; a refused operator command changed nothing: the run goes on, and
+                              ;; its reason is shown as the panel shows any error
+                              (if (commands/refusal? t)
+                                (run/set-status! run assoc :error (ex-message t))
+                                (do (run/set-status! run assoc :state :idle :mode :manual :error (ex-message t))
+                                    (run/write-transcript! run)))
                               (throw t))))))
 
 (defn- do-round! [run]
@@ -285,7 +283,7 @@
     (run/set-status! run assoc :state :idle)
     (cond
       (and reasons (or (= mode :auto) (seq (:pause-requests @(:world run)))))
-      (do (run/emit! run [{:type :run/paused :visible-to :gm :data {:reasons (vec reasons)}}])
+      (do (run/emit! run [{:type :run/paused :visible-to :operator :data {:reasons (vec reasons)}}])
           (run/set-status! run assoc :mode :manual :remaining nil :pause-reasons (vec reasons)))
 
       (= mode :auto)
@@ -342,71 +340,68 @@
          :else (recur))))))
 
 ;; ---------------------------------------------------------------------------
-;; Operator commands (applied between rounds)
+;; Operator commands (applied between rounds; manor.engine.commands)
 
-(defn- operator!
-  "Emit what `events-fn` makes of the world, between rounds; then, outside
-  the lock, whether someone who saw it noticed a hidden thing it names
-  (judges/check-events-knowledge!)."
-  [run events-fn]
-  (submit! run #(let [[evs emitted]
-                      (locking (:world run)
-                        (let [before (count @(:events run))
-                              evs (events-fn @(:world run))]
-                          (run/emit! run (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator"))) evs))
-                          [evs (subvec @(:events run) before)]))]
-                  (judges/check-events-knowledge! run "operator" emitted)
-                  evs)))
+(defn commands
+  "Every operator command of `run`: the built-in ones and its scenario's
+  (manor.engine.commands)."
+  [run]
+  (commands/all (:scenario run)))
+
+(defn command-tools
+  "The run's operator commands as model-facing tools, each with its doc and
+  the JSON schema of its arguments: what a model acting as operator would
+  be given."
+  [run]
+  (mapv commands/->tool (commands run)))
+
+(defn command!
+  "Run the operator command `command` (a keyword or string; see `commands`)
+  with `args`, a map or a JSON string, decoded and checked as an action's
+  arguments are. Queued between rounds; the returned future gives its
+  events, or throws the refusal (its reason as the message) if the
+  arguments don't fit or the command refuses. Its events are marked
+  :actor \"operator\"."
+  ([run command] (command! run command {}))
+  ([run command args]
+   (let [c (or (commands/by-name (commands run) command)
+               (throw (ex-info (str "no operator command " (name command) " in this run") {:command command})))]
+     (submit! run #(let [[evs emitted]
+                         (locking (:world run)
+                           (let [before (count @(:events run))
+                                 evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
+                                           (commands/command-events c @(:world run) args))]
+                             (run/emit! run evs)
+                             [evs (subvec @(:events run) before)]))]
+                     ;; outside the lock: it may make a model call
+                     (judges/check-events-knowledge! run "operator" emitted)
+                     evs)))))
+
+;; Shorthands for the commands most used from code and tests.
 
 (defn spawn!
   "Add an agent. spec: {:role :farmer :name \"Eva\" :persona \"...\" :model \"...\" :controller :human}"
   [run spec]
-  (operator! run #(spawn/spawn-events (:scenario run) % spec)))
+  (command! run :spawn spec))
 
-(defn retire! [run id reason]
-  (operator! run (fn [_] [{:type :agent/retired :data {:id id :reason reason} :visible-to :all}])))
+(defn retire! [run id reason] (command! run :retire {:id id :reason reason}))
 
 (defn update-agent!
   "Change an agent's settings, e.g. {:model \"...\"} or {:controller :human}."
   [run id changes]
-  (operator! run (fn [_] [{:type :agent/updated :data {:id id :changes changes} :visible-to :gm}])))
+  (command! run :update-agent {:id id :changes changes}))
 
 (defn place!
   "Put an agent at a location directly (also ends any journey)."
   [run id loc-id]
-  (operator! run (fn [world]
-                   (when (space/location world loc-id)
-                     [{:type :agent/placed :data {:id id :to loc-id}
-                       :visible-to (conj (space/present world loc-id) id)}]))))
+  (command! run :place {:id id :to loc-id}))
 
 (defn change-post!
   "Put `id` in the post of `position`, a position of the run's
-  [:state :positions]. Their :role becomes `position`, so their brief and
-  tools follow it. opts: :household (default: the household of their present
-  post) and :terms (free text). They see the change. Throws if there's no
-  such participant or position."
+  [:state :positions]. opts: :household and :terms (see the change-post command)."
   ([run id position] (change-post! run id position {}))
   ([run id position opts]
-   (let [world @(:world run)]
-     (when-not (and (w/active? world id) (not= :gm (:role (w/agent world id))))
-       (throw (ex-info (str "no active participant with id " id) {:id id})))
-     (when-not (contains? (get-in world [:state :positions]) position)
-       (throw (ex-info (str "no position " position " in this run") {:position position})))
-     (operator! run (fn [world]
-                      [(positions/post-changed world id position
-                                               {:household (if (contains? opts :household)
-                                                             (:household opts)
-                                                             (:household (positions/post world id)))
-                                                :terms (:terms opts)
-                                                :visible-to #{id}})])))))
-
-(defn- affliction
-  "The operator's `afflict!` change as manor.core.physical.changes takes it."
-  [{:keys [faculty impediment value died] :as change}]
-  (cond faculty {:physical [(select-keys change [:faculty :level :cause :minutes])]}
-        impediment {:impediments [{:key impediment :value (or value "")}]}
-        died {:died died}
-        :else (throw (ex-info "afflict! takes :faculty, :impediment or :died" {:change change}))))
+   (command! run :change-post (merge (select-keys opts [:household :terms]) {:id id :position position}))))
 
 (defn afflict!
   "Change `id`'s physical status (manor.core.physical), with one of:
@@ -414,55 +409,26 @@
     {:faculty :consciousness :level :disabled :minutes 60}              ; comes to in an hour
     {:impediment :hand :value \"a cut finger\"}                          ; \"\" (or no value) removes it
     {:died \"struck on the head\"}                                       ; or true, with no cause
-  Everyone present who can see sees it. If they're busy, they're interrupted
-  by :by (default: themselves), unless it knocks them out or kills them.
-  Throws if they aren't a living participant or the change isn't allowed."
+  See the afflict command."
   [run id change]
-  (let [c (affliction change)]
-    (when-let [p (physical-changes/problem @(:world run) id c)]
-      (throw (ex-info (str "afflict!: " p) {:id id :change change})))
-    (operator! run #(physical-changes/change-events % id c (or (:by change) id)))))
-
-(defn announce!
-  "Operator announcement to everyone, or to a set of agent ids."
-  ([run text] (announce! run text :all))
-  ([run text to]
-   (operator! run (fn [_] [{:type :gm/announced :data {:text text} :visible-to to}]))))
+  (command! run :afflict (assoc change :id id)))
 
 (defn add-calendar-entry!
   "Record an occasion (see manor.core.calendar/Entry). IDs stay reserved."
   [run entry]
-  (operator! run #(calendar/command-events % :add entry)))
+  (command! run :add-calendar-entry entry))
 
 (defn update-calendar-entry!
   "Edit an entry's fields. Setting :date replaces :at, and vice versa."
   [run id changes]
-  (operator! run #(calendar/command-events % :update (assoc changes :id id))))
+  (command! run :update-calendar-entry (assoc changes :id id)))
 
 (defn cancel-calendar-entry! [run id]
-  (operator! run #(calendar/command-events % :cancel {:id id})))
+  (command! run :cancel-calendar-entry {:id id}))
 
-(defn command!
-  "Run one of the scenario's own operator commands, `(fn [world & args])`
-  returning events, from its :commands: a mechanic adds the ones it has when
-  it is installed (visits: :schedule-visit and :cancel-visit). Queued between
-  rounds like every operator command; throws through the returned future if
-  the command refuses."
-  [run command & args]
-  (let [f (or (get-in run [:scenario :commands command])
-              (throw (ex-info (str "this scenario has no operator command " command) {:command command})))]
-    (operator! run #(apply f % args))))
+(defn approve! [run req-id] (command! run :approve {:req-id req-id}))
 
-(defn approve! [run req-id]
-  (operator! run (fn [world]
-                   (when (get-in world [:pending-bridges req-id])
-                     [{:type :bridge/approved :data {:req-id req-id} :visible-to :gm}]))))
-
-(defn deny! [run req-id]
-  (operator! run (fn [world]
-                   (when-let [{:keys [requester]} (get-in world [:pending-bridges req-id])]
-                     [{:type :bridge/denied :data {:req-id req-id}
-                       :visible-to (if requester #{requester} :gm)}]))))
+(defn deny! [run req-id] (command! run :deny {:req-id req-id}))
 
 (defn act!
   "Give input for a human-held seat that is waiting.
@@ -597,7 +563,7 @@
         clock (with-start clock (:start opts))]
     (when world-file
       (store/write-text! (:dir run) "world-start.edn" (worldfile/->edn-string world-file)))
-    (run/emit! run [{:type :world/initialized :visible-to :gm
+    (run/emit! run [{:type :world/initialized :visible-to :operator
                      :data {:scenario (:name scenario) :seed (:seed opts) :state state :clock clock}}])
     (run/emit! run (space/init-events (:space init)))
     (check-agents! scenario agents)
@@ -605,7 +571,7 @@
                    (let [evs (spawn-at-start scenario @(:world run) (into {} (remove (comp nil? val)) spec))]
                      (run/emit! run evs)
                      [(:name spec) (get-in (first evs) [:data :agent :id]) (:relations spec)]))
-          spawned (mapv spawn! (cons {:name "GM" :role :gm :model (:gm-model opts) :controller (:gm opts)} agents))
+          spawned (mapv spawn! agents)
           holders (filterv #(seq (nth % 2)) spawned)]
       (when (seq holders)
         (check-relations! scenario @(:world run) holders)

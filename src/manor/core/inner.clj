@@ -16,8 +16,8 @@
   \"\") and that they don't count against the open keys. Nothing is filled
   in at the start and nothing fades: an entry stays until a judge changes it.
 
-  Only the person (`prompt/agent-view`'s :you :inner), the GM, the operator
-  and the judges see it. Its event, :person/inner-changed, is GM-only."
+  Only the person (`prompt/agent-view`'s :you :inner), the operator and the
+  judges see it. Its event, :person/inner-changed, is seen by nobody."
   (:require [clojure.string :as str]
             [malli.core :as m]
             [malli.error :as me]
@@ -156,12 +156,12 @@
 ;; The event
 
 (defn changed-events
-  "One GM-only :person/inner-changed per person, in the order they first
+  "One :person/inner-changed, seen by nobody, per person, in the order they first
   come in `changes` ({:person :key :from :to}). `source` says what changed
   it: {:job id}, {:conversation id} or {:steward day}."
   [source changes]
   (for [id (distinct (map :person changes))]
-    {:type :person/inner-changed :visible-to :gm
+    {:type :person/inner-changed :visible-to :operator
      :data {:person id :source source
             :changes (mapv #(dissoc % :person) (filter #(= id (:person %)) changes))}}))
 

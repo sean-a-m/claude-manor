@@ -208,8 +208,7 @@
 (deftest validation-events-reducer-and-replay
   (let [world (make-world settings/default-path
                           {"dawson" {:name "Dawson"}
-                           "lady-ashby" {:name "Lady Ashby"}
-                           "gm" {:name "GM" :role :gm}})
+                           "lady-ashby" {:name "Lady Ashby"}})
         eng-cfg (relations/config world true)
         qing-world (make-world "settings/qing-palace"
                                {"xiaoyun" {:name "Xiaoyun"}
@@ -225,13 +224,12 @@
       (is (= "this scenario has no relations" (relations/problem nil world "dawson" {"lady-ashby" {:warmth 1}})))
       (is (nil? (relations/problem eng-cfg world "dawson" {"lady-ashby" {:warmth -5 :trust -4}})))
       (is (str/includes? (relations/problem eng-cfg world "dawson" {"dawson" {:warmth 1}}) "\"dawson\""))
-      (is (str/includes? (relations/problem eng-cfg world "dawson" {"gm" {:warmth 1}}) "\"gm\""))
       (is (str/includes? (relations/problem eng-cfg world "dawson" {"stranger" {:warmth 1}}) "\"stranger\""))
       (is (str/includes? (relations/problem eng-cfg world "dawson" {"lady-ashby" {:fear 5}}) "unknown axis :fear"))
       (is (nil? (relations/problem qing-cfg qing-world "xiaoyun" {"niohuru" {:warmth -5 :fear 7}})))
       (is (str/includes? (relations/problem qing-cfg qing-world "xiaoyun" {"niohuru" {:fear -1}}) "between 0.0 and 10.0"))
       (is (str/includes? (relations/problem eng-cfg world "dawson" {"lady-ashby" {:warmth 12}}) "between -10.0 and 10.0")))
-    (testing "starting-events, reducer, replay purity, export, gm-view, and narration"
+    (testing "starting-events, reducer, replay purity, export, and narration"
       (let [spawn-evs [{:id 1 :round 0 :type :agent/spawned :visible-to :all
                         :data {:agent {:id "xiaoyun" :name "Xiaoyun" :role :maid :status :active :spawned-at 1}}}
                        {:id 2 :round 0 :type :agent/spawned :visible-to :all
@@ -253,15 +251,12 @@
             replayed (w/replay stamped)
             rel (get-in replayed [:agents "xiaoyun" :relations])]
         (is (= 1 (count start-evs)))
-        (is (= :gm (:visible-to (first start-evs))))
+        (is (= :operator (:visible-to (first start-evs))))
         (is (= 1 (count update-evs)) "people with empty :updates emit no event")
         (is (= {"niohuru" {:scores {:warmth -6.5 :trust -2.0 :fear 8.2}
                            :bands {:warmth :very-low :trust :neutral :fear :very-high}}}
                rel))
         (is (= {"niohuru" {:warmth -6.5 :trust -2.0 :fear 8.2}} (relations/exported rel)))
-        (is (= {"niohuru" {:warmth -6.5 :trust -2.0 :fear 8.2}} (relations/gm-view rel)))
-        (is (nil? (relations/gm-view nil)))
-        (is (nil? (relations/gm-view {})))
         (let [names {"xiaoyun" "Xiaoyun" "niohuru" "Consort Niohuru"}
               start-line (n/describe (first start-evs) names)
               upd-line (n/describe (first update-evs) names)]
@@ -424,9 +419,8 @@
                                (judging-relations/question-key "lady-claudeworth" "lord-claudeworth" :trust)
                                {:type :score :score 0.0 :confidence 0.9}})
                        base))))
-        policy (fn [{:keys [agent-id role step conversation]}]
-                 (cond (= role :gm) {:tool :done}
-                       conversation (if (= "lord-claudeworth" agent-id)
+        policy (fn [{:keys [agent-id step conversation]}]
+                 (cond conversation (if (= "lord-claudeworth" agent-id)
                                       {:tool :end-conversation}
                                       {:tool :reply :args {:text "Indeed."}})
                        (and (= agent-id "lord-claudeworth") (zero? step))

@@ -70,8 +70,8 @@ dispatches (`[:state :post]`), so words carried on an item are what a later post
 - **`:item/read`**, visible to those present, perceived by sight: "Hale reads the letter", no
   words. Its data carries the judge's summary when there was one, so replay sets `:summary-cache`
   without calling out (invariant 4).
-- Narration and the GM's view: the GM's `gm-view` shows every field, `:text` too, and so does
-  the transcript (via the event). Nothing agent-facing does, except the `read` reply.
+- Narration and the operator's view: the operator sees every field, `:text` too (the GM's view
+  did, until the GM was removed), and so does the transcript (via the event). Nothing agent-facing does, except the `read` reply.
 
 ## 4. `read`
 

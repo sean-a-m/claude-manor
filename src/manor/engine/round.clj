@@ -1,8 +1,9 @@
 (ns manor.engine.round
   "One round, in order: arrivals, releases, coming to and hibernation; the tidy
   judge; work that ends; the steward; the recent weather, once a game day;
-  approved act-bridges; world systems; each schedule group's turns; the GM if anything triggers it. Calendar review runs before turns.
-  See manor.engine for the outline."
+  approved act-bridges; world systems; place reviews; calendar entries now
+  due marked reviewed; each schedule group's turns. See manor.engine for the
+  outline."
   (:require [manor.engine.judges :as judges]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
@@ -123,7 +124,7 @@
                 bridge
                 (let [bargs (bridge-args @(:world run))
                       r (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) bridge bargs)]
-                  (run/emit! run [{:type :bridge/called :visible-to :gm
+                  (run/emit! run [{:type :bridge/called :visible-to :operator
                                    :data {:system name :bridge bridge :args bargs
                                           :result (:result r) :error (:error r)}}])
                   (run/record-bridge-cost! run "system" bridge (:cost r))
@@ -131,49 +132,10 @@
       (locking (:world run)
         (run/emit! run (tick @(:world run) res))))))
 
-(defn- gm-reasons [run world]
-  (let [gm (w/gm world)
-        every (:gm-check-in-every (:opts run))]
-    (when (and gm (= :active (:status gm)) (not= :off (:controller gm)))
-      (seq (concat
-            (when (seq (get-in world [:gm :inbox])) ["participants sent you requests"])
-            (when (and (pos? every) (>= (- (:round world) (get-in world [:gm :last-intervention])) every))
-              ["scheduled check-in"])
-            (keep #(% world) (:gm-triggers (:scenario run))))))))
-
-(defn- gm-enabled? [world]
-  (let [gm (w/gm world)]
-    (and gm (= :active (:status gm)) (not= :off (:controller gm)))))
-
-(defn- run-gm! [run reasons batch]
-  (when (and (gm-enabled? @(:world run)) (or (empty? batch) (not (run/cost-reached? run))))
-    (let [gm-id (:id (w/gm @(:world run)))]
-      (run/emit! run [{:type :gm/called :actor gm-id :visible-to :gm :data {:reasons reasons}}])
-      (let [result (seat/activate run @(:world run) gm-id
-                                  {:role :gm :reasons reasons :calendar-due batch
-                                   :max-finals (:gm-max-actions (:opts run))
-                                   :commit (fn [action args] (resolve/resolve! run gm-id action args))})
-            ;; :done? also ends an exhausted, twice-nudged response. Only
-            ;; an accepted done action or the action limit completes review.
-            completed? (and (:done? result) (seq (:finals result))
-                            (or (some #(= :done (get-in % [:action :name])) (:finals result))
-                                (>= (count (:finals result)) (:gm-max-actions (:opts run)))))]
-        (when (or (empty? batch) completed?)
-          (run/emit! run (cond-> [{:type :gm/intervened :actor gm-id :visible-to :gm
-                                  :data (cond-> {:reasons reasons} (seq batch) (assoc :calendar? true))}]
-                          (seq batch) (conj (calendar/reviewed-event batch)))))
-        (when (and (seq batch) (not completed?))
-          (run/emit! run [{:type :run/pause-requested :visible-to :system
-                           :data {:reason "calendar GM review did not complete"}}]))))))
-
-(defn- maybe-run-gm! [run]
-  (when-let [reasons (gm-reasons run @(:world run))]
-    (run-gm! run reasons nil)))
-
-(defn- review-calendar! [run]
-  (run/emit! run (calendar/due-events @(:world run)))
-  (when-let [batch (seq (calendar/due-records @(:world run)))]
-    (run-gm! run ["calendar entries are due for review"] (vec batch))))
+(defn- review-calendar!
+  "Mark the calendar entries whose time has come as reviewed."
+  [run]
+  (run/emit! run (calendar/reviewed-events @(:world run))))
 
 (defn- pause-reasons [run]
   (let [world @(:world run)
@@ -216,7 +178,7 @@
     (work/run-place-reviews! run)
     ;; what the round itself changed before anyone's turn (journeys arriving,
     ;; routines, jobs, tidying, the steward, bridges, systems), seen by
-    ;; whoever was there; turns and the calendar's GM are checked per action
+    ;; whoever was there; turns are checked per action
     (judges/check-events-knowledge! run :round (subvec @(:events run) before))
     (review-calendar! run)
     (let [acted (reduce (fn [acted group]
@@ -230,6 +192,5 @@
                      id)]
           (doseq [id (vec late)]
             (run-group! run [id])))))
-    (maybe-run-gm! run)
     (run/emit! run [{:type :round/ended :data {:round round} :visible-to :all}])
     (pause-reasons run)))

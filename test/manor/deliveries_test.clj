@@ -62,7 +62,7 @@
 (defn scenario [shop-extra]
   (deliveries/install
    {:name :delivery-fixture
-    :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy :gm]] [role {:brief (fn [_ _] "Test role.")}]))
+    :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy]] [role {:brief (fn [_ _] "Test role.")}]))
     :init (fn [_]
             {:agents agents
              :clock {:start "1904-10-15T10:00" :minutes-per-round 30}
@@ -87,7 +87,7 @@
   ([shop-extra] (start shop-extra {}))
   ([shop-extra overrides]
    (with-redefs [e/load-scenario (constantly (deliveries/install (merge (scenario shop-extra) overrides)))]
-     (e/start-run :delivery-fixture {:test? true :llm :mock :offline? true :gm :off
+     (e/start-run :delivery-fixture {:test? true :llm :mock :offline? true
                                      :run-id (str (gensym "deliveries-"))}))))
 
 (defn rounds! [run n]
@@ -179,7 +179,7 @@
           (is (= (str "Pat Ellis 0 (pat-ellis-0) brings a delivery from the Counter and leaves it at the Front door: side of mutton (1 side, " (:id parcel) ").")
                  (n/describe arrived (n/names world)))))
         (testing "the nightly steward may clear delivered goods left lying, like anything else"
-          (let [loose (items/added world {:name "loose mutton" :desc "Mutton." :place "front-door" :consumable? true} :gm)
+          (let [loose (items/added world {:name "loose mutton" :desc "Mutton." :place "front-door" :consumable? true} :operator)
                 later (assoc (w/apply-event world loose) :round 40)]
             (is (= #{"loose mutton" (:name parcel)}
                    (set (map :name (get (item-steward/steward-candidates later {:idle-hours 4 :max-per-call 8}) "front-door")))))))

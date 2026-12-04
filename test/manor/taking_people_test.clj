@@ -72,12 +72,11 @@
 
 (defn- with-judge
   "A mock policy: `judge-fn` for the judge (falling back to the burglary
-  mock), the default mock steward, the GM done, everyone else passing."
+  mock), the default mock steward, everyone else passing."
   [judge-fn]
   (llm/mock (fn [{:keys [role] :as ctx}]
               (case role
                 :judge (or (judge-fn ctx) (burglary/mock-judge ctx))
-                :gm {:tool :done}
                 {:tool :pass}))))
 
 (deftest taking-someone-and-going-with-them
@@ -119,7 +118,7 @@
       (testing "and travels with him: a round's journey, then a longer one, arriving together"
         (is (:ok (act! run "will" "travel" {:to "village-green"})))
         (is (= "village-green" (where run "slade")))
-        (e/emit! run [{:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
+        (e/emit! run [{:type :space/route-opened :visible-to :operator :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
         (is (:ok (act! run "will" "travel" {:to "carriage-sweep"})))
         (is (= (get-in (e/world run) [:agents "will" :travel]) (get-in (e/world run) [:agents "slade" :travel])))
         (is (= :taken (get-in (last (of-type run :agent/departed)) [:data :as])))
@@ -277,7 +276,7 @@
     (try
       @(e/place! run "will" "carriage-sweep")
       @(e/place! run "albert" "carriage-sweep")
-      (e/emit! run [{:type :space/route-opened :visible-to :gm :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
+      (e/emit! run [{:type :space/route-opened :visible-to :operator :data {:from "carriage-sweep" :to "village-green" :travel 2}}])
       (act! run "will" "take-hold" {:of ["albert"] :doing "lifting the body onto his shoulder"})
       (is (:ok (act! run "will" "travel" {:to "village-green"})))
       (is (= "village-green" (get-in (e/world run) [:agents "albert" :travel :to])))
@@ -316,8 +315,8 @@
           (is (= "dining-room" (where run "ivy")))
           (is (nil? (custody/custodian world "ivy")))))
       (testing "coming back from elsewhere leaves the custody"
-        (e/emit! run [{:type :people/returned :visible-to :gm :data {:id "slade" :at "carriage-sweep"}}
-                      {:type :people/returned :visible-to :gm :data {:id "will" :at "carriage-sweep"}}])
+        (e/emit! run [{:type :people/returned :visible-to :operator :data {:id "slade" :at "carriage-sweep"}}
+                      {:type :people/returned :visible-to :operator :data {:id "will" :at "carriage-sweep"}}])
         (is (not (custody/taken? (e/world run) "slade")))
         (is (nil? (get-in (e/world run) [:agents "slade" :custodian]))))
       (is (replays? run))

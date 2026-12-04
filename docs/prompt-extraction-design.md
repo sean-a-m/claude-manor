@@ -19,7 +19,7 @@ large numbers:
 
 | Kind | Where | Roughly how much |
 |---|---|---|
-| A. Request framing | `prompt/agent-request`, `prompt/conversation-closing` (with `how-to-answer`, `how-to-answer-speechless`, `conversation-lines`), `prompt/gm-messages`, `calendar/character-section`, the judges' and steward's user messages | 6 builders, about 40 strings, several conditional |
+| A. Request framing | `prompt/agent-request`, `prompt/conversation-closing` (with `how-to-answer`, `how-to-answer-speechless`, `conversation-lines`), `calendar/character-section`, the judges' and steward's user messages | 5 builders, about 40 strings, several conditional |
 | B. Replies to tool calls | each action's `:reply`; the engine's `error:`/`rejected:`/"(Your text was taken as ...)" in `engine.turn` | about 27 replies, about 8 engine strings |
 | C. Rejection reasons | `:valid?` and the reason helpers (`physical/*-reason`, `items.actions/*-reason`, hiring, visits, shop) | about 66 validators, a few hundred strings |
 | D. Narration | `describe` methods in `manor.narrate` and the mechanics | about 100 methods |
@@ -60,15 +60,13 @@ conversation rules especially).
   speechless variant, and the "Pass n of m. Your turn: ..." lines. The parts that name people
   ("Bert started a conversation here with you and Daisy") stay as code that fills one
   `{{members}}` parameter.
-- `gm/request.md` and `gm/calendar-review.md` for the GM's user message.
 - `judges/scene-request.md`, `judges/steward-request.md`, `judges/conversation-request.md`: the
   prose around each judge's JSON ("# The activity", the labels, "Call `judge` now."). The labelled
   lines (`- Worker:`, `- Luck:`) become one template with optional lines passed as fragments.
 - `calendar/section.md` for "## Your calendar".
 
 Before starting, extend `dev/prompt_capture.clj` so it covers the variants a mock day misses: a
-speechless member and initiator, a speaking turn with extra actions, the final word, a GM call
-with due calendar entries, and a judge request without inner state. Then move in small commits,
+speechless member and initiator, a speaking turn with extra actions, the final word, and a judge request without inner state. Then move in small commits,
 each diffing empty.
 
 ### 3.2 B, C, E: message catalogues
@@ -122,7 +120,7 @@ operator-facing text (the panel, the transcript, operator errors) aren't model p
 ## 4. Order and size
 
 1. Capture coverage for the framing variants (small).
-2. A: request framing, one builder per commit: agent request, conversation closing, GM, judges,
+2. A: request framing, one builder per commit: agent request, conversation closing, judges,
    calendar (medium; the conversation closing is the fiddly one).
 3. The `prompts/message` catalogue mechanism with tests, then B (small, then small).
 4. C and E per mechanic, by need (medium, mechanical).

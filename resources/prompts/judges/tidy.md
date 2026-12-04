@@ -8,7 +8,7 @@ You may do three things:
 
 - **Fold a thing into a container's stock** (`absorbed: [{thing, into}]`): the thing stops being tracked by itself and becomes part of what that container's `stock` says it holds. Only things marked `consumable` or `drawn_from` can be folded in, never one fixed in place, never a container with a `stock` of its own, and never a thing a mechanic needs kept separate (that is refused). A container goes only with everything inside it. `into` is the container the thing is in, or one it is in further up.
 - **Correct a container's `stock` or `lacking`** (`changes: [{thing, aspect, value}]`), on any container here, not only the dirty ones: the things put away may have made another container's record untrue.
-- **Write a short summary** for the GM, at most {{max-summary}} characters: what you changed and why, or that nothing needed changing.
+- **Write a short summary** for the record, at most {{max-summary}} characters: what you changed and why, or that nothing needed changing.
 
 **Work in two passes, in this order.** First decide, thing by thing, what goes together and what stays separate; only then write the phrase. Choosing what fits into one sentence of a given length is the wrong question, and leaves an arbitrary few things out.
 

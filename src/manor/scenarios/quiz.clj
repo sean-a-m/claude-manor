@@ -111,9 +111,8 @@
 
 ;; --- Mock policy (free offline runs) -------------------------------------------
 
-(defn mock-policy [{:keys [world agent-id role used]}]
+(defn mock-policy [{:keys [world agent-id used]}]
   (cond
-    (= role :gm) {:tool :done}
     (or (nil? (current world)) (answered? world agent-id)) {:tool :pass}
     (not (some #{"ask-assistant"} used))
     {:tool :ask-assistant :args {:message (:text (get questions (current world)))}}
@@ -128,9 +127,7 @@
             :state {:current nil :answers {} :scores {} :finished? false}
             :agents [{:name "Ana" :role :contestant :persona "Careful; checks facts before answering."}
                      {:name "Bo" :role :contestant :persona "Quick and confident."}]})
-   :roles {:contestant {:brief "You are a contestant in a quiz. Each round one question is asked. You have a private personal assistant you can message with ask-assistant before answering; then submit your answer with the answer tool. You score a point for each correct answer. Your assistant's replies are private to you."
-                        :spawnable? true}
-           :gm {:brief "A quiz. Intervene only if asked."}}
+   :roles {:contestant {:brief "You are a contestant in a quiz. Each round one question is asked. You have a private personal assistant you can message with ask-assistant before answering; then submit your answer with the answer tool. You score a point for each correct answer. Your assistant's replies are private to you."}}
    :actions actions
    :systems [quiz-master]
    :observe observe

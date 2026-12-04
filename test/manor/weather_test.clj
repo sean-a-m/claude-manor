@@ -201,7 +201,7 @@
       (is (= 1 (count (problems "weather/northants-1950.edn")))))))
 
 (deftest a-run-carries-the-weather-and-reads-the-line
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :world-file "test/fixtures/weather.edn" :leave-out []
                                      :run-id (str (gensym "weather-"))})]
     (try
@@ -228,8 +228,8 @@
   [text parts]
   (reduce #(str/replace-first %1 %2 "") text parts))
 
-(deftest the-line-in-agent-gm-and-scene-judge-requests
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+(deftest the-line-in-agent-and-scene-judge-requests
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :world-file "test/fixtures/weather.edn" :leave-out []
                                      :run-id (str (gensym "weather-prompts-"))})]
     (try
@@ -239,7 +239,6 @@
             bare (update world :state dissoc :weather)
             now (prompts/render world "weather/now.md" {:weather (weather/line world)})
             agent (fn [w] (prompt/agent-messages sc w evs "tull" {}))
-            gm (fn [w] (prompt/gm-messages sc w evs ["test"] {}))
             job (item-work/act-job world "tull" {:on [] :doing "sweeping the yard"})
             judge (fn [w] (:messages (item-judge/judge-request sc w job {:minutes 0 :luck 50 :recent []})))
             judge-now (prompts/render world "judges/scene-weather.md" {:weather (weather/line world)})]
@@ -252,17 +251,12 @@
             (is (< (str/index-of (:content user) "# Now: ")
                    (str/index-of (:content user) now)
                    (str/index-of (:content user) "## Your view")))))
-        (testing "the GM: in the user message, after the time"
-          (let [[system user] (gm world)]
-            (is (not (str/includes? (:content system) now)))
-            (is (< (str/index-of (:content user) "# Now: ") (str/index-of (:content user) now)))))
         (testing "the scene judge: after the time, in the user message"
           (let [[system user] (judge world)]
             (is (not (str/includes? (:content system) judge-now)))
             (is (< (str/index-of (:content user) "- Time: ") (str/index-of (:content user) judge-now)))))
         (testing "a world without weather: the requests are those with the line taken out, nothing else"
           (is (= (agent bare) (update-in (agent world) [1 :content] without [(str "\n" now)])))
-          (is (= (gm bare) (update-in (gm world) [1 :content] without [(str "\n\n" now)])))
           (is (= (judge bare) (update-in (judge world) [1 :content] without [(str judge-now "\n")]))))
         (testing "the recent weather follows the line when the state has it, and nowhere without weather"
           (let [text "LATELY-TEXT"
@@ -270,7 +264,6 @@
                 lately-line (prompts/render world "weather/lately.md" {:lately text})
                 judge-lately (prompts/render world "judges/scene-weather-lately.md" {:lately text})]
             (is (str/includes? (:content (second (agent lately))) (str now "\n" lately-line)))
-            (is (str/includes? (:content (second (gm lately))) (str now "\n" lately-line)))
             (is (str/includes? (:content (second (judge lately))) (str judge-now "\n" judge-lately)))
             (is (= (agent bare) (agent (assoc-in bare [:state :weather :lately] text))))))
         (testing "a scenario's own :weather state without a source is not weather"
@@ -286,7 +279,7 @@
   "A mock run on the fixture world, its model `llm` if given, starting at
   `start` if given."
   [prefix & [{:keys [llm start]}]]
-  (e/start-run :household (cond-> {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :household (cond-> {:llm :mock :offline? true :test? true
                                     :world-file "test/fixtures/weather.edn" :leave-out []
                                     :run-id (str (gensym prefix))}
                             llm (assoc :llm-impl llm)
@@ -333,7 +326,7 @@
         (is (= ["1904-12-19" "1904-12-20"] (map #(get-in % [:data :date]) summaries)))
         (is (= [1 3] (map :round summaries)))
         (is (= 2 (count (weather-calls run))))
-        (is (every? #(= :gm (:visible-to %)) summaries)))
+        (is (every? #(= :operator (:visible-to %)) summaries)))
       (testing "the mock's placeholder is kept and shown as the Lately line"
         (is (= weather/mock-summary-text (weather/lately (e/world run))))
         ;; the source has no hours of the 20th, so the lines are read on the 19th
@@ -379,7 +372,7 @@
 (deftest no-weather-no-summary
   (let [calls (atom 0)
         llm (llm/mock (fn [{:keys [role]}] (when (= role :weather-summary) (swap! calls inc)) {:tool :pass}))
-        run (rounds! (e/start-run :household {:llm :mock :llm-impl llm :offline? true :test? true :gm :off
+        run (rounds! (e/start-run :household {:llm :mock :llm-impl llm :offline? true :test? true
                                               :run-id (str (gensym "weather-none-"))})
                      2)]
     (try

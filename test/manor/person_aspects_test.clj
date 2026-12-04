@@ -29,7 +29,7 @@
 
 (defn- scripted
   "A mock: `script` maps agent id -> round -> the calls of that turn, in
-  order; other turns carry on if interrupted, else pass (the GM is done).
+  order; other turns carry on if interrupted, else pass.
   Judge calls go to the fixture's mock judge, and each judge ctx is added
   to the atom `judged`."
   [script & {:keys [judged]}]
@@ -37,7 +37,6 @@
               (case role
                 :adjudicator {:tool :check-activity :args {:allowed true}}
                 :judge (do (some-> judged (swap! conj ctx)) (dressing/mock-judge ctx))
-                :gm {:tool :done}
                 (or (get-in script [agent-id (:round world) step])
                     (when (:interrupted-by (w/busy world agent-id)) {:tool :carry-on})
                     {:tool :pass})))))
@@ -82,25 +81,21 @@
 (deftest everyone-present-sees-aspects
   (let [run (start)]
     (try
-      (let [world (e/world run)]
-        (is (= {:apron "spattered with grease"} (aspects-of run "mrs-pell")) "the world file's aspects are kept at spawn")
-        (testing "your own, under you"
-          (is (= {:apron "spattered with grease"} (get-in (view run "mrs-pell") [:you :aspects])))
-          (is (not (contains? (:you (view run "lady-ashby")) :aspects)) "none when you have none"))
-        (testing "nobody elsewhere sees them"
-          (is (nil? (person-here (view run "lady-ashby") "mrs-pell")))
-          (is (not (str/includes? (fmt/->json (view run "lady-ashby")) "grease"))))
-        (testing "the people here see them beside the appearance, in people-here and look"
-          (e/emit! run [{:type :agent/placed :data {:id "dawson" :to "kitchen"}}])
-          (is (= {:id "mrs-pell" :name "Mrs Pell" :role "cook"
-                  :appearance "A stout woman, usually in a print frock and a white apron."
-                  :aspects {:apron "spattered with grease"}}
-                 (update (person-here (view run "dawson") "mrs-pell") :role name)))
-          (is (= {:apron "spattered with grease"}
-                 (:aspects (first (:people (item-views/look (e/world run) "dawson")))))))
-        (testing "the GM sees them"
-          (is (= {:apron "spattered with grease"}
-                 (:aspects (first (filter #(= "mrs-pell" (:id %)) (:agents (prompt/default-gm-view world)))))))))
+      (is (= {:apron "spattered with grease"} (aspects-of run "mrs-pell")) "the world file's aspects are kept at spawn")
+      (testing "your own, under you"
+        (is (= {:apron "spattered with grease"} (get-in (view run "mrs-pell") [:you :aspects])))
+        (is (not (contains? (:you (view run "lady-ashby")) :aspects)) "none when you have none"))
+      (testing "nobody elsewhere sees them"
+        (is (nil? (person-here (view run "lady-ashby") "mrs-pell")))
+        (is (not (str/includes? (fmt/->json (view run "lady-ashby")) "grease"))))
+      (testing "the people here see them beside the appearance, in people-here and look"
+        (e/emit! run [{:type :agent/placed :data {:id "dawson" :to "kitchen"}}])
+        (is (= {:id "mrs-pell" :name "Mrs Pell" :role "cook"
+                :appearance "A stout woman, usually in a print frock and a white apron."
+                :aspects {:apron "spattered with grease"}}
+               (update (person-here (view run "dawson") "mrs-pell") :role name)))
+        (is (= {:apron "spattered with grease"}
+               (:aspects (first (:people (item-views/look (e/world run) "dawson")))))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -141,7 +136,7 @@
 (deftest a-removed-aspect-leaves-the-person
   (let [run (start)]
     (try
-      (e/emit! run [{:type :item/work-begun :visible-to :gm
+      (e/emit! run [{:type :item/work-begun :visible-to :operator
                      :data {:id "job-x" :actor "mrs-pell" :items [] :doing "changing her apron" :place "kitchen" :started 0 :due 1}}])
       (let [world (e/world run)
             things (item-work/judged-things world (items/job world "job-x"))
@@ -173,8 +168,8 @@
         (is (nil? (check ["lady-ashby" "dressing-table" "bedroom"]))))
       (testing "someone elsewhere is refused, with who is here"
         (is (= "Mrs Pell is not here; people here: you (dawson), Lady Ashby (lady-ashby)" (check ["mrs-pell"]))))
-      (testing "the GM is no person to name"
-        (is (str/starts-with? (check ["gm"]) "gm is neither here nor carried by you")))
+      (testing "nobody's id is no person to name"
+        (is (str/starts-with? (check ["nobody"]) "nobody is neither here nor carried by you")))
       (testing "the job keeps people apart from things"
         (let [[begun] (manor.actions/effect-events spend-time world "dawson"
                                                    {:on ["lady-ashby" "dressing-table" "lady-ashby"] :doing "doing her hair"})]
@@ -231,7 +226,7 @@
 (deftest people-are-not-things
   (let [run (start)]
     (try
-      (e/emit! run [{:type :item/work-begun :visible-to :gm
+      (e/emit! run [{:type :item/work-begun :visible-to :operator
                      :data {:id "job-x" :actor "dawson" :items ["dressing-table"] :people ["lady-ashby"]
                             :doing "doing her hair" :place "bedroom" :started 0 :due 1}}])
       (let [world (e/world run)
@@ -290,7 +285,6 @@
                                           (case role
                                             :steward (dressing/mock-steward ctx)
                                             :judge (dressing/mock-judge ctx)
-                                            :gm {:tool :done}
                                             (if (and (= "lady-ashby" agent-id) (= 1 (:round world)))
                                               {:tool :sleep :args {:until "07:00"}}
                                               {:tool :pass}))))})]
@@ -326,7 +320,7 @@
           (is (= {:apron "spattered with grease"} (aspects-of run "mrs-pell")))
           (is (= "bedroom" (get-in stewarded [:data :place])))
           (is (= 1 (count (of-type run :items/stewarded))) "no call for the kitchen: no candidates, nobody asleep")
-          (is (= :gm (:visible-to stewarded)))
+          (is (= :operator (:visible-to stewarded)))
           (is (= "Steward at Lady's bedroom: Everything was left as it was. (Lady Ashby: no longer dressed high, with combs)."
                  (n/describe stewarded (n/names world)))))
         (testing "she finds it gone when she wakes; she's told nothing"

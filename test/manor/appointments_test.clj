@@ -1,6 +1,6 @@
 (ns manor.appointments-test
   "Appointments on the household-with-staff fixture (mock and offline):
-  `appoint`, `dismiss`, `assign-bedroom`, the GM's `change-post` and the post
+  `appoint`, `dismiss`, `assign-bedroom`, the operator's `change-post!` and the post
   check that admits the first two."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
@@ -35,7 +35,7 @@
    (let [scenario (assoc-in household/scenario [:adjudicators :people/post-check :mock]
                             (fn [ctx] (swap! calls inc) {:tool :check-post :args (checker ctx)}))]
      (with-redefs [e/load-scenario (constantly scenario)]
-       (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+       (e/start-run :household {:llm :mock :offline? true :test? true
                                 :world-file world-file :leave-out []
                                 :run-id (str (gensym "appointments-"))})))))
 
@@ -54,11 +54,9 @@
         world (e/world run)]
     (try
       (doseq [id ["lord-claudeworth" "lady-claudeworth" "mrs-finch"]]
-        (is (every? (tools run world id) [:appoint :dismiss :assign-bedroom]) id)
-        (is (not (contains? (tools run world id) :change-post)) id))
+        (is (every? (tools run world id) [:appoint :dismiss :assign-bedroom]) id))
       (doseq [id ["hale" "nellie" "bert" "daisy" "briggs"]]
         (is (not-any? (tools run world id) [:appoint :dismiss :assign-bedroom]) id))
-      (is (contains? (set (map :name (a/for-role (:actions run) :gm #{}))) :change-post))
       (finally (e/stop-run run)))))
 
 (deftest appointing-changes-the-post-for-the-two-only
@@ -157,18 +155,18 @@
       (is (replayed? run))
       (finally (e/stop-run run)))))
 
-(deftest the-gms-change-post
+(deftest the-operators-change-post
   (let [run (start)]
     (try
-      (is (:ok (act! run "gm" :change-post {:who "hale" :position "butler" :terms "for the season"})))
+      @(e/change-post! run "hale" :butler {:terms "for the season"})
       (let [world (e/world run)
             change (last (filter #(= :people/post-changed (:type %)) (e/events run)))]
         (is (= :butler (:role (w/agent world "hale"))))
         (is (= "household" (:household (positions/post world "hale"))))
         (is (= #{"hale"} (:visible-to change))))
-      (is (:ok (act! run "gm" :change-post {:who "hale" :position "none" :household ""})))
+      @(e/change-post! run "hale" :none {:household nil})
       (is (nil? (:household (positions/post (e/world run) "hale"))))
-      (is (:rejected (act! run "gm" :change-post {:who "hale" :position "duke"})))
+      (is (thrown? Exception @(e/change-post! run "hale" :duke)))
       (is (replayed? run))
       (finally (e/stop-run run)))))
 
@@ -271,7 +269,5 @@
         (testing "a guest's visit isn't a post"
           (is (str/includes? (appointments/appoint-reason guest "mrs-finch" {:who "nellie" :position "cook"}) "visitor"))
           (is (str/includes? (appointments/dismiss-reason guest "mrs-finch" {:who "nellie"}) "visitor"))))
-      (testing "the GM can't make anyone the GM"
-        (is (= "nobody can be made the GM" (:rejected (act! run "gm" :change-post {:who "hale" :position "gm"})))))
       (is (zero? @calls))
       (finally (e/stop-run run)))))

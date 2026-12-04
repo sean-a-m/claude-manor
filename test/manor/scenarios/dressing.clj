@@ -32,9 +32,8 @@
                  5 {:tool :converse :args {:with ["dawson"] :text "Is my blue silk pressed, Dawson?"}}
                  6 {:tool :sleep :args {:until "07:00"}}}})
 
-(defn mock-policy [{:keys [world agent-id role used]}]
+(defn mock-policy [{:keys [world agent-id used]}]
   (cond
-    (= role :gm) {:tool :done}
     (:interrupted-by (w/busy world agent-id)) {:tool :carry-on}
     (some #{"converse"} used) {:tool :pass}
     :else (get-in mock-day [agent-id (:round world)] {:tool :pass})))
@@ -86,8 +85,7 @@
    :init (fn [opts] (assoc (worldfile/load-world (or (:world-file opts) world-file)) :state {}))
    :roles {:lady {:brief "You are the lady of the house. Dinner is at eight."}
            :maid {:brief "You are her ladyship's maid: you dress her and do her hair."}
-           :cook {:brief "You are the cook. Dinner is at eight."}
-           :gm {:brief "Test GM."}}
+           :cook {:brief "You are the cook. Dinner is at eight."}}
    :actions hamlet/actions
    :items {:steward {:at "02:00" :idle-hours 4 :max-per-call 8}}
    :inner {:keys {:mood "their spirits now" :body "how their body is, as only they know it"} :open 2}

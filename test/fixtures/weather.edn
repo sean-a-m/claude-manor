@@ -20,9 +20,6 @@
    :connects-to ["loft"] :desc "A low kitchen with a range."}
   {:id "loft" :name "Loft" :domain :house :floor :first :kind :bedroom :desc "A loft over the kitchen."}]
 
- :roles
- {:gm {:about "A farmhouse in winter."}}
-
  :agents
  [{:name "Tull" :role :hall-boy :location "yard" :bedroom "loft"}
   {:name "Wren" :role :housemaid :location "kitchen" :bedroom "loft"}]}

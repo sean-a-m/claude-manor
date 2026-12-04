@@ -44,18 +44,17 @@
 
 (defn- with-judge
   "A mock policy: `judge-fn` for the judge (falling back to the burglary
-  mock), the GM done, everyone else passing."
+  mock), everyone else passing."
   [judge-fn]
   (llm/mock (fn [{:keys [role] :as ctx}]
               (case role
                 :judge (or (judge-fn ctx) (burglary/mock-judge ctx))
-                :gm {:tool :done}
                 {:tool :pass}))))
 
 (defn- start [& [opts]]
   (let [run (e/start-run :burglary (merge {:llm :mock :offline? true :test? true
                                            :run-id (str (gensym "taking-fixed-"))} opts))]
-    (e/emit! run (vec (for [it [wardrobe barrow shelves range-item]] {:type :item/added :visible-to :gm :data {:item it}})))
+    (e/emit! run (vec (for [it [wardrobe barrow shelves range-item]] {:type :item/added :visible-to :operator :data {:item it}})))
     run))
 
 (defn- stop! [run]

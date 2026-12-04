@@ -6,7 +6,7 @@
   beyond the gate. The conflict is content only: starting goals that
   conflict, old grudges as starting relations, secrets in circumstances and
   the things that prove them, a scarce store, and dated occasions in the
-  calendar that the off-stage Noble Consort decides through the GM. The
+  calendar that the characters know of and work towards. The
   world is in resources/worlds/palace-court.edn, its mock day in
   resources/worlds/palace-court-day.edn; the skeleton it grew from is
   :palace.

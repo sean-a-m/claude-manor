@@ -11,15 +11,14 @@
   (:import (java.time Instant)))
 
 (defn call-settings
-  "The settings of an agent's own model calls: the run's :model (for the
-  GM, :gm-model if it's set), :reasoning, :tool-choice and :max-tokens
+  "The settings of an agent's own model calls: the run's :model, :reasoning, :tool-choice and :max-tokens
   (and :provider, if set), with the agent's :model over them. That's a model id, or a map of the
   settings it replaces, whose :id is the model (see
   manor.core.worldfile/ModelSpec). Only an agent's map sets :cache-control."
   [opts agent]
   (let [m (:model agent)
         {:keys [id] :as own} (if (map? m) m (when m {:id m}))]
-    (cond-> (merge (cond-> {:model (or (when (= :gm (:role agent)) (:gm-model opts)) (:model opts))
+    (cond-> (merge (cond-> {:model (:model opts)
                             :reasoning (:reasoning opts) :tool-choice (:tool-choice opts) :max-tokens (:max-tokens opts)}
                      (:provider opts) (assoc :provider (:provider opts)))
                    (dissoc own :id))

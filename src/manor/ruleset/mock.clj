@@ -71,9 +71,8 @@
   A scripted `sleep` away from your bedroom goes there first, e.g. after a
   late :start. A seller with nothing scripted (see `seller?`) serves the
   customers scripted to ask where they are (manor.features.shop/scripted-clerk)."
-  [day {:keys [world agent-id role used]}]
+  [day {:keys [world agent-id used]}]
   (cond
-    (= role :gm) {:tool :done}
     (and (seller? world agent-id)
          (nil? (get-in day [agent-id (str (places/now world))]))) (shop/scripted-clerk day (str (places/now world)) world agent-id used)
     :else

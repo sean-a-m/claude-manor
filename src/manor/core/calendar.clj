@@ -1,8 +1,11 @@
 (ns manor.core.calendar
   "The in-world schedule: validation, commands, lifecycle and safe projections.
-  Review acknowledges an arrangement, never performs its promised effects.
+  An entry is :pending until its time comes, then :reviewed (marked at the
+  start of the round it falls due in, and at initialization): the mark only
+  records that the time has come, never performs an arrangement's effects.
+  An entry already past at initialization is :historical.
   An entry may be owned by a mechanic (:managed-by, engine-owned, such as
-  :visits): it is never queued for GM review, and only its owner edits it.
+  :visits): it is never marked reviewed, and only its owner edits it.
   An owner names itself in the scenario's :calendar config, under :managed:
   {:visits {:id-prefix \"visit-\" :hint \"use cancel-visit\"}}. Nobody else may
   add an entry whose id starts with its :id-prefix, and its :hint ends the
@@ -10,7 +13,6 @@
   (:require [clojure.string :as str]
             [malli.core :as m]
             [manor.clock :as clock]
-            [manor.prompts :as prompts]
             [manor.world :as w])
   (:import (java.time LocalDate LocalDateTime)
            (java.time.format DateTimeFormatter)
@@ -22,12 +24,11 @@
    [:date {:optional true} :string]
    [:at {:optional true} :string]
    [:description [:string {:min 1 :max 600}]]
-   [:visible-to {:optional true} [:or [:enum :all :gm] [:set :string]]]
-   [:gm-notes {:optional true} [:string {:max 1200}]]])
+   [:visible-to {:optional true} [:or [:enum :all :operator] [:set :string]]]])
 
 (def Lifecycle
   [:map {:closed true}
-   [:status [:enum :pending :due :reviewed :historical :cancelled]]
+   [:status [:enum :pending :reviewed :historical :cancelled]]
    [:revision pos-int?]])
 
 (def now clock/now)
@@ -48,7 +49,7 @@
     (= (contains? entry :date) (contains? entry :at)) "supply exactly one of date or at"
     (not (try (review-at entry) (catch Exception _ nil))) "invalid ISO local date or datetime"
     (and (set? (:visible-to entry))
-         (some #(let [a (w/agent world %)] (or (nil? a) (= :gm (:role a)))) (:visible-to entry)))
+         (some #(nil? (w/agent world %)) (:visible-to entry)))
     "calendar audience must contain existing character IDs"))
 
 (defn- past-problem [world entry]
@@ -56,7 +57,7 @@
     (when (.isBefore (date-of entry) (.toLocalDate (now world))) "calendar date is before today")
     (when (.isBefore (review-at entry) (now world)) "calendar appointment is in the past")))
 
-(defn- event [type data] {:type type :visible-to :gm :data data})
+(defn- event [type data] {:type type :visible-to :operator :data data})
 
 (defn- reserving-owner
   "The managed owner whose :id-prefix `id` starts with, as [owner config], or nil."
@@ -69,7 +70,7 @@
        (when-let [hint (get-in world [:calendar :managed owner :hint])] (str "; " hint))))
 
 (defn- commands
-  "`command-events` for an `owner` (nil for the GM, operator and init, or a
+  "`command-events` for an `owner` (nil for the operator and init, or a
   mechanic such as :visits). Only the owner of a managed entry may change it."
   [world op args initial? owner]
   (when-not (:calendar world) (throw (ex-info "calendar is not enabled" {})))
@@ -77,7 +78,7 @@
         old (get-in world [:calendar :entries id])
         fields (dissoc args :lifecycle :managed-by)
         entry (case op
-                :add (merge {:visible-to :gm} fields)
+                :add (merge {:visible-to :operator} fields)
                 :update (cond-> (merge (dissoc old :lifecycle :managed-by) fields)
                           (:date fields) (dissoc :at)
                           (:at fields) (dissoc :date))
@@ -117,7 +118,7 @@
               {:entry record})])))
 
 (defn command-events
-  "Checked commands shared by init, operator and GM. Throws on invalid commands.
+  "Checked commands shared by init and the operator. Throws on invalid commands.
   Only initialization accepts persisted lifecycle metadata from an exported map.
   Entries managed by a mechanic are refused here: see `managed-command-events`."
   ([world op args] (command-events world op args false))
@@ -130,33 +131,27 @@
   (commands world op args false owner))
 
 (defn- store-entry [world entry]
-  (let [id (:id entry)]
-    (cond-> (-> world (assoc-in [:calendar :entries id] entry) (update-in [:calendar :due] dissoc id))
-      (= :due (get-in entry [:lifecycle :status]))
-      (assoc-in [:calendar :due id] (get-in entry [:lifecycle :revision])))))
+  (assoc-in world [:calendar :entries (:id entry)] entry))
 
 (defmethod w/apply-event :calendar/initialized [world {:keys [data]}]
-  (assoc world :calendar (cond-> {:lookahead-days (:lookahead-days data) :entries {} :due {}}
+  (assoc world :calendar (cond-> {:lookahead-days (:lookahead-days data) :entries {}}
                            (:managed data) (assoc :managed (:managed data)))))
 (doseq [type [:calendar/added :calendar/updated :calendar/cancelled]]
   (defmethod w/apply-event type [world {:keys [data]}] (store-entry world (:entry data))))
 
-(defmethod w/apply-event :calendar/due [world {:keys [data]}]
+(defmethod w/apply-event :calendar/reviewed [world {:keys [data]}]
+  ;; only the revision that fell due: an entry changed since is left as it is
   (reduce (fn [world [id revision]]
             (if (and (= :pending (get-in world [:calendar :entries id :lifecycle :status]))
                      (= revision (get-in world [:calendar :entries id :lifecycle :revision])))
-              (-> world (assoc-in [:calendar :entries id :lifecycle :status] :due)
-                  (assoc-in [:calendar :due id] revision)) world))
+              (assoc-in world [:calendar :entries id :lifecycle :status] :reviewed)
+              world))
           world (:revisions data)))
 
-(defmethod w/apply-event :calendar/reviewed [world {:keys [data]}]
-  (reduce (fn [world [id revision]]
-            (if (= revision (get-in world [:calendar :due id]))
-              (-> world (assoc-in [:calendar :entries id :lifecycle :status] :reviewed)
-                  (update-in [:calendar :due] dissoc id)) world))
-          world (:revisions data)))
-
-(defn due-events [world]
+(defn reviewed-events
+  "The :calendar/reviewed event marking every pending, unmanaged entry whose
+  time has come (an all-day entry's at 05:00), or nil if there's none."
+  [world]
   (when (:calendar world)
     (let [revisions (into (sorted-map)
                           (for [[id entry] (get-in world [:calendar :entries])
@@ -164,11 +159,11 @@
                                            (not (:managed-by entry))
                                            (not (.isAfter (review-at entry) (now world))))]
                             [id (get-in entry [:lifecycle :revision])]))]
-      (when (seq revisions) [(event :calendar/due {:revisions revisions})]))))
+      (when (seq revisions) [(event :calendar/reviewed {:revisions revisions})]))))
 
 (defn init-events
-  "Fresh initialization, after the final clock and cast. Same-day all-day catch-up
-  queues here; no model call. Exported lifecycle is preserved, not reinitialized."
+  "Fresh initialization, after the final clock and cast. An entry already due
+  today is marked reviewed here. Exported lifecycle is preserved, not reinitialized."
   [world config entries]
   (when-not (and (map? config) (nat-int? (:lookahead-days config 30)))
     (throw (ex-info "calendar lookahead-days must be a non-negative integer" {})))
@@ -179,14 +174,7 @@
                                  (let [evs (command-events world :add entry true)]
                                    [(reduce w/apply-event world evs) (into events evs)]))
                                [(w/apply-event world start) [start]] entries)]
-    (into events (due-events world))))
-
-(defn due-records [world]
-  (->> (keys (get-in world [:calendar :due]))
-       (map #(get-in world [:calendar :entries %])) (sort-by sort-key) vec))
-
-(defn reviewed-event [batch]
-  (event :calendar/reviewed {:revisions (into (sorted-map) (map (juxt :id #(get-in % [:lifecycle :revision]))) batch)}))
+    (into events (reviewed-events world))))
 
 (defn export-entries [world]
   (vec (sort-by :id (vals (get-in world [:calendar :entries])))))
@@ -210,22 +198,3 @@
                                     (when (:at entry) (str ", " (.toLocalTime (review-at entry))))
                                     " — " (:description entry))))
              "(none)") "\n\n"))))
-
-(def ^:private UpdateEntry
-  ;; The authored fields are defined once; only description becomes optional.
-  (into [:map {:closed true}]
-        (map #(if (= :description (first %)) [:description {:optional true} (last %)] %))
-        (drop 2 Entry)))
-
-(defn actions []
-  (for [[op tool] [[:add :add-calendar-entry]
-                   [:update :update-calendar-entry]
-                   [:cancel :cancel-calendar-entry]]]
-    {:name tool :doc (prompts/doc (str "docs/gm/" (name tool) ".md")) :roles #{:gm} :kind :final
-     :args (case op
-             :add Entry
-             :update UpdateEntry
-             :cancel [:map (nth Entry 2)])
-     :valid? (fn [world _ args]
-               (try (command-events world op args) nil (catch Exception e (ex-message e))))
-     :effect (fn [world _ args] (command-events world op args))}))

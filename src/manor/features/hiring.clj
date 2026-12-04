@@ -25,11 +25,11 @@
   (update-in world [:state :place-offers] dissoc (:who data)))
 
 (def ^:private not-posts
-  "Catalogue positions nobody is hired for: no post at all, the GM, a
+  "Catalogue positions nobody is hired for: no post at all, a
   visitor (manor.features.visits) and a caller sent for
   (manor.features.contacts). Recommend and engage refuse them, and
   `reference` doesn't list them."
-  #{:none :gm :guest :caller})
+  #{:none :guest :caller})
 
 (defn not-a-post-reason
   "Why `position` can't be filled by hiring, or nil."
@@ -48,8 +48,7 @@
   [world actor for]
   (cond
     (= actor for) "a recommendation is made to someone else here, never to yourself: if someone here asked you whether you know of anyone, recommend to them; if it is you who wants someone, ask a person here whether they know of anyone, and they make the recommendation"
-    (not (and (w/active? world for) (not= :gm (:role (w/agent world for)))
-              (space/together? world actor for))) "the person asking must be here"))
+    (not (and (w/active? world for) (space/together? world actor for))) "the person asking must be here"))
 
 (defn- known-reading
   "A known basic reading or written circumstance, not a stock behaviour.

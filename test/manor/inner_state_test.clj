@@ -100,10 +100,7 @@
         (testing "not for someone in the same room, in people-here or look"
           (is (some #(= "lady-ashby" (:id %)) (get-in dawson [:location :people-here])))
           (is (not (str/includes? (fmt/->json dawson) "impatient")))
-          (is (not (str/includes? (pr-str (item-views/look world "dawson")) "impatient"))))
-        (testing "the GM sees everyone's"
-          (is (= {:mood "impatient for dinner"}
-                 (:inner (first (filter #(= "lady-ashby" (:id %)) (:agents (prompt/default-gm-view world)))))))))
+          (is (not (str/includes? (pr-str (item-views/look world "dawson")) "impatient")))))
       (finally (e/stop-run run)))))
 
 (defn- values-held
@@ -119,7 +116,7 @@
   (let [run (rounds! (start) 8)
         held (values-held run)
         all-calls (store/read-llm (:dir run))
-        calls (remove #(or (:decision? %) (#{"gm" "judge" "steward" "adjudicator/items/activity-check"} (:agent %))) all-calls)
+        calls (remove #(or (:decision? %) (#{"judge" "steward" "adjudicator/items/activity-check"} (:agent %))) all-calls)
         text (fn [call] (str/join "\n" (map :content (:messages call))))]
     (try
       (is (= #{"lady-ashby" "dawson" "mrs-pell"} (set (map :agent calls))))
@@ -132,9 +129,9 @@
                 :when (not= id (:agent call))
                 v values]
           (is (not (str/includes? (text call) v)) (str (:agent call) " saw " id "'s " (pr-str v)))))
-      (testing "the changes are the GM's only"
+      (testing "the changes are seen by nobody"
         (is (seq (of-type run :person/inner-changed)))
-        (is (every? #(= :gm (:visible-to %)) (of-type run :person/inner-changed))))
+        (is (every? #(= :operator (:visible-to %)) (of-type run :person/inner-changed))))
       (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
       (finally (e/stop-run run)))))
 
@@ -149,7 +146,7 @@
 (defn- begin!
   "Start job-x by `actor` at `place` with the people `on`, due at once."
   [run actor place on]
-  (e/emit! run [{:type :item/work-begun :visible-to :gm
+  (e/emit! run [{:type :item/work-begun :visible-to :operator
                  :data {:id "job-x" :actor actor :items [] :people on :doing "seeing to things" :place place :started 0 :due 1}}]))
 
 (deftest the-judge-sees-everyone-present
@@ -205,7 +202,7 @@
         changed (filter #(= (get-in done [:data :job]) (get-in % [:data :source :job])) (of-type run :person/inner-changed))]
     (try
       (is (= 3 (:round done)))
-      (testing "one GM-only event a person, after the public result"
+      (testing "one event a person, seen by nobody, after the public result"
         (is (= ["dawson" "lady-ashby"] (map #(get-in % [:data :person]) changed)))
         (is (every? #(< (:id done) (:id %)) changed))
         (is (= {:person "lady-ashby" :source {:job (get-in done [:data :job])}
@@ -221,7 +218,7 @@
       (is (= (str "Lady Ashby, inside (job " (get-in done [:data :job]) "): mood \"pleased with Dawson's work\".")
              (n/describe (second changed) (n/names world))))
       (testing "the transcript shows the changes"
-        (is (str/includes? (transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[gm]_")))
+        (is (str/includes? (transcript/render (:dir run)) "mood \"pleased with Dawson's work\".  _[operator]_")))
       (testing "the exported map keeps the live inner state, and loads again"
         (let [agents (:agents (wf/load-world (str (io/file (:dir run) "map.edn"))))]
           (is (= {:mood "pleased with Dawson's work"} (:inner (first agents))))
@@ -302,7 +299,7 @@
 
 (defn- scripted
   "A mock: `script` maps agent id -> round -> the calls of that turn, in
-  order; other turns pass (the GM is done). Speaking turns go to `speak`,
+  order; other turns pass. Speaking turns go to `speak`,
   or conversation/mock-default when it returns nil. Work goes to the
   fixture's mock judge, the night to its mock steward."
   [script & {:keys [speak]}]
@@ -310,7 +307,6 @@
               (case role
                 :judge (dressing/mock-judge ctx)
                 :steward (dressing/mock-steward ctx)
-                :gm {:tool :done}
                 (if (:conversation ctx)
                   (or (when speak (speak ctx)) (conversation/mock-default ctx))
                   (get-in script [agent-id (:round world) step] {:tool :pass}))))))
@@ -370,13 +366,13 @@
             changed (filter #(= {:steward "1904-10-16"} (get-in % [:data :source])) (of-type run :person/inner-changed))]
         (testing "a call for each place with sleepers, none for the kitchen"
           (is (= ["bedroom" "maids-room"] (map #(get-in % [:data :place]) stewarded))))
-        (testing "inner state is set, changed and cleared, by GM-only events after each place's result"
+        (testing "inner state is set, changed and cleared, by events seen by nobody after each place's result"
           (is (= [{:person "lady-ashby" :source {:steward "1904-10-16"}
                    :changes [{:key :body :from nil :to "stiff from the night"} {:key :mood :from "impatient for dinner" :to nil}]}
                   {:person "mrs-pell" :source {:steward "1904-10-16"}
                    :changes [{:key :body :from "aching feet after a long day" :to "stiff from the night"}]}]
                  (map :data changed)))
-          (is (every? #(= :gm (:visible-to %)) changed))
+          (is (every? #(= :operator (:visible-to %)) changed))
           (is (= (map :id stewarded) (map #(dec (:id %)) changed)) "each follows its place's :items/stewarded")
           (is (= {:body "stiff from the night"} (inner-of run "lady-ashby")))
           (is (= {:body "stiff from the night" :worry "whether the fish will keep"} (inner-of run "mrs-pell")))

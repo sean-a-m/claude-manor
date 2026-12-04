@@ -8,13 +8,11 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.core.spawn :as spawn]
             [manor.test-support :as support]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
             [manor.main :as main]
-            [manor.core.builtins :as b]
             [manor.core.people :as people]
             [manor.core.positions :as positions]
             [manor.engine.prompt :as prompt]
@@ -35,7 +33,7 @@
 (defn- start
   "A run of the household-with-staff fixture, everyone in it."
   [& [opts]]
-  (e/start-run :household (merge {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :household (merge {:llm :mock :offline? true :test? true
                                   :world-file world-file :leave-out []
                                   :run-id (str (gensym "positions-"))}
                                  opts)))
@@ -147,8 +145,7 @@
         (is (= :butcher (:role (w/agent world "hobbs"))))
         (doseq [a (w/active-agents world)]
           (is (= (:role a) (:position (positions/post world (:id a)))) (:id a))
-          (is (= 0 (:since (positions/post world (:id a))))))
-        (is (nil? (positions/post world "gm"))))
+          (is (= 0 (:since (positions/post world (:id a)))))))
       (testing "the family and servants are of the household; the tradesmen keep their own"
         (is (= #{"lord-claudeworth" "lady-claudeworth" "hale" "nellie" "mrs-finch" "daisy" "bert"}
                (set (filter #(positions/household-member? world %) (map :id (w/active-agents world)))))))
@@ -221,7 +218,7 @@
           (is (a/allowed? action :butcher #{:shop-clerk}))
           (is (not (a/allowed? action :butcher #{})))
           (is (not (a/allowed? action :earl #{:shop-clerk})))
-          (is (not (a/allowed? (assoc action :roles :all) :gm #{:shop-clerk})))))
+          (is (not (a/allowed? (assoc action :roles :all) :earl #{})))))
       (testing "Mr Pugh is the architect by capability: his purse and the office's drawing"
         (is (= 0 (get-in world [:state :accounts "pugh"])))
         (is (contains? (:you (views/observe world "pugh")) :purse))
@@ -255,8 +252,8 @@
           (is (not (contains? (:household (views/observe world "nellie")) :bedrooms))))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (testing "an unknown position or person is refused"
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no position :duke" (e/change-post! run "nellie" :duke)))
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no active participant" (e/change-post! run "zed" :cook))))
+        (is (thrown-with-msg? Exception #"no position :duke" @(e/change-post! run "nellie" :duke)))
+        (is (thrown-with-msg? Exception #"no active participant" @(e/change-post! run "zed" :cook))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -355,19 +352,6 @@
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
 
-(deftest the-cap-counts-active-agents
-  (let [spawnable {:roles {:extra {:spawnable? true}}}
-        spawn (first (filter #(= :spawn-agent (:name %)) (b/gm-actions spawnable)))
-        world-of (fn [n] (reduce w/apply-event (w/new-world)
-                                 (for [i (range n)]
-                                   {:type :agent/spawned :id i :data {:agent {:id (str "a" i) :name (str "A" i) :role :extra}}})))
-        args {:role "extra" :name "New"}]
-    (is (= 50 spawn/default-max-agents))
-    (is (nil? ((:valid? spawn) (world-of 49) "gm" args)))
-    (is (= "the world is at its limit of 50 participants" ((:valid? spawn) (world-of 50) "gm" args)))
-    (testing "retired agents don't count"
-      (is (nil? ((:valid? spawn) (assoc-in (world-of 50) [:agents "a0" :status] :retired) "gm" args))))))
-
 (deftest public-appearance-in-a-mock-meeting
   (let [dir (doto (store/run-dir (str (gensym "appearance-world-")) true) .mkdirs)
         file (io/file dir "household-staff.edn")
@@ -416,10 +400,5 @@
             ;; aspect are given the same note.
             (doseq [secret (concat (map daisy [:persona :manner]) (:circumstances daisy))]
               (is (not (str/includes? seen secret)) secret))))
-        (testing "the GM still sees the cast, including persona and appearance"
-          (let [gm-daisy (first (filter #(= "daisy" (:id %)) (:agents (prompt/default-gm-view world))))]
-            (is (= (:persona daisy) (:persona gm-daisy)))
-            (is (= appearance (:appearance gm-daisy)))
-            (is (seq (prompt/gm-messages (:scenario run) world (e/events run) [] (:opts run))))))
         (is (= world (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))

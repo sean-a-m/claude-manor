@@ -39,8 +39,6 @@
         world (e/world run)]
     (testing "rounds ran"
       (is (= 6 (:round world))))
-    (testing "the GM spawned a newcomer when the mayor asked"
-      (is (= :active (:status (w/agent world "eva")))))
     (testing "the act bridge is waiting for approval"
       (is (= 1 (count (:pending-bridges world)))))
     (testing "replaying the log rebuilds the same world"
@@ -61,8 +59,7 @@
         (is (= (get-in world [:state :holdings "bruno"]) (get-in view [:you :holdings])))
         (is (not (str/includes? (pr-str view) "\"ana\" {:coins")))))
     (testing "usage bookkeeping never reaches a prompt"
-      (is (every? #(not (w/visible-to? % "bruno")) (of-type run :llm/usage)))
-      (is (every? #(not (w/visible-to? % :gm)) (of-type run :llm/usage))))
+      (is (every? #(not (w/visible-to? % "bruno")) (of-type run :llm/usage))))
     (e/stop-run run)))
 
 (deftest act-bridge-needs-approval
@@ -168,17 +165,9 @@
 
 (deftest action-specs-become-tools
   (let [run (mock-village)
-        farmer-tools (set (map (comp name :name) (a/for-role (:actions run) :farmer)))
-        gm-tools (set (map (comp name :name) (a/for-role (:actions run) :gm)))]
+        farmer-tools (set (map (comp name :name) (a/for-role (:actions run) :farmer)))]
     (is (contains? farmer-tools "plant"))
     (is (not (contains? farmer-tools "set-tax")))
-    (is (not (contains? farmer-tools "spawn-agent")))
-    (is (contains? gm-tools "spawn-agent"))
-    (is (not (contains? gm-tools "plant")))
-    (is (contains? farmer-tools "pray"))
-    (is (not (contains? farmer-tools "request-gm")))
-    (is (= [{:type :gm/requested :actor "ana" :data {:text "help"} :visible-to #{"ana"}}]
-           (a/effect-events (first (filter #(= :pray (:name %)) (:actions run))) (e/world run) "ana" {:text "help"})))
     (is (= {:type "object" :properties {:grain {:type "integer" :minimum 1 :maximum 30}} :required [:grain]}
            (get-in (a/->tool (first (filter #(= :plant (:name %)) (:actions run)))) [:function :parameters])))
     (e/stop-run run)))
@@ -272,7 +261,6 @@
         world (e/world run)
         evs (e/events run)
         user-msg (:content (second (prompt/agent-messages (:scenario run) world evs "ben" {})))
-        gm-msg (:content (second (prompt/gm-messages (:scenario run) world evs ["test"] {})))
         view (prompt/agent-view (:scenario run) world "ben")]
     (testing "the header and event lines use the time, not rounds"
       (is (str/includes? user-msg "\n# Now: Saturday 15 October 1904, 22:00\n"))
@@ -283,22 +271,15 @@
       (is (= "Saturday 15 October 1904, 22:00" (:time view)))
       (is (not (contains? view :round)))
       (is (= #{0} (set (map :travel-minutes (get-in view [:location :exits]))))))
-    (testing "the GM still sees round markers, and the round number"
-      (is (str/includes? gm-msg "(round 3)"))
-      (is (str/includes? gm-msg "--- Round 2 begins ---")))
     (e/stop-run run)))
 
 (deftest briefs-can-be-functions-of-the-world
   (let [run (rounds! (hamlet) 2)
         world (e/world run)
         evs (e/events run)
-        sc (-> (:scenario run)
-               (assoc-in [:roles :resident :brief] (fn [world id] (str "Brief for " id " in round " (:round world) ".")))
-               (assoc-in [:roles :gm :brief] (fn [world] (str "GM brief in round " (:round world) "."))))]
+        sc (assoc-in (:scenario run) [:roles :resident :brief] (fn [world id] (str "Brief for " id " in round " (:round world) ".")))]
     (is (str/includes? (:content (first (prompt/agent-messages sc world evs "ben" {})))
                        "## Your role\nBrief for ben in round 2."))
-    (is (str/includes? (:content (first (prompt/gm-messages sc world evs ["test"] {})))
-                       "## This world\nGM brief in round 2."))
     (testing "string briefs are unchanged"
       (is (str/includes? (:content (first (prompt/agent-messages (:scenario run) world evs "ben" {})))
                          (str "## Your role\n" (get-in run [:scenario :roles :resident :brief])))))
@@ -389,27 +370,6 @@
     (is (str/includes? (:error (a/decode-args note (text 501)))
                        "text is 501 characters; the limit is 400 - shorten it by at least 101"))))
 
-(deftest the-default-gm-view
-  (testing "other scenarios' state is shown whole"
-    (let [run (mock-village)
-          world (e/world run)]
-      (is (= (:state world) (:state (prompt/default-gm-view world))))
-      (e/stop-run run)))
-  (testing "Claudeworth's setting and the GM's own :about are left to the GM brief"
-    (let [run (e/start-run :household {:llm :mock :test? true :run-id (test-id "household")})
-          world (e/world run)
-          state (:state (prompt/default-gm-view world))
-          gm-msgs (prompt/gm-messages (:scenario run) world (e/events run) ["test"] {})
-          occurrences (fn [s sub] (count (re-seq (re-pattern (java.util.regex.Pattern/quote sub)) s)))]
-      (is (not (contains? state :setting)))
-      (is (not (contains? (:roles state) :gm)))
-      (is (= (get-in world [:state :positions :architect]) (get-in state [:positions :architect])))
-      (is (= (get-in world [:state :bedrooms]) (:bedrooms state)))
-      (is (= 1 (occurrences (str/join "\n" (map :content gm-msgs)) (get-in world [:state :setting]))))
-      (e/stop-run run)))
-  (testing ":roles goes when only the GM's entry was in it"
-    (is (= {:x 1} (:state (prompt/default-gm-view {:state {:x 1 :setting "s" :roles {:gm {:about "a"}}}}))))))
-
 (defn- scripted
   "A model that calls the tool `(policy ctx)` returns, as [tool args], and
   keeps the messages of every call in `calls`."
@@ -429,9 +389,8 @@
   "The earl walks back and forth `walks` times, says good morning and
   passes; everyone else passes."
   [walks]
-  (fn [{:keys [agent-id role step]}]
-    (cond (= role :gm) ["done" {}]
-          (not= "lord-claudeworth" agent-id) ["pass" {}]
+  (fn [{:keys [agent-id step]}]
+    (cond (not= "lord-claudeworth" agent-id) ["pass" {}]
           (< step walks) ["walk" {:to (if (even? step) "dining-room" "earls-bedroom")}]
           (= step walks) ["say" {:text "Good morning."}]
           :else ["pass" {}])))
@@ -524,9 +483,8 @@
 (defn- chatterbox
   "The earl whispers to nobody, says good morning, tries to whisper and say
   again, then passes; everyone else passes."
-  [{:keys [agent-id role step]}]
-  (cond (= role :gm) ["done" {}]
-        (not= "lord-claudeworth" agent-id) ["pass" {}]
+  [{:keys [agent-id step]}]
+  (cond (not= "lord-claudeworth" agent-id) ["pass" {}]
         :else (get [["whisper" {:to "nobody" :text "psst"}]
                     ["say" {:text "Good morning."}]
                     ["whisper" {:to "hale" :text "psst"}]
@@ -579,13 +537,13 @@
                                  (let [{:keys [name]} (bridge :compose-test/name {:round (:round world)})]
                                    {:name name :verdict (adjudicate :compose-test/judge {:name name})})))
                     :tick (fn [_ {:keys [result error]}]
-                            (cond error [{:type :compose-test/failed :visible-to :gm :data {:error error}}]
-                                  result [{:type :compose-test/made :visible-to :gm :data result}]
+                            (cond error [{:type :compose-test/failed :visible-to :operator :data {:error error}}]
+                                  result [{:type :compose-test/made :visible-to :operator :data result}]
                                   :else []))}]))
 
 (defn- composing-run [bridge-fn]
   (with-redefs [e/load-scenario (constantly (composing-prize bridge-fn))]
-    (e/start-run :prize {:llm :mock :offline? true :test? true :gm :off :run-id (test-id "compose")})))
+    (e/start-run :prize {:llm :mock :offline? true :test? true :run-id (test-id "compose")})))
 
 (deftest systems-can-compose-calls-out
   (let [run (rounds! (composing-run (fn [_ _] {:name "Pat"})) 3)
@@ -630,10 +588,10 @@
                     :reply (fn [_ _ _ _] "You ring the bell.")
                     :ends-turn? (fn [_ _ _ result events]
                                   (and (:rang result) (some #(= :bell/rung (:type %)) events)))}]
-         :mock-policy (fn [{:keys [role]}] (if (= role :gm) {:tool :done} {:tool :ring}))))
+         :mock-policy (constantly {:tool :ring})))
 
 (defn- bell-run [base & [opts]]
-  (e/start-run :prize (merge {:llm :mock :test? true :gm :off :run-id (test-id base)} opts)))
+  (e/start-run :prize (merge {:llm :mock :test? true :run-id (test-id base)} opts)))
 
 (deftest a-query-that-ends-the-turn
   (with-redefs [e/load-scenario (constantly bell)]

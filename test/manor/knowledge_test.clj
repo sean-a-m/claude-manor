@@ -26,8 +26,7 @@
     {:locations [{:id "hall" :name "Hall"} {:id "passage" :name "Passage"} {:id "priest-hole" :name "Priest hole"}]
      :routes [["hall" "passage" 0] ["passage" "priest-hole" 0]]
      :between [{:id "panel" :places ["passage" "priest-hole"] :name "Sliding panel" :desc "A panel."}]})
-   [(person "ada" "Ada" "priest-hole") (person "ben" "Ben" "hall") (person "gm" "GM" nil)
-    {:type :agent/updated :data {:id "gm" :changes {:role :gm}}}]
+   [(person "ada" "Ada" "priest-hole") (person "ben" "Ben" "hall")]
    (items/init-events [{:id "chest" :name "Chest" :desc "An oak chest." :place "priest-hole" :container :closed}
                        {:id "letter" :name "Letter" :desc "A folded letter." :in "chest"}
                        {:id "dagger" :name "Dagger" :desc "A thin blade." :custodian "ada"}
@@ -111,8 +110,7 @@
 (deftest world-for-each-viewer
   (testing "Ada knows both: her world is the world"
     (is (= hidden-world (knowledge/world-for hidden-world "ada"))))
-  (testing "the GM and the operator get the world as it is"
-    (is (= hidden-world (knowledge/world-for hidden-world "gm")))
+  (testing "the operator and no one in particular get the world as it is"
     (is (= hidden-world (knowledge/world-for hidden-world :operator)))
     (is (= hidden-world (knowledge/world-for hidden-world nil))))
   (testing "Ben knows neither"

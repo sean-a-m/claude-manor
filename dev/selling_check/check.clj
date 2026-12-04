@@ -47,7 +47,7 @@
     @(e/place! r "mr-fenwick" "kitchen")
     (e/emit! r [{:type :agent/updated :visible-to :system
                  :data {:id "mr-fenwick" :changes (goals/starting [goal] (:round (e/world r)))}}])
-    (e/emit! r [{:type :round/started :data {:round 3} :visible-to :gm}])
+    (e/emit! r [{:type :round/started :data {:round 3} :visible-to :operator}])
     (:agent-id c)))
 
 (defn report [r seller]

@@ -37,7 +37,7 @@
     (is (every? #(= :logged (:cached-source %)) calls))))
 
 (deftest kinds-of-call
-  (is (= [:turn-first :turn-follow-up :conversation :judge :adjudicator :gm]
+  (is (= [:turn-first :turn-follow-up :conversation :judge :adjudicator :interpreter]
          (map :kind (c/load-calls inferred-dir))))
   (is (= :tidy (c/kind {:agent "tidy"}))))
 

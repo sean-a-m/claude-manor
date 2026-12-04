@@ -27,7 +27,7 @@
  ;; Anthropic directly (MANOR_ANTHROPIC_API_KEY), for any model setting:
  ;; "anthropic-direct/<model>". Its cost comes from resources/pricing.edn; a
  ;; model missing there counts as $0 towards :max-cost.
- ;; :gm-model "anthropic-direct/claude-sonnet-5-5"
+ ;; :judge-model "anthropic-direct/claude-sonnet-5-5"
 
  ;; :max-cost 1.0
  ;; :reasoning {:effort "low"}

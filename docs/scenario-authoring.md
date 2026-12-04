@@ -4,8 +4,8 @@ This is the complete contract between a scenario and the engine as it stands tod
 examples include:
 
 - `src/manor/scenarios/treasure.clj`: small, about 100 lines. Start here and copy it.
-- `src/manor/scenarios/village.clj`: full-featured. Economy, bridges, an act bridge, systems, GM
-  triggers, locations, mock policy.
+- `src/manor/scenarios/village.clj`: full-featured. Economy, bridges, an act bridge, systems,
+  locations, mock policy.
 - `src/manor/scenarios/quiz.clj`: an MCP bridge. Each contestant messages a private,
   persistent pi assistant through the pi MCP server.
 
@@ -91,7 +91,7 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :mcp-servers   {...}                    ; optional, MCP servers that bridges call
    :systems       [...]                    ; optional, per-round world processes
    :on-start      [{:name :k :events (fn [world init] [events])}]  ; optional: at a fresh run's start, after the cast and the calendar (visits: a world file's :visits)
-   :commands      {:k (fn [world & args] [events])}   ; optional: the scenario's own operator commands, run with (engine/command! run :k ...) (visits: :schedule-visit, :cancel-visit)
+   :commands      [{:name :k :doc "..." :args [:map ...] :events (fn [world args] [events])}]  ; optional: the scenario's own operator commands (manor.engine.commands), run with (engine/command! run :k args) (visits: :schedule-visit, :cancel-visit)
    :items         {:judge-brief (fn [world] "...")}   ; optional, turns on items (see Items)
    :after-job     [(fn [world job work result] [events])]  ; optional: after each item job's ending is emitted (works use it)
    :early-reminder (fn [world agent-id] "..." or nil)  ; optional: added to the early turn reminder (works: accepted work not yet done)
@@ -102,12 +102,10 @@ world file (`test/fixtures/hamlet.edn`), with a clock and a `sleep` action.
    :reference     (fn [world agent-id] {...})   ; optional: facts that rarely change, in the system prompt
    :special-instructions (fn [world agent-id] "..." or nil) ; optional, appended to an agent's own (below)
    :observe       (fn [world agent-id] {...})   ; strongly recommended
-   :gm-view       (fn [world] {...})       ; optional, what the GM sees
    :scene         {...}                    ; optional, operator presentation only (below)
    :schedule      :round-robin             ; or :simultaneous, or (fn [world] [[ids] ...])
-   :gm-triggers   [(fn [world] reason-or-nil) ...]
    :pause-when    (fn [world] reason-or-nil)
-   :limits        {:max-agents 8}          ; GM spawn limit (default 50 active agents)
+   :limits        {:max-agents 8}          ; active participants hiring and the operator's spawn may reach (default 50)
    :exclude-actions #{:move}               ; actions to leave out (built-in or scenario)
    :defaults      {:model "..." ...}       ; overrides engine default options for this scenario
    :mock-policy   (fn [ctx] {:tool :dig :args {}})
@@ -205,35 +203,34 @@ option keys pass through, e.g. the village reads `:start-date`.
 - `:world-file`: the world file the scenario loaded, if any (see World files). The engine saves a
   copy as `<run-dir>/world-start.edn`.
 
-The engine always adds a GM seat (id `"gm"`, role `:gm`) before your agents. Who fills it comes
-from the `:gm` run option (`:llm`, `:human`, or `:off`).
+There is no game master: nothing in the world stands for the operator. Every participant in
+`:agents` is a character. Manual changes to a run are operator commands (see Operator commands).
 
 ### `:roles`
 
 ```clojure
 {:explorer {:brief "Role description and rules, shown in the agent's system prompt."
-            :spawnable? true                     ; GM may spawn this role
             :start-location "camp"               ; default location for new agents
-            :on-spawn (fn [world id] [events])}  ; starting holdings etc.
- :gm {:brief "What this world is and how lightly to intervene."}}
+            :on-spawn (fn [world id] [events])}} ; starting holdings etc.
 ```
 
 - `:brief` is the main way to explain the rules to models. Say what the role can do, where, and
   what matters. Restate rules the engine enforces so models don't waste turns.
 - `:brief` is a string, or a function that builds one from the current world:
-  `(fn [world agent-id] string)` for agents, `(fn [world] string)` for the GM. It's called for
+  `(fn [world agent-id] string)`. It's called for
   every model call, so it can fill in facts from the world (minutes per turn from the clock, text
   your `:init` put in `:state` from a world file) instead of restating them. See One home per
   fact below; the ruleset's `manor.ruleset.rules` does this.
 - `:on-spawn` receives a world that already contains the agent. Return events, e.g. one that sets
   starting holdings privately: `{:type :my/settled :actor id :data {...} :visible-to #{id}}`.
-- A role without `:spawnable? true` can only come from `:init` or an operator `spawn!`.
+- Besides `:init`, people come into a run through the operator's `spawn` command and the
+  mechanics that make people (hiring, visits, contacts).
 - A role `:roles` doesn't list gets the scenario's `:agent-brief`, `(fn [world agent-id] string)`.
-  With positions (see "Positions, posts and situations"), that's how every non-GM role gets its
-  brief: Claudeworth's `:roles` lists only `:gm`, and `agent-brief` reads the agent's position
+  With positions (see "Positions, posts and situations"), that's how every role gets its
+  brief: Claudeworth has no `:roles`, and `agent-brief` reads the agent's position
   from the world, so a new position needs no code.
 - The scenario's own `:on-spawn`, `(fn [world id spec] [events])`, runs after every spawn (from
-  `:init`, an operator or the GM), after the role's, and gets the whole spawn spec. Claudeworth's
+  `:init`, an operator command or a mechanic), after the role's, and gets the whole spawn spec. Claudeworth's
   is `manor.core.positions/starting-events`: the agent's post, bedroom and routine.
 
 ### `:actions`
@@ -244,7 +241,7 @@ Each action is a map. Each role's actions become that role's LLM tools.
 {:name    :dig                       ; tool name: plain keyword, [a-z0-9-], unique
  :doc     "Dig for the treasure where you are."
  :args    [:map [:depth [:int {:min 1 :max 3}]]]   ; malli schema, default [:map]
- :roles   #{:explorer}               ; or :all (every non-GM role, the default)
+ :roles   #{:explorer}               ; or :all (every role, the default)
  :needs   :shop-clerk                ; optional: a capability the agent's position must give
  :kind    :final                     ; :final (default) | :free | :query | :act | :ask (| :converse, built in)
  :kind-for (fn [world actor args] kind) ; optional: the kind of this actor's call with these args, for
@@ -282,7 +279,7 @@ butcher and a shopkeeper can both send goods up and an earl can't. Code that tre
 should ask the same way, `(manor.core.positions/capable? world id :architect)`, never compare roles.
 `:valid?` should still check it, for a call that reaches the action another way.
 
-**Availability within a turn:** normal agent and GM turns start with the snapshot's tools,
+**Availability within a turn:** agent turns start with the snapshot's tools,
 then refresh availability and capabilities from the live world between model steps. A free
 `walk`, a query result or a completed `converse` can therefore add or remove tools for the
 next call. Calls in one response still use the tools that response was offered, with current
@@ -386,7 +383,7 @@ scenario:
   :writer? true}}                                                  ; optional: a character writer (below)
 ```
 
-These are narrow engine-run LLM calls, not the GM and not real-world bridges. `events` is the
+These are narrow engine-run LLM calls, not characters and not real-world bridges. `events` is the
 run's event log, for an adjudicator that reads history (the finder); most ignore it. Build only the
 context needed for that judgement; never dump the world or unrelated private state. `:ctx` is local mock context, not a model message.
 The engine adds `:role :adjudicator`, `:task` and `:step` (attempt 0–3) to that context.
@@ -519,8 +516,7 @@ Goods bought from it belong to that person, including goods left at the shop, or
 or sent up later. No tool can spend another person's account, and there is no `pay` action.
 There is no spender-role allowlist: authority to spend is a social decision
 for the agents, not an engine permission. Buyer-bound quotes, affordability, plan access,
-co-location and opening-hours checks still apply. The GM is not a character and does not
-receive these actions.
+co-location and opening-hours checks still apply.
 Old Claudeworth runs are intentionally unsupported after this contract change.
 
 Claudeworth also reuses this counter service for its draper, publican and postmistress (and the
@@ -729,7 +725,7 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
   `{:yield 15}`). Reducers must never roll.
 - Effects may return engine events too: `(manor.core.spawn/spawn-events scenario world spec)`,
   `{:type :agent/retired :data {:id .. :reason ..} :visible-to :all}`,
-  `{:type :run/pause-requested :data {:reason ".."} :visible-to :gm}`.
+  `{:type :run/pause-requested :data {:reason ".."} :visible-to :operator}`.
 - Ids for new things should be deterministic, e.g. `(str "offer-" (inc (:seq world)))`.
 
 **Built-in actions** (merged before yours; define one with the same `:name` to override it):
@@ -744,20 +740,17 @@ it isn't an event, so anything that must be remembered or replayed belongs in `:
 | `say` | all | free | heard by everyone in the same place (everyone, without locations); told 1000 characters, accepts 1500; once per turn, shared with `whisper` (`:limit-key :speech`) |
 | `whisper` | all | free | private to one agent; requires being together if both have locations; same limits, and shares `say`'s once per turn |
 | `converse` | all | converse (free) | draws up to 3 people here into a conversation within the turn (see Conversations); once per turn and per round; not offered in a simultaneous group |
-| `pray` | all | free | a private, diegetic way to reach the GM: its `:gm/requested` event fills the GM's inbox and triggers the GM this round. The household ruleset (`manor.ruleset`) leaves it out, so its characters have no sign of the GM; the GM's own arrival is GM-only in every scenario |
 | `move` | all | final | follow a route (see Locations); only offered when the agent has a location |
 | `look`, `take`, `put-down`, `give` | all | free | only when the scenario has `:items` (see Items) |
 | `spend-time`, `work-on` (alias) | all | final | only when the scenario has `:items` (see Items) |
-| `spawn-agent` | gm | final | spawn a `:spawnable?` role, optional location; respects `:limits` (default 50 active agents; retired ones don't count) |
-| `retire-agent` | gm | final | remove an agent |
-| `announce` | gm | final | message to everyone or a list of ids |
-| `ask-human` | gm | final | pause after this round with a question for the operator |
-| `add-location`, `open-route`, `close-route` | gm | final | change the graph (only when it exists) |
-| `done` | gm | final | end the GM's intervention |
 
 Override a built-in by defining an action with the same `:name`, or leave it out with
 `:exclude-actions #{:move :whisper}`. Exclusion applies to scenario actions too, so a world
-reusing a larger scenario can omit tools that make no sense there. Don't exclude `done`: the GM needs it.
+reusing a larger scenario can omit tools that make no sense there.
+
+No action speaks for the world from outside it: there is no tool for reaching a game master, no
+announcement to characters, and no character-facing tool that changes the map or the cast.
+Those are operator commands.
 
 ### One home per fact
 
@@ -792,16 +785,16 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
 {:type :treasure/dug                 ; namespace it with your scenario name
  :actor "iris"                       ; optional (filled in for action effects)
  :data {:at "cave" :found? true}     ; plain EDN data only: no functions or objects
- :visible-to #{"iris" "omar"}}       ; :all | #{agent-ids} | :gm | :system
+ :visible-to #{"iris" "omar"}}       ; :all | #{agent-ids} | :operator | :system
 ```
 
 - **Visibility:**
   - `:all`: everyone.
-  - A set of ids: those agents, plus the GM and the operator.
-  - `:gm`: GM and operator only.
+  - A set of ids: those agents, plus the operator.
+  - `:operator`: the operator only (the panel, the transcript); never in a character's prompt.
   - `:system`: operator only, never in any prompt.
 
-  **The default if you omit it is `:gm`**, which hides the event from agents. Always set it
+  **The default if you omit it is `:operator`**, which hides the event from agents. Always set it
   deliberately. For things that happen at a place use `(manor.core.space/here world actor)`. For a
   private outcome use `#{actor}`.
 - **Reducers:** one per event type that changes state.
@@ -811,7 +804,7 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   ```
   Reducers must be pure and depend only on the world and the event: no clock, no rng, no I/O.
   Event types without a reducer are informational (e.g. speech).
-- Engine-owned world keys: `:round :seq :agents :space :gm :pending-bridges :pause-requests :usage
+- Engine-owned world keys: `:round :seq :agents :space :pending-bridges :pause-requests :usage
   :clock`, and `:items` (and `:item-jobs`) once a world has items.
   Scenario reducers should only touch `:state`, unless deliberately using engine semantics via
   engine events.
@@ -821,7 +814,7 @@ Event shape (returned by effects, ticks and hooks; the engine stamps `:id` and `
   those who lack the sense (see Physical status); the actor is always kept, and
   `manor.world/done-to` names others never dropped for lack of sight (`:item/given`'s recipient,
   the `:from-person` of an `:item/taken`, and `:person/acted-on`'s `:on` people).
-  `:all`, `:gm` and `:system` are never trimmed, and the stored audience is the trimmed one, so
+  `:all`, `:operator` and `:system` are never trimmed, and the stored audience is the trimmed one, so
   replay is unaffected. Tagged so far: speech (`:agent/said`, `:agent/whispered`, Claudeworth's
   `:agent/called`) and muffled noises (`:person/muffled`) are heard; moves, departures, arrivals and placings, occupations (work
   starts, falling asleep), items taken, put down, put in, given, found or not found, and status
@@ -895,16 +888,8 @@ length limit), then, after a blank line, the notes their `:temperament` gives th
 an aspect; see "People and traits"), then what the scenario's `:special-instructions`
 `(fn [world agent-id])` returns (a string or nil). With none of them, the heading is left out. Only
 that agent's own prompt shows them, in its turns and speaking turns alike: not other agents, the
-interpreter, the GM or the judges. They are meant to stay the same for the whole run (they sit in
+interpreter or the judges. They are meant to stay the same for the whole run (they sit in
 the cached system message); the hook must be pure like `:reference`.
-
-`:gm-view` defaults to `{:state .. :agents [..] :space .. :items [..] :item-jobs [..]}` (the GM is
-omniscient; `:space` and `:items` only when the world has them, `:item-jobs` while work is going on).
-Override it to
-trim tokens. The default GM view leaves out `:setting` and `:roles :gm` in `:state` (and `:roles`
-if nothing else is in it), which are brief material: put them in the GM's `:brief`. Other roles'
-entries in `:roles` stay. Of `:positions` it keeps only those an active agent holds, and its
-agents carry their `:situation`.
 
 ### `:systems`
 
@@ -920,7 +905,7 @@ the world as changed by the previous systems.
 
 `bridge-response` is `{:result r}`, `{:error msg}`, or `nil` (no bridge). Handle the error case
 with a sensible fallback (the village uses neutral weather). Bridge calls made by systems are
-recorded as `:bridge/called` events, visible to the GM.
+recorded as `:bridge/called` events, seen only by the operator.
 
 A system needing several dependent calls out, or model calls, gives `:compose` instead of
 `:bridge`:
@@ -1094,7 +1079,8 @@ When `:init` returns `:space`, the engine provides:
   they are going may stop them, and nothing of which way a walk goes or of the places it passes
   (docs/traversal-design.md, section 6).
 - location-scoped `say`/`whisper`, departure and arrival visibility, and the `:location` view section
-- GM graph tools, operator `place!`, and spawning at a location
+- the operator's map commands (`add-location`, `open-route`, `close-route`), its `place`, and
+  spawning at a location
 - **last seen:** when two people part (one of them moves, sets off on a journey or is placed
   elsewhere), the movement reducers record it under `(:seen world)`: `{observer {other {:place
   :round :went}}}`, `:went` only for the one who stayed. Arriving records nothing, since the
@@ -1182,7 +1168,7 @@ behind. Nothing compels anyone: that is `take-hold`. The view gets `you.followin
 they're together and `you.followed-by [{:id :name}]` for followers here. Following counts only
 while both are active: once either dies, retires or goes away, `custody/custodian` is nil (the
 record stays on the agent), so nobody follows a corpse. Moves made by the engine (hibernation,
-GM or operator placing, arrivals) take nobody along.
+operator placing, arrivals) take nobody along.
 
 *Taking people* (phase 2): a person `moved` into someone's custody by a judged act (`take-hold`,
 `act-on`, see Immediate acts) has `:taken? true` beside `:custodian`. `(custody/taken? world id)`
@@ -1233,7 +1219,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   and the garden is a record too. Routes' `:open?` is unrelated.
 - `worldfile/problems` checks only structure: the record has exactly these keys; `:id` is of an
   item id's form, unique among records and not the id of a place, an item or a person (the id an
-  agent's name gives, and `gm`); `:places` are two different places of the file; `:name`,
+  agent's name gives); `:places` are two different places of the file; `:name`,
   `:desc` and `:aspects` keep an item's limits (`items/max-name`, `items/max-desc`,
   `items/Aspects`, never `stock` or `lacking`).
 - In the world they are at `[:space :between]`, a map from id to record with `:places` sorted.
@@ -1241,7 +1227,7 @@ once and named by its own id. A world file gives them under a top-level `:betwee
   those with `place` as one of their two, each in id order. Events: `:between/added` (from the
   world file at the start, and for one added mid-run; `{:between record}`) and
   `:between/aspects-changed` (`{:id :aspects {k phrase} :removed [k]}`, as a place's aspects
-  change). Nothing removes a record. Only the operator or the GM emits these; a judge changes a
+  change). Nothing removes a record. Only the operator emits these; a judge changes a
   record through its own act's or job's event (below). `worldfile/export` writes the live records back under `:between`, the file's in
   its order and new ones after.
 - **Seen from both places.** The per-turn view shows a place's records under
@@ -1321,7 +1307,7 @@ or an act's `with`: the reason says to describe it in `doing`. The activity chec
 instructions gain `judges/scene-between.md` and the rules' Things section
 `rules/sections/things-between.md` (and its `plain/` variant), so a world without records sends the
 same prompts as before. Ids made during a run step around records' ids: people
-(`spawn/unique-id`), things (`items/fresh-id`), built rooms, and the GM's `add-location` refuses
+(`spawn/unique-id`), things (`items/fresh-id`), built rooms, and the operator's `add-location` refuses
 one. The place reviewer, the tidy judge, the steward and finding don't change records.
 
 State that belongs to a location (prices, opening rules) goes in your `:state`, keyed by location
@@ -1418,7 +1404,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   out, as it does `:touched`.
 - **Starting items** come from `:init` (`:items`, a vector, custodians and owners as ids), or from a
   world file's `:items` (see World files). The engine checks them and adds each with an
-  `:item/added` event, visible to the GM, after the agents are spawned.
+  `:item/added` event, seen only by the operator, after the agents are spawned.
 - **Reading items:** never read `(:items world)` yourself; use the accessors, so the storage can
   change later inside the one namespace:
 
@@ -1452,20 +1438,20 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 
   | Event | Data | Visible to | Reads |
   |---|---|---|---|
-  | `:item/added` | `{:item {...}}`, plus `:amount` if given | the GM at the start; the room when bought | "Hale now has an umbrella." / "Mrs Finch now has plain household flour (20 × 1 lb)." |
+  | `:item/added` | `{:item {...}}`, plus `:amount` if given | the operator at the start; the room when bought | "Hale now has an umbrella." / "Mrs Finch now has plain household flour (20 × 1 lb)." |
   | `:item/taken` | `{:item :from-place}`, plus `:from-item` out of a container | everyone here | "Lady Claudeworth picks up the silver candlesticks." / "Nellie takes the kettle from the kitchen dresser." |
   | `:item/put-down` | `{:item :place}` | everyone here | "Hale puts down the feather duster." |
   | `:item/put-in` | `{:item :into}` | everyone here | "Nellie puts the silver candlesticks in the sideboard." |
   | `:item/given` | `{:item :to}` | everyone here | "Hale gives the pocket watch to Lord Claudeworth." |
-  | `:item/split` | `{:item :part {...the new item...} :remainder {:aspects :name? :desc?}}` | the GM | "The fat goose is divided: 1 goose (fat-goose-2) apart, 2 × 1 goose left." |
-  | `:item/drawn` | `{:item {...the new item...} :from :changes?}` (`:changes`, the container's `stock` change) | the GM | "Drawn from the stock of the larder shelves: eggs (a dozen, eggs)." |
+  | `:item/split` | `{:item :part {...the new item...} :remainder {:aspects :name? :desc?}}` | the operator | "The fat goose is divided: 1 goose (fat-goose-2) apart, 2 × 1 goose left." |
+  | `:item/drawn` | `{:item {...the new item...} :from :changes?}` (`:changes`, the container's `stock` change) | the operator | "Drawn from the stock of the larder shelves: eggs (a dozen, eggs)." |
 
   The four moves also set the item's `:touched`. With an `amount` (see Moving part of a thing)
   a move's data has `:amount`, read after the thing ("Lord Claudeworth gives the fat goose (1
   goose) to Mrs Garland."). `:item/split` touches both halves and `:item/drawn` the new thing;
   neither marks a container dirty (the move that follows does).
 
-- **Actions** (not turn-ending, every role but the GM; merged before your own actions, so you can
+- **Actions** (not turn-ending, every role; merged before your own actions, so you can
   override or exclude them):
   - `look {}`: replies (see `:reply` under `:actions`) with the place (its name, aspects and
     detail), the items lying here in detail and the other people here with what they carry, and
@@ -1528,8 +1514,7 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
   `:carrying ["Umbrella" ...]` on each of `:people-here` (names only, except a thing with
   `:for-sale`, shown as `{:id :name :aspects {:for-sale ..}}`; nothing else of what others carry). The agent's own `:carrying` is always
   there, `[]` when they hold nothing, so a character told "here, take these" can see whether
-  anything was handed over; the others are left out when empty. The default GM view gets
-  `:items`.
+  anything was handed over; the others are left out when empty.
 - **`:detail`** is an optional location key: a paragraph about the room that only `look` shows,
   never the view (which has `:id :name :desc`, and `:aspects` if the place has any). Keep the `:desc` short and put what someone
   would notice on looking round in `:detail`; in a world file it goes last, after `:desc`. Things
@@ -1590,12 +1575,12 @@ where the portion judge may rename either side (see Moving part of a thing).
 - **The place reviewer** (`manor.judging.place-review`) runs as each round starts,
   after systems: for each place a `:works/done` changed since the last review (its `:place`,
   and a targeted install's or a removal's `:from`; not the place of an alter of the place itself,
-  `:place-alter?`, which was judged as the thing altered) and each the GM asked about with `review-place
-  {place why?}`, one call (agent `place-review` in the llm log) sees the place's desc, detail and
+  `:place-alter?`, which was judged as the thing altered) and each the operator asked about with the `review-place`
+  command `{place why?}`, one call (agent `place-review` in the llm log) sees the place's desc, detail and
   aspects, the things lying there (at most 24, those the works named first) and what happened
   (at most 6 lines), and may
   rewrite the desc or detail (`""` removes the detail) and change or remove the place's aspects,
-  never items. Its `:items/place-reviewed` (with `:was`) is GM-only;
+  never items. Its `:items/place-reviewed` (with `:was`) is operator-only;
   `:items/place-review-ran {:through id}` marks how far events were reviewed, so a place isn't
   reviewed twice for one work; a failed review (`:items/place-review-failed`) isn't retried.
   Only events since the round before are read. `:items :place-review? false` turns it off,
@@ -1633,7 +1618,7 @@ things in it as habits ("usually in a print frock and apron").
   the judge).
 - **Who sees them:** everyone present, every turn: `:aspects` beside `:appearance` on each of
   `:location :people-here` and on `look`'s people, and the person's own under `:you :aspects`;
-  each is left out when there are none. The default GM view's agents have them, and each person's
+  each is left out when there are none. Each person's
   panel page (`/agent/<id>`) shows them. The system prompt is unchanged ("What people see:" stays the appearance).
   Other adjudicators (shop quotes, hiring interviews) don't see them.
 - **Overnight:** the nightly steward, when the scenario has one, removes from people asleep the
@@ -1973,7 +1958,7 @@ candidate name matches: then it gives `existing`. Ordinary mock scripts need not
 
 #### Work and the judge
 
-`spend-time {doing, hours?, on?}` (turn-ending, every role but the GM, offered only with
+`spend-time {doing, hours?, on?}` (turn-ending, every role, offered only with
 `:items`) spends time on work or a pastime:
 
 The tool and scene-judge prompts restrict timed activities to the current location: no travel,
@@ -2023,7 +2008,7 @@ classification has not yet been checked.
 - `work-on {items, doing, hours?}` remains an alias for now: `items` (1–6 ids) means `on`, with
   the same effect. New scripts and briefs should use `spend-time` and `doing`, not `activity`.
   `sleep` in Claudeworth stays separate and unjudged.
-- Its effect is a job, `:item/work-begun` (visible to the GM; data: the job), and an occupation
+- Its effect is a job, `:item/work-begun` (operator-only; data: the job), and an occupation
   (`occupation/occupy`, seen by the room: "Hale is dusting the china cabinet until 15:30") whose `:busy`
   carries the job id as `:job`. The job table is `(:item-jobs world)`, keyed by id (`"job-<seq>"`):
   `{:id :actor :items [..] :doing :place :started round :due round}`, with `:people [..]` when
@@ -2035,7 +2020,7 @@ classification has not yet been checked.
 
   | Situation | What happens |
   |---|---|
-  | the worker has been retired | dropped: `:item/work-ended`, visible to the GM, no call |
+  | the worker has been retired | dropped: `:item/work-ended`, operator-only, no call |
   | the worker's `:busy :job` is no longer this job (they stopped after `rouse`, or something replaced the occupation) | stopped early; minutes worked = (this round − 1 − started) × minutes per round |
   | the job's `:due` has come | finished; minutes worked = (due − started) × minutes per round |
   | otherwise | still going on |
@@ -2166,7 +2151,7 @@ classification has not yet been checked.
   does not make ordinary supplies unavailable. Judge independent work that remains possible,
   explain a missing prerequisite only when it actually prevents the work, and keep the summary
   in-world rather than referring to the judge's supplied scene.
-- **The judge** is a narrow model call, not the GM and not a bridge; characters never hear of it.
+- **The judge** is a narrow model call, not a character and not a bridge; characters never hear of it.
   `item-judge/judge-request` builds it from the optional `:items :judge-brief` (`(fn [world] text)`),
   optional suggested aspect keys with short glosses (`:items {:aspect-keys {:cleanliness "how
   clean or dirty it is" :repair "damage, wear or needed repairs" ...}}`), time, worker's name and persona, doing,
@@ -2407,16 +2392,16 @@ narrated item lines at the place (`find/place-history`). No people.
 **What it may answer** (tool `tidy`, `resources/prompts/judges/tidy.md` and
 `judges/tools/tidy.md`): `absorbed: [{thing, into}]`, `changes: [{thing, aspect, value}]` with
 `aspect` only `stock` or `lacking` and `thing` only a container here (any of them, not just the
-dirty ones), and `summary` (for the GM, at most 300 characters). The checks are the scene
+dirty ones), and `summary` (for the record, at most 300 characters). The checks are the scene
 judge's (`judge/checked-verdict`): only absorbable things inside a container, a container only
 with all it holds, `into` a container here that stays, each container absorbed into given its
 `stock` in the same answer (C9; a repeated phrase is accepted and not recorded as a change),
 identity-bound things refused. A bad answer is sent back with the reason; after the usual
-attempts it fails, and `:items/tidied {:place :clears :failure reason}` (GM-only) clears the
+attempts it fails, and `:items/tidied {:place :clears :failure reason}` (operator-only) clears the
 marks with nothing changed, so one bad answer can't loop for ever.
 
 **What it emits.** `:items/tidied {:place :summary :changes [..] :absorbed [{:item :name :into}]
-:clears [ids]}`, visible to the GM only: nothing is narrated to the characters, who see the
+:clears [ids]}`, seen only by the operator: nothing is narrated to the characters, who see the
 result in their view. Its reducer applies the changes, removes the absorbed things (recorded
 under `:items-gone` with the fate "put away in the <container>"), and clears the marks.
 
@@ -2526,16 +2511,16 @@ refused through the usual checked-answer retry.
 
 Calls are logged as agent `"steward"`, use `:judge-model` and count toward cost. The shared
 one-correction lifecycle applies; a final failure leaves things alone and records
-`:items/steward-failed` (`:system`). Every checked result is `:items/stewarded`, GM-only,
+`:items/steward-failed` (`:system`). Every checked result is `:items/stewarded`, operator-only,
 with `{:place :summary :changes}`, plus named `:gone` and `:absorbed` when nonempty. Its
 reducer records removals and fates, and touches changed candidates; a sleeper's removal is a
 change `{:person id :aspect k :from v :to nil}`. It never holds inner state: the sleepers'
-inner changes follow it as GM-only `:person/inner-changed` events with `:source {:steward
+inner changes follow it as operator-only `:person/inner-changed` events with `:source {:steward
 "1904-10-16"}` (see Inner state). Its short narration is "Steward at Kitchen:
 Idle things were put away.", with its changes after the summary as for work ("(Lady Ashby: no
 longer dressed high, with combs)": a person's removed aspect reads by its old value), then
 each thing gone with its fate ("Dripping tin: worn out and discarded.").
-Physical recovery follows as GM-only `:person/physical-changed` or
+Physical recovery follows as operator-only `:person/physical-changed` or
 `:person/impediments-changed` events (`item-steward/eased-events`), without interrupting or
 waking sleepers. Characters see no steward event: they discover the changes in their views.
 A call with role `:steward` goes to the scenario's `:mock-steward` if it has one, else to the
@@ -2578,7 +2563,7 @@ reads it. Opt in with a scenario `:inner` entry:
   Anything left out starts empty, and so do people made during a run. The exported `map.edn`
   writes the live `:inner` back to the file's agents.
 - **Who sees it:** the person, under `:you :inner` in their view (only entries with a value),
-  and the GM (the default GM view's agents), the operator (each person's panel page, `/agent/<id>`) and the judges.
+  the operator (each person's panel page, `/agent/<id>`) and the judges.
   Never `people-here`, `look`, or any other agent's request. Privacy comes from where it's put,
   not from checking text.
 - **What changes it:** the work judge and the nightly steward (below,
@@ -2596,7 +2581,7 @@ reads it. Opt in with a scenario `:inner` entry:
   about the world, and how they took what happened is judged as someone who holds those
   beliefs, not as a neutral or kindly observer would; the summary is read by everyone present, so it says only what they could see or
   hear, never anyone's inner state.
-- **The event:** the changes go in GM-only `:person/inner-changed` events, one per changed
+- **The event:** the changes go in operator-only `:person/inner-changed` events, one per changed
   person, emitted right after the job's `:item/work-done` (which holds no inner state) or the place's `:items/stewarded` (which holds none either):
   `{:person id :source {:job id} :changes [{:key k :from v :to v'}]}`, or `:source {:act id}` or `{:steward "1904-10-16"}` (`:to` nil when cleared). Its reducer sets `:inner` and `:inner-at` (the event's round). The person gets no
   line in their event window; the transcript reads `Lady Ashby, inside (job job-12): mood
@@ -2645,7 +2630,7 @@ overrides `:axes`, `:axis-order` and `:tuning`):
   omitted. Non-neutral people appear in order: people currently in `people-here` first, then
   everyone else sorted by max `|score|` descending. Because it lives under `## Your records` (after
   `# Now:`), `:feelings-toward` is not in `agent-view` and never enters `:plain`'s `interpreter-view`.
-  The GM sees compact scores under `:relations` (`relations/gm-view`), and the operator sees the
+  The operator sees the
   sticky-header `/relations` matrix, `/agent/<id>` and the scene inspector.
 - **What updates it:** `judges/update-relations!` calls `models/decide!` as `"decision/relations"`
   with one batched Jev request covering all directed pairs `(perceiver, target)` (living perceivers
@@ -2658,7 +2643,7 @@ overrides `:axes`, `:axis-order` and `:tuning`):
      `engine/resolve.clj`): when a judged job or `act-on` has at least two judged people and a
      non-empty summary; the decision call runs outside the world lock.
   The nightly steward never touches relations, and bystanders/witnesses are not updated.
-- **The event:** GM-only `:person/relations-changed {:person id :source src :updates {other-id
+- **The event:** operator-only `:person/relations-changed {:person id :source src :updates {other-id
   {:scores {axis float} :bands {axis kw} :deltas {axis float}}}}`, one per changed perceiver
   (`src` is `{:conversation id}`, `{:job id}`, `{:act id}` or `{:start true}`). A failed decision
   call leaves scores unchanged and emits a `:system` `:relations/failed` event. The reducer merges
@@ -2709,7 +2694,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
   The reasons repeat the status: "your grasp is disabled (wrists tied), so you can't open things".
 - **Speech:** impeded, `say`, `whisper`, `call` and conversation lines still take text, but
   `physical/spoken` gives the words (marked `:muffled`, narrated "(only muffled noises come
-  out)") only to the speaker (the GM sees every event), and the rest of the audience a
+  out)") only to the speaker (the operator sees every event), and the rest of the audience a
   `:person/muffled {:sound :at? :to? :conversation?}` instead (`:sound` `:speech`, `:whisper` or
   `:call`: "Crane makes muffled noises, as if trying to speak"). A muffled whisper's noise reaches
   only its target, and a muffled `call` is heard only in the room. In a conversation the
@@ -2733,7 +2718,7 @@ scenario has it; nothing is set unless a world file, the operator or a judge set
   `physical: {"movement": "disabled: bound hand and foot", "consciousness": "unconscious: struck
   on the head"}`, `impediments: {...}`, and `dead: true` for the dead (with their name,
   appearance, aspects and what they carry). The person sees their own under `:you :physical`
-  and `:you :impediments`. The GM's default view has them too.
+  and `:you :impediments`.
 - **Events:** `:person/physical-changed {:person :changes [{:faculty :level :cause? :until?}]}`
   (`:level :normal` clears; knocking out ends the occupation), `:person/impediments-changed
   {:person :changes [{:key :from :to}]}` (`:to` nil removes), `:person/died {:person :cause?}`
@@ -2845,8 +2830,8 @@ in `:init`:
 - An agent's optional `:interface` (`:tools` or `:plain`, checked) overrides the run's
   `:interface` for them: on `:plain` they act by saying in plain text what they do, and the
   interpreter makes the tool calls (`manor.engine.plain`, docs/plain-interface-design.md). It's
-  kept on the agent, so `update-agent!` can change it mid-run. A human-controlled agent, and the
-  GM, stay on `:tools` whatever it says.
+  kept on the agent, so `update-agent!` can change it mid-run. A human-controlled agent stays
+  on `:tools` whatever it says.
 - `:visits` (optional) are **authored visits**, made when a fresh run starts (see Visits): each
   names its guest in `:who` and its `:known-to` by **character id**, as calendar audiences do.
 - **Hidden things** (`manor.knowledge`, docs/hidden-knowledge-design.md). `:hidden? true` on a
@@ -2873,7 +2858,7 @@ in `:init`:
   thing they carry), and their rules gain one sentence saying what the mark means
   (`rules/sections/things-hidden.md`; whoever knows of nothing hidden doesn't get it). In
   narrated lines a place or thing the reader doesn't know of is named with a neutral phrase
-  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the GM, the panel,
+  (`knowledge/unknown-place.md`, `knowledge/unknown-thing.md`). Judges, the panel,
   the transcript and `map.edn` see the world as it is.
 
   **What agents can do.** An action is checked first on the world as its actor knows it and
@@ -2946,7 +2931,7 @@ in `:init`:
   levels from impossible to certain), one question for each hidden place or thing local to
   the job's place that the worker doesn't know, unless the worker is dead, unconscious or
   asleep. Each level but "impossible" is rolled at its odds (0, 25, 50, 75, 100), seeded by the
-  job and the subject, and recorded (`:knowledge/uncovered-rolled`, GM only); a hit teaches
+  job and the subject, and recorded (`:knowledge/uncovered-rolled`, operator only); a hit teaches
   the worker (`:knowledge/learned`), and the judge then sees the thing and is told it was just
   come on (`judges/scene-uncovered.md`). This is asked for a job when it ends
   (`spend-time`, `work-on`, a works job) and for an immediate act (`act-on`, `take-hold`, a
@@ -3044,8 +3029,8 @@ is: do not place them at a location or describe a passing action. It must not in
 trait labels, character judgements or secrets: no temperament labels, "drinks",
 "honest" or "owes money". Aim for about 400 characters; up to 600 are accepted.
 
-Other agents see it in `location.people-here`, the `walk` reply and `look`'s people. The GM's
-view lists it with the persona; hidden traits and manner remain excluded as before. The person's
+Other agents see it in `location.people-here`, the `walk` reply and `look`'s people. Hidden
+traits and manner remain excluded as before. The person's
 own prompt's "Who you are" is laid out like this (absent optional fields add nothing):
 
 ```
@@ -3249,7 +3234,7 @@ must exist. Include `contacts/rules` (`rules/sections/sending-for.md`) in charac
   a bedroom in the household's home area, whatever its `:kind`); `hiring/answer-reason` checks an
   answer (an offer, the offerer present, else a reply naming them and pointing to `find-person`);
   `hiring/place-taken` gives the post (role, employer, terms, conditions, situation, bedroom),
-  seen by the two of them. `:none`, `:gm`, `:guest` and `:caller` aren't posts ("guest is not a
+  seen by the two of them. `:none`, `:guest` and `:caller` aren't posts ("guest is not a
   post"), and `hiring/reference` doesn't list them.
 - **Arrival, shared with deliveries and visits.** `arrivals/arrival scenario world at {:id | :spawn,
   :situation?, :also?, :visible-to?}` is the one arrival at the meeting place: an away agent
@@ -3366,7 +3351,7 @@ to touch every mechanic in a setting that isn't England. A new setting takes the
    `manor.ruleset` (see `palace.clj`). Add it to `bundled`, which tests its mock day; a test of its own, if any, is like
    `test/manor/palace_test.clj`.
 5. **Read what it sends**: `dev/prompt_capture.clj` captures the palace's mock day and renders
-   its judges', writers' and GM requests under `prompt-baseline/<label>/rendered/palace/`. Look
+   its judges' and writers' requests under `prompt-baseline/<label>/rendered/palace/`. Look
    for the old setting showing through; fix it in the shared template if the wording can be
    neutral, or in the pack (a parameter, a fragment, or an override at the template's path under
    `prompts/`) if it is the setting's own.
@@ -3376,8 +3361,8 @@ same setting written for rivalry with content alone: two consorts' palaces shari
 stall and the one household account, twelve people with conflicting starting `:goals`, starting
 `:relations` holding old grudges, secrets in `:circumstances` with the things that prove them
 in closed containers, hidden things with a `:knowledge` section (a closed room behind a
-wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries with `:gm-notes` through which the GM answers
-for the off-stage Noble Consort and the Imperial Household Department. Its test
+wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries for the off-stage Noble Consort's and the Imperial Household
+Department's occasions; nothing decides their outcomes yet (roadmap B38). Its test
 (`test/manor/palace_court_test.clj`) checks only structure and values read from the world file
 and the mock day, so the content can be rewritten without touching it. The skeleton stays the
 example of a new setting; the court is an example of writing for conflict.
@@ -3409,7 +3394,7 @@ explicit zero gives anyone an account. The slug `household` is reserved and cann
 of the initial cast. Balances live only in `[:state :accounts {owner amount}]`, with
 `"household"` as the shared owner and agent ids as private owners. The shared balance is still
 shown as `household.funds`; your own account appears as `you.purse`, and nobody else's does.
-The GM/operator can see all balances. Architect fees credit the architect's ordinary account.
+The operator can see all balances. Architect fees credit the architect's ordinary account.
 `buy` and `commission` select the account with optional `from` (`"household"` default or
 `"own"`); there is no restriction by role on shared spending.
 Purchases belong to the paying owner, whether carried, left, ordered or sent up. Shop money
@@ -3417,7 +3402,7 @@ leaves the buyer's account and goes to nobody (for now).
 
 **Paying people** (`manor.core.payments`, docs/archived/payments-design.md): `pay {to amount for
 from?}` is free, for every role, on turns and speaking turns (`ruleset/speaking-actions`). `to` is
-any non-GM person, here, elsewhere or away, but not the dead, the retired or oneself; `amount` is
+any person, here, elsewhere or away, but not the dead, the retired or oneself; `amount` is
 money text, more than nothing; `for` 1-200 characters; `from` as `buy` takes it, checked with
 `money/spend-reason`. `:money/paid` (`{:payer :payee :account :amount :for}`, plus `:sent? true`
 when the payee wasn't there) is seen by those with the payer and by the payee; its reducer moves the
@@ -3450,7 +3435,6 @@ override entries in its own `:roles`, merged key by key over the chosen catalogu
  :roles {:secretary {:workplace ["study"]}                ; adds a key to the catalogue's entry
          :ferryman {:title "Ferryman" :standing :villager :sleeps :out
                     :about "You row people across the river."}   ; a new position
-         :gm {:about "..."}}}                             ; the GM's own text, as before
 ```
 
 An entry:
@@ -3511,7 +3495,7 @@ three tools, each `:final` and usable from anywhere, with nobody needing to be p
 - `appoint {who position terms? reason?}` moves `who` to another post at once: a
   `post-changed` with `:employer` the appointer and the household of `who`'s present post (or
   the appointer's), and their `:situation` replaced (`situations/appointed.md`). Refused for
-  yourself, the GM, someone not active, a position not in the run, `:gm`, `:guest`,
+  yourself, someone not active, a position not in the run, `:guest`,
   `:caller` or `:none`, and the post they already hold. The bedroom is unchanged.
 - `dismiss {who reason?}` ends `who`'s post: position `:none`, household nil, `:employer` the
   dismisser, their bedroom cleared, and their situation replaced (`situations/dismissed.md`).
@@ -3528,8 +3512,8 @@ posts, `:about` and households, the new post, the appointer's reason and the wor
 `:meta :setting`, and answers `allowed`, with a reason when it refuses; what it allows is set by
 its instructions, not by code. Its reason goes back as the rejection. Mock runs always allow it;
 a scenario's `[:adjudicators :people/post-check :mock]` can supply refusals. Every change is visible to the two people
-only. The GM has `change-post {who position household? terms?}`, the operator's
-`change-post!` as a tool, with `none` allowed and no judge.
+only. The operator has the `change-post {id position household? terms?}` command
+(`engine/change-post!`), with `none` allowed and no judge.
 
 Whenever some position in the run has `:appoints`, the rules gain a "Posts" section
 (`rules/sections/posts.md`): posts change only by appointment, by those who direct others, so
@@ -3580,7 +3564,7 @@ and people are shown times, never round numbers. A scenario whose round is a day
 
 - Prompts show the time, not the round: the header ("# Saturday 15 October 1904, 09:30"),
   event and note lines (`[09:30]`, or `[Sun 07:00]` on another day), and the view's `:time`.
-  Round start and end markers are left out of agent prompts; the GM still sees them.
+  Round start and end markers are left out of agent prompts; the operator still sees them.
 - Helpers that take the world, which is what most code wants: `(clock/now world)` (a
   `LocalDateTime`), `(clock/short-time world round)` ("09:30", or "Sun 07:00" on another day),
   `(clock/world-label world round)` (in full, in the setting's format), `(clock/minutes world
@@ -3629,9 +3613,9 @@ mechanic. A world without it has none at all.
   in words only and snow lying in cun and fen, and a pack without `weather.edn` Celsius and
   centimetres.
 - **Where it shows** (`weather/lines`): under `# Now:` in every agent request (turns, speaking
-  turns and asked answers), before `## Your view`; after why the GM was called; and in the scene
+  turns and asked answers), before `## Your view`; and in the scene
   judge's activity after `- Time:`. Always in the user message, never the system message, so the
-  prompt cache loses nothing. The templates are `weather/now.md` (agents and the GM) and
+  prompt cache loses nothing. The templates are `weather/now.md` (agents) and
   `judges/scene-weather.md` (the scene judge), each filled with the line. When
   `[:state :weather :lately]` holds a text (the recent weather), a second line follows
   (`weather/lately.md`, `judges/scene-weather-lately.md`). A world without `:weather` shows
@@ -3646,7 +3630,7 @@ mechanic. A world without it has none at all.
   only: never what it did to roads, ponds or anything else. It is written in the pack's units,
   which the pack's `weather.edn` `:summary :units` tells it (with the units' `:called` names);
   the template is `judges/weather-summary.md`. The text is kept as `{:type :weather/summarised
-  :visible-to :gm :data {:date :text}}`, its reducer puts it at `[:state :weather :lately]`, and
+  :visible-to :operator :data {:date :text}}`, its reducer puts it at `[:state :weather :lately]`, and
   replay reads it from the log without a call. A call that still fails after the usual retries
   is a `:weather/summary-failed` system event: no "Lately" line that day, and the day isn't asked
   again. Mock runs answer with a fixed placeholder (`weather/mock-summary-text`). A world without
@@ -3666,14 +3650,14 @@ through `worldfile/load-world`'s `:calendar` from a world file:
   :description "A holiday." :visible-to :all}
  {:id "visit-1904" :at "1904-10-21T14:00"
   :description "Mr Smith is expected."
-  :visible-to #{"ada"} :gm-notes "Optional private guidance."}]
+  :visible-to #{"ada"}}]
 ```
 
 - IDs are unique lowercase letters/digits/underscore/hyphen identifiers, starting with a letter
   or digit. Cancelled IDs remain reserved. Exactly one of `:date` (ISO local date) or `:at`
   (ISO local datetime) is required. No recurrence, ranges, approximate dates or event payloads.
-- `:description` is 1–600 characters; optional `:gm-notes` is at most 1200. Only structure is
-  checked, not the meaning of prose. `:visible-to` defaults to `:gm`; other choices are `:all`
+- `:description` is 1–600 characters. Only structure is
+  checked, not the meaning of prose. `:visible-to` defaults to `:operator` (no character); other choices are `:all`
   or an explicit set of existing **character IDs**, not names or positions. Unlike item holders,
   calendar audiences are not converted to/from names in world files. Initial validation happens
   after cast creation, so the IDs must match those actually spawned (including collision suffixes).
@@ -3684,52 +3668,47 @@ through `worldfile/load-world`'s `:calendar` from a world file:
   cached events alone). It shows only permitted
   descriptions and absolute dates, with times only for `:at`. It is a schedule of known arrangements
   and expectations, **not confirmation they happened**. Never put raw calendar/export data in a
-  character `:reference` or `:observe` projection: it includes private notes and audiences.
+  character `:reference` or `:observe` projection: it includes private entries and audiences.
 - The visible window is today through `:lookahead-days` after today, inclusive. Sorting is by
   date, date-only before timed entries, time and ID. With no edits its bytes stay unchanged all
-  day. Today's entries remain until midnight even after their appointed time or GM review.
-- After the existing pre-turn world systems, the engine queues pending entries whose review time
-  has been reached or crossed and gives the GM **one batch before characters act**. Date-only
-  entries use 05:00 internally; this is not a character-facing start time. Existing requests,
-  periodic checks and scenario GM triggers still run after turns, independently of calendar review.
-- Fresh-run initialization uses the final `:start` override and queues today's date-only entries
-  at/after 05:00. Before then they wait. Earlier dates and already-past timed starting entries
-  are historical, not a backlog. No model is called inside initialization. Load/branch uses saved
+  day. Today's entries remain until midnight even after their appointed time.
+- After the pre-turn world systems, before characters act, one `:calendar/reviewed` event marks
+  every pending entry whose time has been reached or crossed as `:reviewed`. Date-only entries
+  use 05:00 internally; this is not a character-facing start time. Being reviewed changes nothing
+  else: nothing decides an occasion's outcome (roadmap B38).
+- Fresh-run initialization uses the final `:start` override and marks today's date-only entries
+  reviewed at/after 05:00. Before then they wait. Earlier dates and already-past timed starting
+  entries are historical, not a backlog. No model is called. Load/branch uses saved
   lifecycle, not this startup exception.
-- The GM has `add-calendar-entry`, `update-calendar-entry`, `cancel-calendar-entry`, all subject
-  to normal argument decoding and GM action limits. Operators use `engine/add-calendar-entry!`,
-  `engine/update-calendar-entry!` and `engine/cancel-calendar-entry!` (also REPL helpers), queued
-  between rounds. Updates take an ID and changed authored fields; setting `:date` replaces `:at`
+- Operators use the commands `add-calendar-entry`, `update-calendar-entry` and
+  `cancel-calendar-entry` (`engine/add-calendar-entry!` and the like, also REPL helpers), decoded
+  and checked as any operator command and queued between rounds. Updates take an ID and changed authored fields; setting `:date` replaces `:at`
   and vice versa. Live creation/rescheduling rejects dates before today and past timed appointments.
   A date-only entry added today after 05:00 waits until the next pre-turn boundary.
-- Description/note/audience edits preserve review status. Rescheduling to a future date/time makes
-  an entry pending again and clears an old queue record. Cancellation hides it and removes due
-  work. Revision-aware acknowledgements cannot overwrite edits/cancellation/rescheduling during
-  review. New due work never recursively invokes the GM in that round.
-- A completed intervention (including immediate `done` or reaching the GM action limit) reviews
-  the batch once. Failed/forfeited review stays due and requests a pause. Disabled or cost-blocked
-  GM review stays due. Due records are supplied directly, not through the recent-event window.
-- All calendar mutation/review events are GM-only, even for public entries. They never announce
-  anything to characters. Reducers are pure; calendar data lives under engine-owned `:calendar`
-  (`:entries` by ID and revision-aware `:due`). Entries store `:lifecycle {:status ... :revision ...}`.
-  Authors normally omit it; world-file export retains it to preserve reviewed/historical/cancelled
-  and due state when imported. Calendar changes also refresh the run's live `map.edn`.
+- Description/audience edits preserve review status. Rescheduling to a future date/time makes
+  an entry pending again. Cancellation hides it. The review is revision-aware: it marks only the
+  revision that fell due.
+- All calendar mutation/review events are operator-only, even for public entries. They never
+  tell characters anything. Reducers are pure; calendar data lives under engine-owned `:calendar`
+  (`:entries` by ID). Entries store `:lifecycle {:status ... :revision ...}`.
+  Authors normally omit it; world-file export retains it to preserve pending/reviewed/historical/cancelled
+  state when imported. Calendar changes also refresh the run's live `map.edn`.
 - Map export retains exact calendar audience IDs, but existing map export does **not** include
   newly spawned cast members. If an entry names one, supply that cast record before starting
   a new run from the map; otherwise initial validation rejects the missing ID. Nothing is silently
   dropped or made public. Saved **load/branch** is the full-fidelity continuation path.
 - **Managed entries.** A mechanic may own entries: `calendar/managed-command-events world op
   args owner` adds, updates or cancels them, marking them `:managed-by owner` (engine-owned:
-  `command-events` refuses it as an argument). They're **never queued for GM review**, and the
-  GM's and operator's update/cancel refuse them ("that entry is managed by visits", followed by
-  the owner's hint). Characters see them like any entry; the GM sees the marker. World-file export
+  `command-events` refuses it as an argument). They're **never marked reviewed**, and the
+  operator's update/cancel refuse them ("that entry is managed by visits", followed by
+  the owner's hint). Characters see them like any entry; the operator sees the marker. World-file export
   leaves them out, as their owner's records aren't exported. Visits (below) are the owner.
 - **Owners name themselves** in the scenario's `:calendar` config, under `:managed`:
   `{:visits {:id-prefix "visit-" :hint "use cancel-visit"}}` (`visits/install` adds its own, and
   `hiring/install` adds `:hiring` with the prefix `hiring-`). It's
   recorded in `:calendar/initialized`. Nobody but the owner may add an entry whose id starts with
   its `:id-prefix` ("calendar IDs starting "visit-" are kept for visits; choose another ID"), so an
-  owner's ids never clash with a GM's or operator's entry; the `:hint` ends the refusal of an edit.
+  owner's ids never clash with an operator's entry; the `:hint` ends the refusal of an edit.
   The calendar itself names no owner.
 - Calendar review never credits money, spawns a visitor or guarantees an outcome. Those need
   separate supported actions. No scheduling schemas are added to work/conversation judges or
@@ -3756,7 +3735,7 @@ invitation judge, which matches someone in the world or writes someone new.
 
 - **Install** with `(visits/install scenario)` after `hiring/install` (it needs the meeting
   place). It adds `invite`, one `take-leave` for anyone from elsewhere (guests and people sent for),
-  the GM's `schedule-visit` and `cancel-visit`, the invitation judge (`:visits/invitee`
+  the invitation judge (`:visits/invitee`
   in `:adjudicators`, with its mock), the `:visits/tick` system (after deliveries'),
   and the config in `[:state :visit-config]`. It's idempotent. The scenario needs a clock, a `:guest`
   position for people made new (the catalogue has one), and `:calendar` for the guests' and hosts'
@@ -3777,20 +3756,20 @@ invitation judge, which matches someone in the world or writes someone new.
            :house "Claudeworth Manor"}
   ```
 - **The record** in `[:state :visits]`, by id (`"visit-1"`, …): `:guest` (an agent id), `:host`
-  (nil when arranged by the GM or operator, or authored), `:by` (`:in-person`, `:post`, `:messenger`, `:gm`,
+  (nil when arranged by the operator, or authored), `:by` (`:in-person`, `:post`, `:messenger`,
   `:operator`, `:authored`, or `:sent-for` for a contact sent for, below), `:via`, `:at` (the ISO time given), `:arrive` (its round), `:deliver` (the round the
   guest is told), `:wake` (the round from which they're kept in play), `:stay`, `:reason`,
   `:bedroom`, `:known-to` (arranged visits), `:situation` (a visit by `:sent-for` of someone
   from elsewhere: theirs on arriving, in place of `returning-situation`), `:told?`, `:reminded?`, `:arrived` (the round it
   became `:here`), `:from-away?` (they arrived at the meeting place) and `:status`: `:scheduled` →
-  `:here` → `:ended`, or `:lapsed` / `:cancelled`. The GM sees it in the world state.
+  `:here` → `:ended`, or `:lapsed` / `:cancelled`. The operator sees it in the world state.
 - **`invite {by, who | person, date time stay reason? via? bedroom?}`** is once a turn. With `who`
   (an id) it's free and calls nothing; with `person` (at most 300 characters, who they are in the
   inviter's words) it's a query, counted towards the turn's `:max-queries` (`:kind-for`; see
   Actions). Exactly one of the two. Its tool description and `visits/rules` tell inviters to give
   the person's name whenever they know it, with how they stand to them ("my father, Sir Henry
   Vane", not just "my father"); a description without a name is still accepted. Checks are
-  structural, with reasons that say what to do: the guest exists, isn't you, the GM, dead, retired, or
+  structural, with reasons that say what to do: the guest exists, isn't you, dead, retired, or
   someone of the household who is at home (`positions/household-member?` and active: "they live
   here"; the son away at school can be invited home); `in-person` needs them here with you; `post`
   needs a place with the `:post-office` service (no hours check); `messenger` needs `via` here
@@ -3800,7 +3779,7 @@ invitation judge, which matches someone in the world or writes someone new.
   location in the household's home area, of any kind (the same rule as hiring).
   `who` isn't checked against whom the inviter knows. With `person`, the checks that
   need the guest (in person, the lead time from away, "they live here") wait for the judge. Its
-  reply says who is expected when, or for someone described why nothing is arranged. Events: `:visits/scheduled` (GM-only, the record), the host's calendar entry at once, and
+  reply says who is expected when, or for someone described why nothing is arranged. Events: `:visits/scheduled` (operator-only, the record), the host's calendar entry at once, and
   one per channel: `:visits/invited` (in person, seen by both), `:visits/posted` ("posts a
   letter", seen by those present, no contents) or `:visits/entrusted` (the message, seen by the
   inviter and the messenger).
@@ -3842,7 +3821,7 @@ invitation judge, which matches someone in the world or writes someone new.
   managed by visits, which keeps every id starting `visit-` for itself (see Calendar): the host
   side goes to the inviter only, or an arranged visit's `known-to` (default nobody); the guest
   side goes to a guest in the world from when they're told, saying where to come (the meeting
-  place's id). Nobody else is told. The GM never reviews them.
+  place's id). Nobody else is told. They're never marked reviewed.
 - **The tick**, before turns, takes visits in id order, each step on the world the previous left:
   tell at `:deliver`; the first time a visit keeps a guest with a routine in play, free them if
   hibernating and send a private `:visits/reminded` ("You have an engagement: Claudeworth Manor at
@@ -3851,7 +3830,7 @@ invitation judge, which matches someone in the world or writes someone new.
   the meeting place (below); a `:here` guest from the village no longer in, or heading to, that
   area has `:ended` (a guest from elsewhere only once they're no longer active); a guest who is
   about and hasn't come `:lapse-hours` after the time, or is dead or retired, has `:lapsed`. An away guest
-  never lapses: they wait to arrive. Status events are GM-only.
+  never lapses: they wait to arrive. Status events are operator-only.
 - **Arriving from elsewhere.** When an away guest's visit is due and the run is under its agent
   cap (`arrivals/room-for-arrival?`; else they wait), and movement and consciousness permit
   (`arrivals/can-arrive?`; disabled movement or unconsciousness waits, impeded movement does not),
@@ -3902,20 +3881,17 @@ invitation judge, which matches someone in the world or writes someone new.
   p fields)` turns its result into events, all `:system`: the spawn as a `:guest` (no household),
   `:agent/updated` with `:lives`, the public `:known-as` and `:age`, and `:people/departed`. Returns
   `{:id :events}`. Everything is recorded from the query's result, so replay never calls out.
-- **GM and operator.** The GM's `schedule-visit {who | name sex age from known-as situation, date
-  time stay reason? bedroom? known-to?}` is a **query** (it may write someone new; it counts
-  towards the GM's queries), and `cancel-visit {id}` is final. `who` is anyone in the world:
-  someone about is told at once (their calendar entry: "You mean to call at …"), except a guest
-  already staying from elsewhere, who gets neither `:told?` nor a guest entry. Someone away
-  arrives at the time told nothing before. In-person invitations and carrying their own message
-  still tell a staying guest at once. Or the new person's fields: they're written in the
-  query, spawned away when it's done (the checks are run again on the world then), and arrive at
-  the time; nobody is told unless named in `known-to`. A new name already in the world is refused
-  ("use who"). Operators use the scenario's commands `:schedule-visit` (with `:who` only) and `:cancel-visit`,
-  `(engine/command! run :schedule-visit spec)` (REPL: `schedule-visit!`, `cancel-visit!`), queued between rounds; they throw with the reason,
-  including the tool's limits on `stay` (1–200 characters) and `reason` (at most 300), which the
-  operator's spec doesn't get from a schema. Their only lead time is the next round. Only a
-  `:scheduled` visit can be cancelled; its entries are cancelled with it.
+- **The operator.** The scenario's commands `schedule-visit {who date time stay reason? bedroom?
+  known-to?}` and `cancel-visit {id}`, `(engine/command! run :schedule-visit spec)` (REPL:
+  `schedule-visit!`, `cancel-visit!`), queued between rounds; a refusal comes back with the
+  reason, the arguments checked by a schema with the invitation's limits on `stay` (1–200
+  characters) and `reason` (at most 300). `who` is anyone in the world: someone about is told at
+  once (their calendar entry: "You mean to call at …"), except a guest already staying from
+  elsewhere, who gets neither `:told?` nor a guest entry. Someone away arrives at the time told
+  nothing before. In-person invitations and carrying their own message still tell a staying
+  guest at once. The house's side is known only to `known-to` (default nobody). The only lead
+  time is the next round. Only a `:scheduled` visit can be cancelled; its entries are cancelled
+  with it.
 - **Authored visits** are a world file's top-level `:visits`, passed through `load-world` to
   `:init` like `:calendar`:
 
@@ -4011,7 +3987,7 @@ section in every ruleset world, covering all four steps, papers and belongings.
 - **The recommendation judge** (`manor.features.contacts.judge`, template
   `judges/recommendation.md`, tool `recommendation`) is one checked narrow call built like the
   invitation judge. Its request holds the recommender (`visits.judge/inviter`), `wanted`, `local`
-  (active people not of the household whose role isn't `:none`, `:gm`, `:guest` or `:caller`: id,
+  (active people not of the household whose role isn't `:none`, `:guest` or `:caller`: id,
   name, position title, `works-at`) and `contacts` (contacts from elsewhere whose person isn't
   dead or retired and holds no post other than `:none` or `:caller`: id, name, line, based,
   known-as only, never who knows them). It answers `{existing id}` (an id from either list),
@@ -4454,8 +4430,7 @@ on with it. It uses nobody else's turn either.
 - `:simultaneous`: all agents act on the same snapshot. Final actions are re-checked and resolved
   in spawn order afterwards; losers get a private `:action/rejected` event. Free and query actions
   still apply immediately.
-- `(fn [world] [[ids ...] ...])`: custom groups. Use `(manor.world/active-agents world)` (it
-  excludes the GM). Inactive, travelling and occupied agents are filtered out when each group runs.
+- `(fn [world] [[ids ...] ...])`: custom groups. Use `(manor.world/active-agents world)`. Inactive, travelling and occupied agents are filtered out when each group runs.
 
 The defaults schedule all active agents, checking travel and occupation at each group
 (not just at round start). After those groups, one trailing pass gives a turn in spawn order
@@ -4463,30 +4438,42 @@ to agents now free or interrupted, not travelling, who have not acted this round
 are fixed before the pass: someone woken during it waits until next round. Custom schedule
 functions keep control of their groups and get no trailing pass.
 
-### GM triggers and pausing
+### Operator commands
 
-Calendar due review is a separate pre-turn activation (see Calendar); the following stay after turns.
+What someone outside the simulation may do to a run between rounds is one list of commands,
+`manor.engine.commands`: each is data, `{:name :doc :args :problem? :events}`, like an action with
+no actor and no role. `(engine/command! run :name args)` runs one on the run's executor; `args`
+are decoded and checked as an action's are (`actions/decode-args`), and a refusal (bad arguments,
+`:problem`'s reason, or an `ex-info` thrown by `:events`) comes back with its reason and changes
+nothing. Their events are marked `:actor "operator"`. The built-in ones change people (`spawn`,
+refused at `:limits :max-agents`; `retire`, `update-agent`, `place`, `change-post`, `afflict`), the
+calendar, the map (`add-location`, `open-route`, `close-route`), places (`review-place`) and bridge
+requests (`approve`, `deny`). A scenario's `:commands` is a vector of specs of the same shape,
+replacing a built-in of the same name (visits: `schedule-visit`, `cancel-visit`).
+`engine/commands` lists them and `engine/command-tools` gives them as tools, for a model acting as
+operator one day (roadmap B37): it would use these commands from outside the world, never a seat.
 
-- `:gm-triggers`: functions run after agents act each round. Any non-nil string calls the GM with
-  that reason. The GM is also called when its inbox has requests, or every
-  `:gm-check-in-every` rounds if set. **Triggers fire every round while true**, and each firing
-  costs a GM call. Prefer edge conditions (e.g. `(= hunger 2)` rather than `(>= hunger 2)`).
+### Pausing
+
 - `:pause-when`: checked after each round. A non-nil reason pauses auto mode. Use it for end
   conditions.
+
+A scenario never programs a game master: no trigger calls one, and no world-file text tells one
+what to do. Something that should happen on its own is a system, a judge or a decision model;
+something a person decides from outside the world is an operator command.
 
 ### `:mock-policy`
 
 Lets the scenario run for free with `{:llm :mock}`. It's essential for testing.
 
 ```clojure
-(fn [{:keys [world agent-id role step used reasons]}]
+(fn [{:keys [world agent-id role step used]}]
   {:tool :dig :args {} :say "optional text"})   ; nil means pass
 ```
 
 - `step` is the model-call index within this turn. `used` is the tool names already called this
   turn: after a free or query call, return a turn-ending action next. `say` and `whisper` are
   free and once per turn, so guard them with `(not (used "say"))` and pass afterwards.
-- For the GM (`role :gm`) return `{:tool :done}` unless testing GM behaviour.
 - On the plain interface (`:interface :plain`), the character's own request has no tools and the
   mock answers it with fixed text; the interpreter's request reaches this policy instead, with
   `:interpreter? true`, the agent's id and role, `step` counting the interpreter's calls this
@@ -4593,7 +4580,7 @@ with its own rules.
 
 ## Common mistakes
 
-- Forgetting `:visible-to`. The event is then hidden from agents (`:gm`), so nobody learns what
+- Forgetting `:visible-to`. The event is then hidden from agents (`:operator`), so nobody learns what
   happened.
 - Putting randomness or the clock in a reducer: replay diverges.
 - Returning functions or Java objects in event `:data`: the log can't be written or read back.
@@ -4603,7 +4590,6 @@ with its own rules.
   rarely changes to `:reference`, where the provider's cache makes it cheap.
 - Something that changes often in a `:brief` function or `:reference`: everything after it is read
   at the full price again.
-- A GM trigger that stays true: a paid GM call every round.
 - `:on-result` events for act bridges without `:actor`.
 - Letting the model choose a session or account id for an MCP tool instead of setting it in
   `:bridge-args`.

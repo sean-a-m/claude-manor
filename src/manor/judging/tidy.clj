@@ -5,7 +5,7 @@
   call per place with dirty containers may fold minor things into a
   container's `stock`, and correct `stock` and `lacking` on any container
   there, so that what each container says it holds stays true. Its result
-  is one GM-only event, :items/tidied (reduced in manor.core.items),
+  is one event seen by nobody, :items/tidied (reduced in manor.core.items),
   which clears the marks; nothing is narrated to the characters."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
@@ -178,10 +178,10 @@
 ;; The event
 
 (defn tidied
-  "The GM-only event of a checked answer at `place`, clearing the marks on
+  "The event, seen by nobody, of a checked answer at `place`, clearing the marks on
   the `dirty` containers."
   [world place dirty verdict]
-  {:type :items/tidied :visible-to :gm
+  {:type :items/tidied :visible-to :operator
    :data (merge {:place place :summary (:summary verdict) :changes (vec (:changes verdict)) :clears (vec dirty)}
                 (item-work/removal-data world verdict))})
 
@@ -194,7 +194,7 @@
   "The event of a failed answer: nothing changed, and the marks cleared all
   the same, so one bad answer isn't asked again for ever."
   [place dirty failure]
-  {:type :items/tidied :visible-to :gm :data {:place place :clears (vec dirty) :failure failure}})
+  {:type :items/tidied :visible-to :operator :data {:place place :clears (vec dirty) :failure failure}})
 
 ;; ---------------------------------------------------------------------------
 ;; The mock

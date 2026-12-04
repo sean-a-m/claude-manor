@@ -3,8 +3,8 @@
   the :appoints capability can `appoint` anyone to another post or
   `dismiss` them, at once and from anywhere, after the post check
   (manor.features.appointments.post-check) has let it through, and can
-  `assign-bedroom` without one. The GM's `change-post` does the same as the
-  operator's `engine/change-post!`. Code checks only structure: who the
+  `assign-bedroom` without one. The operator changes a post with
+  `engine/change-post!`. Code checks only structure: who the
   people are and what the positions and rooms are. Every change is seen by
   the two people concerned, and nobody else."
   (:require [clojure.string :as str]
@@ -26,7 +26,7 @@
 (defn- participant-reason
   "Why `who` isn't someone whose post or bed can be changed, or nil."
   [world who]
-  (when-not (and (w/active? world who) (not= :gm (:role (w/agent world who))))
+  (when-not (w/active? world who)
     (str "no active participant has the id " who)))
 
 (def visitor-roles
@@ -97,22 +97,6 @@
 (defn bedroom-given [_world actor {:keys [who bedroom]}]
   [(assoc (positions/bedroom-assigned who bedroom actor) :visible-to (conj #{} actor who))])
 
-(defn change-post-reason [world _ {:keys [who position]}]
-  (or (participant-reason world who)
-      (when-not (get-in world [:state :positions (keyword position)])
-        (str "there is no position " position))
-      (when (= :gm (keyword position)) "nobody can be made the GM")))
-
-(defn post-changed-by-gm
-  "The GM's `change-post`: as the operator's `engine/change-post!`, seen by
-  `who` alone. An empty `household` means none."
-  [world _ {:keys [who position household terms]}]
-  [(positions/post-changed world who (keyword position)
-                           {:household (cond (nil? household) (:household (positions/post world who))
-                                             (str/blank? household) nil
-                                             :else household)
-                            :terms terms :visible-to #{who}})])
-
 (def actions
   [{:name :appoint :kind :final :roles :all :needs :appoints
     :doc (prompts/doc "docs/appointments/appoint.md")
@@ -130,11 +114,6 @@
     :doc (prompts/doc "docs/appointments/assign-bedroom.md")
     :args [:map [:who :string] [:bedroom :string]]
     :valid? assign-bedroom-reason
-    :effect bedroom-given}
-   {:name :change-post :kind :final :roles #{:gm}
-    :doc (prompts/doc "docs/gm/change-post.md")
-    :args [:map [:who :string] [:position :string] [:household {:optional true} :string] [:terms {:optional true} text-arg]]
-    :valid? change-post-reason
-    :effect post-changed-by-gm}])
+    :effect bedroom-given}])
 
 (def adjudicators post-check/adjudicators)

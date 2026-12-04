@@ -159,11 +159,11 @@
   (conj (space/present world place) actor))
 
 (defn work-ended
-  "Event: `job` ends with nothing done. `reason` is :retired (the GM sees
+  "Event: `job` ends with nothing done. `reason` is :retired (nobody sees
   it), or :no-time (the worker and people at the place see it)."
   [world job reason]
   {:type :item/work-ended :actor (:actor job)
-   :visible-to (if (= :retired reason) :gm (audience world job))
+   :visible-to (if (= :retired reason) :operator (audience world job))
    :data {:job (:id job) :place (:place job) :doing (:doing job) :reason reason}})
 
 (defn neutral-summary
@@ -267,7 +267,7 @@
 
 (defn result-events
   "The events of a judged job or act: `event` (its :item/work-done or
-  :person/acted-on), then the GM-only changes to inner state, then the
+  :person/acted-on), then the changes to inner state, seen by nobody, then the
   changes to bodies (manor.core.physical.changes), with the
   interruptions they cause by the worker, and if the judgement failed, why."
   [world {:keys [id actor act?] :as job} event {:keys [verdict failure]}]

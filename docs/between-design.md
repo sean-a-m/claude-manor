@@ -128,7 +128,7 @@ records, since every existing walk test there would start asking the decision mo
    model). This is the largest phase and the one least worked out: it goes through
    `manor.judging.scene`, and its shape depends on question 6.5. Designed in section 10
    (option (a) of 6.5). Until it is built a record changes only by an
-   operator's or GM's event, which is enough for a first real run.
+   operator's event, which is enough for a first real run.
 
 5. **A real run.** Short, on `palace-court` with two or three records authored (the inner
    court's gate, a consort's inner door), someone with a reason to pass and someone holding
@@ -197,15 +197,15 @@ Phase 1 (2026-12-01), where the plan was silent:
 - **A record has exactly the five keys** (`worldfile/Between`, a closed map): anything else on
   one is refused, so no structural flag can slip in. `:aspects` is optional; `:desc` is not,
   as on an item. The id has an item id's form.
-- **"The id of a person"** is the id an agent's name gives (`format/slug`, as spawning does) and
-  `gm`, since the engine spawns the GM. People who come during a run get ids of their own
+- **"The id of a person"** is the id an agent's name gives (`format/slug`, as spawning does);
+  `gm` was reserved too while the engine spawned a GM (removed 2026-12-03). People who come during a run get ids of their own
   (`spawn/unique-id`) without looking at records, so a later arrival could share a record's id;
   nothing reads records by id yet, so this is left until something does.
 - **Aspects** also refuse `stock` and `lacking`, as a place's and a person's do: a record isn't a
   container.
 - **`:between/aspects-changed`** has `{:id :aspects {k phrase} :removed [k]}`, the shape of
   `items/place-aspects-changed`; a record left with no aspects has no `:aspects`, and an
-  unknown id changes nothing. Both events are narrated plainly for the GM and the transcript.
+  unknown id changes nothing. Both events are narrated plainly for the operator and the transcript.
 - **Three helpers beyond `of` and `at`:** `all` (every record, id order), `record` (by id) and
   `other-side` (the place of a record that isn't the one given).
 - **Export** writes `:between` only when the world has records, so worlds without them export as
@@ -220,7 +220,7 @@ Phase 2 (2026-12-01):
 - **`:to` is a place id only,** as `:walkable` and a journey's `:place` are; every place's name
   is in the reference section. A record's own `:name` would clash with a place name beside it.
 - **`:aspects` only when a record has some,** as for a place.
-- **The GM** already sees every record, in the whole `:space` its default view holds.
+- **The GM** saw every record in its default view (the GM was removed on 2026-12-03).
 - **The operator's inspector** lists a place's records under "Between here and elsewhere"
   after its exits, each with its name, id, the other place linked, description and aspects;
   nothing is shown for a place with none.
@@ -357,7 +357,7 @@ a record to in the world file.
 **The event and who sees it.** No new event. The change is an entry of the act's or job's own
 `:person/acted-on` or `:item/work-done`, `{:between id :aspect :from :to}`, as a place's is
 `{:place id ...}`; the reducer (`items/changed`) sets it at `[:space :between id]`.
-`:between/aspects-changed` stays the operator's and the GM's. The line is seen by whoever
+`:between/aspects-changed` stays the operator's. The line is seen by whoever
 sees the act (the people at the place, and the worker), and narration names the record
 ("Yard gate: barred"). People in the place on the other side get **no line**: they didn't see
 the act. Their view is built from state, so the next time they look the record is as it now
@@ -372,7 +372,7 @@ change.
 **The id gap of section 8.** The judge now looks records up by id among people and things, so
 an id shared with a person or an item would make one of them unjudgeable. Ids made during a
 run now step around records' ids: people spawned (`spawn/unique-id`), things made
-(`items/fresh-id`), rooms built (`building/fresh-id`'s taken set), and the GM's
+(`items/fresh-id`), rooms built (`building/fresh-id`'s taken set), and the operator's
 `add-location` refuses one.
 
 **What agents are told.** One sentence in the rules' "Things" section (`rules/sections/things.md`

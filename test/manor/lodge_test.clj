@@ -51,7 +51,7 @@
     (try
       (is (empty? (ruleset-init/problems wf)))
       (let [world (e/world run)
-            agents (remove #(= :gm (:role %)) (w/active-agents world))
+            agents (w/active-agents world)
             locations (set (keys (get-in world [:space :locations])))]
         (testing "the world file's cast and start, all in one walkable area, each with a bedroom"
           (is (= (set (map (comp fmt/slug :name) (:agents wf))) (set (map :id agents))))

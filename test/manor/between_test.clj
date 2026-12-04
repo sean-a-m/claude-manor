@@ -37,7 +37,7 @@
 (def world-file "test/fixtures/between.edn")
 
 (defn- start []
-  (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :household {:llm :mock :offline? true :test? true
                            :world-file world-file :leave-out []
                            :run-id (str (gensym "between-"))}))
 
@@ -60,9 +60,7 @@
                                           (assoc-in [:between 0 :id] "lantern")))
                          "between \"lantern\": the id is also an item's"))
       (is (str/includes? (problems-of (assoc-in good [:between 0 :id] "wren"))
-                         "between \"wren\": the id is also a person's"))
-      (is (str/includes? (problems-of (assoc-in good [:between 0 :id] "gm"))
-                         "between \"gm\": the id is also a person's")))
+                         "between \"wren\": the id is also a person's")))
     (testing "two different places that exist"
       (is (str/includes? (problems-of (assoc-in good [:between 0 :places] ["yard" "moat"]))
                          "between \"yard-gate\": unknown location \"moat\""))
@@ -195,7 +193,7 @@
       (finally (e/stop-run run)))))
 
 (deftest a-world-without-records-shows-none
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :run-id (str (gensym "between-none-"))})]
     (try
       (let [world (e/world run)]
@@ -212,7 +210,7 @@
   "A run on the fixture whose judge answers with `judge-fn` (given the ctx),
   every other model call passing."
   [judge-fn]
-  (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :household {:llm :mock :offline? true :test? true
                            :world-file world-file :leave-out []
                            :run-id (str (gensym "between-judged-"))
                            :llm-impl (llm/mock (fn [ctx]
@@ -258,7 +256,7 @@
       (finally (e/stop-run run)))))
 
 (deftest a-world-without-records-judges-as-before
-  (let [run (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+  (let [run (e/start-run :household {:llm :mock :offline? true :test? true
                                      :run-id (str (gensym "between-none-judge-"))})]
     (try
       (let [world (e/world run)
@@ -368,5 +366,5 @@
       (let [world (e/world run)]
         (is (= "yard-gate-2" (spawn/unique-id world "yard-gate")))
         (is (= "yard-gate-2" (items/fresh-id world "Yard gate")))
-        (is (= "yard-gate already exists" (a/check (action run :add-location) world "gm" {:id "yard-gate" :name "Gate"}))))
+        (is (= "yard-gate already exists" (space/add-location-problem world {:id "yard-gate" :name "Gate"}))))
       (finally (e/stop-run run)))))

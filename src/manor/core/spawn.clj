@@ -54,7 +54,7 @@
         ;; Nobody is told that someone has been added to the world: a
         ;; character learns of another by meeting them, being told of them
         ;; or what their own situation says, never from a roll of the cast.
-        spawned {:type :agent/spawned :data {:agent agent} :visible-to :gm}
+        spawned {:type :agent/spawned :data {:agent agent} :visible-to :operator}
         world' (w/apply-event world spawned)
         on-spawn (get-in scenario [:roles role :on-spawn])
         on-spawn-all (:on-spawn scenario)]
@@ -63,8 +63,8 @@
         (into (when on-spawn-all (on-spawn-all world' id spec))))))
 
 (def default-max-agents
-  "How many active participants the GM's `spawn-agent` may bring the world
-  to, unless a scenario sets :limits :max-agents. Retired agents don't
-  count. It only stops a GM spawning without bound: :max-cost is the real
-  guard."
+  "How many active participants hiring may bring the world to (see
+  manor.core.arrivals), unless a scenario sets :limits :max-agents. Retired
+  agents don't count. It only stops spawning without bound: :max-cost is
+  the real guard."
   50)

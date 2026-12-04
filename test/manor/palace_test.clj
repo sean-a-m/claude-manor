@@ -33,7 +33,7 @@
             units #(money/authored->units (money/spec world) %)]
         (testing "everyone in the world file is in the run"
           (is (= (set (map (comp fmt/slug :name) (:agents wf)))
-                 (set (remove #{"gm"} (keys (:agents world)))))))
+                 (set (keys (:agents world))))))
         (testing "the household's funds and each purse, in the pack's money"
           (is (= (units (get-in wf [:meta :starting-funds])) (get-in world [:state :accounts "household"])))
           (doseq [a (:agents wf) :when (contains? a :purse)]

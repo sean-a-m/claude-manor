@@ -19,7 +19,7 @@
 (use-fixtures :once support/with-runs)
 
 (defn- start []
-  (e/start-run :hidden {:llm :mock :offline? true :test? true :gm :off
+  (e/start-run :hidden {:llm :mock :offline? true :test? true
                         :run-id (str (gensym "knowledge-scene-"))}))
 
 (defn- scene-json [request]

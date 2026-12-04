@@ -13,7 +13,7 @@
 
   Exercises: locations and travel, private information, agent-to-agent
   trade, a query bridge (check-forecast), an act bridge that needs operator
-  approval (send-letter), world systems, and the GM spawning newcomers."
+  approval (send-letter) and world systems."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [manor.clock :as clock]
@@ -39,7 +39,7 @@
   [world round]
   (str (.toLocalDate (clock/time-of (:clock world) round))))
 
-(defn- villagers [world] (filter #(not= :gm (:role %)) (w/active-agents world)))
+(defn- villagers [world] (w/active-agents world))
 
 (defn- villager-ids [world] (set (map :id (villagers world))))
 
@@ -145,7 +145,7 @@
    :tick (fn [world _]
            (mapcat (fn [{:keys [id]}]
                      (if (pos? (hold world id :grain))
-                       [{:type :village/ate :actor id :visible-to :gm}]
+                       [{:type :village/ate :actor id :visible-to :operator}]
                        (let [hunger (inc (get-in world [:state :hunger id] 0))]
                          (cond-> [{:type :village/hungry :actor id :visible-to #{id} :data {:hunger hunger}}]
                            (>= hunger starve-at)
@@ -223,11 +223,6 @@
       (update-in [:state :treasury] - (:coins data))
       (update-in [:state :holdings (:to data) :coins] + (:coins data))))
 
-(defmethod w/apply-event :village/caravan [world {:keys [data]}]
-  (-> world
-      (update-in [:state :holdings (:to data) :coins] + (or (:coins data) 0))
-      (update-in [:state :holdings (:to data) :grain] + (or (:grain data) 0))))
-
 ;; ---------------------------------------------------------------------------
 ;; Narration
 
@@ -267,9 +262,6 @@
   (str (who n actor) " set the trade tax to " (:percent data) "%."))
 (defmethod narrate/describe :village/granted [{:keys [actor data]} n]
   (str (who n actor) " granted " (:coins data) " coins from the treasury to " (who n (:to data)) "."))
-(defmethod narrate/describe :village/caravan [{:keys [data]} n]
-  (str "A caravan arrives and gives " (who n (:to data)) " " (goods data) "."
-       (when-let [r (:reason data)] (str " " r))))
 (defmethod narrate/describe :village/letter-sent [{:keys [actor]} n]
   (str (who n actor) "'s letter has been sent to the outside world."))
 
@@ -398,17 +390,7 @@
     :bridge-args (fn [world actor {:keys [text]}]
                    {:from (:name (w/agent world actor)) :date (get-in world [:state :date]) :text text})
     :on-result (fn [_ actor _ _]
-                 [{:type :village/letter-sent :actor actor :visible-to #{actor}}])}
-
-   {:name :caravan
-    :roles #{:gm}
-    :doc "A trading caravan passes through and gives a villager goods. Use sparingly."
-    :args [:map [:to :string] [:coins {:optional true} [:int {:min 0 :max 30}]]
-           [:grain {:optional true} [:int {:min 0 :max 15}]] [:reason {:optional true} :string]]
-    :valid? (fn [world _ {:keys [to]}]
-              (when-not (contains? (villager-ids world) to) (str "no villager with id " to)))
-    :effect (fn [_ _ data]
-              [{:type :village/caravan :data data :visible-to :all}])}])
+                 [{:type :village/letter-sent :actor actor :visible-to #{actor}}])}])
 
 ;; ---------------------------------------------------------------------------
 ;; Views
@@ -441,21 +423,18 @@
 
 (def roles
   {:farmer {:brief (str "You are a farmer. You grow grain in the fields: plant it, wait for it to grow, harvest it, and trade the surplus. " rules)
-            :spawnable? true
             :start-location "fields"
             :on-spawn (fn [_ id] [{:type :village/settled :actor id :visible-to #{id}
                                    :data {:holdings {:coins 10 :grain 8} :field {:planted 0 :growth 0}}}])}
    :merchant {:brief (str "You are the village merchant. You buy grain wholesale in Lisbon (two days' travel from the square) at "
                           import-price " coins each and trade it with villagers for profit, usually at the market. You depend on the village thriving. " rules)
-              :spawnable? true
               :start-location "market"
               :on-spawn (fn [_ id] [{:type :village/settled :actor id :visible-to #{id}
                                      :data {:holdings {:coins 60 :grain 4}}}])}
    :mayor {:brief (str "You are the mayor. From the town hall in the square you set the trade tax, manage the public treasury, make grants, and write to the outside world. Keep the village alive and growing. " rules)
            :start-location "square"
            :on-spawn (fn [_ id] [{:type :village/settled :actor id :visible-to #{id}
-                                  :data {:holdings {:coins 20 :grain 6}}}])}
-   :gm {:brief "This is a small farming village near Lisbon. The engine runs the economy and the weather. Respond to villagers' requests sensibly (for example, invite a newcomer if the village really needs one), and rarely help a starving villager with a caravan. You can close or reopen routes for events like storms, but only rarely. Do not intervene otherwise."}})
+                                  :data {:holdings {:coins 20 :grain 6}}}])}})
 
 (defn init
   "The village at its start. A round is a day from `start-date`, and the
@@ -532,14 +511,8 @@
             (and (= round 1) (not (used "say"))) {:tool :say :args {:text "Welcome, everyone. The forecast is in; plan your planting."}}
             (= round 2) {:tool :set-tax :args {:percent 10}}
             (= round 3) {:tool :send-letter :args {:text "To the governor: our village is small but growing."}}
-            (and (= round 4) (not (used "pray"))) {:tool :pray :args {:text "We could use another farmer."}}
             (and hungry (>= (get-in world [:state :treasury]) 5)) {:tool :grant :args {:to (:id hungry) :coins 5}}
             :else {:tool :pass})
-
-      :gm
-      (cond (and (seq (get-in world [:gm :inbox])) (not (used "spawn-agent")) (< (count (villagers world)) 5))
-            {:tool :spawn-agent :args {:role "farmer" :name "Eva" :persona "A young farmer from the hills."}}
-            :else {:tool :done})
 
       {:tool :pass})))
 
@@ -557,9 +530,6 @@
    :systems [weather-system growth-system upkeep-system offers-system]
    :observe observe
    :schedule :round-robin
-   :gm-triggers [(fn [world]
-                   (when-let [a (first (filter #(= 2 (get-in world [:state :hunger (:id %)])) (villagers world)))]
-                     (str (:name a) " has gone hungry for 2 days")))]
    :limits {:max-agents 8}
    :mock-policy mock-policy
    :offline-stubs {:open-meteo/daily synthetic-daily}})

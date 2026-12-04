@@ -441,14 +441,14 @@
 (defn- search-roll
   "The seeded roll for the `concealed` things an `existing` answer named,
   hidden here and unknown to `actor`: one roll for them together, against
-  the finder's `likelihood`, recorded (seen by the GM only) so replay never
+  the finder's `likelihood`, recorded (seen by nobody) so replay never
   re-rolls, and on a hit a :knowledge/learned event for the searcher for
   each. Its outcome is :found or :not-found."
   [world actor what concealed likelihood]
   (let [k [:find (inc (:seq world))]
         roll (rng/roll world k 100)
         yes? (< roll (prompts/likelihood-odds likelihood))]
-    (into [{:type :item/search-rolled :actor actor :visible-to :gm
+    (into [{:type :item/search-rolled :actor actor :visible-to :operator
             :data {:what what :place (space/location-of world actor) :items (mapv :id concealed)
                    :likelihood likelihood :roll roll :roll-key k :outcome (if yes? :found :not-found)}}]
           (when yes? (map #(knowledge/learned world actor [:item (:id %)]) concealed)))))

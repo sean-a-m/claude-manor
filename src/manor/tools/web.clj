@@ -68,7 +68,7 @@ button{background:#3a6df0;color:#fff;border:0;border-radius:4px;padding:4px 10px
 button.alt{background:#444} input,select,textarea{background:#111;color:#ddd;border:1px solid #444;border-radius:4px;padding:3px}
 #feed{list-style:none;margin:0;padding:0;font-family:ui-monospace,monospace;font-size:12.5px;max-height:80vh;overflow:auto}
 #feed li{padding:2px 4px;border-bottom:1px solid #262a33} .vis{color:#888;font-size:11px}
-.private{background:#2a2536} .gm{background:#23302a} .system{color:#777}
+.private{background:#2a2536} .operator{background:#23302a} .system{color:#777}
 pre{white-space:pre-wrap;font-size:12px;background:#111;padding:8px;border-radius:4px;max-height:60vh;overflow:auto}
 form.inline{display:inline} .feed-nav{margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .human-tool,.human-fields{border:0;padding:0;margin:8px 0;min-width:0}
@@ -89,7 +89,7 @@ button:disabled{opacity:.5;cursor:default}
   (cond (= v :all) "all" (set? v) (str/join "," (sort v)) :else (name v)))
 
 (defn- vis-class [v]
-  (cond (= v :all) "" (set? v) "private" (= v :gm) "gm" :else "system"))
+  (cond (= v :all) "" (set? v) "private" (= v :operator) "operator" :else "system"))
 
 (defn- event-li [event names]
   [:li {:class (vis-class (:visible-to event))}
@@ -101,8 +101,6 @@ button:disabled{opacity:.5;cursor:default}
 (defn- viewer [req]
   (let [as (:as (query-params req))]
     (if (str/blank? as) :operator as)))
-
-(defn- feed-viewer [v] (if (= v "gm") :gm v))
 
 (defn- feed-href
   "The panel's url for feed `day` and `page`, keeping the `as` viewer."
@@ -412,7 +410,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
         {:keys [state mode remaining acting pause-reasons error last-human-feedback]} (e/status run)
         input @(:input run)
         ;; the scenario's roles, and the world's positions (manor.core.positions)
-        roles (sort (map name (keys (dissoc (merge (:roles (:scenario run)) (get-in world [:state :positions])) :gm))))]
+        roles (sort (map name (keys (merge (:roles (:scenario run)) (get-in world [:state :positions])))))]
     (html
      [:section
       [:h2 "Run"]
@@ -472,8 +470,13 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
        [:button "Spawn"]
        [:div [:input {:name "persona" :size 40 :placeholder "persona (optional)"}]]
        [:div [:input {:name "model" :size 40 :placeholder "model (optional)"}]]]
-      [:form {:method "post" :action "/cmd/announce" :onsubmit "return send(this)" :style "margin-top:6px"}
-       [:input {:name "text" :size 36 :placeholder "announcement to everyone"}] " " [:button "Announce"]]])))
+      ;; any operator command (manor.engine.commands), its arguments as JSON;
+      ;; a refusal shows as the run's error above
+      [:form {:method "post" :action "/cmd/operator" :onsubmit "return send(this)" :style "margin-top:8px"}
+       [:select {:name "command"}
+        (for [c (e/commands run)] [:option {:value (name (:name c)) :title (:doc c)} (name (:name c))])] " "
+       [:button "Run"]
+       [:div [:textarea {:name "args" :rows 3 :cols 40 :placeholder "arguments as JSON, e.g. {\"id\": \"ana\", \"to\": \"square\"}"}]]]])))
 
 ;; ---------------------------------------------------------------------------
 ;; Pages
@@ -482,8 +485,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
   (let [world (e/world run)
         v (viewer req)
         names (narrate/names world)
-        fv (feed-viewer v)
-        sel (feed/select world (filterv #(w/visible-to? % fv) (e/events run))
+        sel (feed/select world (filterv #(w/visible-to? % v) (e/events run))
                          (select-keys (query-params req) [:day :page]))]
     (page (str "manor - " (:id run))
           [:header [:b "manor"] [:span (name (:name (:scenario run)))]
@@ -495,8 +497,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
             "feed as: "
             [:select {:name "as" :onchange "this.form.submit()"}
              [:option {:value ""} "operator (everything)"]
-             [:option {:value "gm" :selected (= v "gm")} "gm"]
-             (for [ag (w/agents-in-order world) :when (not= :gm (:role ag))]
+             (for [ag (w/agents-in-order world)]
                [:option {:value (:id ag) :selected (= v (:id ag))} (:id ag)])]]]
           [:main
            [:div [:div#panel-client-error {:role "alert"}]
@@ -575,22 +576,18 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
                 (when (seq (:aspects ag)) [:tr [:th "aspects"] [:td (keyed-phrases (:aspects ag))]])
                 (when (seq (:inner ag)) [:tr [:th "inner"] [:td (keyed-phrases (:inner ag))]])]
                [:div.vis "A switch lands between rounds; a seat waiting for your input stays yours until you end its turn."]]
-              (when-let [cfg (and (not= :gm (:role ag))
-                                  (relations/config world (:relations (:scenario run))))]
+              (when-let [cfg (relations/config world (:relations (:scenario run)))]
                 (feelings-section cfg world id))
               [:section [:h2 "Their view of the world"]
-               [:pre (if (= :gm (:role ag))
-                       "The GM sees the full world state."
-                       (fmt/->pretty-json (prompt/agent-view (:scenario run) world id)))]]
+               [:pre (fmt/->pretty-json (prompt/agent-view (:scenario run) world id))]]
               (when (seq (:goals ag))
                 [:section [:h2 "Goals"]
                  [:pre (str "reviewed r" (:goals-reviewed ag) "\n"
                             (str/join "\n" (map #(str "- " % (when-let [r (get-in ag [:goals-since %])] (str " (set r" r ")"))) (:goals ag))))]])
-              (when (not= :gm (:role ag))
-                [:section [:h2 "Journal"]
-                 [:pre (if (seq (:journal ag))
-                         (str/join "\n" (map #(str "[r" (:round %) "] " (str/join " / " (:lines %))) (:journal ag)))
-                         "(no entries yet)")]])
+              [:section [:h2 "Journal"]
+               [:pre (if (seq (:journal ag))
+                       (str/join "\n" (map #(str "[r" (:round %) "] " (str/join " / " (:lines %))) (:journal ag)))
+                       "(no entries yet)")]]
               [:section [:h2 "Notes"]
                [:pre (str/join "\n" (map #(str "[r" (:round %) "] " (:text %)) (:notes ag)))]]
               [:section [:h2 "Tools"]
@@ -645,16 +642,17 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
         "step" (e/step! run)
         "auto" (e/auto! run (some-> (:n p) str/trim not-empty parse-long))
         "pause" (e/pause! run)
-        "approve" (e/approve! run (:req p))
-        "deny" (e/deny! run (:req p))
+        "approve" (e/command! run :approve {:req-id (:req p)})
+        "deny" (e/command! run :deny {:req-id (:req p)})
         "controller" (when (#{"llm" "human"} (:to p))
-                       (e/update-agent! run (:agent p) {:controller (keyword (:to p))}))
-        "announce" (when-not (str/blank? (:text p)) (e/announce! run (:text p)))
+                       (e/command! run :update-agent {:id (:agent p) :changes {:controller (keyword (:to p))}}))
         "spawn" (when-not (str/blank? (:name p))
-                  (e/spawn! run (cond-> {:role (keyword (:role p)) :name (:name p)
-                                        :controller (keyword (or (:controller p) "llm"))}
-                                 (not (str/blank? (:persona p))) (assoc :persona (:persona p))
-                                 (not (str/blank? (:model p))) (assoc :model (:model p)))))
+                  (e/command! run :spawn (cond-> {:role (:role p) :name (:name p)
+                                                  :controller (or (:controller p) "llm")}
+                                           (not (str/blank? (:persona p))) (assoc :persona (:persona p))
+                                           (not (str/blank? (:model p))) (assoc :model (:model p)))))
+        "operator" (when-not (str/blank? (:command p))
+                     (e/command! run (:command p) (if (str/blank? (:args p)) {} (:args p))))
         nil)
       {:status 204})))
 
@@ -662,7 +660,7 @@ table.relations{width:max-content;border-collapse:separate;border-spacing:0}
   (str "event: " kind "\ndata: " (str/replace data "\n" "\ndata: ") "\n\n"))
 
 (defn- stream [run req]
-  (let [v (feed-viewer (viewer req))
+  (let [v (viewer req)
         k (gensym "sse")]
     (hk/as-channel req
                    {:on-open (fn [ch]

@@ -40,7 +40,7 @@ row here in the same commit. The model-facing text that is still in code is list
   `writers/appearance.md` ends with a space before its newline, which an editor that strips
   trailing spaces would remove.
 - **Checking a change:** `dev/prompt_capture.clj` records every request of four mock days, plus
-  prompts that a mock day doesn't build (judges, writers, the GM, reminders, every tool), under
+  prompts that a mock day doesn't build (judges, writers, reminders, every tool), under
   `prompt-baseline/<label>/`. Capture `before`, make the change, capture `after`, and
   `diff -r prompt-baseline/before prompt-baseline/after`. A move with no change in wording must
   diff empty.
@@ -153,13 +153,9 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/hints/answer.md` | The hint of the answer tools of an `:ask` action (`come-along`, `stay-behind`) | `custody/answer-actions` | |
 | `docs/hints/invite.md` | `invite`'s own hint (free, or a query with `person`) | `visits` | |
 | `docs/hints/read.md` | `read`'s own hint (free, or a query for a thing nobody has written words on) | `judging.read/read-action` | |
-| `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md`, `pray.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
+| `docs/builtins/carry-on.md`, `pass.md`, `note.md`, `say.md`, `whisper.md` | Every scenario's agent actions | `builtins/agent-actions` | `note-limit` (note), `speech-limit` (say, whisper) |
 | `docs/builtins/set-goals.md` | The `set-goals` action | `goals/actions` | `goals-max`, `goal-limit` |
 | `docs/builtins/journal.md` | The `journal` action | `journal/actions` | `lines-max`, `line-length` |
-| `docs/gm/spawn-agent.md`, `retire-agent.md`, `announce.md`, `ask-human.md`, `done.md` | The GM's actions | `builtins/gm-actions` | |
-| `docs/gm/add-location.md`, `open-route.md`, `close-route.md` | The GM's map actions | `space/actions` | |
-| `docs/gm/add-calendar-entry.md`, `update-calendar-entry.md`, `cancel-calendar-entry.md` | The GM's calendar actions | `calendar/actions` | |
-| `docs/gm/review-place.md` | The GM's `review-place`: ask for a place's description to be reviewed | `items.place-review/action` | |
 | `docs/space/move.md` | `move` (scenarios without the ruleset's `walk`/`travel`) | `space/actions` | |
 | `docs/pass.md`, `walk.md`, `travel.md`, `sleep.md`, `rouse.md`, `call.md` | The household ruleset's actions (its `pass` replaces the builtin); `walk.md` says someone or something on the way may stop the walk, the reply then saying first where and by whom or what (stopped by a thing, they stay in the place before it); `travel.md` that one call goes one stage (a journey and the walking around it), that a long way is travelled again from where they arrive, and that it may be stopped as a walk may | `ruleset.actions` | `max-sleep-hours` (sleep), `max-call` (call) |
 | `docs/following/follow.md`, `follow-stop.md` | Following | `custody/actions` | |
@@ -182,7 +178,7 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/hiring/engage.md`, `accept-place.md`, `decline-place.md`, `send-away.md`, `take-leave.md` | Contacts' place tools (and `take-leave`, visits', shared by guests, people sent for and the dismissed) | `contacts`, `visits` | `take-leave`: `max-return-days`, `example-date` |
 | `docs/hiring/return-time-format.md` | Fragment: the date format for returns | `arrivals` | `example-date` |
 | `docs/hiring/spend-time-contact.md` | Appended to `spend-time`: `contact`, to write the character of someone recommended | `hiring/reference-activity` | |
-| `docs/visits/invite.md`, `schedule-visit.md`, `cancel-visit.md` | Invitations; the GM's visits | `visits` | `invite`: `max-person`, `example-date`, `post` (`docs/visits/post.md` or `""`) |
+| `docs/visits/invite.md` | Invitations | `visits` | `invite`: `max-person`, `example-date`, `post` (`docs/visits/post.md` or `""`) |
 | `docs/visits/time-format.md` | Fragment: the date format for visits | `visits` | `example-date` |
 | `docs/contacts/recommend.md` | `recommend {wanted for}` | `contacts` | `max-wanted` |
 | `docs/contacts/send-for.md` | `send-for {id about?}` for a contact | `contacts` | `lead-hours` |
@@ -196,7 +192,6 @@ for the action's kind and its per-turn limit (`docs/hints/`).
 | `docs/works/cancel-work.md` | `cancel-work`: dropping a plan not yet accepted | `works` | |
 | `docs/works/do-work.md` | `do-work`: doing an accepted work's current stage as a timed job, resumable, where the work is (a targeted install's place, not where its thing lies); a work done away needs none (an alter's thing taken with `take-hold`, then `take-leave`) | `works` | |
 | `docs/appointments/appoint.md`, `dismiss.md`, `assign-bedroom.md` | Changing posts and beds, for positions with `:appoints` | `appointments/actions` | |
-| `docs/gm/change-post.md` | The GM's `change-post` | `appointments/actions` | |
 | `docs/shop/quote-goods.md`, `buy.md`, `send-up.md` | Selling: `quote-goods` by anyone with something to sell from here (an open shop, a thing with `for-sale`), never by the buyer, who asks the seller and then uses `buy` while the seller is here; `send-up` for a shop's keeper | `shop` | `max-lines`; send-up also `send-up-max-hours` |
 | `docs/architect/consult-references.md`, `price-list.md`, `draw-plans.md`, `show-plans.md`, `commission.md` | The architect, only with an office | `building` | setting money names |
 
@@ -224,7 +219,7 @@ must call.
 | `judges/brief-architect.md`, `brief-deliveries.md` | Fragments of the brief; `brief-deliveries.md` also says how to judge work on the scene's order books (`household_orders`, `shop_orders`) and `orders` | ″ | |
 | `judges/inner.md` | The scene judge's lines on inner state | `inner/instructions` | `advised-value`, `keys` (`inner-keys.md`) |
 | `judges/inner-keys.md` | Fragment: the inner-state keys every person has, and how many more | `inner/key-instructions` | `open`, `keys` (the scenario's keys and glosses, one line each) |
-| `judges/place-review.md` | The place reviewer, after a work changed a place or the GM asked: rewrite a desc or detail only where now false or repeating a listed thing, the place's aspects (at most `max-aspects`, not counting `amount`), never items or names | `items.place-review/request` | `advised-aspect`, `max-aspects`, `max-desc`, `max-detail` |
+| `judges/place-review.md` | The place reviewer, after a work changed a place or the operator asked: rewrite a desc or detail only where now false or repeating a listed thing, the place's aspects (at most `max-aspects`, not counting `amount`), never items or names | `items.place-review/request` | `advised-aspect`, `max-aspects`, `max-desc`, `max-detail` |
 | `judges/tools/review-place.md` | The reviewer's `review_place` tool | ″ | |
 | `judges/steward.md` | The nightly steward: every container here with all it holds, candidates (old things, loose or in any container) marked; a candidate absorbed into any container in two passes (first, candidate by candidate, whether anyone would want that particular one, more readily for plain supplies long untouched, never leaving a plain thing out for the phrase's length; then one `stock` phrase that generalises them by kinds), used up or changed (at most four aspects a thing, not counting `amount`); `stock` and `lacking` kept true on any container; waiting goods only cleared away, never folded into stock; sleepers' aspects only removed | `items.steward/steward-instructions` | `advised-aspect` |
 | `judges/steward-inner.md` | The steward's lines on sleepers' inner state | `items.steward` | `advised-value`, `keys` |
@@ -390,18 +385,12 @@ What a person's non-neutral relation bands add to their own prompt under `## You
 
 ## The weather (`weather/`)
 
-The outdoor weather, in a world with `:meta :weather` only (`manor.weather/lines`, docs/weather-design.md, section 7): under `# Now:` in every agent request (turns, speaking turns, asked answers) before `## Your view`, and after why the GM was called; never in a system message. A world without weather renders neither. The conditions themselves (`weather`) are written by code from `resources/weather.edn` and the pack's `weather.edn`, not by a template. One text for every audience.
+The outdoor weather, in a world with `:meta :weather` only (`manor.weather/lines`, docs/weather-design.md, section 7): under `# Now:` in every agent request (turns, speaking turns, asked answers) before `## Your view`; never in a system message. A world without weather renders neither. The conditions themselves (`weather`) are written by code from `resources/weather.edn` and the pack's `weather.edn`, not by a template. One text for every audience.
 
 | Template | Used for | Rendered by | Parameters |
 |---|---|---|---|
-| `weather/now.md` | The weather outside now | `weather/lines` (from `prompt/agent-request`, `prompt/gm-messages`) | `weather` (`weather/line`: temperature, sky, what falls, wind, light, snow lying) |
+| `weather/now.md` | The weather outside now | `weather/lines` (from `prompt/agent-request`) | `weather` (`weather/line`: temperature, sky, what falls, wind, light, snow lying) |
 | `weather/lately.md` | The recent weather, the line after `now.md`, when `[:state :weather :lately]` holds it (written once a game day by `judges/weather-summary.md`, section 6a) | ″ | `lately` |
-
-## The GM (`gm/`)
-
-| Template | Used for | Rendered by | Parameters |
-|---|---|---|---|
-| `gm/preamble.md` | The start of the GM's system message, before the scenario's GM brief | `prompt/gm-preamble` | |
 
 ## Setting packs' own fragments
 
@@ -426,8 +415,7 @@ proposes how to move it.
   "# Now", "## Your records" with "### Your journal", "### Your goals", "### Your view of others" and "### Your notes" ...), the calendar section (`calendar/character-section`), the
   speaking turn's `## Since the conversation began` (the part of the speaker's visible event
   window from the conversation start, after the records so another line can reuse them), the
-  conversation closing (`prompt/conversation-closing`, `how-to-answer`, `conversation-lines`), the
-  GM's user message (`prompt/gm-messages`, with the calendar review sentence), and the judges'
+  conversation closing (`prompt/conversation-closing`, `how-to-answer`, `conversation-lines`), and the judges'
   steward's and tidy judge's user messages ("# The activity", "## Suggested aspect keys", "## The containers",
   "Call `judge` now.").
 - **Replies to tool calls:** each action's `:reply`, and the engine's `error:`/`rejected:`

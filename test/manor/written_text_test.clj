@@ -30,7 +30,7 @@
    {:id "slate" :name "Slate" :desc "A kitchen slate." :place "hall" :fixed? true}])
 
 (defn- start [& [opts]]
-  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :gm :off :run-id (str (gensym "written-"))} opts))]
+  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :run-id (str (gensym "written-"))} opts))]
     (e/emit! run (items/init-events things))
     run))
 

@@ -10,7 +10,7 @@ in code; the engine owns all state, private information, and access to the real 
 | [docs/scenario-authoring.md](docs/scenario-authoring.md) | how to write a scenario |
 | [docs/roadmap.md](docs/roadmap.md) | what's left, and known issues |
 
-Bundled scenarios: `village` (economy, weather bridge, locations, GM), `treasure` (small
+Bundled scenarios: `village` (economy, weather bridge, locations), `treasure` (small
 example), `quiz` (each contestant has a private, persistent pi assistant reached over MCP) and
 `claudeworth` (an Edwardian household with a housemaid, cook and scullery maid, plus a village
 architect, general store and butcher: half-hour turns, sleep and pastimes, items to carry, inspect,
@@ -19,7 +19,7 @@ its world is `resources/worlds/claudeworth.edn`). Work on items
 changes their aspects (and the room's) when it ends, through a separate judge model call, which may also use up
 consumables (food, fuel) and make things from them, and rewrite a description work made plainly false; after
 a works job, a place reviewer rewrites the place's description, detail and aspects where they no longer hold
-(the GM can ask for one with `review-place`; see docs/archived/descriptions-design.md). The kitchen has a pantry
+(the operator can ask for one with the `review-place` command; see docs/archived/descriptions-design.md). The kitchen has a pantry
 with container shelves and a scullery; the cook and scullery maid sleep in the upstairs servants'
 quarters. Mr Briggs at the general store and Mr Hobbs at the butcher's check requested portable
 goods with an adjudicator grounded in their own shop's profile and offer firm quotes, a whole
@@ -42,8 +42,8 @@ a free scripted day in `palace-day.edn`. No architect and no post office.
 own): the rival Palaces of Jade Splendour and Cloud Brocade, twelve people with conflicting
 goals, old grudges, secrets and the things that prove them (some of them hidden: a closed
 room with a maid hiding in it, a letter, a consort's pills), a store and charcoal both palaces
-want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) that the GM decides
-for the off-stage Noble Consort from the calendar. `resources/worlds/palace-court.edn`, a free
+want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) on the calendar.
+Nothing decides those occasions' outcomes for the off-stage Noble Consort yet (roadmap B38). `resources/worlds/palace-court.edn`, a free
 scripted day in `palace-court-day.edn`, a $0.50 default cost cap. Not yet run with a real model;
 the baseline it is to be compared with is `docs/investigations/palace-baseline-run-review.md`.
 
@@ -55,7 +55,7 @@ The Claudeworth worlds, `lodge`, `palace` and `palace-court` have outdoor weathe
 docs/weather-design.md): one line of the hour's weather from a committed analog year of real data
 (`resources/weather/northants-1950.edn` for the English worlds, `beijing-1953.edn` for the palaces),
 in the pack's units (Fahrenheit and inches in England; words only for temperature, cun and fen for
-snow, in the palace), under `# Now:` in agent and GM requests and in the scene judge's, with a
+snow, in the palace), under `# Now:` in agent requests and in the scene judge's, with a
 "Lately" line a judge-model call writes once a game day (a fixed placeholder in mock runs).
 `village`, `treasure` and `quiz` have none.
 
@@ -153,6 +153,8 @@ From the REPL (`clj -M:dev`):
 (change-post! "nellie" :cook)   ; a new position: brief and tools follow (worlds with positions)
 (act! "eva" :plant {:grain 3})
 (approve! "req-63")
+(commands)                                        ; every operator command of this run, with its doc
+(command! :open-route {:from "square" :to "farm" :travel 1})   ; run any of them
 (branch! 3)
 (transcript!)           ; rewrite <run-dir>/transcript.md now
 (transcript! "claudeworth-20261015-101500" {:test? true})   ; any saved run, e.g. an old one
@@ -160,9 +162,23 @@ From the REPL (`clj -M:dev`):
 (roll-cast! "test-runs/x/claudeworth.edn" {:llm :mock})   ; free, with the mock polish
 ```
 
+**Operator commands** are data (`manor.engine.commands`): each has a `:name`, a short `:doc`, a
+malli `:args` schema and an `:events` function of the world and the arguments, like an action with
+no actor. `(engine/command! run :name args)` runs one between rounds; `args` (a map or a JSON
+string) are decoded and checked as an action's are, and a refusal comes back through the future
+with its reason, changing nothing. Its events are marked `:actor "operator"`. The built-in ones are
+`spawn` (refused at the scenario's `:limits :max-agents`), `retire`, `update-agent`, `place`,
+`change-post`, `afflict`, `add-calendar-entry`, `update-calendar-entry` and
+`cancel-calendar-entry` (with a calendar), `add-location`, `open-route`, `close-route`,
+`review-place` (where places are reviewed), `approve` and `deny` (bridge requests); a scenario's
+`:commands` add more (visits: `schedule-visit`, `cancel-visit`). `engine/commands` lists them and
+`engine/command-tools` gives them as tools (doc and JSON-schema arguments), for a model acting as
+operator one day. The REPL helpers above and the panel's **Operator** form (any command, its
+arguments as JSON) go through them; `engine/spawn!`, `place!` and the like are shorthands.
+
 Scenarios may opt into an in-world calendar with `:calendar {:lookahead-days 30}`.
-Known arrangements appear after the view, before the records, in turns and conversations; due entries receive
-one GM review before character turns. Review is not proof the occasion occurred and changes no
+Known arrangements appear after the view, before the records, in turns and conversations; an entry is
+marked reviewed when its time comes, which is not proof the occasion occurred and changes no
 money or presence by itself. In such a scenario the operator can use:
 
 ```clojure
@@ -172,8 +188,7 @@ money or presence by itself. In such a scenario the operator can use:
 (cancel-calendar-entry! "visit")
 ```
 
-Audience values are character IDs; omitted visibility means GM-only. Optional `:gm-notes` never
-reach characters. See [the calendar contract](docs/scenario-authoring.md#calendar-manorcorecalendar)
+Audience values are character IDs; omitted visibility means operator-only. See [the calendar contract](docs/scenario-authoring.md#calendar-manorcorecalendar)
 for startup review, lifecycle and world-file export limitations. New `claudeworth` and
 `claudeworth-medium` runs share a public calendar of English holidays, quarter days (including
 Lady Day and Michaelmas) and seasonal observances for **1904–1905**. Edit
@@ -230,7 +245,7 @@ work: see `mcp-servers/pi-llm/server.mjs`.
 
 Whatever the run's `:llm`, a model id `anthropic-direct/<Anthropic model>` goes straight to
 Anthropic's Messages API with `MANOR_ANTHROPIC_API_KEY` (`manor.io.anthropic`), so any model
-setting can use it: `--model`, `:gm-model`, `:judge-model`, `:interpreter` or one agent's `:model`
+setting can use it: `--model`, `:judge-model`, `:interpreter` or one agent's `:model`
 in a world file. `anthropic/claude-...` is still OpenRouter's. The engine speaks one format
 (OpenAI's chat completions); each API's client translates it, and `manor.io.clients` lists the
 routes called directly. On Anthropic, thinking is adaptive with its summary recorded as the
@@ -288,7 +303,7 @@ their seat (role, controller, model, aspects, inner state), their judged feeling
 scenario with relations, `/relations` (linked from the panel and scene headers) is a grid of
 everyone's latest feeling toward everyone else, with earlier entries on hover.
 The **→ human** / **→ llm** button, in the roster and on that page, switches a seat between a
-model and you during a run (an `:agent/updated` operator event, visible to the GM). It lands
+model and you during a run (an `:agent/updated` operator event, seen only by the operator). It lands
 between rounds; a seat already waiting for your input stays yours until you take a turn-ending
 action.
 
@@ -326,7 +341,7 @@ clojure -M:cache compare test-runs/<a> test-runs/<b> [--order ...] [--tier ...]
 - `report`: prompt, cached, uncached, completion and thinking tokens; the cost split into uncached
   input, cached input and output; cost per price tier and what the run would have cost all
   off-peak; calls, prompt tokens, hit % and uncached cost by kind of call (turn-first,
-  turn-follow-up, conversation, judge, tidy, adjudicator, gm) and by agent; and the top N misses, each
+  turn-follow-up, conversation, judge, tidy, adjudicator, interpreter) and by agent; and the top N misses, each
   with where its prompt first differs from the same agent's previous call of that kind (`system >
   ## Your role`, `tools[0] send-for (added)`, `messages[1] user > ## Your view > json location`).
   Cached tokens and the tier come from the log when it has them (`:usage :cached-tokens`, `:at`),
@@ -407,13 +422,12 @@ defaults for calls outside a run (`roll-cast!`).
 | Option | Default | |
 |---|---|---|
 | `:llm` | `:openrouter` | `:pi` (CLI `--pi`), or `:mock` (uses the scenario's mock policy). Either real route sends `anthropic-direct/...` models to Anthropic (Models, above) |
-| `:model` / `:gm-model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:gm-model` and `:judge-model` (work and shop adjudicators) default to `:model` |
-| `:decision-model` | `~typesafe/jev-latest` | (CLI `--decision-model`) the run's decision model, required (`~typesafe/jev-latest` is the alias of TypeSafe's newest Jev; each log entry's `:answered-by` is the build that answered); set to nil, the first decision call throws. Typed answers (yes/no with a probability, one of a set of options, a level on a scale) to closed questions about a state, through OpenRouter's Decisions API (`manor.io.decisions`) with `MANOR_OPENROUTER_API_KEY`, on `:pi` runs too, so every real run needs that key once something decides (the client is made on the first call). Code asks it with `manor.engine.models/decide!` (a composed query through its `services`' `decide`); the ruleset's `walk` asks it when someone where the walker starts, passes or ends might stop them; it judges the full route against what the candidate is trying to prevent (`docs/traversal-design.md`); `find-person` asks it whom the seeker means and how likely they are to be found, relations changes are scored with it, and whether someone learns of a hidden thing from what they hear, read, see or come on at work (a job's or act's question is asked off the round thread with `decide-deferred!`, its records run later in order). Its calls are in the llm log as entries with `:decision? true` (`:state`, `:questions`, `:answers` in place of messages), in the transcript as `_decision_` lines, and count towards `:max-cost`. A mock run answers from the scenario's `:mock-decide`. Only the `noul`, `choice` and `score` question types are supported (not Jev's image `box`) |
-| `:interface` | `:tools` | `:plain`: agents say in plain text what they do, one action per message, and an interpreter model makes the tool call (`manor.engine.plain`, docs/plain-interface-design.md). A world file's agent `:interface` overrides it for them. The GM and human seats always stay on `:tools`, and so do conversation lines for now. Can be changed on `load-run` and `branch-run` |
+| `:model` / `:judge-model` | `deepseek/deepseek-v4.1-flash-1017` | a world file's agent `:model` overrides it, or other call settings, for that agent (docs/scenario-authoring.md, World files); `:judge-model` (work and shop adjudicators) defaults to `:model` |
+| `:decision-model` | `~typesafe/jev-latest` | (CLI `--decision-model`) the run's decision model, required (`~typesafe/jev-latest` is the alias of TypeSafe's newest Jev; each log entry's `:answered-by` is the build that answered); set to nil, the first decision call throws. Typed answers (yes/no with a probability, one of a set of options, a level on a scale) to closed questions about a state, through OpenRouter's Decisions API (`manor.io.decisions`) with `MANOR_OPENROUTER_API_KEY`, on `:pi` runs too, so every real run needs that key once something decides (the client is made on the first call). Code asks it with `manor.engine.models/decide!` (a composed query through its `services`' `decide`); the ruleset's `walk` asks it when someone where the walker starts, passes or ends might stop them; it judges the full route against what the candidate is trying to prevent (`docs/traversal-design.md`); `find-person` asks it whom the seeker means and how likely they are to be found, and relations changes are scored with it. Its calls are in the llm log as entries with `:decision? true` (`:state`, `:questions`, `:answers` in place of messages), in the transcript as `_decision_` lines, and count towards `:max-cost`. A mock run answers from the scenario's `:mock-decide`. Only the `noul`, `choice` and `score` question types are supported (not Jev's image `box`) |
+| `:interface` | `:tools` | `:plain`: agents say in plain text what they do, one action per message, and an interpreter model makes the tool call (`manor.engine.plain`, docs/plain-interface-design.md). A world file's agent `:interface` overrides it for them. Human seats always stay on `:tools`, and so do conversation lines for now. Can be changed on `load-run` and `branch-run` |
 | `:interpreter` | the run's `:model` | the interpreter's model, as an agent's `:model`: an id, or a map of call settings (`:id`, `:reasoning`, `:max-tokens`, `:provider`, ...) over the run's. Its calls are in the llm log as agent `"interpreter"` with `:for`, and count towards `:max-cost` |
 | `:plain-calls` | `:first` | on `:plain`, the calls of one interpreter response carried out: `:first` (only the first), or `:chain` (experimental: in order until one is refused, is a mistake or ends the turn; docs/plain-interface-design.md section 17) |
-| `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, GM, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
-| `:gm` | `:llm` | who holds the GM seat: `:llm`, `:human`, `:off` |
+| `:provider` | | OpenRouter's provider routing object, sent as is in every call (agents, judges), e.g. `{:order ["inference-net/us"] :allow_fallbacks false}`; keeping one provider keeps cache hits. A world file's agent `:model` map may set its own. The workspace guardrail must allow the provider |
 | `:tool-choice` | `"auto"` | or `"required"` (CLI: `--tool-choice required`) to force a tool call on every reply. Not known to help: in a 4-round real run with `"auto"`, every reply called a tool. DeepSeek's own endpoint rejects `"required"` while reasoning is on. Under `"auto"`, a reply without a tool call is nudged once, then the turn ends |
 | `:offline?` | `false` | use the scenario's bridge stubs |
 | `:test?` | `false` | store the run under `test-runs/` (disposable) instead of `runs/` |
@@ -425,7 +439,6 @@ defaults for calls outside a run (`roll-cast!`).
 | `:addressed-as?` | `true` | positions' forms of address in prompts ("People address you as my lord", and how to address each person present); `false` (CLI: `--no-address`) leaves every form of address out, to compare runs with and without |
 | `:max-steps` / `:max-queries` | 40 / 20 | model calls and bridge/adjudication queries per turn (guards against an agent spinning, not budgets or game time; on `:interface :plain` the interpreter's calls count towards `:max-steps` too) |
 | `:event-window` | 30 | recent events in each prompt: at least this many and fewer than twice as many (the window's start jumps forward every this many events, so the provider's prompt cache can reuse it) |
-| `:gm-check-in-every` | 0 | rounds between GM check-ins (0 = only when triggered) |
 | `:goals-every` | 16 | rounds between asking each agent to review their private goals with `set-goals` (CLI: `--goals-every`; 0 = never) |
 | `:journal-at` | `["12:00" "21:00"]` | times of day a journal entry falls due: each agent's next turn at or after one asks for at most two lines with `journal` on what happened since their last entry (someone asleep or busy is asked on their next turn). CLI: `--journal-at 12:00,21:00`; `[]` = never (`manor.core.journal`) |
 | `:reasoning` / `:max-tokens` | `{:effort "low"}` / 4000 | passed to OpenRouter |

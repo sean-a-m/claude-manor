@@ -5,21 +5,21 @@ period units per pack; Claudeworth borrows the snowy December of 1950; a daily "
 summary written by a model at run time, weather only, section 6a). The source data was checked by hand
 (section 3). Phases 1, 1a, 2, 3 and 4 of the build order (section 10) are built: `manor.weather`, the
 units, the fetch script, the two sources and the world-file key; the daily summary written at
-run time (mock-tested); the line in agent requests, the GM's and the scene judge's, with the
+run time (mock-tested); the line in agent requests and the scene judge's, with the
 "Lately" line; `:weather` in the six shipped household worlds (section 4's table). Phases 5
 onwards are not done: no real run has shown weather, and no summary has been written by a real
 model. Deviations are in section 11.
 
 ## 1. What it is
 
-Every agent prompt, the GM's and the judges that reason about a scene show one short
+Every agent prompt and the judges that reason about a scene show one short
 line with the weather outside now: temperature, sky, precipitation, wind and whether
 it is light. It adds character and gives judges something to reason from ("cold enough
 for the pond to ice", "too wet to cut hay"). It is an experiment.
 
 What the user decided:
 
-- **Read only.** Weather changes no state and drives no mechanic. Agents, the GM and the
+- **Read only.** Weather changes no state and drives no mechanic. Agents and the
   judges read it and draw their own conclusions.
 - **Outdoor weather only.** The engine never decides what someone indoors notices. Whether
   rain is heard on the roof, or the cold felt in an unheated room, is left to the model
@@ -227,7 +227,7 @@ and then makes its calls). A new step in `run-round!`, before the characters' tu
 - When the world has weather and no `:weather/summarised` event exists for today's date, one
   call to the run's judge model (a cheap model; about 1,000 tokens in and 60 out, about
   $0.0002 a game day).
-- The text is recorded as an event, `{:type :weather/summarised :visible-to :gm :data {:date
+- The text is recorded as an event, `{:type :weather/summarised :visible-to :operator :data {:date
   "1904-12-21" :text "..."}}`, so a replay reads it and never calls out (invariant 4's rule
   for bridges, applied here too). The reducer keeps the latest at `[:state :weather :lately]`.
 - The prompt line reads that state. A run started or loaded mid-day writes the summary on its
@@ -260,7 +260,7 @@ The line changes at most every hour, so it goes where the request already change
   changes each round, so the cache loses nothing. All three requests go through
   `agent-request`, so one change covers them, and it renders for the audience as everything else
   does: `agent/weather.md`, with its `plain/` counterpart only if the wording needs to differ.
-- **The GM** (`gm-messages`): the same line after `# Now:`.
+- **The GM** (`gm-messages`): the same line after `# Now:`. (The GM was removed on 2026-12-03.)
 - **The scene judge** (`manor.judging.scene`): under `# The activity`, after `- Time:`, as
   `- Weather outside: ...`. This is where it matters most.
 - **The other judges**, which have no time line today (tidy, find, find-person, read,
@@ -283,7 +283,7 @@ world's location, which is wrong when they are far away and acceptable for now.
 On a fixture world, never a shipped one (`test/fixtures/weather.edn` with a small source file
 of a few days, also under `test/fixtures/`):
 
-- No `:weather`: the agent, GM and scene-judge requests are exactly what they were. Compare
+- No `:weather`: the agent and scene-judge requests are exactly what they were. Compare
   with the request built from the same world without the key.
 - With `:weather`: the line is present, in the user message and not in the system message,
   and filled in with values from the fixture source (temperature, the band from the same
@@ -323,7 +323,7 @@ of a few days, also under `test/fixtures/`):
 1a. **Built.** The daily summary: the digest, the template (and its pack variants), the step in
    `run-round!`, the `:weather/summarised` event and reducer, the mock's placeholder, and the
    "Lately" line.
-2. **Built.** The line in agent requests and the GM's; `agent/weather.md` and its `plain/` counterpart if
+2. **Built.** The line in agent requests (and the GM's, since removed); `agent/weather.md` and its `plain/` counterpart if
    needed; `docs/prompts.md` and `docs/scenario-authoring.md` updated.
 3. **Built.** The scene judge.
 4. **Built.** `:weather` in the six shipped worlds, and their mock days still pass.
@@ -359,7 +359,7 @@ Phase 1, where it differs from or adds to the sections above:
 
 Phases 2 and 3:
 
-- **The templates** are `weather/now.md` and `weather/lately.md` (agents and the GM; not under
+- **The templates** are `weather/now.md` and `weather/lately.md` (agents, and then the GM; not under
   `agent/`, since the GM reads them too) and `judges/scene-weather.md` and
   `judges/scene-weather-lately.md` (the scene judge's list item). Each wraps the line, which
   `resources/weather.edn`'s `:text :line` writes without its "Outside:" now: the label is the
@@ -370,14 +370,14 @@ Phases 2 and 3:
 - **In the GM's request** the lines go after the list of why it was called, as their own
   paragraph: "after `# Now:`" taken as after that heading's paragraph, since the reasons follow
   the heading on its line. The GM's world state already showed `[:state :weather]` (its settings)
-  from phase 1; that is left as it is.
+  from phase 1; that is left as it is. (The GM and its request were removed on 2026-12-03.)
 - **What counts as weather** is a `[:state :weather]` map with a string `:source`
   (`weather/settings`). The village scenario already keeps its own daily weather at
   `[:state :weather]` (a map with no source), which phase 1's `settings` took for this weather
   and on which the line threw; now it is ignored.
-- **The test** (`weather-test/the-line-in-agent-gm-and-scene-judge-requests`) builds each request
+- **The test** (`weather-test/the-line-in-agent-and-scene-judge-requests`) builds each request
   from the fixture world and from the same world without `:weather`, and checks that the one
-  without equals the one with its lines taken out (and, for the GM, the settings in its world
+  without equals the one with its lines taken out (and, for the GM while it existed, the settings in its world
   state), so nothing else differs.
 
 Phase 1a:
@@ -388,7 +388,7 @@ Phase 1a:
   run's model, logged as agent `"weather"`, role `:weather-summary` for the mock) and
   `run-weather-summary!` in `manor.engine.round`, right after the steward and before bridges,
   systems, the calendar and the turns.
-- **Once a day, either way.** Both `:weather/summarised` (`:visible-to :gm`) and
+- **Once a day, either way.** Both `:weather/summarised` (`:visible-to :operator`) and
   `:weather/summary-failed` (`:system`, with the reason) mark the day done, at the world's
   top-level `:weather-summary-day` as the steward's marker is kept: a failed day is not asked
   again, and has no "Lately" line (the failure also takes the previous day's text away, so a
@@ -420,5 +420,5 @@ Phase 4:
   at 08:00 on 21 December 1904: "Outside: 24°F (freezing), clear, a light south-easterly breeze;
   dawn (sunrise 08:11, sunset 15:52). Snow lying about 1 inch deep." The palace at 08:00 on
   20 October 1784: "Outside: chilly, clear, calm; daylight (sunrise 06:30, sunset 17:27)." Both
-  showed in agent and GM requests, and as "- Weather outside: ..." in the scene judge's.
+  showed in agent requests, and as "- Weather outside: ..." in the scene judge's.
 

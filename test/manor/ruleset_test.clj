@@ -96,7 +96,7 @@
              "briggs" {"09:30" [[:travel {:to "carriage-sweep"}]]}}
         run (with-redefs [e/load-scenario (constantly (assoc (e/load-scenario :household)
                                                              :mock-policy #(mock/scripted-policy day %)))]
-              (e/start-run :household {:llm :mock :offline? true :test? true :gm :off
+              (e/start-run :household {:llm :mock :offline? true :test? true
                                        :run-id (str (gensym "ruleset-visit-"))}))]
     (try
       (is (nil? (:calendar (e/world run))))

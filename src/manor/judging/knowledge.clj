@@ -69,11 +69,10 @@
   (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
 
 (defn- attending?
-  "Can `id` take in what they heard or saw: an active person, not the GM,
-  not asleep and not out of play."
+  "Can `id` take in what they heard or saw: an active person, not asleep and not out of play."
   [world id]
   (let [a (w/agent world id)]
-    (and a (w/active? world id) (not= :gm (:role a))
+    (and a (w/active? world id)
          (not (occupation/asleep? world id))
          (not (occupation/hibernating? world id)))))
 
@@ -225,7 +224,7 @@
 
 (defn witnessed
   "The events among `events` worth asking about as sights: seen by a set of
-  people (not :gm, :system or :all) and naming a hidden subject
+  people (not :operator, :system or :all) and naming a hidden subject
   (knowledge/subjects-involved). Words are judged by `disclosed-request`
   instead."
   [world events]
@@ -416,7 +415,7 @@
 
 (defn uncovered-rolls
   "The seeded rolls for `job`'s `asked` questions given the checked
-  `answers`: one :knowledge/uncovered-rolled event (seen by the GM only) for
+  `answers`: one :knowledge/uncovered-rolled event (seen by the operator only) for
   each question whose most probable level isn't \"impossible\", against that
   level's odds (prompts/likelihood-odds), keyed by the job and the subject
   so no two jobs share a roll. Its outcome is :uncovered or :missed; its
@@ -428,7 +427,7 @@
              :when (and likelihood (not= "impossible" likelihood))
              :let [k [:uncovered (:id job) subject]
                    roll (rng/roll world k 100)]]
-         {:type :knowledge/uncovered-rolled :actor (:actor job) :visible-to :gm
+         {:type :knowledge/uncovered-rolled :actor (:actor job) :visible-to :operator
           :data {:worker (:actor job) :place (:place job) :job (:id job) :subject subject
                  :revision revision :likelihood likelihood :roll roll :roll-key k
                  :outcome (if (< roll (prompts/likelihood-odds likelihood)) :uncovered :missed)}})))

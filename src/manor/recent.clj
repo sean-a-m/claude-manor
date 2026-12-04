@@ -25,7 +25,7 @@
 (defn visible-events
   "The latest events `viewer` can see, oldest first: at least the last `n`
   and fewer than 2n (see `window`). Usage bookkeeping is never shown to
-  agents or the GM. With `hide-rounds?`, round start and end markers are left
+  agents. With `hide-rounds?`, round start and end markers are left
   out too (every line carries its time)."
   ([events viewer n] (visible-events events viewer n false))
   ([events viewer n hide-rounds?]
@@ -53,7 +53,7 @@
   [world events actor]
   (let [shared (->> (visible-events events actor (count events) true)
                     (remove (fn [{audience :visible-to}]
-                              (and (set? audience) (empty? (disj audience actor :gm)))))
+                              (and (set? audience) (empty? (disj audience actor)))))
                     (take-last 10))]
     (if (seq shared)
       (vec (take-last 10 (str/split-lines (event-lines world shared (narrate/names world)))))

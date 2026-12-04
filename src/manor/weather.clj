@@ -406,9 +406,9 @@
   {:tool (keyword summary-tool-name) :args {:text mock-summary-text}})
 
 (defn summarised
-  "The GM-only event that keeps today's recent weather."
+  "The operator-only event that keeps today's recent weather."
   [date text]
-  {:type :weather/summarised :visible-to :gm :data {:date date :text text}})
+  {:type :weather/summarised :visible-to :operator :data {:date date :text text}})
 
 (defn summary-failed
   "The system event for a day whose recent weather wasn't written: that day

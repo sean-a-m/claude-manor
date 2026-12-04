@@ -33,7 +33,7 @@
              :lacking "mustard"})
 
 (defn- start [& [opts]]
-  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true :gm :off
+  (let [run (e/start-run :hamlet (merge {:llm :mock :test? true
                                          :run-id (str (gensym "find-"))} opts))]
     (e/emit! run (items/init-events supplies))
     run))

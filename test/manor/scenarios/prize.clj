@@ -11,8 +11,7 @@
    :init (fn [_] {:clock {:start "1904-10-15T08:00" :minutes-per-round 30}
                   :state {:winner nil}
                   :agents [{:name "P1" :role :player} {:name "P2" :role :player}]})
-   :roles {:player {:brief "Claim the prize." :spawnable? true}
-           :gm {:brief "Test GM."}}
+   :roles {:player {:brief "Claim the prize."}}
    :actions [{:name :claim
               :roles #{:player}
               :doc "Claim the prize."
@@ -20,4 +19,4 @@
               :effect (fn [_ _ _] [{:type :prize/claimed :visible-to :all}])}]
    :observe (fn [world _] {:winner (get-in world [:state :winner])})
    :schedule :simultaneous
-   :mock-policy (fn [{:keys [role]}] (if (= role :gm) {:tool :done} {:tool :claim}))})
+   :mock-policy (constantly {:tool :claim})})

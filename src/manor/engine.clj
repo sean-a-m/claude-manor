@@ -179,6 +179,7 @@
      :llm-log (store/llm-log)         ; the llm log's open part (manor.io.store)
      :input (atom nil)
      :transcript-at (atom nil)         ; event count when transcript.md was last written
+     :observed-through (atom 0)        ; events the post-commit observers have seen (judges/flush-observers!)
      :exec (java.util.concurrent.ThreadPoolExecutor.
             1 1 0 TimeUnit/MILLISECONDS (java.util.concurrent.LinkedBlockingQueue.))}))
 
@@ -303,11 +304,10 @@
   ([run command args]
    (let [c (or (commands/by-name (commands run) command)
                (throw (ex-info (str "no operator command " (name command) " in this run") {:command command})))]
-     (submit! run #(let [before (count @(:events run))
-                         evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
+     (submit! run #(let [evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
                                    (commands/command-events c @(:world run) args))]
                      (run/emit! run evs)
-                     (judges/check-events-knowledge! run "operator" (subvec @(:events run) before))
+                     (judges/flush-observers! run "operator")
                      evs)))))
 
 ;; Shorthands for the commands most used from code and tests.
@@ -534,6 +534,8 @@
      (store/write-config! dir {:scenario scenario-key :opts (apply dissoc opts :run-id non-data-opts)})
      (init! run)
      (reset! (:transcript-at run) (count @(:events run)))
+     ;; the starting world is set up, not happened: nobody observes it
+     (reset! (:observed-through run) (count @(:events run)))
      run)))
 
 (defn load-run
@@ -549,6 +551,8 @@
      (reset! (:events run) evs)
      (reset! (:world run) (w/replay evs))
      (reset! (:transcript-at run) (count evs))
+     ;; what happened before the load was observed then: never again
+     (reset! (:observed-through run) (count evs))
      run)))
 
 (defn branch-run

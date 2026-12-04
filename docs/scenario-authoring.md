@@ -2909,7 +2909,8 @@ in `:init`:
   and a thing hidden again since isn't learned). A conversation's lines are judged once, at
   its end, all together (`judges/check-conversation-knowledge!`, beside the relations
   update), and not one by one; other words after the action, query or asking that made
-  them (`judges/check-events-knowledge!`), outside the world's lock. Nothing is asked once
+  them (`judges/check-events-knowledge!`, run by `judges/flush-observers!` on every event
+  once), outside the world's lock. Nothing is asked once
   the run's cost limit is reached or when a conversation was cut short; a failed call
   records `:knowledge/failed` (`:system`) and teaches nothing. The mock decider answers 0
   to every question (`knowledge-judge/mock-answers`), so mock runs learn nothing from talk
@@ -2938,10 +2939,11 @@ in `:init`:
   thing's receiver) isn't asked. Bystanders standing in two places (a walk is seen at both
   ends) get a request for each place. Each bystander is described with what they are doing
   (their activity, or `decisions/knowledge/idle.md`). It is checked by
-  `judges/check-events-knowledge!` after an action, a query or an asking, once a round over
-  everything the round emitted before turns (journeys arriving, routines, jobs ending, the
-  tidy judge, the steward, approved bridges, systems, place reviews), and after each operator
-  command, always outside the lock, with the same cost limit and failure handling as talk.
+  `judges/check-events-knowledge!` through `judges/flush-observers!`, which gives it every
+  event once, from a cursor on the run: after an action, a query or an asking, each job as it
+  ends, a turn, once a round over everything else the round emitted before turns (journeys
+  arriving, routines, the tidy judge, the steward, approved bridges, systems, place reviews),
+  at the round's end, and after each operator command, always outside the lock, with the same cost limit and failure handling as talk.
   The default mock answers 0, so mock runs learn nothing by sight.
 
   **What a judged job or act sees, and uncovering** (Phase 3). The scene judge is given the

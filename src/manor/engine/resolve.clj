@@ -9,7 +9,6 @@
             [manor.engine.run :as run]
             [manor.format :as fmt]
             [manor.io.bridge :as bridge]
-            [manor.core.items.work :as item-work]
             [manor.core.occupation :as occupation]
             [manor.recent :as recent]
             [manor.world :as w]))
@@ -61,32 +60,23 @@
 
 (defn- resolve-judged!
   "Have the work judge decide a checked turn-ending action with :judge-job
-  at once, and apply its :on-result. Its :reply is the tool result. A failed judgement still applies, with no verdict.
-  First whether the actor came on a hidden thing in doing it
-  (judges/ask-uncovered), emitted before the act's own events, so it is
-  neither in the reply nor checked as what the act showed others."
+  at once (judges/prepare-job, then judges/apply-job! with its :on-result
+  as the outcome). Its :reply is the tool result. A failed judgement still
+  applies, with no verdict. What the actor came on in doing it is emitted
+  before the act's own events, so it isn't in the reply."
   [run actor action args keep-occupation?]
-  (let [_ (when-not keep-occupation? (stop-interrupted! run actor action))
-        world @(:world run)
+  (when-not keep-occupation? (stop-interrupted! run actor action))
+  (let [world @(:world run)
         {:keys [job work]} ((:judge-job action) world actor args)
-        uncovered (judges/ask-uncovered run world job work)
-        world (:world uncovered)
-        result (select-keys (judges/ask-judge run world job (assoc work :uncovered (:uncovered uncovered))
-                                              (item-work/judged-things world job))
-                            [:verdict :failure :records])
-        _ (judges/emit-uncovered! run uncovered)
-        _ (doseq [record! (:records result)] (record!))
-        result (assoc (dissoc result :records) :job job :work work)
-        before (count @(:events run))
-        _ (run/emit! run (mark-started-alone run @(:world run)
-                                             (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                                   ((:on-result action) @(:world run) actor args result))))
-        emitted (subvec @(:events run) before)
-        reply (reply-text (a/reply action @(:world run) actor args (assoc result :events emitted)))]
-    (when (:verdict result)
-      (judges/update-work-relations! run @(:world run) job (:verdict result)))
-    (judges/check-events-knowledge! run actor emitted)
-    {:ok true :world @(:world run) :reply reply}))
+        prepared (judges/prepare-job run world job work)
+        result (assoc (select-keys prepared [:verdict :failure]) :job job :work work)
+        emitted (judges/apply-job! run job work prepared
+                                   (fn [world]
+                                     (mark-started-alone run world
+                                                         (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
+                                                               ((:on-result action) world actor args result)))))]
+    {:ok true :world @(:world run)
+     :reply (reply-text (a/reply action @(:world run) actor args (assoc result :events emitted)))}))
 
 (defn- admitted
   "Nil if `action` may start: it has no :admission, or its adjudicator
@@ -115,24 +105,21 @@
   and its result has the :reply; a call of it that doesn't end the turn
   (an ordinary thing put down) isn't judged. A turn-ending action with a
   :reply has it as :reply too, made from the world after it (the ruleset's
-  travel). Words heard among the events it made are then checked for a
-  hidden thing disclosed (judges/check-events-knowledge!)."
+  travel). Then the post-commit observers see what it emitted
+  (judges/flush-observers!)."
   [run actor action args keep-occupation?]
   (let [world @(:world run)]
     (if (and (:judge-job action) (a/ends-turn? action world actor args))
       (resolve-judged! run actor action args keep-occupation?)
-      (let [before (count @(:events run))
-            _ (when-not keep-occupation? (stop-interrupted! run actor action))
+      (let [_ (when-not keep-occupation? (stop-interrupted! run actor action))
             events (mark-started-alone run @(:world run) (action-events action @(:world run) actor args))
             _ (run/emit! run events)
             _ (wake-after-moves! run events)
             result (cond-> {:ok true :world @(:world run)}
                      ;; a turn-ending action's own reply (a free one's is made by the turn)
                      (and (:reply action) (a/ends-turn? action world actor args))
-                     (assoc :reply (reply-text (a/reply action @(:world run) actor args))))
-            emitted (subvec @(:events run) before)]
-        (when (seq emitted)
-          (judges/check-events-knowledge! run actor emitted))
+                     (assoc :reply (reply-text (a/reply action @(:world run) actor args))))]
+        (judges/flush-observers! run actor)
         result))))
 
 (defn resolve!
@@ -197,9 +184,9 @@
   an action's :react names answer (manor.engine.ask/run-reactions!).
   With a result, the returned map has :events, the run's events from
   `before` on (the :on-result's and the reactions'), for :ends-turn?.
-  Words heard among the :on-result's events are checked for a hidden thing
-  disclosed (judges/check-events-knowledge!) before the reactions; each
-  reaction's are checked as its answer is applied."
+  The post-commit observers see what the query emitted
+  (judges/flush-observers!) before the reactions, and again at its end
+  (what the answers left, such as an answer not given)."
   ([run actor action args] (run-query! run actor action args false))
   ([run actor action args keep-occupation?] (run-query! run actor action args keep-occupation? nil))
   ([run actor action args keep-occupation? after]
@@ -234,11 +221,11 @@
                  (let [events (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
                                     ((:on-result action) @(:world run) actor args result))]
                    (run/emit! run events)
-                   (wake-after-moves! run events)))
-             applied (subvec @(:events run) before)]
-         ;; the :on-result's own; reactions are checked as each answer is applied
-         (judges/check-events-knowledge! run actor applied)
-         (when (and result after) (after result before))
+                   (wake-after-moves! run events)))]
+         (judges/flush-observers! run actor)
+         (when (and result after)
+           (after result before)
+           (judges/flush-observers! run actor))
          (cond
            (and error (:failure-reply spec)) (assoc res :reply error)
            (and result (:reply action))

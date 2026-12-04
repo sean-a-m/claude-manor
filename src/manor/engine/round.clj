@@ -40,11 +40,15 @@
          (or (nil? busy) (:interrupted-by busy)))))
 
 (defn- run-turn!
-  "`id`'s turn, if it is due now (seat/activate), on the run's thread.
+  "`id`'s turn, if it is due now (seat/activate), on the run's thread, then
+  the post-commit observers on what its end left (a forfeit, an occupation
+  resumed or ended, a conversation's close; judges/flush-observers!).
   Returns its turn state, or nil when it isn't due."
   [run id]
   (when (turn-due? @(:world run) id)
-    (seat/activate run id)))
+    (let [st (seat/activate run id)]
+      (judges/flush-observers! run id)
+      st)))
 
 (defn- run-weather-summary!
   "Write the recent weather once a game day, on its first round, before
@@ -119,8 +123,7 @@
 (defn run-round!
   "Run one full round on the calling thread. Returns pause reasons, if any."
   [run]
-  (let [round (inc (:round @(:world run)))
-        before (count @(:events run))]
+  (let [round (inc (:round @(:world run)))]
     (run/emit! run [{:type :round/started :data {:round round} :visible-to :all}])
     ;; decided before releases, so a worker whose job is due still holds it
     (let [ending (item-work/ending-jobs @(:world run))]
@@ -143,9 +146,9 @@
     (run-systems! run)
     (work/run-place-reviews! run)
     ;; what the round itself changed before anyone's turn (journeys arriving,
-    ;; routines, jobs, tidying, the steward, bridges, systems), seen by
-    ;; whoever was there; turns are checked per action
-    (judges/check-events-knowledge! run :round (subvec @(:events run) before))
+    ;; routines, tidying, the steward, bridges, systems), seen by whoever was
+    ;; there; each job ending was observed as it was applied, turns per action
+    (judges/flush-observers! run :round)
     (review-calendar! run)
     (let [acted (reduce (fn [acted id]
                           (cond-> acted (run-turn! run id) (conj id)))
@@ -159,4 +162,5 @@
           (doseq [id (vec late)]
             (run-turn! run id)))))
     (run/emit! run [{:type :round/ended :data {:round round} :visible-to :all}])
+    (judges/flush-observers! run :round)
     (pause-reasons run)))

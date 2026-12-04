@@ -47,7 +47,6 @@
   [run agent-id]
   {:mode :turn
    :converse (fn [action args] (talk/run-conversation! run agent-id action args))
-   :ask (fn [action args] (ask/run-ask! run agent-id action args (:occupation-policy (turn/mode :turn))))
    :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))})
 
 (defn- activate-llm

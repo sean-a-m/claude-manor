@@ -109,7 +109,8 @@
   only the query's checked projection is returned to its caller. `(recent)`
   gives the caller's own last few narrated lines, for a judge's context;
   `(events)` the run's events so far, for a query that reads what others
-  have seen (each through manor.recent, so by their own visibility).
+  have seen (each through manor.recent, so by their own visibility);
+  `(world)` the live world, for a call that checks again after a model call.
   `(decide who state questions ctx)` asks the run's decision model
   (models/decide!) and gives its checked answers."
   [run actor]
@@ -135,7 +136,8 @@
                (budget!)
                (:answers (models/decide! run who state questions ctx)))
      :recent (fn [] (recent/lines @(:world run) (run/events run) actor))
-     :events (fn [] (run/events run))}))
+     :events (fn [] (run/events run))
+     :world (fn [] @(:world run))}))
 
 
 (defn- judge-job-service
@@ -223,10 +225,10 @@
     (assoc (select-keys ran [:result :error :failure]) :since since)))
 
 (defn- outcome-reply
-  "The call's tool reply from `world` after it: its :reply, given for a
-  :run `outcome` ({:result :events}), and for an old query its result
-  with the :events; else \"ok\" (free), \"done\" (final), the :act's
-  request, or a query's result as JSON."
+  "The call's tool reply from `world` after it: its :reply, given the
+  `outcome` ({:result :events}) for a :run or :react action, and for an
+  old query its result with the :events; else \"ok\" (free), \"done\"
+  (final), the :act's request, or a query's result as JSON."
   [action world actor args {:keys [result events] :as outcome}]
   (let [k (a/kind action)]
     (cond
@@ -234,7 +236,7 @@
       (:query? action) (if (and (:reply action) result)
                          (reply-text (a/reply action world actor args (assoc result :events events)))
                          (fmt/->json result))
-      (and (:reply action) (:run action)) (reply-text (a/reply action world actor args outcome))
+      (and (:reply action) (or (:run action) (:react action))) (reply-text (a/reply action world actor args outcome))
       (:reply action) (reply-text (a/reply action world actor args))
       (= :final k) "done"
       :else "ok")))
@@ -244,11 +246,13 @@
   (a/check, then its :admission) and carry it out. `policy` (default
   :end-on-action) is the turn's occupation policy
   (`apply-occupation-policy!`): a turn-ending call ends an interrupted
-  occupation as :turn-ending, any other as :action. `react` (fn [action
-  args result before], optional) has the people the action's :react
-  names answer a :run's result (manor.engine.ask/run-reactions!); the
+  occupation as :turn-ending, any other as :action (and as :turn-ending
+  after it, if its :ends-turn? says it ended the turn). `react` (fn [action
+  args result before], optional) has the people the action's :react names
+  answer a successful call (manor.engine.ask/run-reactions!); the
   post-commit observers see the call (judges/flush-observers!) before the
-  reactions and again after them.
+  reactions and again after them. A turn-ending :effect call's reply is
+  made before the observers see it.
   Returns {:rejected reason} (a query's check: {:error reason}),
   {:error text :failure reason} (a failed enquiry, with :reply when the
   adjudicator has a :failure-reply), or {:ok true :reply text :ends? bool
@@ -267,9 +271,9 @@
                {:keys [result error failure since]} (carry-out! run actor action args)
                ;; a turn-ending :effect's reply is made before the observers see it, as it always was
                early (when (and final? (not (:run action)) (not error))
-                       (outcome-reply action @(:world run) actor args {}))
+                       (outcome-reply action @(:world run) actor args {:result result :events (subvec @(:events run) since)}))
                _ (judges/flush-observers! run actor)
-               _ (when (and react (:react action) result)
+               _ (when (and react (:react action) (not error))
                    (react action args result since)
                    (judges/flush-observers! run actor))
                events (subvec @(:events run) since)

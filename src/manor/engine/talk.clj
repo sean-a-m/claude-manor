@@ -28,12 +28,12 @@
   (cond-> action (and (= :query (a/kind action)) (nil? (:per-turn action))) (assoc :per-turn 1)))
 
 (defn- extra-speaking-actions
-  "Scenario tools for this line: only available free, query and ask
-  actions, never replacements for the conversation's tools or note; each
-  query at most once."
+  "Scenario tools for this line: only available ones a speaking turn
+  offers (turn/offers?) that don't end the turn, never replacements for
+  the conversation's tools or note; each query at most once."
   [scenario world speaker conv]
   (let [extras (->> ((:speaking-actions scenario (constantly [])) world speaker conv)
-                    (filter #(#{:free :query :ask} (a/kind %)))
+                    (filter #(and (turn/offers? :speaking %) (not (a/ends-turn? %))))
                     (remove #(#{:reply :stay-silent :leave :end-conversation :note :give} (:name %))))]
     (mapv once-per-line (a/available extras world speaker))))
 
@@ -129,12 +129,11 @@
         initiator? (= speaker (:initiator conv))]
     (run/set-status! run update :acting conj speaker)
     (try
-      (let [mode (turn/mode :speaking)
-            ;; a line's max-steps: enough for a few of its extra actions (each
+      (let [;; a line's max-steps: enough for a few of its extra actions (each
             ;; limited by its own :per-turn) and a retry, without letting it spin
             max-steps (turn/max-steps :speaking opts)
             call-opts {:mode :speaking
-                       :ask (fn [action args] (ask/run-ask! run speaker action args (:occupation-policy mode)))}
+                       :react (fn [action args result before] (ask/run-reactions! run speaker action args result before))}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts
                                    (human-context run conv speaker turn))

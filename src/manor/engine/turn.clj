@@ -19,8 +19,8 @@
   a :turn (a stopper's turn of their own within the walker's).
   :max-steps is the model calls allowed (:run: the run's :max-steps).
   :handoffs are the other people's calls it may run within it: :converse
-  (a conversation) and :react (an :ask action's answers, a query's
-  :react). :occupation-policy says what its calls do to an interrupted
+  (a conversation) and :react (the answers of the people an action's
+  :react names). :occupation-policy says what its calls do to an interrupted
   occupation (manor.engine.resolve/apply-occupation-policy!)."
   {:turn {:max-steps :run :handoffs #{:converse :react} :occupation-policy :end-on-action}
    :speaking {:max-steps 10 :handoffs #{:react} :occupation-policy :preserve}
@@ -39,10 +39,11 @@
     (if (= :run n) (:max-steps opts) n)))
 
 (defn handoff
-  "The handoff a call of `action` would be (manor.actions kind :converse
-  is :converse, :ask is :react), or nil."
+  "The handoff a call of `action` is, or nil: :converse for a conversation
+  (manor.actions kind :converse), else the action's :handoff (:react for
+  one whose whole point is others' answers within the turn)."
   [action]
-  (case (a/kind action) :converse :converse :ask :react nil))
+  (if (= :converse (a/kind action)) :converse (:handoff action)))
 
 (defn offers?
   "May a turn in mode `k` offer `action`: it runs no handoff the mode
@@ -70,20 +71,18 @@
 
 (defn handle-call
   "Process one tool call within a turn. A call other than a conversation
-  or an :ask is carried out at once (resolve/execute!); a turn-ending one
-  ends the turn. `converse` (fn [action args])
-  runs a conversation (manor.engine.talk/run-conversation!); it's needed
-  only where a conversation is offered. `ask` (fn [action args]) puts an
-  :ask action to the people it asks (manor.engine.ask/run-ask!). `react`
-  (fn [action args result before]) has the people a query's :react names
-  answer its result (manor.engine.ask/run-reactions!), as execute! takes it; without it, or
+  is carried out at once (resolve/execute!); one that ends the turn ends
+  it. `converse` (fn [action args]) runs a conversation
+  (manor.engine.talk/run-conversation!); it's needed only where a
+  conversation is offered. `react` (fn [action args result before]) has
+  the people an action's :react names answer its call
+  (manor.engine.ask/run-reactions!), as execute! takes it; without it, or
   where the mode allows no :react handoff, nobody reacts. `mode` (a key of
-  `modes`, by default :turn) is the kind of turn: its :occupation-policy says what each
-  accepted call does to an interrupted occupation. A query whose
-  :ends-turn? says so of its result ends the turn as a final does: it is
-  in the turn state's :finals, and the policy applies to it as to a
-  turn-ending action. Returns the updated turn state."
-  [run agent-id by-name {:keys [converse ask react] :as call-opts} st {:keys [id name arguments]}]
+  `modes`, by default :turn) is the kind of turn: its :occupation-policy
+  says what each accepted call does to an interrupted occupation. A call
+  execute! says ends the turn (:ends?) is in the turn state's :finals.
+  Returns the updated turn state."
+  [run agent-id by-name {:keys [converse react] :as call-opts} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)
         {:keys [handoffs] policy :occupation-policy} (mode (:mode call-opts :turn))]
@@ -98,9 +97,8 @@
           spent (reply st (str "rejected: " spent))
           :else
           (case (a/kind action @(:world run) agent-id args)
-            (:converse :ask)
-            (let [run-it (if (= :ask (a/kind action @(:world run) agent-id args)) ask converse)
-                  {:keys [rejected summary]} (run-it action args)]
+            :converse
+            (let [{:keys [rejected summary]} (converse action args)]
               (-> st
                   (update :used conj name)
                   (cond-> (not rejected) (use-up action))

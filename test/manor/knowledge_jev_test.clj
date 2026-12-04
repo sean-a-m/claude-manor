@@ -254,8 +254,10 @@
     (try
       @(e/place! run "tom" "library")
       (let [from (count (e/events run))]
-        (is (:summary (ask/run-ask! run "mrs-ashe" (run/action-named run :ask-along)
-                                    {:who ["tom"] :text "Come, I'll show you the priest hole behind the chimney."})))
+        (is (:ok (resolve/execute! run "mrs-ashe" (run/action-named run :ask-along)
+                                   {:who ["tom"] :text "Come, I'll show you the priest hole behind the chimney."}
+                                   {:react (fn [action args result before]
+                                             (ask/run-reactions! run "mrs-ashe" action args result before))})))
         (is (= 1 (count @seen)))
         (is (contains? (learned run from) ["tom" hole])))
       (finally (e/stop-run run)))))

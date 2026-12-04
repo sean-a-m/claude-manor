@@ -17,7 +17,7 @@
 (defn- conversation-mock
   "`policy`, with speaking turns (ctx :conversation) sent to the scenario's
   :mock-conversation, or else manor.core.conversation/mock-default, and
-  answers to an :ask action (ctx :asked) to its :mock-asked, or else the
+  answers to an asking (ctx :asked) to its :mock-asked, or else the
   answer the asking gives as its :mock."
   [scenario policy]
   (let [converse (:mock-conversation scenario (constantly nil))
@@ -31,8 +31,8 @@
   "The scenario policy handles characters. Work uses :mock-judge (or the
   default); internal adjudication queries use their registered :mock, never
   a live provider; speaking turns in a conversation use :mock-conversation,
-  falling back to manor.core.conversation/mock-default; answers to an :ask
-  action use :mock-asked, falling back to the asking's own :mock; the tidy
+  falling back to manor.core.conversation/mock-default; answers to an
+  asking use :mock-asked, falling back to the asking's own :mock; the tidy
   judge uses :mock-tidy (or manor.judging.tidy/mock-tidy); the recent
   weather gets manor.weather/mock-summary's fixed placeholder. Character
   policies need not know about these calls."

@@ -5,6 +5,7 @@
   a character has just seen."
   (:require [clojure.string :as str]
             [manor.clock :as clock]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.world :as w]))
 
@@ -93,3 +94,15 @@
        (narrated-lines world)
        (take-last n)
        vec))
+
+(defn seen-lines
+  "What `viewer` saw others do in `events`: a line each (unstamped) for
+  those visible to them and not their own, usage and system records left
+  out, named as they know `world` (manor.knowledge/world-for). What an
+  asker saw of the answers they were given."
+  [world events viewer]
+  (let [names (narrate/names (knowledge/world-for world viewer))]
+    (->> events
+         (filter #(w/visible-to? % viewer))
+         (remove #(or (= :llm/usage (:type %)) (= :system (:visible-to %)) (= viewer (:actor %))))
+         (mapv #(narrate/describe % names)))))

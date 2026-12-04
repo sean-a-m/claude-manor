@@ -216,7 +216,7 @@
 
 (defn- refused?
   "Did the engine refuse the call: a `rejected:` reply (the world's answer)
-  or an `error:` one (a query the world refused)? Read from the engine's own
+  or an `error:` one (malformed arguments, an unknown tool, a failed enquiry)? Read from the engine's own
   reply prefixes (manor.engine.turn/handle-call), not from model text."
   [{:keys [content]}]
   (boolean (re-find #"^(rejected|error):" (str content))))

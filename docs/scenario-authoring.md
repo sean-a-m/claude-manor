@@ -326,9 +326,20 @@ answers made, until it names nobody. An asking may carry `:turn {:begun? (fn [ev
 are `:actions` and their own ordinary ones (no conversation, no `:ask` action), under the
 run's `:max-steps`; free actions and queries leave an interrupted
 occupation set aside, and the turn-ending action that ends the answer ends it unless it is
-`carry-on` or `:leaves-occupation?`. An asking's `:mock` may be a function of the mock's ctx. An action marked
+`carry-on` or `:leaves-occupation?` (and an answer given with none resumes it). An asking's `:mock` may be a function of the mock's ctx. An action marked
 `:leaves-occupation? true` doesn't end an interrupted occupation when accepted. `walk` is
 the one so far (a walker stopped on the way; see "Locations").
+
+**Turn modes:** every model or human turn runs in one of four modes, data in
+`manor.engine.turn/modes`: `:turn` (an agent's own turn: the run's `:max-steps`, may run a
+conversation and answers; any accepted action ends an interrupted occupation, a forfeit
+resumes it), `:speaking` (a line: 10 calls, may run answers, never touches an occupation),
+`:answer` (an answer to an asking: 3 calls, nothing runs within it, never touches an
+occupation) and `:reaction-turn` (an answer to an asking with a `:turn`: the run's
+`:max-steps`, nothing runs within it, only its turn-ending action ends an interrupted
+occupation, and none resumes it). The occupation policies are applied by
+`manor.engine.resolve/apply-occupation-policy!`; `carry-on` and `:leaves-occupation?` actions
+never end an occupation.
 
 **A query that ends the turn (`:ends-turn?`):** asked once the query's `:on-result` is applied
 and everyone its `:react` named has answered, with `events` the run's events since; when true
@@ -4236,7 +4247,7 @@ acceptance (phase 2a).
   - `plan-work`, `order-work`, `revise-work`, `accept-work` and `decline-work` are also
     speaking-turn tools (`works/speaking-actions`; ordering only to someone in the conversation
     or oneself). `plan-work` there has `:per-turn` `works/max-open-plans`, so a line may plan a
-    bundle (a line has at most `talk/speaking-line-steps`, 10, model calls). A line's tools are fixed when it starts, so `order-work` is offered on
+    bundle (a line, a `:speaking` turn, has at most 10 model calls; `manor.engine.turn/modes`). A line's tools are fixed when it starts, so `order-work` is offered on
     every line (a plan made earlier on the line can be ordered there); the others only while
     there's something for them to act on.
   - Money as shown: a plan reads "Materials £2, labour £1: estimate £3." (household work:

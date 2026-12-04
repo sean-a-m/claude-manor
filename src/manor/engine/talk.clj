@@ -69,12 +69,6 @@
   (when-let [read (run/action-named run :read)]
     (when ((:available? read (constantly true)) world speaker) read)))
 
-(def ^:private speaking-line-steps
-  "Model calls for one line: enough for a few of the line's extra actions
-  (each limited by its own :per-turn) and a retry, without letting a line
-  spin."
-  10)
-
 (defn- speaking-reminder
   "The reminder before a speaking turn's last call."
   [world max-steps st calls-made actions]
@@ -135,8 +129,12 @@
         initiator? (= speaker (:initiator conv))]
     (run/set-status! run update :acting conj speaker)
     (try
-      (let [call-opts {:ask (fn [action args] (ask/run-ask! run speaker action args true))
-                       :keep-occupation? true}
+      (let [mode (turn/mode :speaking)
+            ;; a line's max-steps: enough for a few of its extra actions (each
+            ;; limited by its own :per-turn) and a retry, without letting it spin
+            max-steps (turn/max-steps :speaking opts)
+            call-opts {:mode :speaking
+                       :ask (fn [action args] (ask/run-ask! run speaker action args (:occupation-policy mode)))}
             st (if (= :human (:controller (w/agent world speaker)))
                  (turn/human-calls run speaker (constantly actions) call-opts
                                    (human-context run conv speaker turn))
@@ -145,10 +143,10 @@
                                   :messages (prompt/conversation-messages scenario world @(:events run) speaker opts conv
                                                                           (assoc turn :extra-actions extra-actions))
                                   :actions actions
-                                  :max-steps speaking-line-steps
+                                  :max-steps max-steps
                                   ;; models often write the line as plain text, not as a reply
                                   :call-opts (assoc call-opts :text-as (when (physical/can? world speaker :speech) "reply"))
-                                  :remind (partial speaking-reminder world speaking-line-steps)
+                                  :remind (partial speaking-reminder world max-steps)
                                   :ctx {:role (:role (w/agent world speaker))
                                         :conversation (assoc (select-keys conv [:id :initiator :members])
                                                              :pass (:pass turn) :final? (boolean (:final? turn)))}
@@ -238,7 +236,8 @@
   (let [world @(:world run)]
     (if-let [reason (a/check action world actor args)]
       {:rejected reason}
-      (let [_ (resolve/stop-interrupted! run actor action)
+      (let [;; only an agent's own turn hands off to a conversation (manor.engine.turn/modes)
+            _ (resolve/apply-occupation-policy! run actor (:occupation-policy (turn/mode :turn)) :action action)
             conv (start-conversation! run actor with text)
             ending (converse! run conv)]
         (run/emit! run [(conversation/ended @(:world run) conv ending)])

@@ -21,10 +21,8 @@
             [jsonista.core :as json]
             [manor.actions :as a]
             [manor.engine :as e]
-            [manor.engine.ask :as ask]
             [manor.engine.plain :as plain]
             [manor.engine.seat :as seat]
-            [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
             [manor.format :as fmt]
             [manor.io.clients :as clients]
@@ -62,10 +60,10 @@
 ;; Making a situation
 
 (defn- turn-opts
-  "The call options `turn/handle-call` takes, as a seat's turn makes them."
+  "The call options `turn/handle-call` takes, as a seat's turn makes them,
+  but with nobody reacting."
   [run agent-id]
-  {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
-   :ask (fn [action args] (ask/run-ask! run agent-id action args))})
+  (dissoc (seat/turn-call-opts run agent-id) :react))
 
 (defn- actions-of [run agent-id]
   (seat/turn-actions run @(:world run) agent-id))

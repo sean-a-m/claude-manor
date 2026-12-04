@@ -11,9 +11,9 @@
             [manor.engine.turn :as turn]
             [manor.core.goals :as goals]
             [manor.core.journal :as journal]
-            [manor.core.occupation :as occupation]
             [manor.core.positions :as positions]
             [manor.engine.prompt :as prompt]
+            [manor.engine.resolve :as resolve]
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -40,6 +40,16 @@
   {:journal-due? (boolean (and (some #(= :journal (:name %)) actions)
                                (journal/due? snapshot agent-id (:journal-at opts))))})
 
+(defn turn-call-opts
+  "The call options of `agent-id`'s own turn (turn/handle-call): the
+  :turn mode, and its handoffs, a conversation and the answers of the
+  people an action asks or names."
+  [run agent-id]
+  {:mode :turn
+   :converse (fn [action args] (talk/run-conversation! run agent-id action args))
+   :ask (fn [action args] (ask/run-ask! run agent-id action args (:occupation-policy (turn/mode :turn))))
+   :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))})
+
 (defn- activate-llm
   "A model seat's turn: its calls with tools (turn/run-calls), or on the
   plain interface its text, made into calls by the interpreter
@@ -54,12 +64,10 @@
         for-agent #(-> (knowledge/world-for % agent-id)
                        (prompts/for-audience (if plain? :plain :tools))
                        (prompt/with-calls-mode (when plain? (plain/calls-mode opts))))
-        max-steps (:max-steps opts)
+        max-steps (turn/max-steps :turn opts)
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)
-        call-opts {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
-                   :ask (fn [action args] (ask/run-ask! run agent-id action args))
-                   :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
+        call-opts (turn-call-opts run agent-id)
         remind (fn [st calls-made next-actions]
                  (when (empty? (:finals st))
                    (let [world (for-agent @(:world run))]
@@ -96,10 +104,14 @@
   [run agent-id]
   (turn/human-calls run agent-id
                     #(turn-actions run @(:world run) agent-id)
-                    {:converse (fn [action args] (talk/run-conversation! run agent-id action args))
-                     :ask (fn [action args] (ask/run-ask! run agent-id action args))
-                     :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
+                    (turn-call-opts run agent-id)
                     nil))
+
+(defn- forfeit-occupation!
+  "A forfeited turn's occupation policy (turn/modes :turn): an occupation
+  set aside resumes."
+  [run agent-id]
+  (resolve/apply-occupation-policy! run agent-id (:occupation-policy (turn/mode :turn)) :forfeit nil))
 
 (defn activate
   "One agent's turn, begun on the world as it is now. Never throws:
@@ -116,16 +128,14 @@
       (when (empty? (:finals st))
         (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
                          :data {:reason "no valid action taken"}}])
-        (when (:interrupted-by (w/busy @(:world run) agent-id))
-          (run/emit! run [(occupation/resume @(:world run) agent-id)])))
+        (forfeit-occupation! run agent-id))
       (assoc st :agent-id agent-id))
     (catch Throwable t
       (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
                        :data {:reason "the turn failed"}}
                       {:type :run/pause-requested :visible-to :system
                        :data {:reason (str "error during " agent-id "'s turn: " (ex-message t))}}])
-      (when (:interrupted-by (w/busy @(:world run) agent-id))
-        (run/emit! run [(occupation/resume @(:world run) agent-id)]))
+      (forfeit-occupation! run agent-id)
       {:agent-id agent-id :finals []})
     (finally
       (run/set-status! run update :acting disj agent-id))))

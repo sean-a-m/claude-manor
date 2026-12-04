@@ -24,23 +24,21 @@
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.engine.turn :as turn]
-            [manor.core.occupation :as occupation]
             [manor.core.positions :as positions]
             [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.world :as w]))
 
-(def ^:private max-steps "Model calls for one answer, retries included." 3)
-
 (defn- own-tools
   "`asked`'s ordinary tools on the live world as they know it, as a turn of
   their own would have them, without what runs other people's calls within
-  it (a conversation, an :ask action)."
+  it (a conversation, an :ask action): the handoffs a :reaction-turn
+  doesn't allow (manor.engine.turn/modes)."
   [run asked]
   (let [world (knowledge/world-for @(:world run) asked)]
     (->> (a/available (a/for-role (:actions run) (:role (w/agent world asked)) (positions/capabilities world asked))
                       world asked)
-         (remove #(#{:converse :ask} (a/kind %))))))
+         (filter #(turn/offers? :reaction-turn %)))))
 
 (defn- tools-now
   "The tools `asked` has at this point of answering `asking`, begun when
@@ -55,23 +53,25 @@
     (vec (vals (reduce (fn [m action] (if (contains? m (:name action)) m (assoc m (:name action) action)))
                        (array-map) tools)))))
 
+(defn- answer-mode
+  "The turn mode `asking` is answered in (manor.engine.turn/modes): an
+  :answer, or with a :turn a :reaction-turn from its first call, so the
+  answer has the run's step limit and its turn-ending action decides an
+  occupation set aside, as on the asked person's own turn."
+  [{:keys [turn]}]
+  (if turn :reaction-turn :answer))
+
 (defn- answers
   "The turn state of `asked`'s answer to `asking`, put by `asker`'s
-  `action`: a human's from the panel, a model's from a short request. An
-  asking with a :turn is answered as a turn of the asked person's own is,
-  with the run's step limit, but an occupation set aside stays
-  set aside through free actions and queries (speaking, looking): only the
-  turn-ending action decides it, ending it unless it is carry-on or leaves
-  the occupation be."
-  [run asker action {asked :of :keys [closing mock turn] :as asking}]
+  `action`: a human's from the panel, a model's from a short request, in
+  the asking's mode (`answer-mode`)."
+  [run asker action {asked :of :keys [closing mock] :as asking}]
   (let [world @(:world run)
         start (count @(:events run))
         tools #(tools-now run asking start)
         opts (:opts run)
-        call-opts {;; free actions and queries never end an occupation here; in a
-                   ;; :turn a turn-ending action does, as on their own turn
-                   :keep-occupation? true
-                   :final-keeps-occupation? (not turn)}]
+        mode (answer-mode asking)
+        call-opts {:mode mode}]
     (if (= :human (:controller (w/agent world asked)))
       (turn/human-calls run asked tools call-opts closing)
       (turn/run-calls run asked
@@ -79,7 +79,7 @@
                        :messages (prompt/asked-messages (:scenario run) world @(:events run) asked opts closing)
                        :actions (tools)
                        :refresh-actions tools
-                       :max-steps (if turn (:max-steps opts) max-steps)
+                       :max-steps (turn/max-steps mode opts)
                        :call-opts call-opts
                        :remind (constantly nil)
                        :ctx {:role (:role (w/agent world asked))
@@ -87,12 +87,11 @@
                        :log {:asked {:by asker :action (name (:name action))}}}))))
 
 (defn- resume-left-off!
-  "Someone whose answer was a :turn of their own and ended with their
-  occupation set aside and nothing done goes back to it, as after a
-  forfeited turn."
-  [run {asked :of :keys [turn]}]
-  (when (and turn (:interrupted-by (w/busy @(:world run) asked)))
-    (run/emit! run [(occupation/resume @(:world run) asked)])))
+  "Someone who gave no answer is treated as forfeiting it: under a
+  :reaction-turn's policy an occupation set aside resumes; an :answer's
+  leaves it be."
+  [run {asked :of :as asking}]
+  (resolve/apply-occupation-policy! run asked (:occupation-policy (turn/mode (answer-mode asking))) :forfeit nil))
 
 (defn- answer!
   "Have the person `asking` names answer it. With no answer (none given in
@@ -127,15 +126,16 @@
 (defn run-ask!
   "Carry out `actor`'s :ask `action`: its effect (the asking), then each
   answer in turn. Returns {:rejected reason} or {:summary text}, the tool
-  reply: what the asker saw of the answers. With `keep-occupation?` (a line
-  in a conversation) the asker's interrupted occupation goes on. The
+  reply: what the asker saw of the answers. `policy` (default
+  :end-on-action) is the asker's turn's occupation policy (a line in a
+  conversation: :preserve, so their interrupted occupation goes on). The
   post-commit observers see the asking (judges/flush-observers!) before
   anyone answers, and what the answers left at the end."
-  ([run actor action args] (run-ask! run actor action args false))
-  ([run actor action args keep-occupation?]
+  ([run actor action args] (run-ask! run actor action args :end-on-action))
+  ([run actor action args policy]
    (if-let [reason (a/check action @(:world run) actor args)]
      {:rejected reason}
-     (let [_ (when-not keep-occupation? (resolve/stop-interrupted! run actor action))
+     (let [_ (resolve/apply-occupation-policy! run actor policy :action action)
            world @(:world run)
            askings ((:ask action) world actor args)
            _ (run/emit! run (a/effect-events action world actor args))

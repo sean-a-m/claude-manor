@@ -252,7 +252,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
   engine.clj     the engine's interface: start/load/branch runs, run control, operator commands (command!)
   engine/        its parts, lowest first: prompt (agent requests; agent-view), run (the run's state, emit!),
                  commands (the operator's commands as data), models (making and recording model calls), judges
-                 (checked narrow calls), resolve (applying actions and queries), turn (a turn's tool-call loop),
+                 (checked narrow calls), resolve (applying actions and queries; occupation policies), turn (a turn's tool-call loop;
+                 the four turn modes),
                  ask (answers within the asker's turn, :react), talk (conversations), seat (one seat's turn),
                  plain (the plain interface's interpreter), work (tidy pass, jobs ending, steward), round,
                  mock (the free model and decider of a :mock run)

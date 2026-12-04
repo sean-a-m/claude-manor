@@ -96,6 +96,9 @@ The agent gets a fresh prompt and its role's tools, then loops for up to `:max-s
   turn-ending action yet is reminded after its second call and before its last
 - an interrupted agent (roused while busy) takes this turn to decide: `carry-on` keeps the
   occupation, anything else ends it before the action applies
+- each turn runs in one of four modes (`manor.engine.turn/modes`: `:turn`, `:speaking`,
+  `:answer`, `:reaction-turn`), data giving its step limit, what may run within it
+  (conversations, answers) and its occupation policy (`resolve/apply-occupation-policy!`)
 
 ## Writing a scenario
 

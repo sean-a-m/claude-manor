@@ -33,6 +33,26 @@
     (when-let [by (:interrupted-by (w/busy @(:world run) actor))]
       (run/emit! run [(occupation/free @(:world run) actor by)]))))
 
+(defn apply-occupation-policy!
+  "What `moment` of a turn under occupation `policy` (a turn mode's
+  :occupation-policy, manor.engine.turn/modes) does to `actor`'s
+  interrupted occupation. `moment` is :action (an accepted action that
+  doesn't end the turn), :turn-ending (an accepted one that does) or
+  :forfeit (the turn ended with none; `action` is then nil).
+  :end-on-action: any accepted action ends it (`stop-interrupted!`: not
+  carry-on, nor one with :leaves-occupation?); a forfeit resumes it.
+  :end-on-final: only a turn-ending action ends it, as above; a forfeit
+  resumes it. :preserve: nothing touches it."
+  [run actor policy moment action]
+  (case policy
+    :preserve nil
+    (:end-on-action :end-on-final)
+    (case moment
+      :forfeit (when (:interrupted-by (w/busy @(:world run) actor))
+                 (run/emit! run [(occupation/resume @(:world run) actor)]))
+      :action (when (= :end-on-action policy) (stop-interrupted! run actor action))
+      :turn-ending (stop-interrupted! run actor action))))
+
 (defn- mark-started-alone
   "Mark occupations agents start where the scenario's :hibernate would
   already put them out of play (nobody near) with :started-alone?, so they
@@ -64,8 +84,8 @@
   as the outcome). Its :reply is the tool result. A failed judgement still
   applies, with no verdict. What the actor came on in doing it is emitted
   before the act's own events, so it isn't in the reply."
-  [run actor action args keep-occupation?]
-  (when-not keep-occupation? (stop-interrupted! run actor action))
+  [run actor action args policy]
+  (apply-occupation-policy! run actor policy :turn-ending action)
   (let [world @(:world run)
         {:keys [job work]} ((:judge-job action) world actor args)
         prepared (judges/prepare-job run world job work)
@@ -99,25 +119,25 @@
 
 (defn- apply-action!
   "Apply a checked, admitted action. Returns {:ok true :world world-after}.
-  With `keep-occupation?` (a speaking turn in a conversation) an
-  interrupted occupation goes on: the agent still decides on their own
-  turn. An action with :judge-job is judged first (see `resolve-judged!`),
+  `policy` (an occupation policy, `apply-occupation-policy!`) says whether
+  it ends an interrupted occupation first. An action with :judge-job is judged first (see `resolve-judged!`),
   and its result has the :reply; a call of it that doesn't end the turn
   (an ordinary thing put down) isn't judged. A turn-ending action with a
   :reply has it as :reply too, made from the world after it (the ruleset's
   travel). Then the post-commit observers see what it emitted
   (judges/flush-observers!)."
-  [run actor action args keep-occupation?]
-  (let [world @(:world run)]
-    (if (and (:judge-job action) (a/ends-turn? action world actor args))
-      (resolve-judged! run actor action args keep-occupation?)
-      (let [_ (when-not keep-occupation? (stop-interrupted! run actor action))
+  [run actor action args policy]
+  (let [world @(:world run)
+        ends? (a/ends-turn? action world actor args)]
+    (if (and (:judge-job action) ends?)
+      (resolve-judged! run actor action args policy)
+      (let [_ (apply-occupation-policy! run actor policy (if ends? :turn-ending :action) action)
             events (mark-started-alone run @(:world run) (action-events action @(:world run) actor args))
             _ (run/emit! run events)
             _ (wake-after-moves! run events)
             result (cond-> {:ok true :world @(:world run)}
                      ;; a turn-ending action's own reply (a free one's is made by the turn)
-                     (and (:reply action) (a/ends-turn? action world actor args))
+                     (and (:reply action) ends?)
                      (assoc :reply (reply-text (a/reply action @(:world run) actor args))))]
         (judges/flush-observers! run actor)
         result))))
@@ -126,13 +146,15 @@
   "Check an action against the current world, then its :admission, and
   apply it. Returns {:ok true :world world-after} (with :reply for some
   turn-ending actions, see `apply-action!`) or {:rejected reason}.
-  Rejections leave any existing occupation intact."
-  ([run actor action args] (resolve! run actor action args false))
-  ([run actor action args keep-occupation?]
+  `policy` (default :end-on-action, an agent's own turn) is the turn's
+  occupation policy (`apply-occupation-policy!`). Rejections leave any
+  existing occupation intact."
+  ([run actor action args] (resolve! run actor action args :end-on-action))
+  ([run actor action args policy]
    (if-let [reason (or (a/check action @(:world run) actor args)
                        (admitted run actor action args))]
      {:rejected reason}
-     (apply-action! run actor action args keep-occupation?))))
+     (apply-action! run actor action args policy))))
 
 (defn free-reply
   "The tool result for an accepted free action: its :reply (a string as is,
@@ -178,7 +200,9 @@
 (defn run-query!
   "Run a bridge or internal adjudication query during a turn. Only checked
   adjudication results reach :on-result; technical failures have no effects.
-  Speaking-turn queries keep the caller's occupation, even if interrupted.
+  `policy` (default :end-on-action) is the turn's occupation policy
+  (`apply-occupation-policy!`), applied to it as to an action that doesn't
+  end the turn (one whose :ends-turn? says so is handled by the turn).
   `after` (fn [result before], optional) is called once the :on-result's
   events are recorded and before the :reply is made, with the count of the run's events `before` them: where the people
   an action's :react names answer (manor.engine.ask/run-reactions!).
@@ -187,13 +211,13 @@
   The post-commit observers see what the query emitted
   (judges/flush-observers!) before the reactions, and again at its end
   (what the answers left, such as an answer not given)."
-  ([run actor action args] (run-query! run actor action args false))
-  ([run actor action args keep-occupation?] (run-query! run actor action args keep-occupation? nil))
-  ([run actor action args keep-occupation? after]
+  ([run actor action args] (run-query! run actor action args :end-on-action))
+  ([run actor action args policy] (run-query! run actor action args policy nil))
+  ([run actor action args policy after]
    (let [world @(:world run)]
      (if-let [reason (a/check action world actor args)]
        {:error reason}
-       (let [_ (when-not keep-occupation? (stop-interrupted! run actor action))
+       (let [_ (apply-occupation-policy! run actor policy :action action)
              world @(:world run)
              task (:adjudicate action)
              spec (get-in run [:scenario :adjudicators task])

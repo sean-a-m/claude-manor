@@ -13,6 +13,7 @@
             [manor.clock :as clock]
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
+            [manor.knowledge :as knowledge]
             [manor.core.positions :as positions]
             [manor.core.purchases :as purchases]
             [manor.core.space :as space]
@@ -251,6 +252,15 @@
              "If you meant to buy, ask whoever is selling here to quote, then use buy"))
       (when-not (and (w/active? world for) (space/together? world clerk for))
         "the customer must be an active character present with you")))
+
+(defmethod knowledge/subjects :shop/goods-quoted [{:keys [data]}]
+  (concat (knowledge/typed :location [(:location data) (get-in data [:deliver :to])])
+          (when (= :thing (get-in data [:supply :kind])) (knowledge/typed :item [(get-in data [:supply :id])]))))
+
+(defmethod knowledge/subjects :shop/bought [{:keys [data]}]
+  (concat (knowledge/typed :location [(:location data)])
+          (knowledge/typed :item [(:item-id data)])
+          (when (= :thing (get-in data [:supply :kind])) (knowledge/typed :item [(get-in data [:supply :id])]))))
 
 (defmethod w/apply-event :shop/goods-quoted [world {:keys [data]}]
   (assoc-in world [:state :quotes (:id data)] data))

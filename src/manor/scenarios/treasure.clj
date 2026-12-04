@@ -1,6 +1,7 @@
 (ns manor.scenarios.treasure
   "Example scenario: explorers search a small map for one buried treasure."
   (:require [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as narrate]
             [manor.rng :as rng]
             [manor.world :as w]))
@@ -10,6 +11,8 @@
 (defmethod w/apply-event :treasure/dug [world {:keys [actor data]}]
   (cond-> (update-in world [:state :dug-by actor] (fnil conj #{}) (:at data))
     (:found? data) (assoc-in [:state :found-by] actor)))
+
+(defmethod knowledge/subjects :treasure/dug [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod w/apply-event :treasure/nightfall [world _]
   (update-in world [:state :nights] inc))

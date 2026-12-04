@@ -7,6 +7,7 @@
             [manor.format :as fmt]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.settings :as settings]
@@ -88,6 +89,10 @@
   (cond-> (-> world (update-in [:state :accounts (:account data)] - (:price data))
               (update-in [:state :works] conj (select-keys data [:plan-id :room :name :domain :due :connects-to :by])))
     (:payee data) (update-in [:state :accounts (:payee data)] (fnil + 0) (:fee data))))
+(defmethod knowledge/subjects :building/plans-drawn [{:keys [data]}]
+  (knowledge/typed :location (get-in data [:plan :connects-to])))
+(doseq [t [:building/commissioned :building/works-completed]]
+  (defmethod knowledge/subjects t [{:keys [data]}] (knowledge/typed :location (cons (:room data) (:connects-to data)))))
 (defmethod w/apply-event :building/works-completed [world {:keys [data]}]
   (-> world (update-in [:state :works] #(vec (remove (fn [work] (= (:room data) (:room work))) %)))
       (update-in [:state :plans (:plan-id data)] assoc :built? true :room (:room data))))

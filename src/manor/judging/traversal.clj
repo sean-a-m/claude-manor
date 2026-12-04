@@ -472,6 +472,11 @@
 ;; seen as a move is; the one who stopped the walker always knows
 (defmethod w/perceived-by :traversal/stopped [_] :sight)
 (defmethod w/done-to :traversal/stopped [{:keys [data]}] (some-> (:by data) vector))
+(defmethod knowledge/subjects :traversal/stopped [{:keys [data]}]
+  (knowledge/typed :location [(:at data) (:beyond data) (:to data)]))
+
+(doseq [t [:traversal/let-pass :traversal/kept :traversal/held]]
+  (defmethod knowledge/subjects t [{:keys [data]}] (knowledge/typed :location [(:at data)])))
 
 (defmethod narrate/describe :traversal/stopped [event names]
   (narrate/render names (stopped-template "traversal/stopped" event) (stopped-params event names)))

@@ -18,16 +18,16 @@
   mock's answers and the failure event. The engine (manor.engine.judges)
   makes the call.
 
-  Who heard a line is its recorded :visible-to (manor.core.physical's
-  perception filter has already left out whoever couldn't hear it), less
-  whoever is asleep or out of play, which that filter doesn't cover. Nothing
+  Who heard a line or saw a sight is settled by manor.core.audience: its
+  recorded :visible-to (whoever couldn't perceive it already left out at
+  emit!), less whoever isn't attending now (asleep, out of play). Nothing
   is asked unless someone who spoke knows a hidden subject that someone who
   heard them doesn't: two people who don't know, two who both know, or a
   world with nothing hidden make no call."
   (:require [clojure.string :as str]
             [manor.core.conversation :as conversation]
+            [manor.core.audience :as audience]
             [manor.core.items :as items]
-            [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
@@ -67,14 +67,6 @@
 
 (defn- and-list [xs]
   (if (next xs) (str (str/join ", " (butlast xs)) " and " (last xs)) (first xs)))
-
-(defn- attending?
-  "Can `id` take in what they heard or saw: an active person, not asleep and not out of play."
-  [world id]
-  (let [a (w/agent world id)]
-    (and a (w/active? world id)
-         (not (occupation/asleep? world id))
-         (not (occupation/hibernating? world id)))))
 
 (defn- audience
   "Everyone who heard or saw any of `lines`, by their recorded :visible-to,
@@ -143,7 +135,7 @@
                         (heard id)))
           groups (for [subject (sort (keys (:hidden world)))
                        :when (knowledge/describe-subject world subject)
-                       ids (in-groups heard (filter #(and (attending? world %)
+                       ids (in-groups heard (filter #(and (audience/attending? world %)
                                                           (not (knowledge/knows? world % subject))
                                                           (told? % subject))
                                                     aud))]
@@ -194,7 +186,7 @@
   [world {reader :actor :as event}]
   (let [it (items/item world (get-in event [:data :item]))
         lines (when it (read-lines world it))
-        subjects (when (and (seq (:hidden world)) (seq lines) (attending? world reader))
+        subjects (when (and (seq (:hidden world)) (seq lines) (audience/attending? world reader))
                    (vec (for [subject (sort (keys (:hidden world)))
                               :when (and (not (knowledge/knows? world reader subject))
                                          (knowledge/describe-subject world subject))]
@@ -234,15 +226,13 @@
            events))
 
 (defn- bystander?
-  "Could `id`, in `event`'s audience, have seen it: not its actor, able to
-  take it in, and able to see. The emit! perception filter already leaves
-  the blind out of sight events, :agent/moved among them, but it keeps
-  whoever an event is done to (w/done-to), and this request may be built
-  on events that never passed through it; so sight is checked here too."
-  [world event id]
-  (and (not= id (:actor event))
-       (attending? world id)
-       (physical/can? world id :sight)))
+  "Could `id`, an onlooker of `event` (manor.core.audience/onlookers), have
+  seen it: able to see. The emit! perception filter already leaves the
+  blind out of sight events, but it keeps whoever an event is done to
+  (w/done-to), and this request may be built on events that never passed
+  through it; so sight is checked here too."
+  [world id]
+  (physical/can? world id :sight))
 
 (defn- doing
   "What `id` is doing now, for a decision model: their activity, or the
@@ -300,10 +290,10 @@
   [world event]
   (when (set? (:visible-to event))
     (let [subjects (filter #(knowledge/describe-subject world %) (knowledge/subjects-involved world event))
-          ids (filter #(bystander? world event %) (map :id (w/active-agents world)))
+          ids (filter #(bystander? world %) (audience/onlookers world event))
           pairs (for [subject subjects
                       id ids
-                      :when (and (w/visible-to? event id) (not (knowledge/knows? world id subject)))]
+                      :when (not (knowledge/knows? world id subject))]
                   [subject id])]
       (when (seq pairs)
         (vec (for [group (in-groups #(space/location-of world (second %)) pairs)]
@@ -393,9 +383,7 @@
   [world job work]
   (let [actor (:actor job)
         subjects (when (and (seq (:hidden world))
-                            (attending? world actor)
-                            (not (w/dead? world actor))
-                            (not (physical/unconscious? world actor)))
+                            (audience/attending? world actor))
                    (uncovered-candidates world job))]
     (when (seq subjects)
       (let [worker (who world actor)

@@ -66,6 +66,7 @@
       (and to (heard-by to) (physical/can? world to :hearing) (answers-calls? world to)) (conj (occupation/interrupt world to actor)))))
 
 (defmethod w/perceived-by :agent/called [_] :hearing)
+(defmethod knowledge/subjects :agent/called [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod narrate/describe :agent/called [{:keys [actor data]} names]
   (str (narrate/who names actor) " calls" (when-let [to (:to data)] (str " for " (narrate/who names to)))

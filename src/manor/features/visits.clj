@@ -28,6 +28,7 @@
             [manor.core.spawn :as spawn]
             [manor.core.visitors :as visitors]
             [manor.features.visits.judge :as judge]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w])
@@ -284,6 +285,7 @@
 (doseq [t [:visits/posted :visits/entrusted :visits/arrived]]
   (defmethod w/perceived-by t [_] :sight))
 (defmethod w/perceived-by :visits/invited [_] :hearing)
+(defmethod knowledge/subjects :visits/arrived [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 (defmethod w/done-to :visits/arrived [{:keys [data]}] [(:guest data)])
 
 (defn- channel-event

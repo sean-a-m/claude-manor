@@ -25,6 +25,7 @@
             [malli.core :as m]
             [malli.error :as me]
             [manor.clock :as clock]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -252,28 +253,6 @@
                   minutes (assoc :until (until-round world minutes)))])))
 
 ;; ---------------------------------------------------------------------------
-;; Perception: who of an event's audience perceives it
-
-(defn- perceives? [world id sense done-to]
-  (and (not (unconscious? world id))
-       (or (nil? sense) (contains? done-to id) (can? world id sense))))
-
-(defn perceivable
-  "`event` with its audience, when that's a set of ids, left without those
-  who can't perceive it: anyone unconscious, and those lacking the sense its
-  type is perceived by (w/perceived-by), except the people it was done to
-  (w/done-to). The actor is always kept. :all, :operator and :system are left
-  alone. `run/emit!` applies it before stamping, so the stored audience is
-  the trimmed one."
-  [world event]
-  (let [v (:visible-to event)]
-    (if (set? v)
-      (let [sense (w/perceived-by event)
-            done-to (set (w/done-to event))]
-        (assoc event :visible-to (set (filter #(or (= % (:actor event)) (perceives? world % sense done-to)) v))))
-      event)))
-
-;; ---------------------------------------------------------------------------
 ;; Muffled speech
 
 (defn spoken
@@ -292,6 +271,7 @@
     [event]))
 
 (defmethod w/perceived-by :person/muffled [_] :hearing)
+(defmethod knowledge/subjects :person/muffled [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod n/describe :person/muffled [{:keys [actor data]} names]
   (case (:sound data)

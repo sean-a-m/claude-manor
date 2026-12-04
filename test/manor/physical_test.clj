@@ -22,6 +22,7 @@
             [manor.judging.steward :as item-steward]
             [manor.core.items.views :as item-views]
             [manor.core.items.work :as item-work]
+            [manor.core.audience :as audience]
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as changes]
             [manor.core.space :as space]
@@ -378,7 +379,7 @@
   (let [world (e/world (doto (start) e/stop-run))
         moved {:type :agent/moved :actor "slade" :visible-to #{"slade" "ivy" "will"}}
         said {:type :agent/said :actor "slade" :visible-to #{"slade" "ivy" "mrs-bell"}}
-        trimmed #(:visible-to (physical/perceivable world %))]
+        trimmed #(:visible-to (audience/perceivable world %))]
     (is (= #{"slade" "will"} (trimmed moved)) "the blindfolded don't see")
     (is (= #{"slade" "ivy"} (trimmed said)) "but hear, and the unconscious get nothing")
     (is (= #{"ivy"} (trimmed (assoc moved :actor "ivy" :visible-to #{"ivy"}))) "the actor is always kept")
@@ -414,7 +415,7 @@
             (is (= (when affected? ["ivy"]) (w/done-to done)))
             (is (= affected? (contains? (:data done) :on)))
             (is (= (if affected? #{"slade" "ivy"} #{"slade"})
-                   (:visible-to (physical/perceivable world done)))))))
+                   (:visible-to (audience/perceivable world done)))))))
       (finally (e/stop-run run)))))
 
 (deftest a-mock-night-replays
@@ -656,7 +657,7 @@
         (is (not (contains? (:visible-to (last (of-type run :agent/moved))) "ivy")))
         (is (nil? (get-in (e/world run) [:seen "ivy" "slade"])) "nor does she remember seeing him go")
         (is (= "dining-room" (get-in (e/world run) [:seen "slade" "ivy" :place])))
-        (is (= #{"slade" "ivy"} (:visible-to (physical/perceivable (e/world run)
+        (is (= #{"slade" "ivy"} (:visible-to (audience/perceivable (e/world run)
                                                                   {:type :item/taken :actor "slade" :visible-to #{"slade" "ivy"}
                                                                    :data {:item "sack" :from-person "ivy"}})))
             "having something taken from her she knows"))

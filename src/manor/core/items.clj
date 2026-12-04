@@ -644,11 +644,52 @@
 (doseq [t [:item/taken :item/put-down :item/put-in :item/given :item/found :item/not-found]]
   (defmethod w/perceived-by t [_] :sight))
 
+(defn- change-subjects
+  "The places and things a list of aspect changes names ({:item} or {:place};
+  a person's or a record's change names none)."
+  [changes]
+  (concat (knowledge/typed :item (map :item changes))
+          (knowledge/typed :location (map :place changes))))
+
+;; What each item event names (manor.knowledge/subjects): the thing moved,
+;; where from and where to
+(defmethod knowledge/subjects :item/taken [{:keys [data]}]
+  (concat (knowledge/typed :item [(:item data) (:from-item data)])
+          (knowledge/typed :location [(:from-place data)])))
+
+(defmethod knowledge/subjects :item/put-down [{:keys [data]}]
+  (concat (knowledge/typed :item [(:item data)]) (knowledge/typed :location [(:place data)])))
+
+(defmethod knowledge/subjects :item/put-in [{:keys [data]}]
+  (knowledge/typed :item [(:item data) (:into data)]))
+
+(defmethod knowledge/subjects :item/given [{:keys [data]}]
+  (knowledge/typed :item [(:item data) (:from-item data)]))
+
+(defmethod knowledge/subjects :item/found [{:keys [data]}]
+  (let [it (:item data)]
+    (concat (knowledge/typed :item [(:id it) (:in it) (:from data) (:drawn-from it)])
+            (knowledge/typed :location [(:place data) (:place it)])
+            (change-subjects (:changes data)))))
+
+(defmethod knowledge/subjects :item/not-found [{:keys [data]}]
+  (concat (knowledge/typed :item (cons (:from data) (:existing data)))
+          (knowledge/typed :location [(:place data)])))
+
+(defmethod knowledge/subjects :item/added [{{it :item} :data}]
+  (concat (knowledge/typed :item [(:id it) (:in it)]) (knowledge/typed :location [(:place it)])))
+
+(defmethod knowledge/subjects :item/written [{:keys [data]}]
+  (knowledge/typed :item [(:item data) (get-in data [:made :in])]))
+
+(defmethod knowledge/subjects :item/read [{:keys [data]}]
+  (knowledge/typed :item [(:item data)]))
+
 (defmethod w/done-to :item/given [{:keys [data]}] [(:to data)])
 (defmethod w/done-to :item/taken [{:keys [data]}] (some-> (:from-person data) vector))
 ;; A found thing placed on someone present (the finder's `with`) is done to
 ;; them, so they learn of it even when they can't see: :item/found is
-;; perceived by sight, and physical/perceivable keeps only those it was done to.
+;; perceived by sight, and audience/perceivable keeps only those it was done to.
 (defmethod w/done-to :item/found [{:keys [actor data]}]
   (let [custodian (get-in data [:item :custodian])]
     (when (and custodian (not= custodian actor)) [custodian])))
@@ -811,6 +852,16 @@
 (defmethod w/perceived-by :item/work-done [_] :sight)
 (defmethod w/done-to :item/work-done [{:keys [data]}] (:on data))
 
+(defmethod knowledge/subjects :item/work-done [{:keys [data]}]
+  (concat (knowledge/typed :location [(:place data)])
+          (change-subjects (:changes data))
+          (knowledge/typed :item (map :item (:gone data)))
+          (knowledge/typed :item (mapcat (juxt :item :into) (:absorbed data)))
+          (knowledge/typed :item (mapcat (juxt :id :in :drawn-from) (:made data)))
+          (knowledge/typed :location (map :place (:made data)))
+          (knowledge/typed :item (map :item (:redescribed data)))
+          (knowledge/typed :location (map :place (:redescribed data)))))
+
 (defmethod w/apply-event :item/work-done [world {:keys [data]}]
   (as-> world world
     (reduce touch world (keep :id (in-reach world (job world (:job data)))))
@@ -822,6 +873,9 @@
 
 (defmethod w/apply-event :item/work-ended [world {:keys [data]}]
   (update world :item-jobs dissoc (:job data)))
+
+(defmethod knowledge/subjects :item/work-ended [{:keys [data]}]
+  (knowledge/typed :location [(:place data)]))
 
 (defn- moved
   "Move one thing or person as an act's `moved` says: a thing into
@@ -851,6 +905,13 @@
 
 (defmethod w/perceived-by :person/acted-on [_] :sight)
 (defmethod w/done-to :person/acted-on [{:keys [data]}] (:on data))
+
+(defmethod knowledge/subjects :person/acted-on [{:keys [data]}]
+  (concat (knowledge/typed :location [(:place data)])
+          (knowledge/typed :item (:with data))
+          (change-subjects (:changes data))
+          (knowledge/typed :item (map :item (:moved data)))
+          (knowledge/typed :location (map :place (:moved data)))))
 
 ;; Dividing (docs/archived/quantity-split-design.md): a part made beside the whole,
 ;; or a thing drawn from a container's stock. Neither marks anything dirty:

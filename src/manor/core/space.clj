@@ -370,7 +370,18 @@
   (update-in world [:agents actor] #(-> % (assoc :location (:to data)) (dissoc :travel))))
 
 (doseq [t [:agent/moved :agent/placed :agent/departed :agent/arrived]]
-  (defmethod w/perceived-by t [_] :sight))
+  (defmethod w/perceived-by t [_] :sight)
+  (defmethod knowledge/subjects t [{:keys [data]}]
+    (knowledge/typed :location (concat [(:from data) (:to data)] (:via data)))))
+
+(doseq [t [:space/route-opened :space/route-closed]]
+  (defmethod knowledge/subjects t [{:keys [data]}] (knowledge/typed :location [(:from data) (:to data)])))
+
+(defmethod knowledge/subjects :space/location-added [{:keys [data]}]
+  (knowledge/typed :location [(get-in data [:location :id])]))
+
+(defmethod knowledge/subjects :travel/waypoint [{:keys [data]}]
+  (knowledge/typed :location [(:at data) (:to data)]))
 
 ;; ---------------------------------------------------------------------------
 ;; Hidden places (manor.knowledge)

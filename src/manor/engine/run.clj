@@ -8,7 +8,7 @@
   (:require [manor.actions :as a]
             [manor.io.store :as store]
             [manor.core.worldfile :as worldfile]
-            [manor.core.physical :as physical]
+            [manor.core.audience :as audience]
             [manor.io.transcript :as transcript]
             [manor.knowledge :as knowledge]
             [manor.world :as w]))
@@ -38,11 +38,11 @@
 
 (defn- commit!
   "Stamp, apply, persist and broadcast one event. Its audience first loses
-  those who can't perceive it (manor.core.physical/perceivable), so the
+  those who can't perceive it (manor.core.audience/perceivable), so the
   stored audience is what replay and prompts see. Call it holding the
   world's lock."
   [run e]
-  (let [e (w/stamp @(:world run) (physical/perceivable @(:world run) e))]
+  (let [e (w/stamp @(:world run) (audience/perceivable @(:world run) e))]
     (swap! (:world run) w/apply-stamped e)
     (swap! (:events run) conj e)
     (store/append-event! (:dir run) e)

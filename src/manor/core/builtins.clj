@@ -5,6 +5,7 @@
   (:require [manor.core.occupation :as occupation]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]
             [manor.world :as w]))
 
@@ -12,6 +13,7 @@
 
 (defmethod w/perceived-by :agent/said [_] :hearing)
 (defmethod w/perceived-by :agent/whispered [_] :hearing)
+(defmethod knowledge/subjects :agent/said [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (def speech-limit
   "The length `say` and `whisper` tell models to keep to. Their schemas allow

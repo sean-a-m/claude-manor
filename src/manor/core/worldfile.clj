@@ -4,8 +4,10 @@
     {:meta {:name \"Claudeworth Manor\"
             :start \"1904-10-15T08:00\"       ; the clock (manor.clock)       
             :minutes-per-round 30
-            :writing-blank {:name \"Letter\" :desc \"A sheet of writing paper.\"}} ; optional: what `write`
+            :writing-blank {:name \"Letter\" :desc \"A sheet of writing paper.\"} ; optional: what `write`
                                                     ;   makes (manor.judging.read)
+            :weather {:source \"weather/northants-1950.edn\"  ; optional: the outdoor weather
+                      :lat 52.3 :lon -0.9 :utc-offset \"+00:00\"}} ;   (manor.weather)
      :locations [{:id \"entrance-hall\" :name \"Entrance hall\" :desc \"...\"
                   :connects-to [\"study\" \"drawing-room\"]   ; next door: :travel 0
                   :aspects {:cleanliness \"dusty\"}          ; optional, see manor.core.items
@@ -53,6 +55,7 @@
             [manor.core.relations :as relations]
             [manor.knowledge :as knowledge]
             [manor.settings :as settings]
+            [manor.weather :as weather]
             [manor.world :as w]))
 
 (def Location
@@ -393,6 +396,8 @@
                   :when p]
               (str "agent " (pr-str name) ": " p))
             (when-let [c (->clock wf)] (map #(str ":meta clock: " %) (clock/problems c)))
+            (when (contains? (:meta wf) :weather)
+              (map #(str ":meta " %) (weather/problems (get-in wf [:meta :weather]))))
             (when-let [blank (get-in wf [:meta :writing-blank])]
               (some->> (items/writing-blank-problem blank) (str ":meta ") vector))
             (items/problems (:items wf) {:places known :holders (set (map :name (:agents wf)))})

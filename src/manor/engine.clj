@@ -71,6 +71,7 @@
             [manor.core.space :as space]
             [manor.core.spawn :as spawn]
             [manor.knowledge :as knowledge]
+            [manor.weather :as weather]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
 
@@ -185,7 +186,8 @@
   a live provider; speaking turns in a conversation use :mock-conversation,
   falling back to manor.core.conversation/mock-default; answers to an :ask
   action use :mock-asked, falling back to the asking's own :mock; the tidy
-  judge uses :mock-tidy (or manor.judging.tidy/mock-tidy). Character
+  judge uses :mock-tidy (or manor.judging.tidy/mock-tidy); the recent
+  weather gets manor.weather/mock-summary's fixed placeholder. Character
   policies need not know about these calls."
   [scenario]
   (let [policy (conversation-mock scenario (or (:mock-policy scenario) (constantly nil)))
@@ -197,6 +199,7 @@
                   :steward ((or (:mock-steward scenario) item-steward/mock-steward) ctx)
                   :tidy ((or (:mock-tidy scenario) tidy/mock-tidy) ctx)
                   :place-review ((or (:mock-place-review scenario) place-review/mock-review) ctx)
+                  :weather-summary (weather/mock-summary ctx)
                   :adjudicator (if-let [mock (get-in scenario [:adjudicators (:task ctx) :mock])]
                                  (mock ctx)
                                  (throw (ex-info "adjudicator needs a mock responder" {:task (:task ctx)})))

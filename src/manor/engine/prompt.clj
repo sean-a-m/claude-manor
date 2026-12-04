@@ -34,7 +34,14 @@
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
+            [manor.weather :as weather]
             [manor.world :as w]))
+
+(defn- weather-text
+  "The weather outside under the time, one line a row after a newline
+  (manor.weather/lines), or \"\" when the world has no weather."
+  [world]
+  (apply str (map #(str "\n" %) (weather/lines world "weather/now.md" "weather/lately.md"))))
 
 (defn- heading
   "The time now in full: \"Saturday 15 October 1904, 09:30\"."
@@ -221,6 +228,7 @@
       :content (str (when (or (seq earlier) (empty? during))
                       (str "## Recent events you witnessed\n" (recent/event-lines world earlier names) "\n\n"))
                     "# Now: " (heading world)
+                    (weather-text world)
                     "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
                     ;; after the events: a calendar that changed before them
                     ;; would cost the cached events
@@ -359,13 +367,17 @@
   already carries: a :setting, and the GM's own entry in :roles (and
   :roles, if nothing else is left in it). Of :positions, only those someone
   holds are shown. The :setting-pack (manor.settings) is prompt material,
-  not world state, so it's left out."
+  not world state, so it's left out, and so is the world's weather (a
+  :weather that manor.weather/settings reads; a scenario's own stays):
+  the GM reads it as the request's weather lines, and its source path
+  would name the analog year."
   [world]
   (let [state (:state world)
         roles (dissoc (:roles state) :gm)
         held (set (map :role (w/active-agents world)))
         positions (select-keys (:positions state) held)]
     (cond-> (dissoc state :setting :setting-pack :roles :positions)
+      (weather/settings world) (dissoc :weather)
       (seq roles) (assoc :roles roles)
       (seq positions) (assoc :positions positions))))
 
@@ -395,6 +407,8 @@
                     " (round " (:round world) ")"
                     " - you were called because:\n"
                     (str/join "\n" (map #(str "- " %) reasons))
+                    (when-let [ls (weather/lines world "weather/now.md" "weather/lately.md")]
+                      (str "\n\n" (str/join "\n" ls)))
                     (when (seq calendar-due)
                       (str "\n\n## Due calendar entries\nReview these due calendar entries and decide what, if anything, to do. Calling done is fine. Review does not mean an occasion occurred.\n```json\n"
                            (fmt/->json calendar-due) "\n```"))

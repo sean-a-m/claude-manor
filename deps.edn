@@ -4,7 +4,8 @@
         metosin/jsonista    {:mvn/version "1.0.2"}
         metosin/malli       {:mvn/version "0.20.3"}
         hiccup/hiccup       {:mvn/version "2.0.0"}
-        com.github.luben/zstd-jni {:mvn/version "1.5.7-6"}}   ; llm/*.edn.zst (manor.io.store)
+        com.github.luben/zstd-jni {:mvn/version "1.5.7-6"}   ; llm/*.edn.zst (manor.io.store)
+        org.shredzone.commons/commons-suncalc {:mvn/version "3.11"}}  ; sunrise and sunset (manor.weather)
  :aliases
  ;; --enable-native-access: zstd-jni loads its native library (else the JVM warns).
  {:dev  {:extra-paths ["dev" "test"]       ; test/ for the test scenarios (prize, hamlet)

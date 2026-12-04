@@ -1336,6 +1336,18 @@ declared shape for event data, one after-events hook outside the lock, one view 
 built from a projection, one path to the scene judge, one audience function, and a checked index
 of events and emit sites). Decide the order with the user before building.
 
+### B36. Weather: phases 1 to 4 and the daily summary built (2026-12-03)
+
+The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
+world's rough location, shown as one line beside the time in agent, GM and scene-judge prompts;
+nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
+build order: [weather-design.md](weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
+the sources and the world-file key; the line in agent, GM and scene-judge requests) and the daily
+summary written at run time (1a, mock-tested) are built, and the six shipped household worlds
+have `:weather` (phase 4: the Claudeworth worlds and `lodge` on Northants 1950, `palace` and
+`palace-court` on Beijing 1953). A short real run on `claudeworth` and `palace-court` (phase 5)
+is next.
+
 ## C. Known issues and small fixes
 
 1. **Act bridges aren't re-checked when executed.** `:valid?` runs when the request is made; the

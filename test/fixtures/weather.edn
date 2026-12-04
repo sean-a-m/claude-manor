@@ -1,0 +1,28 @@
+;; Fixed world for the outdoor weather (manor.weather, docs/weather-design.md), run on
+;; the :household scenario with {:world-file "test/fixtures/weather.edn" :leave-out []}.
+;; Its source is the small test/fixtures/weather-source.edn, and its clock starts on
+;; 19 December at 08:00, a day the source has (light snow, some lying).
+;; Test-owned: don't sync it with any bundled world.
+{:meta {:name "Frost Farm"
+        :meeting-place "yard"
+        :start "1904-12-19T08:00"
+        :minutes-per-round 30
+        :starting-funds 0
+        :positions "settings/england-1904/positions.edn"
+        :setting "Frost Farm is a small farmhouse in rural England, 1904."
+        :weather {:source "test/fixtures/weather-source.edn"
+                  :lat 52.3 :lon -0.9 :utc-offset "+00:00"}}
+
+ :locations
+ [{:id "yard" :name "Yard" :domain :house :floor :outside :kind :approach
+   :connects-to ["kitchen"] :desc "A cobbled yard."}
+  {:id "kitchen" :name "Kitchen" :domain :house :floor :ground :kind :kitchen
+   :connects-to ["loft"] :desc "A low kitchen with a range."}
+  {:id "loft" :name "Loft" :domain :house :floor :first :kind :bedroom :desc "A loft over the kitchen."}]
+
+ :roles
+ {:gm {:about "A farmhouse in winter."}}
+
+ :agents
+ [{:name "Tull" :role :hall-boy :location "yard" :bedroom "loft"}
+  {:name "Wren" :role :housemaid :location "kitchen" :bedroom "loft"}]}

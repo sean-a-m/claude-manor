@@ -1,6 +1,7 @@
 (ns manor.engine.judges
   "The narrow model calls that answer one checked question: the work judge,
-  the nightly steward, scenario adjudicators, and the Jev relations updater.
+  the nightly steward, scenario adjudicators, the recent weather's writer,
+  and the Jev relations updater.
   Each checked LLM call gets up to three correction attempts and a safe
   failure; the domain code (manor.core.items, manor.judging.relations,
   the scenario) owns the prompts and the checks."
@@ -18,6 +19,7 @@
             [manor.judging.tidy :as tidy]
             [manor.knowledge :as knowledge]
             [manor.recent :as recent]
+            [manor.weather :as weather]
             [manor.world :as w]))
 
 (def max-attempts
@@ -344,3 +346,13 @@
                           :label "tidy judge" :defer-records? true
                           :ctx {:role :tidy :world world :place place :dirty dirty})
                    #(tidy/tidy-check world place dirty %)))
+
+(defn ask-weather-summary
+  "Ask for the recent weather from the `digest` (manor.weather/digest):
+  {:verdict {:text}} or {:failure reason}. On the judge model; recorded in
+  llm.edn as agent \"weather\"."
+  [run world digest]
+  (ask-structured! run "weather"
+                   (assoc (weather/summary-request world digest)
+                          :label "weather summary" :ctx {:role :weather-summary :world world :digest digest})
+                   weather/summary-check))

@@ -115,28 +115,27 @@
       (e/stop-run run))))
 
 (deftest rejection-can-be-corrected-in-the-same-turn
-  (doseq [schedule [:round-robin :simultaneous]]
-    (let [checks (atom [])
-          checker (fn [{:keys [doing]}]
-                    (swap! checks conj doing)
-                    ;; Explicit scripted verdicts, not a prose classifier.
-                    {:tool :check-activity :args (if (= doing errand)
-                                                  {:allowed false :reason correction}
-                                                  {:allowed true})})
-          policy (fn [{:keys [agent-id step]}]
-                   (if (= agent-id "ada")
-                     {:tool :spend-time :args {:doing (if (zero? step) errand "sweeping the hall")}}
-                     {:tool :pass}))
-          run (start checker {:schedule schedule :mock-policy policy})]
-      (e/auto! run 1)
-      (is (= :idle (e/wait-idle run 60000)))
-      (is (= [errand "sweeping the hall"] @checks) "accepted queued actions are not checked twice")
-      (is (= ["sweeping the hall"] (map #(get-in % [:data :doing]) (jobs run))))
-      (is (= "hall" (get-in (e/world run) [:agents "ada" :location])))
-      (is (some #(= (str "rejected: " correction) (:content %))
-                (mapcat :replies (store/read-llm (:dir run)))))
-      (is (replayed? run))
-      (e/stop-run run))))
+  (let [checks (atom [])
+        checker (fn [{:keys [doing]}]
+                  (swap! checks conj doing)
+                  ;; Explicit scripted verdicts, not a prose classifier.
+                  {:tool :check-activity :args (if (= doing errand)
+                                                {:allowed false :reason correction}
+                                                {:allowed true})})
+        policy (fn [{:keys [agent-id step]}]
+                 (if (= agent-id "ada")
+                   {:tool :spend-time :args {:doing (if (zero? step) errand "sweeping the hall")}}
+                   {:tool :pass}))
+        run (start checker {:mock-policy policy})]
+    (e/auto! run 1)
+    (is (= :idle (e/wait-idle run 60000)))
+    (is (= [errand "sweeping the hall"] @checks) "an accepted action is checked once")
+    (is (= ["sweeping the hall"] (map #(get-in % [:data :doing]) (jobs run))))
+    (is (= "hall" (get-in (e/world run) [:agents "ada" :location])))
+    (is (some #(= (str "rejected: " correction) (:content %))
+              (mapcat :replies (store/read-llm (:dir run)))))
+    (is (replayed? run))
+    (e/stop-run run)))
 
 (deftest cost-cap-prevents-admission-call
   (let [calls (atom 0)

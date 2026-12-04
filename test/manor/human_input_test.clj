@@ -95,7 +95,7 @@
               events (e/events run)]
           (is (= (set (:tools input)) (set (map #(get-in % [:function :name]) (:tool-specs input)))))
           (is (some #{"before-note"} (:tools input)))
-          (is (not (some #{"after-note" "done" "converse"} (:tools input))))
+          (is (not (some #{"after-note" "done"} (:tools input))))
           (is (str/includes? (#'web/status-fragment run) "data-tool=\"form-test\""))
           (is (= world (e/world run)))
           (is (= events (e/events run)))))

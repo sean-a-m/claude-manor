@@ -19,9 +19,9 @@ happens. Narrative is a view of that state, never a source of truth.
 | Space | Optional engine-level locations graph: locations plus directed routes with a travel time in rounds, which can be opened and closed. Agents have a position; `move` along a route is immediate for travel 1, otherwise the agent is in transit (skips turns) until arrival. `say`, `whisper`, movement and scenario events use `space/here` so only people present hear them. Every agent's view gets a `:location` section (here, exits, people here). |
 | Time | Every scenario gives a clock (`{:start .. :minutes-per-round ..}`), stored in the world. Rounds are the engine's unit; prompts and the panel show times ("Saturday 15 October 1904, 09:30"), never round numbers. |
 | Occupation | An agent can be busy until a round (asleep, reading). Like a traveller, they skip turns at no model cost and are freed at the start of that round; people present see what they are doing. A `rouse` in the same room marks the occupation interrupted, and the agent takes a turn next round: `carry-on` keeps the occupation and its deadline, any other accepted action frees them first. A forfeited or failed turn leaves the occupation interrupted, and the agent is freed when its time is up. A scenario's `:hibernate` can also take an agent nobody needs out of play with no end time (an occupation with `:hibernating? true`), placing them where it says, and free them when someone comes near. |
-| Conversations | `converse` draws up to 3 people present into a conversation inside the initiator's turn: round-robin, initiator first, up to 2 passes and a last word, each line a short model call by the speaker (`manor.core.conversation`; the engine runs it). It uses nobody's turn and doesn't touch occupations; lines are ordinary `say` events, heard by everyone present. Not offered in simultaneous groups. |
+| Conversations | `converse` draws up to 3 people present into a conversation inside the initiator's turn: round-robin, initiator first, up to 2 passes and a last word, each line a short model call by the speaker (`manor.core.conversation`; the engine runs it). It uses nobody's turn and doesn't touch occupations; lines are ordinary `say` events, heard by everyone present. |
 | World files | A scenario's starting world can be an EDN file (`manor.core.worldfile`): locations with `:connects-to` (`:travel 0` routes), journeys, clock, agents, scenario sections. The file is a template; each run keeps a copy (`world-start.edn`) and the engine writes the live map back as `map.edn`. Replay never reads world files. |
-| Turns | Rounds made of schedule groups. A group of one commits immediately; a larger group acts simultaneously on one snapshot and is resolved in order, so conflicts are rejected. |
+| Turns | Rounds of sequential turns on the run's single thread, in schedule order (`:round-robin` or a fn giving agent ids); each action is applied at once, and the next agent sees the result. |
 | Humans | Operator (commands queued between rounds; approvals) and/or player (a seat with `:controller :human`; the round waits for their input). |
 | Run control | Step, step N, auto (optional delay), pause. Auto-pauses on errors, cost limit, max rounds, scenario `:pause-when`, or an empty world. |
 | Persistence | `runs/<id>/events.edn` is the truth; the llm log (`llm/day-NNN.PP.edn.zst`, zstd, one part per game day and per opening; `llm.edn` in older runs) holds every prompt and response, as a debug record nothing replays. Load = replay. Branch = copy events up to the end of a round. Runs with `:test? true` go to `test-runs/` instead, which is always disposable. |
@@ -66,7 +66,7 @@ docs/            scenario authoring guide, roadmap
    scenario's `:hibernate` puts agents out of play or wakes them
 2. Run act bridges the operator approved
 3. World systems tick in order (each may first call a bridge, e.g. weather)
-4. For each schedule group, agents take turns (below)
+4. Each scheduled agent takes a turn, one at a time (below)
 5. `:round/ended`; check pause conditions
 
 ### A turn

@@ -82,9 +82,9 @@
      ;; a query only, optional: does this call end the turn, as a final
      ;; would? Asked once its :on-result is applied and everyone named by
      ;; :react has answered; `events` are the run's events since the result
-     ;; was applied. The call is then in the turn's :finals, marked
-     ;; :applied? (manor.engine.turn/handle-call). Give the action :kind
-     ;; :final so it is named among the turn-ending tools.
+     ;; was applied. The call is then in the turn's :finals
+     ;; (manor.engine.turn/handle-call). Give the action :kind :final so it
+     ;; is named among the turn-ending tools.
      :ends-turn? (fn [world actor args result events]) => bool
 
   Kinds:

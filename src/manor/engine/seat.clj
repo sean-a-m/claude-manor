@@ -19,14 +19,11 @@
             [manor.world :as w]))
 
 (defn turn-actions
-  "The actions `agent-id` has on this turn, offered by what they know of
-  the world (manor.knowledge/world-for). A conversation isn't offered
-  in a simultaneous group, where the others are in their own turns, nor
-  is anything else they'd answer within this turn (:ask)."
-  [run world agent-id {:keys [role simultaneous?]}]
-  (cond->> (a/available (a/for-role (:actions run) role (positions/capabilities world agent-id))
-                        (knowledge/world-for world agent-id) agent-id)
-    simultaneous? (remove #(#{:converse :ask} (a/kind %)))))
+  "The actions `agent-id` has on this turn, offered by their role and by
+  what they know of the world (manor.knowledge/world-for)."
+  [run world agent-id]
+  (a/available (a/for-role (:actions run) (:role (w/agent world agent-id)) (positions/capabilities world agent-id))
+               (knowledge/world-for world agent-id) agent-id))
 
 (defn- goals-opts
   "Whether `agent-id` can set goals this turn (`actions` has `set-goals`),
@@ -47,9 +44,10 @@
   "A model seat's turn: its calls with tools (turn/run-calls), or on the
   plain interface its text, made into calls by the interpreter
   (manor.engine.plain/run-turn)."
-  [run snapshot agent-id {:keys [role max-finals commit] :as turn}]
+  [run snapshot agent-id]
   (let [{:keys [scenario opts]} run
-        actions (turn-actions run snapshot agent-id turn)
+        role (:role (w/agent snapshot agent-id))
+        actions (turn-actions run snapshot agent-id)
         agent (w/agent snapshot agent-id)
         plain? (= :plain (plain/interface opts agent))
         ;; the world prompts are rendered from: as they know it, for their audience
@@ -59,7 +57,7 @@
         max-steps (:max-steps opts)
         goals (goals-opts opts snapshot agent-id actions)
         journal (journal-opts opts snapshot agent-id actions)
-        call-opts {:commit commit :max-finals max-finals :max-queries (:max-queries opts)
+        call-opts {:max-queries (:max-queries opts)
                    :converse (fn [action args] (talk/run-conversation! run agent-id action args))
                    :ask (fn [action args] (ask/run-ask! run agent-id action args))
                    :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
@@ -75,7 +73,7 @@
       (plain/run-turn run agent-id
                       {:settings (models/call-settings opts agent)
                        :messages messages
-                       :actions-fn #(turn-actions run @(:world run) agent-id turn)
+                       :actions-fn #(turn-actions run @(:world run) agent-id)
                        :max-steps max-steps
                        :call-opts call-opts
                        :remind remind
@@ -86,7 +84,7 @@
                       {:settings (models/call-settings opts agent)
                        :messages messages
                        :actions actions
-                       :refresh-actions #(turn-actions run @(:world run) agent-id turn)
+                       :refresh-actions #(turn-actions run @(:world run) agent-id)
                        :max-steps max-steps
                        :call-opts call-opts
                        :remind remind
@@ -96,25 +94,27 @@
   "A human holds this seat: wait for `act!` input. Free and query actions
   are applied and the wait continues (a conversation runs its lines, the
   human's included, before it does); a turn-ending action finishes."
-  [run agent-id {:keys [max-finals commit] :as turn}]
+  [run agent-id]
   (turn/human-calls run agent-id
-                    #(turn-actions run @(:world run) agent-id turn)
-                    {:commit commit :max-finals max-finals :max-queries (:max-queries (:opts run))
+                    #(turn-actions run @(:world run) agent-id)
+                    {:max-queries (:max-queries (:opts run))
                      :converse (fn [action args] (talk/run-conversation! run agent-id action args))
-                   :ask (fn [action args] (ask/run-ask! run agent-id action args))
-                   :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
+                     :ask (fn [action args] (ask/run-ask! run agent-id action args))
+                     :react (fn [action args result before] (ask/run-reactions! run agent-id action args result before))}
                     nil))
 
 (defn activate
-  "One agent's turn. Never throws: failures forfeit the turn and ask the
-  run to pause so the operator can look."
-  [run snapshot agent-id turn]
+  "One agent's turn, begun on the world as it is now. Never throws:
+  failures forfeit the turn and ask the run to pause so the operator can
+  look."
+  [run agent-id]
   (run/set-status! run update :acting conj agent-id)
   (try
-    (let [controller (:controller (w/agent snapshot agent-id))
+    (let [snapshot @(:world run)
+          controller (:controller (w/agent snapshot agent-id))
           st (if (= :human controller)
-               (activate-human run agent-id turn)
-               (activate-llm run snapshot agent-id turn))]
+               (activate-human run agent-id)
+               (activate-llm run snapshot agent-id))]
       (when (empty? (:finals st))
         (run/emit! run [{:type :action/forfeited :actor agent-id :visible-to #{agent-id}
                          :data {:reason "no valid action taken"}}])

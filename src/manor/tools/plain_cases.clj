@@ -23,15 +23,13 @@
             [manor.engine :as e]
             [manor.engine.ask :as ask]
             [manor.engine.plain :as plain]
-            [manor.engine.resolve :as resolve]
             [manor.engine.seat :as seat]
             [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
             [manor.format :as fmt]
             [manor.io.clients :as clients]
             [manor.io.llm :as llm]
-            [manor.io.store :as store]
-            [manor.world :as w])
+            [manor.io.store :as store])
   (:import (java.security MessageDigest)
            (java.time LocalDateTime)
            (java.time.format DateTimeFormatter)))
@@ -64,17 +62,14 @@
 ;; Making a situation
 
 (defn- turn-opts
-  "The call options `turn/handle-call` takes, as a seat's sequential turn
-  makes them: turn-ending actions applied at once."
+  "The call options `turn/handle-call` takes, as a seat's turn makes them."
   [run agent-id]
-  {:commit (fn [action args] (resolve/resolve! run agent-id action args))
-   :max-finals 1
-   :max-queries (:max-queries (:opts run))
+  {:max-queries (:max-queries (:opts run))
    :converse (fn [action args] (talk/run-conversation! run agent-id action args))
    :ask (fn [action args] (ask/run-ask! run agent-id action args))})
 
 (defn- actions-of [run agent-id]
-  (seat/turn-actions run @(:world run) agent-id {:role (:role (w/agent @(:world run) agent-id))}))
+  (seat/turn-actions run @(:world run) agent-id))
 
 (defn act!
   "Carry out `tool` with `args` for `agent-id` as a tool call of its own

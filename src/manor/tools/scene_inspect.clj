@@ -93,7 +93,7 @@
 (defn recently
   "Actual calls in the latest recorded round, retaining separate request roots
   and speaking turns. Outcomes are separate event evidence, never inferred from
-  a tool reply of 'done' (simultaneous resolution may reject it afterwards)."
+  a tool reply of 'done'."
   [{:keys [world events]} calls id]
   (let [calls (filter #(and (= id (:agent %)) (number? (:round %))
                             (<= (:round %) (:round world))) calls)

@@ -154,10 +154,9 @@
     (when-let [{:keys [state questions meta]} (relations-judge/request world cfg interaction)]
       (try
         (let [resp (models/decide! run "decision/relations" state questions
-                                   {:kind :relations :source source :interaction interaction})]
-          (locking (:world run)
-            (let [evs (relations-judge/apply-answers @(:world run) cfg source meta (:answers resp))]
-              (when (seq evs) (run/emit! run evs)))))
+                                   {:kind :relations :source source :interaction interaction})
+              evs (relations-judge/apply-answers @(:world run) cfg source meta (:answers resp))]
+          (when (seq evs) (run/emit! run evs)))
         (catch Throwable t
           (run/emit! run [{:type :relations/failed :visible-to :system
                            :data {:source source :reason (or (ex-message t) (str t))}}]))))))
@@ -180,19 +179,18 @@
   emit a :knowledge/learned for each person it teaches, by `apply-answers`
   (knowledge-judge/apply-disclosed-answers or apply-noticed-answers); `mode`
   (:disclosed or :noticed) names the question for the call's record. Asks
-  nothing when the run's cost limit is reached. The call is made outside the
-  world's lock, on a snapshot; the answers are applied on the live world, so
-  a subject hidden again or learned meanwhile isn't learned twice. A failed
+  nothing when the run's cost limit is reached. The call is made on a
+  snapshot; the answers are applied on the live world, so a subject hidden
+  again or learned meanwhile isn't learned twice. A failed
   call records :knowledge/failed and changes nothing."
   [run source mode apply-answers request-for]
   (when-not (run/cost-reached? run)
     (try
       (when-let [{:keys [state questions asked]} (request-for @(:world run))]
         (let [resp (models/decide! run "decision/knowledge" state questions
-                                   {:kind :knowledge :mode mode :source source :asked asked})]
-          (locking (:world run)
-            (let [evs (apply-answers @(:world run) asked (:answers resp))]
-              (when (seq evs) (run/emit! run evs))))))
+                                   {:kind :knowledge :mode mode :source source :asked asked})
+              evs (apply-answers @(:world run) asked (:answers resp))]
+          (when (seq evs) (run/emit! run evs))))
       (catch Throwable t
         (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
 

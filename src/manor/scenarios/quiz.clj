@@ -135,7 +135,7 @@
    :schedule (fn [world]
                (if (get-in world [:state :finished?])
                  []
-                 (mapv (comp vector :id) (w/active-agents world))))
+                 (mapv :id (w/active-agents world))))
    :pause-when (fn [world] (when (get-in world [:state :finished?]) "the quiz is over"))
    :bridges {:pi/send-message {:doc "Message the caller's own persistent pi session"
                                :mcp {:server :pi :tool "send_message"}

@@ -37,21 +37,21 @@
     (boolean (f @(:world run) agent-id args result events))))
 
 (defn handle-call
-  "Process one tool call within a turn. `commit` either applies a turn-ending
-  action now (sequential turns) or only checks it and defers it
-  (simultaneous groups). `converse` (fn [action args]) runs a conversation
-  (manor.engine.talk/run-conversation!); it's needed only where a
-  conversation is offered. `ask` (fn [action args]) puts an :ask action to
-  the people it asks (manor.engine.ask/run-ask!). `react` (fn [action args
-  result before]) has the people a query's :react names answer its result
-  (manor.engine.ask/run-reactions!); without it nobody reacts. A query
-  whose :ends-turn? says so of its result ends the turn as a final does: it
-  is in the turn state's :finals marked :applied? (it was applied at once,
-  in a simultaneous group too, so manor.engine.round applies it no more),
-  and an occupation set aside is ended as by any turn-ending action, also
-  where the call kept it (`keep-occupation?`, an answer's turn).
-  Returns the updated turn state."
-  [run agent-id by-name {:keys [commit converse ask react max-finals max-queries keep-occupation?]} st {:keys [id name arguments]}]
+  "Process one tool call within a turn. A turn-ending action is applied at
+  once (resolve/resolve!) and ends the turn. `converse` (fn [action args])
+  runs a conversation (manor.engine.talk/run-conversation!); it's needed
+  only where a conversation is offered. `ask` (fn [action args]) puts an
+  :ask action to the people it asks (manor.engine.ask/run-ask!). `react`
+  (fn [action args result before]) has the people a query's :react names
+  answer its result (manor.engine.ask/run-reactions!); without it nobody
+  reacts. With `keep-occupation?` an interrupted occupation goes on through
+  the calls; `final-keeps-occupation?` (default `keep-occupation?`) says the
+  same of a turn-ending action (an answer's own turn ends it there, as on
+  their own turn). A query whose :ends-turn? says so of its result ends the
+  turn as a final does: it is in the turn state's :finals, and an
+  occupation set aside is ended as by any turn-ending action, also where
+  the call kept it. Returns the updated turn state."
+  [run agent-id by-name {:keys [converse ask react max-queries keep-occupation?] :as call-opts} st {:keys [id name arguments]}]
   (let [reply (fn [st text] (update st :replies conj {:role "tool" :tool_call_id id :content text}))
         action (get by-name name)]
     (cond
@@ -96,23 +96,23 @@
                     (update :used conj name)
                     (cond-> (or (not error) (:reply response)) (use-up action))
                     (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
-                    (cond-> ends? (-> (update :finals conj {:action action :args args :applied? true})
-                                      (as-> st (cond-> st (>= (count (:finals st)) max-finals) (assoc :done? true))))))))
+                    (cond-> ends? (-> (update :finals conj {:action action :args args})
+                                      (assoc :done? true))))))
 
             (:final :act)
-            (let [{:keys [rejected] judged :reply prepared :action} (commit action args)]
+            (let [{:keys [rejected] judged :reply}
+                  (resolve/resolve! run agent-id action args
+                                    (boolean (get call-opts :final-keeps-occupation? keep-occupation?)))]
               (if rejected
                 (reply st (str "rejected: " rejected))
-                (let [st (-> st
-                             (use-up action)
-                             (update :finals conj {:action (or prepared action) :args args})
-                             (update :used conj name)
-                             (reply (cond (= :act (a/kind action)) "requested; it will happen if the operator approves"
-                                          judged judged
-                                          :else "done")))]
-                  (cond-> st
-                    (or (= "done" name) (>= (count (:finals st)) max-finals))
-                    (assoc :done? true)))))))))))
+                (-> st
+                    (use-up action)
+                    (update :finals conj {:action action :args args})
+                    (update :used conj name)
+                    (reply (cond (= :act (a/kind action)) "requested; it will happen if the operator approves"
+                                 judged judged
+                                 :else "done"))
+                    (assoc :done? true))))))))))
 
 (defn human-calls
   "A human seat's turn or speaking turn: wait for `act!` input and handle

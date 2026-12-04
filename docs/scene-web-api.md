@@ -193,7 +193,7 @@ There is no persistent turn id or tool-to-outcome id in existing logs. Nested co
 can be logged before the initiator's enclosing call. The UI therefore labels the **latest recorded
 round** and separate request contexts, not an invented single turn chronology. It shows exact
 recorded replies alongside narrated event outcomes without claiming that `done` proves final
-resolution; later simultaneous `:action/rejected` events remain visible. For older logs lacking
+resolution; later `:action/rejected` events remain visible. For older logs lacking
 last-call replies, it does not fabricate them. No reasoning is inferred from actions or token counts.
 The loaded run's replayed event prefix is the same evidence source as the live event vector.
 

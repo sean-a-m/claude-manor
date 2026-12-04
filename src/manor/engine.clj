@@ -366,15 +366,11 @@
   ([run command args]
    (let [c (or (commands/by-name (commands run) command)
                (throw (ex-info (str "no operator command " (name command) " in this run") {:command command})))]
-     (submit! run #(let [[evs emitted]
-                         (locking (:world run)
-                           (let [before (count @(:events run))
-                                 evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
-                                           (commands/command-events c @(:world run) args))]
-                             (run/emit! run evs)
-                             [evs (subvec @(:events run) before)]))]
-                     ;; outside the lock: it may make a model call
-                     (judges/check-events-knowledge! run "operator" emitted)
+     (submit! run #(let [before (count @(:events run))
+                         evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
+                                   (commands/command-events c @(:world run) args))]
+                     (run/emit! run evs)
+                     (judges/check-events-knowledge! run "operator" (subvec @(:events run) before))
                      evs)))))
 
 ;; Shorthands for the commands most used from code and tests.

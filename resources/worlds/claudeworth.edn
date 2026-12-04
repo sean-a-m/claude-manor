@@ -9,6 +9,7 @@
         :starting-funds 2900 ; whole pounds here; runtime money is old pence
         :architect-prices "architect/prices-1904.edn" ; the architect's sizes and prices
         :setting-pack "settings/england-1904"
+        :weather {:source "weather/northants-1950.edn" :lat 52.3 :lon -0.9 :utc-offset "+00:00"} ; an analog year of real weather (docs/weather-design.md)
         :setting "Claudeworth Manor is a modest Edwardian country house, the seat of the Earls of Claudeworth, whose fortune has lately been restored. Claudeworth village lies nearby, a sloping green with shops, a public house, a post office, a forge and tradespeople working from their cottages, as well as the offices of Pugh & Sons, Architects. Hollin Abbey is nearby too, where the monks keep to themselves."}
 
  :locations

@@ -1,0 +1,81 @@
+;; How the outdoor weather is written (manor.weather, docs/weather-design.md, section 6).
+;; A setting pack's own weather.edn is merged over this, map by map (a vector or a
+;; string it gives replaces this one's), so a pack names its units and may reword
+;; anything here. Bands are in the source's units, whatever the pack writes: °C for
+;; temperature, mm in the hour for precipitation, km/h for wind. A band applies
+;; below its :below; the last band has none.
+{;; the units the numbers are written in: a key of :temperature-units (or :none, the
+ ;; band's words only) and of :depth-units
+ :units {:temperature :celsius :depth :cm}
+
+ ;; :called is how the recent weather's writer is told the unit (:summary below)
+ :temperature-units {:celsius {:scale 1 :offset 0 :text "{{n}}°C" :called "degrees Celsius"}
+                     :fahrenheit {:scale 1.8 :offset 32 :text "{{n}}°F" :called "degrees Fahrenheit"}}
+
+ ;; depth, from centimetres: :per-cm is how many of the unit (with :step) or of the
+ ;; smallest component (with :components) make a centimetre; rounded to the :step or
+ ;; to whole components, at least one of them when there is any snow at all
+ :depth-units {:cm {:per-cm 1 :step 1 :singular "centimetre" :plural "centimetres" :called "centimetres"}
+               :inch {:per-cm 0.3937 :step 0.5 :singular "inch" :plural "inches" :called "inches"}
+               :cun {:per-cm 3.125 :components [{:value 10 :name "cun"} {:value 1 :name "fen"}]
+                     :called "cun and fen (a cun is about 3.2 cm, ten fen to the cun)"}}
+
+ :temperature [{:below -5 :word "bitter frost"}
+               {:below 0 :word "freezing"}
+               {:below 5 :word "cold"}
+               {:below 10 :word "chilly"}
+               {:below 15 :word "cool"}
+               {:below 20 :word "mild"}
+               {:below 25 :word "warm"}
+               {:word "hot"}]
+
+ ;; the sky from the WMO weather code where the code says it; for a code of
+ ;; precipitation, from the cloud cover (%)
+ :sky {:codes {0 "clear" 1 "a few clouds" 2 "partly cloudy" 3 "overcast" 45 "fog" 48 "freezing fog"}
+       :cloud [{:below 20 :word "clear"}
+               {:below 50 :word "a few clouds"}
+               {:below 80 :word "partly cloudy"}
+               {:word "overcast"}]}
+
+ ;; the kind of precipitation from the weather code's range [from to], and its
+ ;; strength from the amount
+ :precipitation {:kinds [{:codes [51 55] :word "drizzle"}
+                         {:codes [56 57] :word "freezing drizzle"}
+                         {:codes [61 65] :word "rain"}
+                         {:codes [66 67] :word "freezing rain"}
+                         {:codes [71 77] :word "snow"}
+                         {:codes [80 82] :word "showers"}
+                         {:codes [85 86] :word "snow showers"}
+                         {:codes [95 99] :word "a thunderstorm"}]
+                 :strength [{:below 1.0 :word "light"}
+                            {:below 4.0 :word "moderate"}
+                            {:word "heavy"}]
+                 :text "{{strength}} {{kind}}"}
+
+ ;; the wind in Beaufort's terms, from the direction it blows from
+ :wind {:bands [{:below 6 :text "calm"}
+                {:below 20 :text "a light {{direction}} breeze"}
+                {:below 39 :text "a fresh {{direction}} breeze"}
+                {:below 62 :text "a strong {{direction}} wind"}
+                {:below 89 :text "a {{direction}} gale"}
+                {:text "a {{direction}} storm"}]
+        :directions ["northerly" "north-easterly" "easterly" "south-easterly"
+                     "southerly" "south-westerly" "westerly" "north-westerly"]
+        ;; gusts are mentioned when they reach :min and are :ratio times the wind
+        :gusts {:min 40 :ratio 1.6
+                :bands [{:below 62 :word "strong"} {:below 89 :word "gale-force"} {:word "storm-force"}]
+                :text "{{wind}}, with {{gusts}} gusts"}}
+
+ :light {:words {:daylight "daylight" :dawn "dawn" :dusk "dusk" :dark "dark"}
+         :times "{{light}} (sunrise {{sunrise}}, sunset {{sunset}})"}
+
+ :text {:temperature "{{number}} ({{band}})"
+        :line "{{conditions}}; {{light}}."
+        :snow-lying "Snow lying about {{depth}} deep."}
+
+ ;; the recent weather, written once a game day by a model from metric numbers
+ ;; (judges/weather-summary.md): how it is told to write them. {{temperature}} is the
+ ;; temperature unit's :called, or :temperature-none when the units are :none;
+ ;; {{depth}} is the depth unit's :called
+ :summary {:units "Write temperatures in {{temperature}}, and amounts of rain and snow in {{depth}}."
+           :temperature-none "words only, never a number (there is no thermometer scale)"}}

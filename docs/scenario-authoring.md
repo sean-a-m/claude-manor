@@ -2785,6 +2785,7 @@ in `:init`:
             :name "Front door" :desc "A stout front door."}]   ; (see Locations)
  :visits [{:who "ada" :date "1904-10-20" :time "14:00" :stay "a week"}]   ; optional (below)
  :knowledge {"Ada" [[:location "cellar"] [:item "pipe"]]}  ; optional: who knows hidden things (below)
+ ;; :meta may also hold :weather {:source :lat :lon :utc-offset} (see Weather)
  :shop {...}}                                       ; your own sections, from :world-file
 ```
 
@@ -3271,6 +3272,8 @@ England; old run money/state/event shapes are not supported. A pack contains:
 - `people.edn`: the people server's data set, honorifics, name order and standings (see "People in
   a setting pack" below).
 - `positions.edn`: the default positions catalogue; `calendar.edn`: explicitly dated holidays.
+- `weather.edn` (optional): how the outdoor weather is written, merged over `resources/weather.edn`
+  (see Weather).
 - `prompts/money.md`, `prompts/money-pricing.md` and `prompts/invitation-examples.md`: setting-specific
   prose used by the shopping rules, the shop appraiser and the invitation judge. Any other markdown file under `prompts/` may
   override the shared template with the same relative path, e.g. `prompts/decisions/find-person-means.md`.
@@ -3359,7 +3362,7 @@ stall and the one household account, twelve people with conflicting starting `:g
 `:relations` holding old grudges, secrets in `:circumstances` with the things that prove them
 in closed containers, hidden things with a `:knowledge` section (a closed room behind a
 wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries for the off-stage Noble Consort's and the Imperial Household
-Department's occasions; nothing decides their outcomes yet (roadmap B37). Its test
+Department's occasions; nothing decides their outcomes yet (roadmap B38). Its test
 (`test/manor/palace_court_test.clj`) checks only structure and values read from the world file
 and the mock day, so the content can be rewritten without touching it. The skeleton stays the
 example of a new setting; the court is an example of writing for conflict.
@@ -3578,6 +3581,64 @@ and people are shown times, never round numbers. A scenario whose round is a day
   changes: people start where the world file puts them (at 21:00 still in their 08:00 places), so
   a late start may need a mock script or world file that makes sense then.
 
+### Weather (`manor.weather`)
+
+A world may have **outdoor weather**, hour by hour, read from a committed year of real data at
+its rough location (docs/weather-design.md). It is read only: it changes no state and drives no
+mechanic. A world without it has none at all.
+
+- The world file's optional `:meta :weather {:source "weather/northants-1950.edn" :lat 52.3
+  :lon -0.9 :utc-offset "+00:00"}` turns it on. The ruleset's `init` copies it into
+  `[:state :weather]`; a scenario of its own puts it there itself. The world file checks only the
+  structure: the source is a file or on the classpath, `:lat` and `:lon` are in range, and
+  `:utc-offset` parses (`weather/problems`).
+- **Sources** are under `resources/weather/`, one analog year a file, written by hand with
+  `clojure -M:dev -m weather-fetch <lat> <lon> <year> <out>` (`dev/weather_fetch.clj`, Open-Meteo's
+  ERA5 archive): `northants-1950.edn` (rural Midlands, a snowy December) and `beijing-1953.edn`
+  (a wet autumn); the Claudeworth worlds and `lodge` read the first, `palace` and `palace-court`
+  the second (at `"+08:00"`). Each row is one hour in UTC from 1 January 00:00, its columns named by
+  `:fields` (temperature °C, precipitation mm, snowfall cm, snow depth m, cloud %, wind and
+  gusts km/h, wind direction °, WMO weather code). Several worlds may share one.
+- **The hour:** the world's time at its fixed `:utc-offset`, in UTC, read on the same month, day
+  and hour of the analog year (`weather/at`); 29 February reads 28 February. Nothing is
+  interpolated. **The sun** (`weather/sun`, commons-suncalc): today's sunrise and sunset in local
+  time, and whether it is daylight, dawn, dusk (civil twilight) or dark; no times in polar day or
+  night.
+- **The words** (`weather/line`): the temperature with its band, the sky, what is falling, the
+  wind in Beaufort's words with its direction and strong gusts, the light, and the snow lying.
+  Bands, wording and units are data: `resources/weather.edn`, with a setting pack's optional
+  `weather.edn` merged over it map by map (`settings/load-weather`, in the snapshot as
+  `:weather`). A pack's `:units` say how numbers are written: `{:temperature :celsius|:fahrenheit|:none
+  :depth :cm|:inch|:cun}`. England writes Fahrenheit and inches, the Qing palace the temperature
+  in words only and snow lying in cun and fen, and a pack without `weather.edn` Celsius and
+  centimetres.
+- **Where it shows** (`weather/lines`): under `# Now:` in every agent request (turns, speaking
+  turns and asked answers), before `## Your view`; and in the scene
+  judge's activity after `- Time:`. Always in the user message, never the system message, so the
+  prompt cache loses nothing. The templates are `weather/now.md` (agents) and
+  `judges/scene-weather.md` (the scene judge), each filled with the line. When
+  `[:state :weather :lately]` holds a text (the recent weather), a second line follows
+  (`weather/lately.md`, `judges/scene-weather-lately.md`). A world without `:weather` shows
+  nothing: its requests are what they were before weather existed. Weather is public: everyone
+  gets the same line, indoors or out, and reads it as the weather outside.
+- **The recent weather** (the "Lately" line): once a game day, on the run's first round and the
+  first round of each new day, after the steward and before anyone acts, one checked call to the
+  judge model (`:judge-model`, else `:model`; logged as agent `weather`) writes one to three
+  sentences of the last days' weather from a digest of the source (`weather/digest`: each of the
+  seven days before today the source has, its lowest and highest temperature, rain and snowfall,
+  snow lying at noon, strongest wind and gust, and the hours of each kind of weather). Weather
+  only: never what it did to roads, ponds or anything else. It is written in the pack's units,
+  which the pack's `weather.edn` `:summary :units` tells it (with the units' `:called` names);
+  the template is `judges/weather-summary.md`. The text is kept as `{:type :weather/summarised
+  :visible-to :operator :data {:date :text}}`, its reducer puts it at `[:state :weather :lately]`, and
+  replay reads it from the log without a call. A call that still fails after the usual retries
+  is a `:weather/summary-failed` system event: no "Lately" line that day, and the day isn't asked
+  again. Mock runs answer with a fixed placeholder (`weather/mock-summary-text`). A world without
+  weather makes no call.
+- **What counts as weather:** a `[:state :weather]` map with a string `:source`. A scenario of its
+  own may keep something else there (the village keeps its daily weather there); that is not
+  read as this weather.
+
 ### Calendar (`manor.core.calendar`)
 
 Opt in with scenario `:calendar {}` (default `:lookahead-days 30`, a non-negative integer).
@@ -3614,7 +3675,7 @@ through `worldfile/load-world`'s `:calendar` from a world file:
 - After the pre-turn world systems, before characters act, one `:calendar/reviewed` event marks
   every pending entry whose time has been reached or crossed as `:reviewed`. Date-only entries
   use 05:00 internally; this is not a character-facing start time. Being reviewed changes nothing
-  else: nothing decides an occasion's outcome (roadmap B37).
+  else: nothing decides an occasion's outcome (roadmap B38).
 - Fresh-run initialization uses the final `:start` override and marks today's date-only entries
   reviewed at/after 05:00. Before then they wait. Earlier dates and already-past timed starting
   entries are historical, not a backlog. No model is called. Load/branch uses saved
@@ -4390,7 +4451,7 @@ calendar, the map (`add-location`, `open-route`, `close-route`), places (`review
 requests (`approve`, `deny`). A scenario's `:commands` is a vector of specs of the same shape,
 replacing a built-in of the same name (visits: `schedule-visit`, `cancel-visit`).
 `engine/commands` lists them and `engine/command-tools` gives them as tools, for a model acting as
-operator one day (roadmap B36): it would use these commands from outside the world, never a seat.
+operator one day (roadmap B37): it would use these commands from outside the world, never a seat.
 
 ### Pausing
 

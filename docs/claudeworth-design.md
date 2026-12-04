@@ -670,7 +670,7 @@ Decision after phase 2 (2026-10-16):
     speak of the game master, and only the GM sees those.
     *Superseded 2026-12-03: the GM, `pray` and announcements were removed entirely. Nothing in the
     world stands for the operator; manual changes are operator commands (`manor.engine.commands`),
-    and a model acting as operator would use them from outside the world (roadmap B36).*
+    and a model acting as operator would use them from outside the world (roadmap B37).*
 
 Decisions for items (done):
 

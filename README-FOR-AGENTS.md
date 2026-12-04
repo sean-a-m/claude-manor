@@ -43,13 +43,21 @@ own): the rival Palaces of Jade Splendour and Cloud Brocade, twelve people with 
 goals, old grudges, secrets and the things that prove them (some of them hidden: a closed
 room with a maid hiding in it, a letter, a consort's pills), a store and charcoal both palaces
 want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) on the calendar.
-Nothing decides those occasions' outcomes for the off-stage Noble Consort yet (roadmap B37). `resources/worlds/palace-court.edn`, a free
+Nothing decides those occasions' outcomes for the off-stage Noble Consort yet (roadmap B38). `resources/worlds/palace-court.edn`, a free
 scripted day in `palace-court-day.edn`, a $0.50 default cost cap. Not yet run with a real model;
 the baseline it is to be compared with is `docs/investigations/palace-baseline-run-review.md`.
 
 ```sh
 clojure -M:run palace-court --mock --offline --test --port 8091
 ```
+
+The Claudeworth worlds, `lodge`, `palace` and `palace-court` have outdoor weather (`:meta :weather`,
+docs/weather-design.md): one line of the hour's weather from a committed analog year of real data
+(`resources/weather/northants-1950.edn` for the English worlds, `beijing-1953.edn` for the palaces),
+in the pack's units (Fahrenheit and inches in England; words only for temperature, cun and fen for
+snow, in the palace), under `# Now:` in agent requests and in the scene judge's, with a
+"Lately" line a judge-model call writes once a game day (a fixed placeholder in mock runs).
+`village`, `treasure` and `quiz` have none.
 
 ## MCP bridges
 

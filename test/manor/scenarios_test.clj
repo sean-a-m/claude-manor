@@ -23,7 +23,7 @@
   "Events that say a mock day went wrong: an invalid action, or a judge, the
   steward, an adjudicator or the place reviewer that never answered well."
   #{:action/forfeited :item/judge-failed :items/steward-failed :adjudication/failed
-    :conversation/judge-failed :items/place-review-failed})
+    :conversation/judge-failed :items/place-review-failed :weather/summary-failed})
 
 (defn mock-day-rounds
   "The rounds of a mock day: a day of the scenario's clock, or 8 rounds when

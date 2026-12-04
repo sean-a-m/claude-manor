@@ -34,7 +34,14 @@
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
             [manor.recent :as recent]
+            [manor.weather :as weather]
             [manor.world :as w]))
+
+(defn- weather-text
+  "The weather outside under the time, one line a row after a newline
+  (manor.weather/lines), or \"\" when the world has no weather."
+  [world]
+  (apply str (map #(str "\n" %) (weather/lines world "weather/now.md" "weather/lately.md"))))
 
 (defn- heading
   "The time now in full: \"Saturday 15 October 1904, 09:30\"."
@@ -221,6 +228,7 @@
       :content (str (when (or (seq earlier) (empty? during))
                       (str "## Recent events you witnessed\n" (recent/event-lines world earlier names) "\n\n"))
                     "# Now: " (heading world)
+                    (weather-text world)
                     "\n\n## Your view\n```json\n" (fmt/->json view) "\n```\n\n"
                     ;; after the events: a calendar that changed before them
                     ;; would cost the cached events

@@ -219,7 +219,7 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
   (at the start of that round, or at a fresh run's initialization); date-only entries use 05:00
   internally. Being reviewed changes nothing else and is no proof the occasion happened. (The
   first version batched due entries into a GM call before turns; the GM was removed on
-  2026-12-03, and deciding an occasion's outcome is B37.) Preserve lifecycle state through
+  2026-12-03, and deciding an occasion's outcome is B38.) Preserve lifecycle state through
   replay/load/branch. Existing requests stay after
   turns. Calendar entries do not directly emit arbitrary state-changing payloads.
 - **Bundled holiday seed:** both Claudeworth scenarios initialize the shared, explicitly dated
@@ -1320,7 +1320,19 @@ declared shape for event data, one after-events hook outside the lock, one view 
 built from a projection, one path to the scene judge, one audience function, and a checked index
 of events and emit sites). Decide the order with the user before building.
 
-### B36. An LLM operator
+### B36. Weather: phases 1 to 4 and the daily summary built (2026-12-03)
+
+The outdoor weather each hour, read from a committed year of real ERA5 data (Open-Meteo) at the
+world's rough location, shown as one line beside the time in agent and scene-judge prompts;
+nothing at all when a world has none. Read only: no mechanic uses it. Design, data checks and
+build order: [weather-design.md](weather-design.md). Phases 1 to 3 (`manor.weather`, the units,
+the sources and the world-file key; the line in agent and scene-judge requests) and the daily
+summary written at run time (1a, mock-tested) are built, and the six shipped household worlds
+have `:weather` (phase 4: the Claudeworth worlds and `lodge` on Northants 1950, `palace` and
+`palace-court` on Beijing 1953). A short real run on `claudeworth` and `palace-court` (phase 5)
+is next.
+
+### B37. An LLM operator
 
 - **Why:** the user wants a model that steers a run from outside it, given operator instructions
   ("make more conflict every five rounds", "clean up the stray things in the hall").
@@ -1338,7 +1350,7 @@ of events and emit sites). Decide the order with the user before building.
 - **Done when:** a mock run with an operator model following a scripted instruction changes the
   world only through commands, and replay reproduces it.
 
-### B37. Off-stage decisions for calendar entries
+### B38. Off-stage decisions for calendar entries
 
 - **Why:** some dated occasions have an outcome nobody in the world decides by acting:
   palace-court's chrysanthemum viewing (which lady is chosen), the audit, the rank decree.

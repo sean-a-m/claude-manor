@@ -44,12 +44,29 @@
         override (some-> (io/resource (str path "/relations.edn")) slurp edn/read-string)]
     (merge-relations base override)))
 
+(defn- deep-merge
+  "`a` with `b` merged over it: maps merge key by key, anything else in `b`
+  replaces what `a` has, and a nil `b` leaves `a`."
+  [a b]
+  (cond (nil? b) a
+        (and (map? a) (map? b)) (merge-with deep-merge a b)
+        :else b))
+
+(defn load-weather
+  "How the outdoor weather is written (manor.weather): resources/weather.edn
+  with the pack at `path`'s optional weather.edn merged over it. A pack
+  without one, or no pack (`path` nil), writes Celsius and centimetres."
+  [path]
+  (deep-merge (read-edn "weather.edn")
+              (some-> path (str "/weather.edn") io/resource slurp edn/read-string)))
+
 (defn load-pack
   "A classpath pack directory as immutable data. Prompt keys are relative
   paths under prompts/; fragments and overrides are both stored as text.
   :people is people.edn: the people server's data set, honorifics, name
   order and standings. :relations is resources/relations.edn merged with
-  the pack's optional relations.edn."
+  the pack's optional relations.edn, and :weather is resources/weather.edn
+  merged with its optional weather.edn (`load-weather`)."
   [path]
   (let [path (or path default-path)
         prefix (str path "/prompts/")]
@@ -60,6 +77,7 @@
            :money (read-edn (str path "/money.edn"))
            :people (read-edn (str path "/people.edn"))
            :relations (load-relations path)
+           :weather (load-weather path)
            :prompts (into {} (for [p (prompt-paths path)]
                                [(subs p (count prefix)) (str/replace (slurp (resource p)) #"\n$" "")])))))
 
@@ -75,8 +93,8 @@
 
 (defn parameters
   "Setting parameters and the money spec, not catalogues, people data,
-  relations config or prompt text."
+  relations config, weather words or prompt text."
   [world]
-  (dissoc (pack world) :source :positions :calendar :people :relations :prompts))
+  (dissoc (pack world) :source :positions :calendar :people :relations :weather :prompts))
 
 (defn parameter [world & path] (get-in (parameters world) path))

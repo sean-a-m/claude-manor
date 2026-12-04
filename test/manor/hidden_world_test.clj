@@ -1,6 +1,6 @@
 (ns manor.hidden-world-test
   "Hidden things in a world file and learning from state (phases 2 and 5 of
-  docs/hidden-knowledge-design.md), on test/fixtures/hidden.edn
+  docs/archived/hidden-knowledge-design.md), on test/fixtures/hidden.edn
   (manor.scenarios.hidden)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]

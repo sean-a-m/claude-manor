@@ -1,5 +1,5 @@
 (ns manor.between-test
-  "What lies between two places (manor.core.between, docs/between-design.md)
+  "What lies between two places (manor.core.between, docs/archived/between-design.md)
   on test/fixtures/between.edn: a gate between the yard and the passage,
   nothing between the passage and the hall, a door between the hall and the
   chamber, and a window between the chamber and the garden, which no route
@@ -228,7 +228,7 @@
   {:tool :judge :args {:summary "Done." :changes changes}})
 
 (defn- act! [run actor on doing]
-  (resolve/resolve! run actor item-actions/act-on {:on [on] :doing doing}))
+  (resolve/execute! run actor item-actions/act-on {:on [on] :doing doing}))
 
 (deftest the-judge-is-shown-the-records-of-the-place
   (let [run (start)]
@@ -350,7 +350,7 @@
       (testing "a record is not named in on: it is judged with the place"
         (is (str/includes? (a/check spend-time (e/world run) "wren" {:on ["chamber-door"] :doing "mending the lock" :hours 0.5})
                            "is not a thing to name")))
-      (is (:ok (resolve/resolve! run "wren" spend-time {:on ["hall"] :doing "mending the lock of the chamber door" :hours 0.5})))
+      (is (:ok (resolve/execute! run "wren" spend-time {:on ["hall"] :doing "mending the lock of the chamber door" :hours 0.5})))
       (e/auto! run 1)
       (is (= :idle (e/wait-idle run 60000)))
       (let [world (e/world run)

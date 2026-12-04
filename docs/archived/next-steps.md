@@ -17,10 +17,10 @@ see the GM (decision 22).
 about 15 s. The full building slice is checked against both the offline stub and the real babashka
 server, including `:architect? false`, the odd room, malformed drafts, privacy and replay.
 
-- The build brief is `docs/claudeworth-phase2.md`.
+- The build brief is `docs/archived/claudeworth-phase2.md`.
 - The design and the decisions are in `docs/claudeworth-design.md` (section 10 marks phase 2 done,
   with the deviations and the deferred work; section 12 has decisions 17-22).
-- The phase-2 implementation handoff (`docs/phase2-implementation-todo.md`) is closed: its wording
+- The phase-2 implementation handoff (`docs/archived/phase2-implementation-todo.md`) is closed: its wording
   fixes and the review are done.
 
 ## Real spend and archived runs
@@ -133,7 +133,7 @@ User decisions recorded in the design (13 and 14): speech is advised at 1000 and
 
 ## Step 3: phase 2 (building)
 
-Write `docs/claudeworth-phase2.md` as a build brief in the style of `docs/claudeworth-phase1.md`,
+Write `docs/archived/claudeworth-phase2.md` as a build brief in the style of `docs/archived/claudeworth-phase1.md`,
 from sections 6.2–6.5, 7 and 10 of `docs/claudeworth-design.md`:
 
 - money (earl, countess and secretary all spend)
@@ -224,7 +224,7 @@ Scope matches the briefs. The run corroborates the reported numbers: 12 rounds, 
 5. `README.md`: options table, `:max-steps` 4 → 10.
 6. Docs: reflect the above in `docs/claudeworth-design.md` (decisions 13/14 wording) and
    `docs/scenario-authoring.md` if it states the length limits.
-7. Write `docs/claudeworth-phase2.md` from design §6.2–6.5, §7 and §10 — including the full
+7. Write `docs/archived/claudeworth-phase2.md` from design §6.2–6.5, §7 and §10 — including the full
    done-criteria (offline stub with the same signatures, the architect's private purse and 10% fee,
    `:observe` `:household`/`:plans`, `:build-rounds`, the "odd room", the structural refusals, the
    `:architect? false` clerk path, `map.edn`), not just the bullet list in step 3 above. (Not a
@@ -363,7 +363,7 @@ Housekeeping before phase 2, by the user's instruction:
 - **Reference cleanup (design decision 9) is also deferred to after phase 2**, together with
   hibernation. The architect server keeps returning only the architectural fields of the Ashcombe
   documents until then.
-- **Phase 2 is being kicked off.** The build brief is `docs/claudeworth-phase2.md` (item 7 above),
+- **Phase 2 is being kicked off.** The build brief is `docs/archived/claudeworth-phase2.md` (item 7 above),
   written this session from design §6.2–6.5, §7 and §10. Dispatch it to a worker once the parent
   has read it; follow the short-real-run policy.
 

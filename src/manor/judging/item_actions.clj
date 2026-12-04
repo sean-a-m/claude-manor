@@ -4,6 +4,7 @@
   decides within the turn. `look` and `open` change nothing: they only
   reply."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.between :as between]
             [manor.core.custody :as custody]
@@ -299,15 +300,28 @@
   (let [evs (item-work/result-events world job (item-work/acted-on world job work verdict) result)]
     (into evs (physical-changes/interrupts (reduce w/apply-event world evs) (:people job) actor))))
 
+(defn- judged-act
+  "A :run for an act judged at once by the scene judge (the engine's
+  :judge-job service): `job-of` (fn [world actor args]) gives its job,
+  and its outcome is `act-on-events`. What the actor came on in doing it
+  is emitted before the act's own events."
+  [job-of]
+  (fn [world actor args {:keys [judge-job]}]
+    (let [job (job-of world actor args)]
+      {:events []
+       :result (judge-job job (item-work/act-work world job)
+                          (fn [world judged] (act-on-events world actor args judged)))})))
+
 (defn- act-on-reply
-  "The act's summary, or without one (a failed judgement) its narration."
-  [world _ _ {:keys [events]}]
+  "The act's summary, or without one (a failed judgement) its narration:
+  from the judged outcome's own events, those the judge service returned."
+  [world _ _ {{:keys [events]} :result}]
   (let [acted (first (filter #(= :person/acted-on (:type %)) events))]
     (or (get-in acted [:data :summary]) (n/describe acted (n/names world)))))
 
 (def act-on
   "Doing something to other people here at once: judged by the work judge
-  within the turn (manor.engine.resolve, :judge-job), it ends the turn with
+  within the turn (manor.engine.resolve's :judge-job service), it ends the turn with
   no occupation. A scenario offers it with its :items config's :act-on?."
   {:name :act-on
    :kind :final
@@ -317,10 +331,7 @@
           [:with {:optional true} [:vector {:max max-act-with} :string]]
           [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
    :valid? act-on-reason
-   :judge-job (fn [world actor args]
-                (let [job (item-work/act-job world actor args)]
-                  {:job job :work (item-work/act-work world job)}))
-   :on-result act-on-events
+   :run (judged-act item-work/act-job)
    :reply act-on-reply})
 
 (defn- thing-of?
@@ -407,10 +418,7 @@
           [:with {:optional true} [:vector {:max max-act-with} :string]]
           [:doing [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
    :valid? take-hold-reason
-   :judge-job (fn [world actor args]
-                (let [job (take-hold-job world actor args)]
-                  {:job job :work (item-work/act-work world job)}))
-   :on-result act-on-events
+   :run (judged-act take-hold-job)
    :reply act-on-reply})
 
 (defn- letting-go?
@@ -453,30 +461,36 @@
                    (assoc (item-work/act-job world actor {:with [id] :doing (or doing default)}) :holding [id]))
                  :let-go)))
 
+(defn- put-down-effect
+  "An ordinary put-down: the thing is left here."
+  [world actor {id :item}]
+  [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
+    :visible-to (space/here world actor)}])
+
 (def plain-put-down
   "Putting down something carried, free; or, naming a person you have
   taken or a fixed thing you have (manor.core.custody), letting go of
-  them or setting it down, judged as an act (its :kind-for makes that call
-  final, and the work judge's `moved` frees them or sets it down, still
-  fixed, or not)."
+  them or setting it down, judged as an act (that call ends the turn,
+  :ends-turn?, and the work judge's `moved` frees them or sets it down,
+  still fixed, or not)."
   {:name :put-down
    :kind :free
-   :kind-for (fn [world _ args] (if (letting-go? world args) :final :free))
    :hint (prompts/doc "docs/hints/put-down.md")
    :doc (prompts/doc "docs/items/put-down.md" {:advised-doing items/advised-doing})
    :args [:map [:item :string]
           [:doing {:optional true} [:string {:min 3 :max items/max-doing :json-schema/maxLength items/advised-doing}]]]
    :valid? put-down-reason
-   :effect (fn [world actor {id :item}]
-             [{:type :item/put-down :data {:item id :place (space/location-of world actor)}
-               :visible-to (space/here world actor)}])
-   :judge-job (fn [world actor args]
-                (let [job (put-down-job world actor args)]
-                  {:job job :work (item-work/act-work world job)}))
-   :on-result act-on-events
-   :reply (fn
-            ([_ _ _] "ok")
-            ([world actor args result] (act-on-reply world actor args result)))})
+   :effect put-down-effect
+   ;; only the letting-go call is judged; an ordinary put-down is its :effect
+   :run (let [judged (judged-act put-down-job)]
+          (fn [world actor args services]
+            (if (letting-go? world args)
+              (judged world actor args services)
+              {:events (put-down-effect world actor args)})))
+   ;; the judged letting-go, the one call with a result, ends the turn
+   :ends-turn? (fn [_ _ _ result _] (some? result))
+   :reply (fn [world actor args {:keys [result] :as outcome}]
+            (if result (act-on-reply world actor args outcome) "ok"))})
 
 (declare find-events find-reply)
 
@@ -488,14 +502,16 @@
   ([{:keys [act-on? fixed-hint]}]
    (cond->
     [{:name :find
-      :kind :query :per-turn 1
+      :kind :free :hint a/query-hint :per-turn 1
       :doc (prompts/doc "docs/items/find.md")
       :args [:map [:what [:string {:min 1 :max 60}]]]
       :available? (fn [world actor] (some? (space/location-of world actor)))
       :valid? (fn [world actor _]
                 (when-not (space/location-of world actor)
                   "you can't find things while travelling"))
-      :adjudicate :items/find :on-result item-find/find-events :reply item-find/find-reply}
+      :adjudicate :items/find :on-result item-find/find-events
+      :reply (fn [world actor args {:keys [result events]}]
+               (item-find/find-reply world actor args (assoc result :events events)))}
 
      {:name :look
       :kind :free

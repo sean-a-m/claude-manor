@@ -1,6 +1,6 @@
 (ns manor.travel-test
   "The ruleset's travel checks its way as walk does, one timed leg a call
-  (docs/traversal-design.md, section 16), on test/fixtures/journey.edn:
+  (docs/archived/traversal-design.md, section 16), on test/fixtures/journey.edn:
   yard - lane ~1 round~ green - market ~3 rounds~ farm - barn. Tull
   travels; Wren is in the lane, Moss in the market, Ivy at the farm; a
   test occupies whoever is to be a candidate and adds the records it needs."
@@ -40,15 +40,14 @@
   `places` placed, each of `doing` occupied and each of `records` added;
   whoever is asked to react answers `answer` (let pass, by default), and
   every other model call passes."
-  [& [{:keys [stoppers places doing records answer llm-impl schedule]}]]
-  (let [run (e/start-run :household (cond-> {:llm :mock
-                                             :llm-impl (or llm-impl (llm/mock (fn [{:keys [asked]}]
-                                                                                (if asked (or answer {:tool :let-pass}) {:tool :pass}))))
-                                             :offline? true :test? true
-                                             :world-file world-file :leave-out []
-                                             :decider-impl (decisions/mock (stops-policy stoppers))
-                                             :run-id (str (gensym "journey-"))}
-                                      schedule (assoc :schedule schedule)))]
+  [& [{:keys [stoppers places doing records answer llm-impl]}]]
+  (let [run (e/start-run :household {:llm :mock
+                                     :llm-impl (or llm-impl (llm/mock (fn [{:keys [asked]}]
+                                                                        (if asked (or answer {:tool :let-pass}) {:tool :pass}))))
+                                     :offline? true :test? true
+                                     :world-file world-file :leave-out []
+                                     :decider-impl (decisions/mock (stops-policy stoppers))
+                                     :run-id (str (gensym "journey-"))})]
     (when (seq records)
       (e/emit! run (for [r records] {:type :between/added :data {:between r} :visible-to :operator})))
     (doseq [[id place] places] @(e/place! run id place))
@@ -62,9 +61,8 @@
   [run actor to]
   (let [react (fn [action args result before] (ask/run-reactions! run actor action args result before))
         st (turn/handle-call run actor (a/by-name (:actions run))
-                             {:max-queries 0 :max-finals 1 :react react
-                              :commit (fn [action args] (resolve/resolve! run actor action args))}
-                             {:finals [] :queries 0 :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
+                             {:react react}
+                             {:finals [] :used [] :replies []} {:id "t" :name "travel" :arguments {:to to}})]
     (assoc st :reply (:content (first (:replies st))))))
 
 (defn- action [run n] (first (filter #(= n (:name %)) (:actions run))))
@@ -73,7 +71,7 @@
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- where [run id] (space/location-of (e/world run) id))
-(defn- kind [run actor to] (a/kind (action run :travel) (e/world run) actor {:to to}))
+(defn- kind [run _actor _to] (a/kind (action run :travel)))
 (defn- waypoints [run id] (map :data (filter #(= id (:actor %)) (of-type run :travel/waypoint))))
 
 (defn- view-here [reply]
@@ -89,7 +87,6 @@
       (let [{:keys [reply finals done?]} (travel! run "tull" "market")]
         (is done?)
         (is (= 1 (count finals)))
-        (is (not (:applied? (first finals))) "an ordinary turn-ending action")
         (is (= "market" (where run "tull")) "the walkable stretch after a one-round leg too")
         (is (= "Market" (view-here reply)))
         (is (= [{:from "lane" :to "market" :via ["green"]}] (map :data (of-type run :agent/moved)))))
@@ -102,7 +99,7 @@
   (testing "stops the traveller, who keeps their turn, and the keeper reacts"
     (let [run (journey-run {:stoppers ["wren"] :doing {"wren" "keeping the lane"} :answer {:tool :stop-them}})]
       (try
-        (is (= :query (kind run "tull" "green")))
+        (is (= :final (kind run "tull" "green")) "described among the turn-ending tools; its :ends-turn? decides")
         (let [{:keys [reply finals done?]} (travel! run "tull" "green")]
           (is (not done?))
           (is (empty? finals))
@@ -118,7 +115,7 @@
       (try
         (let [{:keys [reply finals done?]} (travel! run "tull" "market")]
           (is done?)
-          (is (:applied? (first finals)))
+          (is (= 1 (count finals)))
           (is (= "market" (where run "tull")))
           (is (str/includes? reply (narrate/describe (first (of-type run :traversal/let-pass)) (narrate/names (e/world run)))))
           (is (= "Market" (view-here reply))))
@@ -153,7 +150,7 @@
       (try
         (let [{:keys [done? finals]} (travel! run "tull" "market")]
           (is done?)
-          (is (:applied? (first finals)))
+          (is (= 1 (count finals)))
           (is (= "green" (where run "tull"))))
         (is (empty? (waypoints run "tull")) "stopped, not short by the one-leg rule")
         (is (replays? run))
@@ -228,7 +225,7 @@
 (deftest a-party-travels-together
   (let [run (journey-run {:places {"wren" "yard"}})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "barn")
       (is (= "market" (where run "tull") (where run "wren")))
       (travel! run "tull" "barn")
@@ -241,7 +238,7 @@
                           :places {"wren" "yard"}
                           :records [{:id "market-chain" :places ["green" "market"] :name "Market chain" :desc "A chain."}]})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "market")
       (is (= "green" (where run "tull") (where run "wren")))
       (is (replays? run))
@@ -255,9 +252,9 @@
         :else {:tool :pass}))
 
 (deftest through-a-round
-  (testing "in a simultaneous group an asked travel is applied once, and the turn is not forfeited"
+  (testing "an asked travel is applied once, and the turn is not forfeited"
     (let [run (journey-run {:stoppers ["wren"] :doing {"wren" "keeping the lane"} :places {"moss" "farm"}
-                            :llm-impl (llm/mock traveller-policy) :schedule :simultaneous})]
+                            :llm-impl (llm/mock traveller-policy)})]
       (try
         (e/step! run)
         (is (= :idle (e/wait-idle run 60000)))
@@ -266,11 +263,10 @@
                (map :data (filter #(= "tull" (:actor %)) (of-type run :agent/moved))))
             "stopped in the lane, then on: each move once")
         (is (empty? (filter #(= "tull" (:actor %)) (of-type run :action/forfeited))))
-        (is (empty? (of-type run :action/rejected)))
         (is (replays? run))
         (finally (e/stop-run run)))))
-  (testing "a travel with nothing to ask, in a simultaneous group, deferred as before"
-    (let [run (journey-run {:llm-impl (llm/mock traveller-policy) :schedule :simultaneous})]
+  (testing "a travel with nothing to ask"
+    (let [run (journey-run {:llm-impl (llm/mock traveller-policy)})]
       (try
         (e/step! run)
         (is (= :idle (e/wait-idle run 60000)))

@@ -157,9 +157,6 @@
   (str (who names (:agent data)) " learns of " (kw-str (first (:subject data))) " "
        (subject-name names (:subject data)) " (revision " (:revision data) ")."))
 
-(defmethod describe :action/rejected [{:keys [actor data]} names]
-  (str (who names actor) "'s action " (:action data) " was rejected: " (:reason data)))
-
 (defmethod describe :action/forfeited [{:keys [actor data]} names]
   (str (who names actor) " forfeits the turn: " (:reason data)))
 
@@ -194,9 +191,11 @@
 
 (def ^:private unknown
   "For each kind of hidden subject (manor.knowledge): its key in `names`
-  and the template of the neutral phrase that stands for it there."
+  and the template of the neutral phrase that stands for it there. A record
+  between two places (:between) is concealed with a hidden place it leads to."
   {:location {:key :loc :template "knowledge/unknown-place.md"}
-   :item {:key :item :template "knowledge/unknown-thing.md"}})
+   :item {:key :item :template "knowledge/unknown-thing.md"}
+   :between {:key :between :template "knowledge/unknown-thing.md"}})
 
 (defn- concealed-names
   "A neutral phrase for each subject a projection concealed
@@ -219,8 +218,8 @@
   (merge (into {} (map (juxt key (comp :name val))) (:agents world))
          (into {} (map (fn [[id l]] [[:loc id] (:name l)])) (get-in world [:space :locations]))
          (item-names world)
-         (concealed-names world)
          (into {} (map (fn [[id rec]] [[:between id] (:name rec)])) (get-in world [:space :between]))
+         (concealed-names world)
          {[:money] (:money (settings/pack world))
           [:prompts] (:prompts (settings/pack world))
           [:clock] (:clock world)

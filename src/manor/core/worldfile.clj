@@ -277,7 +277,7 @@
   "What's wrong with the file's :between records: each one's shape, an id
   that another record, a place, an item or a person (by the id their name
   gives) already has, and two places that are different and exist. The
-  places need not be joined by a route (docs/between-design.md, 6.1)."
+  places need not be joined by a route (docs/archived/between-design.md, 6.1)."
   [{:keys [locations items agents] :as wf} known]
   (let [records (:between wf)
         taken (merge (zipmap (map (comp fmt/slug :name) agents) (repeat "a person"))

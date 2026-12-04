@@ -378,8 +378,8 @@ Where the build fills a gap or differs:
 - **The interpreter's own mistakes** are told from the call's structure, not the reply: a tool
   the agent hasn't, or arguments that don't decode (`actions/decode-args`). Those replies go back
   to the interpreter only, and it calls again. Every other refusal is the world's answer and goes
-  to the character: a `rejected:` reply, and also the `error:` replies `turn/handle-call` gives a
-  query the world refuses (its `:valid?` reason, a failed enquiry, the query limit).
+  to the character: a `rejected:` reply (a refused check or admission), and also the `error:` reply of
+  a failed enquiry.
 - *Superseded by section 16 (one call per response, one interpreter call per message unless it
   made its own mistake, no cap of 4):* **Within one interpreter response,** calls are made in order. After an own mistake or a refusal
   the rest are skipped (`ignored: an earlier call in this reply was not done`), and once the turn
@@ -463,7 +463,7 @@ Where the build fills a gap or differs:
   answer is always interpreted. The cut-off one is `agent/nudge-length.md` for `:plain`.
 - **The interpreter's preamble** gained two points over phase 1's: its own mistakes are described
   by what they are (a wrong argument, a tool the agent hasn't) rather than by the `error:` prefix,
-  which since the review fixes also marks the world's refusal of a query; and its text back to the
+  which also marks a failed enquiry; and its text back to the
   character is in plain words, without tool or argument names.
 - **After review:** the plain closing and reminders don't count a conversation among what uses up
   a turn (`converse` is free) and don't say walking is free (only the ruleset's `walk` is; `move`

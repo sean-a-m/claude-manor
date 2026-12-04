@@ -282,7 +282,7 @@ maps to the namespace (`:claudeworth-household` → `manor.scenarios.claudeworth
 ### 8.2 The world file
 
 `resources/worlds/<name>.edn`, in the format of `claudeworth.edn` (the contract is in
-`docs/scenario-authoring.md`, "World files"). What the checks require:
+`docs/reference/world-files.md`, "World files"). What the checks require:
 
 - `:meta`: `:name`, `:start "1904-10-15T08:00"`, `:minutes-per-round 30`, `:starting-funds`
   (whole pounds), `:setting-pack "settings/england-1904"`, `:setting` (a paragraph), and

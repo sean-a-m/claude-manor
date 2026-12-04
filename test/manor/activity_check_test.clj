@@ -73,7 +73,7 @@
 (deftest a-missing-material-is-refused-before-work-starts
   (let [missing "There is no sirloin here to roast; bring it here first."
         run (start (constantly {:tool :check-activity :args {:allowed false :reason missing}}) {})]
-    (is (= {:rejected missing} (resolve/resolve! run "ada" (action run :spend-time) {:doing "roasting the sirloin"})))
+    (is (= {:rejected missing} (resolve/execute! run "ada" (action run :spend-time) {:doing "roasting the sirloin"})))
     (is (empty? (jobs run)))
     (is (nil? (w/busy (e/world run) "ada")))
     (is (replayed? run))
@@ -86,7 +86,7 @@
     (e/emit! run [(occupation/interrupt (e/world run) "ada" "ben")])
     (let [busy (w/busy (e/world run) "ada")]
       (doseq [[name args] [[:spend-time {:doing errand}] [:work-on {:doing errand :items ["clock"]}]]]
-        (is (= {:rejected correction} (resolve/resolve! run "ada" (action run name) args)))
+        (is (= {:rejected correction} (resolve/execute! run "ada" (action run name) args)))
         (is (= busy (w/busy (e/world run) "ada")))))
     (is (= 2 @calls))
     (is (empty? (jobs run)))
@@ -97,7 +97,7 @@
 (deftest invalid-target-does-not-call-model
   (let [calls (atom 0)
         run (start (fn [_] (swap! calls inc) {:tool :check-activity :args {:allowed true}}) {})]
-    (is (:rejected (resolve/resolve! run "ada" (action run :spend-time)
+    (is (:rejected (resolve/execute! run "ada" (action run :spend-time)
                                     {:doing "polishing" :on ["basket"]})))
     (is (zero? @calls))
     (is (empty? (jobs run)))
@@ -107,7 +107,7 @@
   (doseq [checker [(fn [_] (throw (ex-info "provider failed" {})))
                    (constantly {:tool :check-activity :args {:allowed false}})]]
     (let [run (start checker {})]
-      (is (:rejected (resolve/resolve! run "ada" (action run :spend-time) {:doing "resting"})))
+      (is (:rejected (resolve/execute! run "ada" (action run :spend-time) {:doing "resting"})))
       (is (empty? (jobs run)))
       (is (nil? (w/busy (e/world run) "ada")))
       (is (some #(= :adjudication/failed (:type %)) (e/events run)))
@@ -115,34 +115,33 @@
       (e/stop-run run))))
 
 (deftest rejection-can-be-corrected-in-the-same-turn
-  (doseq [schedule [:round-robin :simultaneous]]
-    (let [checks (atom [])
-          checker (fn [{:keys [doing]}]
-                    (swap! checks conj doing)
-                    ;; Explicit scripted verdicts, not a prose classifier.
-                    {:tool :check-activity :args (if (= doing errand)
-                                                  {:allowed false :reason correction}
-                                                  {:allowed true})})
-          policy (fn [{:keys [agent-id step]}]
-                   (if (= agent-id "ada")
-                     {:tool :spend-time :args {:doing (if (zero? step) errand "sweeping the hall")}}
-                     {:tool :pass}))
-          run (start checker {:schedule schedule :mock-policy policy})]
-      (e/auto! run 1)
-      (is (= :idle (e/wait-idle run 60000)))
-      (is (= [errand "sweeping the hall"] @checks) "accepted queued actions are not checked twice")
-      (is (= ["sweeping the hall"] (map #(get-in % [:data :doing]) (jobs run))))
-      (is (= "hall" (get-in (e/world run) [:agents "ada" :location])))
-      (is (some #(= (str "rejected: " correction) (:content %))
-                (mapcat :replies (store/read-llm (:dir run)))))
-      (is (replayed? run))
-      (e/stop-run run))))
+  (let [checks (atom [])
+        checker (fn [{:keys [doing]}]
+                  (swap! checks conj doing)
+                  ;; Explicit scripted verdicts, not a prose classifier.
+                  {:tool :check-activity :args (if (= doing errand)
+                                                {:allowed false :reason correction}
+                                                {:allowed true})})
+        policy (fn [{:keys [agent-id step]}]
+                 (if (= agent-id "ada")
+                   {:tool :spend-time :args {:doing (if (zero? step) errand "sweeping the hall")}}
+                   {:tool :pass}))
+        run (start checker {:mock-policy policy})]
+    (e/auto! run 1)
+    (is (= :idle (e/wait-idle run 60000)))
+    (is (= [errand "sweeping the hall"] @checks) "an accepted action is checked once")
+    (is (= ["sweeping the hall"] (map #(get-in % [:data :doing]) (jobs run))))
+    (is (= "hall" (get-in (e/world run) [:agents "ada" :location])))
+    (is (some #(= (str "rejected: " correction) (:content %))
+              (mapcat :replies (store/read-llm (:dir run)))))
+    (is (replayed? run))
+    (e/stop-run run)))
 
 (deftest cost-cap-prevents-admission-call
   (let [calls (atom 0)
         run (start (fn [_] (swap! calls inc) {:tool :check-activity :args {:allowed true}}) {})
         capped (assoc-in run [:opts :max-cost] 0)]
-    (is (:rejected (resolve/resolve! capped "ada" (action run :spend-time) {:doing "resting"})))
+    (is (:rejected (resolve/execute! capped "ada" (action run :spend-time) {:doing "resting"})))
     (is (zero? @calls))
     (is (empty? (jobs run)))
     (e/stop-run run)))

@@ -434,14 +434,6 @@
       (is (str/starts-with? (:content (first (:replies (second earl)))) "rejected: you can use converse only once per turn"))
       (e/stop-run run))))
 
-(deftest not-offered-in-a-simultaneous-group
-  (let [run (e/start-run :prize {:llm :mock :test? true :run-id (test-id "prize")})]
-    (round! run)
-    (let [calls (store/read-llm (:dir run))]
-      (is (seq calls))
-      (is (not-any? #(some #{"converse"} (:tools %)) calls)))
-    (e/stop-run run)))
-
 (defn- await-input
   "The human input the run waits for next, once it differs from `previous`."
   [run previous]

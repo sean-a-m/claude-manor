@@ -23,7 +23,7 @@
   (e/start-run :household (merge {:llm :mock :offline? true :test? true :run-id (str (gensym "find-person-"))} opts)))
 
 (defn- action [run] (get (a/by-name (:actions run)) "find-person"))
-(defn- seek! [run who] (resolve/run-query! run "lord-claudeworth" (action run) {:who who}))
+(defn- seek! [run who] (resolve/execute! run "lord-claudeworth" (action run) {:who who}))
 (defn- sought [run] (filter #(= :people/sought (:type %)) (e/events run)))
 
 (defn- replays? [run]
@@ -121,7 +121,7 @@
   (let [run (start)
         act (action run)]
     (try
-      (is (= :query (a/kind act)))
+      (is (= :free (a/kind act)))
       (is (= 1 (:per-turn act)))
       (doseq [raw [{:who ""} {:who (apply str (repeat 81 "x"))} {}]]
         (is (:error (a/decode-args act raw))))

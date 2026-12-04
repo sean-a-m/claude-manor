@@ -160,7 +160,7 @@
                    (cond-> (llm/complete impl req)
                      (= :judge (get-in req [:ctx :role])) (assoc-in [:usage :cost] 0.01))))
         run (start {:llm-impl priced})
-        run (assoc run :scenario (assoc (:scenario run) :schedule (constantly [["slade"] ["ivy"]])))]
+        run (assoc run :scenario (assoc (:scenario run) :schedule (constantly ["slade" "ivy"])))]
     (try
       (place! run "will" "dining-room")
       (place! run "crane" "dining-room")
@@ -214,7 +214,7 @@
     (try
       (e/emit! run [{:type :item/put-in :actor "slade" :visible-to #{"slade"}
                     :data {:item "silver-salver" :into "sack"}}])
-      (is (:ok (resolve/resolve! run "ivy" item-actions/act-on
+      (is (:ok (resolve/execute! run "ivy" item-actions/act-on
                                 {:on ["slade" "albert"] :doing "taking the case and handing over the keys"})))
       (let [world (e/world run)
             [acted] (events-of run :person/acted-on)]
@@ -237,7 +237,7 @@
       (place! run "mrs-bell" "dining-room")
       (e/emit! run [{:type :agent/occupied :actor "will" :visible-to #{"will"}
                     :data {:activity "sleeping" :until 8 :asleep? true}}])
-      (is (:ok (resolve/resolve! run "slade" item-actions/act-on {:on ["will" "mrs-bell"] :doing "shaking them awake"})))
+      (is (:ok (resolve/execute! run "slade" item-actions/act-on {:on ["will" "mrs-bell"] :doing "shaking them awake"})))
       (is (= #{"slade" "will"} (:visible-to (first (events-of run :person/acted-on))))
           "an unconscious target still perceives nothing")
       (is (= "slade" (:interrupted-by (w/busy (e/world run) "will"))))
@@ -249,43 +249,29 @@
   (let [calls (atom 0)
         run (start {:llm-impl (policy {} (fn [_] (swap! calls inc) {:tool :judge :args {:summary "No." :died [{:person "will"}]}}))})
         act item-actions/act-on
-        opts {:max-finals 1 :max-queries 0 :commit #(resolve/resolve! run "slade" %1 %2)}
+        opts {}
         call {:id "act" :name "act-on" :arguments {:on ["ivy"] :doing "helping her up"}}]
     (try
-      (let [st (turn/handle-call run "slade" {"act-on" act} opts {:finals [] :queries 0 :used [] :replies []} call)
+      (let [st (turn/handle-call run "slade" {"act-on" act} opts {:finals [] :used [] :replies []} call)
             after (turn/handle-call run "slade" {"act-on" act} opts st call)]
         (is (:done? st))
-        (is (= 0 (:queries st)))
         (is (= 4 @calls) "three correction attempts, no repeated acts")
         (is (= "ignored: your turn is already over" (:content (last (:replies after)))))
         (is (= 1 (count (events-of run :person/acted-on))))
         (is (= 1 (count (events-of run :item/judge-failed))))
         (is (w/active? (e/world run) "will")))
       (doseq [id ["albert" "mrs-bell"]]
-        (is (:rejected (resolve/resolve! run id act {:on ["ivy"] :doing "helping her up"}))))
+        (is (:rejected (resolve/execute! run id act {:on ["ivy"] :doing "helping her up"}))))
       (is (= 4 @calls) "dead and unconscious actors cause no judge calls or effects")
       (is (replays? run))
       (finally (stop! run)))))
 
-(deftest simultaneous-acts-keep-schedule-order-and-recheck-the-actor
-  (let [seen (atom [])
-        act (fn [id] {:tool :act-on :args {:on [id] :doing "taking hold of them"}})
-        run (start {:llm-impl (policy {"slade" {1 {0 (act "ivy")}} "ivy" {1 {0 (act "slade")}}}
-                                     (fn [ctx]
-                                       (swap! seen conj (:job ctx))
-                                       {:tool :judge :args {:summary "Ivy loses consciousness."
-                                                           :physical [{:person "ivy" :faculty :consciousness :level :disabled}]}}))})
-        run (assoc run :scenario (assoc (:scenario run) :schedule (constantly [["slade" "ivy"]])))]
-    (try
-      (rounds! run 1)
-      (is (= ["slade"] (map :actor @seen)) "no judging while concurrent turns propose finals")
-      (is (= ["slade"] (map :actor (events-of run :person/acted-on))))
-      (is (= ["ivy"] (map :actor (events-of run :action/rejected))))
-      (is (physical/unconscious? (e/world run) "ivy"))
-      (is (replays? run))
-      (finally (stop! run)))))
+(defn- turn-calls
+  "The model calls `id` made for a turn of their own."
+  [run id]
+  (filter #(and (= id (:agent %)) (not (:asked %)) (not (:conversation %))) (store/read-llm (:dir run))))
 
-(deftest simultaneous-knockout-prevents-a-queued-spend-time
+(deftest a-knockout-earlier-in-the-round-takes-away-the-turn
   (let [seen (atom [])
         activity {:tool :spend-time :args {:doing "resting quietly" :hours 2}}
         run (start {:llm-impl
@@ -296,25 +282,21 @@
                               (swap! seen conj (:job ctx))
                               {:tool :judge :args {:summary "Ivy loses consciousness."
                                                   :physical [{:person "ivy" :faculty :consciousness :level :disabled}]}}))})
-        run (assoc run :scenario (assoc (:scenario run) :schedule (constantly [["slade" "ivy" "will"]])))]
+        run (assoc run :scenario (assoc (:scenario run) :schedule (constantly ["slade" "ivy" "will"])))]
     (try
       (place! run "will" "dining-room")
       (rounds! run 1)
-      (let [world (e/world run)
-            [rejected] (events-of run :action/rejected)]
+      (let [world (e/world run)]
         (is (physical/unconscious? world "ivy"))
-        (is (nil? (w/busy world "ivy")) "the queued activity cannot occupy an unconscious actor")
+        (is (empty? (turn-calls run "ivy")) "the unconscious actor takes no turn")
+        (is (nil? (w/busy world "ivy")))
         (is (= ["will"] (map :actor (items/jobs world))) "the unaffected actor still begins work")
         (is (= ["will"] (map :actor (events-of run :agent/occupied))))
-        (is (= ["slade"] (map :actor @seen)) "rejected finals cause no judge calls")
-        (is (= 1 (count (events-of run :action/rejected))))
-        (is (= "ivy" (:actor rejected)))
-        (is (= #{"ivy"} (:visible-to rejected)))
-        (is (= "spend-time" (get-in rejected [:data :action]))))
+        (is (= ["slade"] (map :actor @seen))))
       (is (replays? run))
       (finally (stop! run)))))
 
-(deftest simultaneous-death-prevents-queued-travel
+(deftest a-death-earlier-in-the-round-takes-away-the-turn
   (doseq [travel [1 2]]
     (testing (if (= travel 1) "immediate movement" "multi-round journey")
       (let [seen (atom [])
@@ -327,15 +309,15 @@
                                   (swap! seen conj (:job ctx))
                                   {:tool :judge :args {:summary "Ivy dies."
                                                       :died [{:person "ivy" :cause "a blow"}]}}))})
-            run (assoc run :scenario (assoc (:scenario run) :schedule (constantly [["slade" "ivy" "will"]])))]
+            run (assoc run :scenario (assoc (:scenario run) :schedule (constantly ["slade" "ivy" "will"])))]
         (try
           (place! run "will" "dining-room")
           (e/emit! run [{:type :space/route-opened :visible-to :operator
                         :data {:from "carriage-sweep" :to "village-green" :travel travel}}])
           (rounds! run 1)
-          (let [world (e/world run)
-                [rejected] (events-of run :action/rejected)]
+          (let [world (e/world run)]
             (is (w/dead? world "ivy"))
+            (is (empty? (turn-calls run "ivy")) "the dead take no turn")
             (is (= "dining-room" (get-in world [:agents "ivy" :location])) "the corpse stays where she died")
             (is (nil? (get-in world [:agents "ivy" :travel])))
             (is (= ["will"] (map :actor (concat (events-of run :agent/moved)
@@ -344,11 +326,7 @@
             (if (= travel 1)
               (is (= "village-green" (get-in world [:agents "will" :location])))
               (is (= "village-green" (get-in world [:agents "will" :travel :to]))))
-            (is (= ["slade"] (map :actor @seen)) "rejected finals cause no judge calls")
-            (is (= 1 (count (events-of run :action/rejected))))
-            (is (= "ivy" (:actor rejected)))
-            (is (= #{"ivy"} (:visible-to rejected)))
-            (is (= "travel" (get-in rejected [:data :action]))))
+            (is (= ["slade"] (map :actor @seen))))
           (is (replays? run))
           (finally (stop! run)))))))
 

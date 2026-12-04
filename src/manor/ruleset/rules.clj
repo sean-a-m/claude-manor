@@ -72,7 +72,6 @@
   apply and passes their numbers."
   [world]
   (let [turn (duration (clock/minutes world 1))
-        max-queries (get-in world [:state :max-queries] 2)
         architect? (building/office? world)
         visits? (visits/config world)]
     (prompts/render world
@@ -81,8 +80,7 @@
       (str/join
        "\n\n"
        (remove nil?
-               [(section world "turns" {:turn turn :max-queries max-queries
-                                        :counted (section world (if architect? "turns-counted-architect" "turns-counted"))})
+               [(section world "turns" {:turn turn})
                 (section world "getting-about")
                 (section world "speaking" {:speech-limit b/speech-limit :max-others conversation/max-others
                                            :passes conversation/passes})

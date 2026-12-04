@@ -425,7 +425,7 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; Someone sent for who comes to sell (docs/selling-design.md phase 2)
+;; Someone sent for who comes to sell (docs/archived/selling-design.md phase 2)
 
 (def seller-day
   "Hale recommends a market gardener to the earl, who sends for him and goes

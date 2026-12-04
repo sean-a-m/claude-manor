@@ -1,5 +1,5 @@
 (ns manor.hidden-find-test
-  "`find` and hidden things (phase 6 of docs/hidden-knowledge-design.md,
+  "`find` and hidden things (phase 6 of docs/archived/hidden-knowledge-design.md,
   manor.judging.find): the finder is shown which things are hidden and
   whether the searcher knows them, a hidden thing unknown to the searcher is
   rolled for, and coming on it teaches it. On test/fixtures/hidden.edn
@@ -30,7 +30,7 @@
                         :llm-impl (llm/mock (constantly {:tool :finder :args args}))}))
 
 (defn- find! [run actor what]
-  (resolve/run-query! run actor (run/action-named run :find) {:what what}))
+  (resolve/execute! run actor (run/action-named run :find) {:what what}))
 
 (defn- learned [run actor]
   (filter #(and (= :knowledge/learned (:type %)) (= actor (get-in % [:data :agent]))

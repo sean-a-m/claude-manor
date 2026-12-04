@@ -9,13 +9,13 @@
             [manor.actions :as a]
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
-            [manor.engine.talk :as talk]
             [manor.engine.turn :as turn]
+            [manor.features.post :as post]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
             [manor.core.items :as items]
-            [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.judging.portion :as portion]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
@@ -50,7 +50,7 @@
     run))
 
 (defn- action [run tool] (get (a/by-name (:actions run)) (name tool)))
-(defn- query! [run actor tool args] (resolve/run-query! run actor (action run tool) args))
+(defn- query! [run actor tool args] (resolve/execute! run actor (action run tool) args))
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- item [run id] (items/item (e/world run) id))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
@@ -163,8 +163,9 @@
     (let [run (start basket {:llm-impl never})]
       (try
         (is (string? (a/check (action run :put-down) (e/world run) "ada" {:item "ada-basket" :amount "two apples"})))
-        (is (string? (:error (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
-        (is (string? (:error (query! run "ada" :dispatch {:item "ada-basket" :to "ben" :amount "two apples"}))))
+        (is (string? (:rejected (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
+        ;; hamlet offers no dispatch, so post's own action is called
+        (is (string? (:rejected (resolve/execute! run "ada" post/action {:item "ada-basket" :to "ben" :amount "two apples"}))))
         (is (= "ada" (:custodian (item run "ada-basket"))))
         (is (= "6 × one" (get-in (item run "apples") [:aspects :amount])))
         (finally (e/stop-run run))))))
@@ -207,8 +208,8 @@
           "a thing is checked by the action's own :valid?")
       (testing "a blank amount is refused before any call"
         (is (string? (check :give {:item "character" :to "ben" :amount "  "}))))
-      (testing "through the query, an error and no call"
-        (is (= {:error "the Box holds nothing"} (select-keys (query! run "ada" :take {:item "empty-box" :amount "one"}) [:error]))))
+      (testing "through the call, rejected and no call"
+        (is (= {:rejected "the Box holds nothing"} (select-keys (query! run "ada" :take {:item "empty-box" :amount "one"}) [:rejected]))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -358,7 +359,7 @@
       (query! run "ada" :give {:item "flour" :to "ben" :amount "half"})
       (let [world (e/world run)
             halves (map #(items/item world %) ["flour" "bag-of-flour"])
-            change-problem #'item-judge/change-problem]
+            change-problem #'scene-verdict/change-problem]
         (is (every? #(= 5 (count (:aspects %))) halves))
         (is (empty? (items/problems (map #(dissoc % :touched) halves)
                                     {:places #{"hall"} :holders #{"ada" "ben"}})))
@@ -382,27 +383,17 @@
         world (e/world run)
         give (action run :give)]
     (try
-      (testing "free without an amount, a query with one; put-down letting go stays final"
-        (is (= :free (a/kind give world "ada" {:item (:id geese) :to "ben"})))
-        (is (= :query (a/kind give world "ada" {:item (:id geese) :to "ben" :amount "one"})))
-        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben"})))
-        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben" :amount "half"})))
-        (is (= :free (a/kind (action run :put-down) world "ada" {:item (:id geese)}))))
-      (testing "a move with an amount counts against the turn's queries; a refusal then replies error:"
+      (testing "free with or without an amount"
+        (is (= :free (a/kind give)))
+        (is (= :free (a/kind (action run :put-down)))))
+      (testing "an amount on a call letting go of someone is refused"
+        (is (some? (a/check (action run :put-down) world "ada" {:item "ben" :amount "half"}))))
+      (testing "a refused move with an amount replies rejected:"
         (let [by-name (a/by-name (:actions run))
-              st {:finals [] :queries 0 :used [] :replies []}
-              step #(turn/handle-call run "ada" by-name {:max-queries 1} %1 {:id "g" :name "give" :arguments %2})
-              st (step st {:item "clock" :to "ben" :amount "half"})
-              again (step (assoc st :replies []) {:item (:id geese) :to "ben" :amount "one"})]
-          (is (= "error: the Grandfather clock is moved whole; leave out amount" (:content (last (:replies st)))))
-          (is (= 1 (:queries st)))
-          (is (str/starts-with? (:content (last (:replies again))) "error: query limit reached"))
+              st (turn/handle-call run "ada" by-name {} {:finals [] :used [] :replies []}
+                                   {:id "g" :name "give" :arguments {:item "clock" :to "ben" :amount "half"}})]
+          (is (= "rejected: the Grandfather clock is moved whole; leave out amount" (:content (last (:replies st)))))
           (is (= "ada" (:custodian (item run (:id geese)))))))
-      (testing "a tool that may be a query counts as one on a line, whatever its :per-turn"
-        (let [line-queries #'talk/line-queries]
-          (is (= 1 (line-queries [give] world "ada")))
-          (is (= 1 (line-queries [(assoc give :per-turn 4)] world "ada")))
-          (is (= 0 (line-queries [(action run :look)] world "ada")))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -426,7 +417,7 @@
         (is (not (w/visible-to? (first (of-type run :item/split)) "ada"))))
       (testing "every new template renders with no parameter left blank (none has a plain/ or interpreter/ variant)"
         (let [params {:id "x" :amount "one" :left "y" :where "you have it" :container "shelves" :thing "goose" :reason "No." :advised-aspect 100}]
-          (doseq [path ["docs/hints/amount.md" "docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
+          (doseq [path ["docs/items/portion/amount.md" "docs/items/portion/amount-container.md"
                         "docs/items/portion/moved.md" "docs/items/portion/left.md" "docs/items/portion/drawn.md"
                         "docs/items/portion/whole.md" "docs/items/portion/refused.md" "docs/items/portion/changed.md"
                         "docs/items/portion/problem.md" "judges/portion.md" "judges/tools/portion.md"]]
@@ -442,7 +433,6 @@
   (let [run (start (cons geese basket))]
     (try
       (testing "put-down with an amount sets down only the part, free and still Ada's turn"
-        (is (= :query (a/kind (action run :put-down) (e/world run) "ada" {:item (:id geese) :amount "one"})))
         (query! run "ada" :put-down {:item (:id geese) :amount "one"})
         (is (= {:place "hall" :aspects {:amount "one" :state "fresh"}}
                (select-keys (item run "fat-goose-plucked-and-trussed-2") [:place :aspects])))
@@ -461,6 +451,6 @@
 
 (deftest a-made-thing-may-have-four-aspects-and-an-amount
   (let [four {:state "fresh" :colour "brown" :size "large" :smell "clean"}
-        made #(item-judge/made-problem [] [] [] [{:name "Eggs" :desc "Eggs." :consumable true :aspects %}])]
+        made #(scene-verdict/made-problem [] [] [] [{:name "Eggs" :desc "Eggs." :consumable true :aspects %}])]
     (is (nil? (made (assoc four :amount "a dozen"))))
     (is (string? (made (assoc four :shell "speckled"))))))

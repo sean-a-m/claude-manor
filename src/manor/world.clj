@@ -16,7 +16,9 @@
     :system   the operator only; never put into any prompt
 
   Engine-owned keys: :round :seq :agents :space :pending-bridges
-  :pause-requests :usage, :clock (manor.clock), and :calendar when opted in."
+  :pause-requests :usage; :scenario (its name), :seed, :state (the
+  mechanics' state) and :clock (manor.clock), set when the run starts; and
+  :calendar when opted in."
   (:refer-clojure :exclude [agent]))
 
 (defn new-world []

@@ -7,6 +7,7 @@
   contestant's id), so only they talk to it and only they see its replies.
   Sharing what it said takes an in-game action, e.g. `say`."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.narrate :as narrate]
             [manor.world :as w]))
 
@@ -64,7 +65,7 @@
 (def actions
   [{:name :ask-assistant
     :doc "Send a message to your personal assistant, an AI that only you can talk to and that remembers your earlier conversation. Its reply comes back to you immediately."
-    :kind :query
+    :kind :free :hint a/query-hint
     :args [:map [:message [:string {:min 1 :max 2000}]]]
     :bridge :pi/send-message
     ;; The engine, not the model, chooses the session: each contestant has their own.
@@ -135,7 +136,7 @@
    :schedule (fn [world]
                (if (get-in world [:state :finished?])
                  []
-                 (mapv (comp vector :id) (w/active-agents world))))
+                 (mapv :id (w/active-agents world))))
    :pause-when (fn [world] (when (get-in world [:state :finished?]) "the quiz is over"))
    :bridges {:pi/send-message {:doc "Message the caller's own persistent pi session"
                                :mcp {:server :pi :tool "send_message"}

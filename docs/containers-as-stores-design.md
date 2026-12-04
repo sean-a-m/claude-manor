@@ -345,7 +345,7 @@ What was built, and where it differs from the steps below:
   household books"). `guest-wardrobe` lost "kept empty" and got no stock. Purpose phrases
   ("for the consort's ornaments", "racks for guns") were left alone. The other worlds and the
   fixtures had nothing to change.
-- The authoring rule is in `docs/scenario-authoring.md` under "Writing names and
+- The authoring rule is in `docs/reference/items.md` under "Writing names and
   descriptions", with `holds` and `containers` described where the view, the scene and the
   finder are.
 - Tests: `containers_test` (`the-judge-sees-inside-closed-containers`,
@@ -997,7 +997,7 @@ Nothing is open. Besides C1 to C11, the user accepted these on 2026-11-10:
   its contents. Measure its size with the cache report in phase 4. The existing cap of 12 on
   loose things in `also_here` is the same kind of gap and is not addressed here.
 
-**Custody.** `docs/custody-design.md` (branch `custody-design`, another session, not settled)
+**Custody.** `docs/archived/custody-design.md` (branch `custody-design`, another session, not settled)
 changes how holding and ownership work: who holds what, and what moves together. Things inside
 things stay with this design. The two meet in the agent view (`views/add-to-view`), in the
 scene's `carried`, and in the rule that a store must be fixed, which this design removes in

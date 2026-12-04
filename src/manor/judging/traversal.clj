@@ -1,9 +1,9 @@
 (ns manor.judging.traversal
-  "A walk can be stopped (docs/traversal-design.md): the walk follows a
+  "A walk can be stopped (docs/archived/traversal-design.md): the walk follows a
   path, a decision model (manor.io.decisions) gives for each candidate in
   the place left, the places passed through and the destination, and for
   each record of what lies between two places on a step of the way
-  (manor.core.between, docs/between-design.md), the probability that it
+  (manor.core.between, docs/archived/between-design.md), the probability that it
   stops the walker, and the first in that order that does ends the walk:
   the walker stands in a stopping person's place, or in the place before a
   stopping record.
@@ -64,7 +64,7 @@
   "The records between `before` and `place` (manor.core.between/of), the
   step of a walk into `place`, as candidates: each {:between id :place
   before :beyond place :name :aspects}. :place is where a walker it stops
-  stands (docs/between-design.md, 6.2), :beyond the place they don't reach;
+  stands (docs/archived/between-design.md, 6.2), :beyond the place they don't reach;
   its name and aspects are kept as they are now, for the event of a stop."
   [world before place]
   (vec (for [{:keys [id name aspects]} (when before (between/of world before place))]
@@ -76,7 +76,7 @@
   manor.core.space/walk-path gives: the places after `from`, ending with
   the destination): the places that hold something, in the order the walk
   meets them (the place left, the places passed through, the destination;
-  docs/traversal-design.md, 3.4), each {:place id :meets how :people [...]
+  docs/archived/traversal-design.md, 3.4), each {:place id :meets how :people [...]
   :connections [...]}, `how` a key of `walk-meets`. :people are the
   candidates there by id, each {:id :place :meets :activity}, so whoever
   stops the walker says where the walk ends. :connections are the records
@@ -87,7 +87,7 @@
   With `{:people-at-end? false}` the people of the last place are left
   out, its records kept: a journey whose last step is a long leg arrives
   there in a later round, and nobody there is asked
-  (docs/traversal-design.md, section 16)."
+  (docs/archived/traversal-design.md, section 16)."
   ([world walker from path] (candidates world walker from path {}))
   ([world walker from path {:keys [people-at-end?] :or {people-at-end? true}}]
   (let [party (set (:people (custody/party world walker)))
@@ -105,7 +105,7 @@
 (defn in-order
   "The candidates of `candidates`'s places as one list, in the order met:
   along the walk, and within a place its connections (met on the way in)
-  then its people (docs/between-design.md, phase 3). What `first-stopper`
+  then its people (docs/archived/between-design.md, phase 3). What `first-stopper`
   takes."
   [places]
   (vec (mapcat #(concat (:connections %) (:people %)) places)))
@@ -118,7 +118,7 @@
   (if between [:between between] id))
 
 ;; ---------------------------------------------------------------------------
-;; The decision request (docs/traversal-design.md, 3.2 and 3.7)
+;; The decision request (docs/archived/traversal-design.md, 3.2 and 3.7)
 
 (def recent-rounds
   "How many rounds of what someone lately saw the decision state gives
@@ -283,7 +283,7 @@
               :false (prompts/render world "decisions/traversal-stops-false.md" {})}})
 
 (defn- connection-question
-  "The noul for the record at `path` (docs/between-design.md, phase 3):
+  "The noul for the record at `path` (docs/archived/between-design.md, phase 3):
   does it stop the walker going through, given who they are, what they
   carry and who is with them? Its own templates; a high value means it
   stops them."
@@ -428,7 +428,7 @@
 
 (defn stopped-by-between
   "Event: `walker`, on the way to `to`, is stopped by the record `between`
-  (docs/between-design.md, phase 3): they stand in `place`, the place
+  (docs/archived/between-design.md, phase 3): they stand in `place`, the place
   before it, and don't reach `beyond`. The record's `name` and `aspects`
   are kept as they were when the decision model was asked (`probability`),
   since the record can change later and its narration reads the event
@@ -448,7 +448,10 @@
 (defn- stopped-params [{:keys [actor data]} names]
   (if (:between data)
     {:walker (narrate/who names actor) :place (narrate/place names (:at data))
-     :name (:name data) :beyond (narrate/place names (:beyond data)) :as-it-is (as-it-is (:aspects data))}
+     ;; the record by id, as the reader knows it (a neutral phrase when it
+     ;; leads to a hidden place they don't know); its aspects as they were
+     :name (get names [:between (:between data)] (:name data))
+     :beyond (narrate/place names (:beyond data)) :as-it-is (as-it-is (:aspects data))}
     {:walker (narrate/who names actor) :place (narrate/place names (:at data))
      :name (narrate/who names (:by data)) :activity (:activity data)}))
 
@@ -459,7 +462,7 @@
   (str base (when (:between data) "-between") ".md"))
 
 (defn stopped-line
-  "The stopped walker's own message (docs/traversal-design.md, 3.8), from
+  "The stopped walker's own message (docs/archived/traversal-design.md, 3.8), from
   the template traversal/you-stopped.md filled with the facts of their
   :traversal/stopped `event`: where they were stopped and now stand, by
   whom, and what that person is engaged in. No reason is given: there is
@@ -472,6 +475,11 @@
 ;; seen as a move is; the one who stopped the walker always knows
 (defmethod w/perceived-by :traversal/stopped [_] :sight)
 (defmethod w/done-to :traversal/stopped [{:keys [data]}] (some-> (:by data) vector))
+(defmethod knowledge/subjects :traversal/stopped [{:keys [data]}]
+  (knowledge/typed :location [(:at data) (:beyond data) (:to data)]))
+
+(doseq [t [:traversal/let-pass :traversal/kept :traversal/held]]
+  (defmethod knowledge/subjects t [{:keys [data]}] (knowledge/typed :location [(:at data)])))
 
 (defmethod narrate/describe :traversal/stopped [event names]
   (narrate/render names (stopped-template "traversal/stopped" event) (stopped-params event names)))
@@ -507,7 +515,7 @@
   (some-> (first (stoppers candidates probabilities)) (dissoc :probability)))
 
 ;; ---------------------------------------------------------------------------
-;; The reaction (docs/traversal-design.md, section 12): whoever stopped the
+;; The reaction (docs/archived/traversal-design.md, section 12): whoever stopped the
 ;; walker says at once whether they let them pass
 
 (defn let-pass

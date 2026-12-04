@@ -1,6 +1,6 @@
 (ns manor.weather
   "The outdoor weather, hour by hour, from an analog year of real data
-  (docs/weather-design.md). Read only: it changes no state and drives no
+  (docs/archived/weather-design.md). Read only: it changes no state and drives no
   mechanic, and a world without weather has none.
 
   A world has weather when its state holds the world file's :meta :weather,
@@ -256,7 +256,7 @@
 
 (defn lately
   "The recent weather in a few sentences, the text at [:state :weather
-  :lately] (written once a game day, docs/weather-design.md section 6a), or
+  :lately] (written once a game day, docs/archived/weather-design.md section 6a), or
   nil when the world has no weather or none is written."
   [world]
   (when (settings world)
@@ -275,7 +275,7 @@
       (lately world) (conj (prompts/render world lately-path {:lately (lately world)})))))
 
 ;; ---------------------------------------------------------------------------
-;; The recent weather: one summary a game day (docs/weather-design.md, 6a)
+;; The recent weather: one summary a game day (docs/archived/weather-design.md, 6a)
 
 (def summary-days
   "How many whole days before today the recent weather looks back over."

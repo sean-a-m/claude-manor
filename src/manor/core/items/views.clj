@@ -86,7 +86,7 @@
 (defn- viewed-aspects
   "The aspects of `it` the view shows without looking: a container's `stock`
   and `lacking` (items/container-aspects), and anything's `for-sale`, so a
-  buyer sees what goods can be bought from (docs/selling-design.md)."
+  buyer sees what goods can be bought from (docs/archived/selling-design.md)."
   [it]
   (select-keys (:aspects it) (cond-> [:for-sale] (:container it) (into items/container-aspects))))
 

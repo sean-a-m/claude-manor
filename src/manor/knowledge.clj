@@ -1,5 +1,5 @@
 (ns manor.knowledge
-  "Hidden things and who knows of them (docs/hidden-knowledge-design.md).
+  "Hidden things and who knows of them (docs/archived/hidden-knowledge-design.md).
 
   A subject is a typed key, so an item and a place may share an id:
     [:location \"priest-hole\"]   [:item \"dagger\"]
@@ -41,15 +41,28 @@
   (or (not (hidden? world subject))
       (= (revision world subject) (get-in world [:known agent-id subject]))))
 
+(defmulti subjects
+  "The places and things `event` names, as subjects ([:location id],
+  [:item id]); nil (the default) for an event that names none. Each event
+  type that names a place or thing declares its method beside its reducer,
+  so what an event involves is read from one place, never guessed from its
+  data (test/manor/events_test.clj checks every sight event has one or is
+  listed as naming none)."
+  :type)
+
+(defmethod subjects :default [_] nil)
+
+(defn typed
+  "[kind id] for each of `ids` that is an id (a string): for `subjects`
+  methods, which may pass optional keys straight in."
+  [kind ids]
+  (for [id ids :when (string? id)] [kind id]))
+
 (defn subjects-involved
-  "The hidden subjects `event` names, sorted: every string anywhere in its
-  :data that is the id of a hidden place or thing. Read by value, since
-  events name places and things under many keys; a thing inside a hidden
-  container isn't counted unless the event names it."
+  "The hidden subjects `event` names (`subjects`), sorted. A thing inside a
+  hidden container isn't counted unless the event names it."
   [world event]
-  (->> (tree-seq coll? seq (:data event))
-       (filter string?)
-       (mapcat (fn [s] [[:location s] [:item s]]))
+  (->> (subjects event)
        (filter #(hidden? world %))
        distinct
        sort))

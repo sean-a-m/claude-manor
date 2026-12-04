@@ -1,5 +1,5 @@
 (ns selling-check
-  "A staged check of docs/selling-design.md phase 3: someone sent for to
+  "A staged check of docs/archived/selling-design.md phase 3: someone sent for to
   sell. It starts a claudeworth-small run under test-runs/ (:test? true),
   has Jessop recommend a market gardener to Fenwick at the fish stall (the
   real `recommend`: its judge, the people server and the writer), has
@@ -40,7 +40,7 @@
   seller's agent id."
   [r]
   @(e/place! r "mr-fenwick" "fish-stall")
-  (show "recommend" (resolve/run-query! r "jessop" (action r :recommend) {:wanted wanted :for "mr-fenwick"}))
+  (show "recommend" (resolve/execute! r "jessop" (action r :recommend) {:wanted wanted :for "mr-fenwick"}))
   (let [c (last (sort-by :id (vals (get-in (e/world r) [:state :contacts]))))]
     (show "contact" (select-keys c [:id :name :line :based :agent-id]))
     (act! r "mr-fenwick" :send-for {:id (:id c)})

@@ -350,8 +350,8 @@
 
 (defn asked-messages
   "The request for `agent-id`'s answer to something asked of them within
-  someone else's turn (an :ask action, manor.engine.ask): their usual
-  request, ending with the asking's `closing`, which says what is asked and
+  someone else's turn (an asking an action's :react gives,
+  manor.engine.ask): their usual request, ending with the asking's `closing`, which says what is asked and
   how to answer. Rendered for :tools, as speaking turns are. `closing` is
   the caller's, made from the world as it is."
   [scenario world events agent-id opts closing]

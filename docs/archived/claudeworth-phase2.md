@@ -6,8 +6,8 @@ plus one general engine change, interruptions. Read `AGENTS.md` first (invariant
 directories, cost rules), then sections 1, 6, 7, 9, 10 and 12 of the design for intent. This brief
 is the authority on scope and details for phase 2; the design describes the whole slice.
 
-Phase 1 is done and committed (`docs/claudeworth-phase1.md`, `docs/claudeworth-phase1-fixes.md`,
-`docs/next-steps.md`). Mr Pugh is already in the scenario and can live in the village, talk and
+Phase 1 is done and committed (`docs/archived/claudeworth-phase1.md`, `docs/archived/claudeworth-phase1-fixes.md`,
+`docs/archived/next-steps.md`). Mr Pugh is already in the scenario and can live in the village, talk and
 pass the time; he has no building role yet.
 
 Work in this order: **(1) interruptions** (engine), **(2) the architect server**, **(3) the
@@ -568,7 +568,7 @@ fix needs checking, one more run capped at **$0.05** is allowed. **Total real sp
 must stay under $0.20.** Copy the run directory to `old-test-runs/` before the next
 `clojure -M:test` deletes it. Only the architect server calls no model.
 
-Then update `docs/claudeworth-design.md` (phase 2 done, with deviations) and `docs/next-steps.md`
+Then update `docs/claudeworth-design.md` (phase 2 done, with deviations) and `docs/archived/next-steps.md`
 (what's left: phase 3, hibernation and the reference cleanup, both deferred by the user to after
 phase 2).
 

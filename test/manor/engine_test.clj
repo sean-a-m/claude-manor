@@ -16,6 +16,7 @@
             [manor.core.builtins :as b]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
+            [manor.engine.resolve :as resolve]
             [manor.engine.turn :as turn]
             [manor.world :as w]))
 
@@ -102,16 +103,16 @@
       (is (= 2 (get-in world [:usage "ana" :calls]))))
     (e/stop-run run)))
 
-(deftest simultaneous-turns-resolve-conflicts
+(deftest turns-run-in-schedule-order-on-the-live-world
   (let [run (rounds! (e/start-run :prize {:llm :mock :test? true :run-id (test-id "prize")}) 1)
         world (e/world run)]
-    (testing "both proposed a claim; the first in schedule order won"
+    (testing "the first in schedule order claimed it; the second saw it claimed"
       (is (= "p1" (get-in world [:state :winner])))
-      (is (= 1 (count (of-type run :prize/claimed)))))
-    (testing "the loser was told, privately"
-      (let [[rej] (of-type run :action/rejected)]
-        (is (= "p2" (:actor rej)))
-        (is (= #{"p2"} (:visible-to rej)))))
+      (is (= 1 (count (of-type run :prize/claimed))))
+      (is (= ["p2"] (map :actor (of-type run :agent/passed)))))
+    (testing "a later claim is checked against the world as it is now"
+      (is (= {:rejected "already claimed"}
+             (resolve/execute! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
     (e/stop-run run)))
 
 (deftest human-seat
@@ -229,7 +230,7 @@
                      (= decision :query) {:tool :test-query}
                      :else {:tool decision}))
           run (hamlet {:llm-impl (llm/mock policy) :max-steps 1})
-          query {:name :test-query :kind :query :roles :all :args [:map]
+          query {:name :test-query :kind :free :roles :all :args [:map]
                  :bridge :test/query}
           run (-> run (update :actions conj query)
                   (assoc-in [:opts :bridge-stubs :test/query]
@@ -576,15 +577,13 @@
   (update-in world [:state :rung] (fnil conj []) actor))
 
 (def ^:private bell
-  "The prize scenario with `ring` in place of `claim`: a query whose
-  result rings a bell and ends the turn, everyone acting at once."
+  "The prize scenario with `ring` in place of `claim`: a call whose
+  :run rings a bell and ends the turn."
   (assoc prize/scenario
          :name :bell
          :actions [{:name :ring :kind :final :roles #{:player}
                     :doc "Ring the bell."
-                    :kind-for (fn [_ _ _] :query)
-                    :query-fn (fn [_ _ _ _] {:rang true})
-                    :on-result (fn [_ _ _ _] [{:type :bell/rung :visible-to :all}])
+                    :run (fn [_ _ _ _] {:result {:rang true} :events [{:type :bell/rung :visible-to :all}]})
                     :reply (fn [_ _ _ _] "You ring the bell.")
                     :ends-turn? (fn [_ _ _ result events]
                                   (and (:rang result) (some #(= :bell/rung (:type %)) events)))}]
@@ -595,12 +594,11 @@
 
 (deftest a-query-that-ends-the-turn
   (with-redefs [e/load-scenario (constantly bell)]
-    (testing "in a simultaneous group it is applied once, and the turn is not forfeited"
+    (testing "in a round it is applied once, and the turn is not forfeited"
       (let [run (rounds! (bell-run "bell") 1)]
         (is (= ["p1" "p2"] (sort (get-in (e/world run) [:state :rung]))))
         (is (= 2 (count (of-type run :bell/rung))))
         (is (empty? (of-type run :action/forfeited)))
-        (is (empty? (of-type run :action/rejected)))
         (testing "one call each: the turn ended with the query"
           (is (= 1 (get-in (e/world run) [:usage "p1" :calls]))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run)))))
@@ -625,7 +623,7 @@
       (let [run (bell-run "bell-on" {})
             st (turn/handle-call
                 run "p1" (a/by-name [(assoc (first (:actions bell)) :ends-turn? (constantly false))])
-                {:max-queries 5 :max-finals 1} {:finals [] :queries 0 :used [] :replies []}
+                {} {:finals [] :used [] :replies []}
                 {:id "r" :name "ring" :arguments {}})]
         (is (empty? (:finals st)))
         (is (not (:done? st)))

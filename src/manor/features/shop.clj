@@ -5,7 +5,7 @@
   be quoted for delivery at a shop that sends goods out
   (manor.features.deliveries), and there the shop's clerk can send up
   goods left waiting at the shop. No catalogue, bulk counters, or
-  model-owned money. See docs/selling-design.md."
+  model-owned money. See docs/archived/selling-design.md."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]
@@ -13,6 +13,7 @@
             [manor.clock :as clock]
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
+            [manor.knowledge :as knowledge]
             [manor.core.positions :as positions]
             [manor.core.purchases :as purchases]
             [manor.core.space :as space]
@@ -251,6 +252,15 @@
              "If you meant to buy, ask whoever is selling here to quote, then use buy"))
       (when-not (and (w/active? world for) (space/together? world clerk for))
         "the customer must be an active character present with you")))
+
+(defmethod knowledge/subjects :shop/goods-quoted [{:keys [data]}]
+  (concat (knowledge/typed :location [(:location data) (get-in data [:deliver :to])])
+          (when (= :thing (get-in data [:supply :kind])) (knowledge/typed :item [(get-in data [:supply :id])]))))
+
+(defmethod knowledge/subjects :shop/bought [{:keys [data]}]
+  (concat (knowledge/typed :location [(:location data)])
+          (knowledge/typed :item [(:item-id data)])
+          (when (= :thing (get-in data [:supply :kind])) (knowledge/typed :item [(get-in data [:supply :id])]))))
 
 (defmethod w/apply-event :shop/goods-quoted [world {:keys [data]}]
   (assoc-in world [:state :quotes (:id data)] data))
@@ -553,7 +563,7 @@
     (items/items-where world #(and (= here (get-in % [:waiting :at])) (items/waiting? world %)))))
 
 (def actions
-  [{:name :quote-goods :kind :query :roles :all
+  [{:name :quote-goods :kind :free :hint a/query-hint :roles :all
     :doc (prompts/doc "docs/shop/quote-goods.md" {:max-lines max-lines})
     :args [:map [:for :string]
            [:goods [:vector {:min 1 :max max-lines}
@@ -566,7 +576,7 @@
            [:hand-over [:enum "take" "leave"]]
            [:from {:optional true} [:enum "household" "own"]]]
     :valid? buy-reason :effect buy-events :reply buy-reply}
-   {:name :send-up :kind :query :roles :all :needs :shop-clerk
+   {:name :send-up :kind :free :hint a/query-hint :roles :all :needs :shop-clerk
     :doc (prompts/doc "docs/shop/send-up.md" {:max-lines max-lines :send-up-max-hours deliveries/send-up-max-hours})
     :args [:map
            [:items {:optional true} [:vector {:min 1 :max max-lines} :string]]

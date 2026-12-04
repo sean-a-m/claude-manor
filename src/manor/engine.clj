@@ -11,11 +11,16 @@
     2. travellers who are due arrive, occupied agents who are due are
        freed, and the knocked out who are due come to (manor.core.physical);
        the scenario's :hibernate puts agents out of play or wakes
-       them; work on items that ends now is judged and its results applied
-       (manor.core.items); run act-bridges the operator approved
-    3. run world systems (ticks, possibly fed by bridges), then mark calendar
-       entries that have fallen due as reviewed
-    4. for each schedule group: activate its agents, resolve their actions
+       them; containers changed last round are tidied; work on items that
+       ends now is judged and its results applied (manor.core.items); the
+       steward; the recent weather, once a game day; run act-bridges the
+       operator approved
+    3. run world systems (ticks, possibly fed by bridges) and place reviews;
+       observers see what the round changed; then mark calendar entries that
+       have fallen due as reviewed
+    4. each scheduled agent's turn that is due, one at a time, in schedule
+       order (spawn order, or the scenario's :schedule); then, for the
+       default schedule, anyone woken during the round who hasn't acted
     5. :round/ended, then check pause conditions
 
   Whenever the run stops running rounds (a pause, the end of `auto!`'s
@@ -28,7 +33,7 @@
   run (state and `emit!`), models (making and recording calls), judges
   (checked narrow calls), resolve (applying actions and queries), turn (a
   turn's model calls), ask (answers within a turn), talk (conversations), seat (one seat's turn), work
-  (jobs and the steward) and round."
+  (jobs and the steward), round, and mock (the free model a :mock run uses)."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -36,9 +41,9 @@
             [manor.clock :as clock]
             [manor.engine.commands :as commands]
             [manor.engine.judges :as judges]
+            [manor.engine.mock :as mock]
             [manor.engine.round :as round]
             [manor.engine.run :as run]
-            [manor.io.llm :as llm]
             [manor.io.mcp :as mcp]
             [manor.io.clients :as clients]
             [manor.io.decisions :as decisions]
@@ -58,19 +63,10 @@
             [manor.judging.activity-check :as activity-check]
             [manor.judging.portion :as portion]
             [manor.judging.find :as item-find]
-            [manor.judging.relations :as relations-judge]
-            [manor.judging.find-person :as find-person]
-            [manor.judging.knowledge :as knowledge-judge]
-            [manor.judging.scene :as item-judge]
-            [manor.judging.made-review :as made-review]
-            [manor.judging.steward :as item-steward]
-            [manor.judging.tidy :as tidy]
-            [manor.judging.place-review :as place-review]
             [manor.core.physical :as physical]
             [manor.core.space :as space]
             [manor.core.spawn :as spawn]
             [manor.knowledge :as knowledge]
-            [manor.weather :as weather]
             [manor.world :as w])
   (:import (java.util.concurrent ExecutorService Future TimeUnit)))
 
@@ -93,7 +89,6 @@
    :tool-choice "auto"              ; or "required"; DeepSeek's own endpoint rejects "required" with reasoning on
    :max-tokens 32000                 ; includes reasoning tokens
    :max-steps 40                    ; model calls per agent turn (a cost guard, not game time)
-   :max-queries 20                  ; bridge/adjudication queries per agent turn (a guard, like :max-steps)
    :event-window 90                 ; recent events shown to each agent
    :goals-every 8                  ; rounds between asking each agent to review their goals; 0 = never
    :journal-at ["12:00" "21:00"]   ; times of day a journal entry falls due (manor.core.journal); [] = never
@@ -161,64 +156,10 @@
 ;; ---------------------------------------------------------------------------
 ;; Making a run
 
-(defn- conversation-mock
-  "`policy`, with speaking turns (ctx :conversation) sent to the scenario's
-  :mock-conversation, or else manor.core.conversation/mock-default, and
-  answers to an :ask action (ctx :asked) to its :mock-asked, or else the
-  answer the asking gives as its :mock."
-  [scenario policy]
-  (let [converse (:mock-conversation scenario (constantly nil))
-        asked (:mock-asked scenario (constantly nil))]
-    (fn [ctx]
-      (cond (:asked ctx) (or (asked ctx) (let [m (:mock (:asked ctx))] (if (fn? m) (m ctx) m)))
-            (:conversation ctx) (or (converse ctx) (conversation/mock-default ctx))
-            :else (policy ctx)))))
-
-(defn- mock-llm
-  "The scenario policy handles characters. Work uses :mock-judge (or the
-  default); internal adjudication queries use their registered :mock, never
-  a live provider; speaking turns in a conversation use :mock-conversation,
-  falling back to manor.core.conversation/mock-default; answers to an :ask
-  action use :mock-asked, falling back to the asking's own :mock; the tidy
-  judge uses :mock-tidy (or manor.judging.tidy/mock-tidy); the recent
-  weather gets manor.weather/mock-summary's fixed placeholder. Character
-  policies need not know about these calls."
-  [scenario]
-  (let [policy (conversation-mock scenario (or (:mock-policy scenario) (constantly nil)))
-        judge (or (:mock-judge scenario) item-judge/mock-judge)]
-    (llm/mock (fn [ctx]
-                (case (:role ctx)
-                  :judge (judge ctx)
-                  :made-review (made-review/mock-review ctx)
-                  :steward ((or (:mock-steward scenario) item-steward/mock-steward) ctx)
-                  :tidy ((or (:mock-tidy scenario) tidy/mock-tidy) ctx)
-                  :place-review ((or (:mock-place-review scenario) place-review/mock-review) ctx)
-                  :weather-summary (weather/mock-summary ctx)
-                  :adjudicator (if-let [mock (get-in scenario [:adjudicators (:task ctx) :mock])]
-                                 (mock ctx)
-                                 (throw (ex-info "adjudicator needs a mock responder" {:task (:task ctx)})))
-                  (policy ctx))))))
-
-(defn- mock-decide-policy
-  "The mock decider's policy: neutral answers (2.0) as the base for
-  relations decisions, find-person's mock (a name in `who` is found) and
-  the knowledge judge's (nothing disclosed),
-  with the scenario's :mock-decide overriding any answered questions."
-  [scenario]
-  (let [custom (:mock-decide scenario)]
-    (fn [request]
-      (let [base (case (get-in request [:ctx :kind])
-                   :relations (relations-judge/mock-answers request)
-                   :find-person (find-person/mock-answers request)
-                   :knowledge (knowledge-judge/mock-answers request)
-                   nil)
-            over (when custom (custom request))]
-        (if base (merge base over) over)))))
-
 (defn- make-llm [scenario opts ctx]
   (or (:llm-impl opts)
       (case (:llm opts)
-        :mock (mock-llm scenario)
+        :mock (mock/mock-llm scenario)
         (:openrouter :pi) (clients/for-run (:llm opts) ctx))))
 
 (defn- make-run [id dir scenario opts]
@@ -231,7 +172,7 @@
      :opts opts
      :actions (all-actions scenario opts)
      :llm (make-llm scenario opts {:run-id id :run-dir dir})
-     :decider (or (:decider-impl opts) (decisions/for-run (:llm opts) (mock-decide-policy scenario)))
+     :decider (or (:decider-impl opts) (decisions/for-run (:llm opts) (mock/mock-decide-policy scenario)))
      :mcp (mcp/pool (mcp/server-configs (:mcp-servers scenario) (mcp/local-config) (:mcp-servers opts))
                     {:run-id id :run-dir dir})
      :world (atom (w/new-world))
@@ -242,6 +183,7 @@
      :llm-log (store/llm-log)         ; the llm log's open part (manor.io.store)
      :input (atom nil)
      :transcript-at (atom nil)         ; event count when transcript.md was last written
+     :observed-through (atom 0)        ; events the post-commit observers have seen (judges/flush-observers!)
      :exec (java.util.concurrent.ThreadPoolExecutor.
             1 1 0 TimeUnit/MILLISECONDS (java.util.concurrent.LinkedBlockingQueue.))}))
 
@@ -366,15 +308,10 @@
   ([run command args]
    (let [c (or (commands/by-name (commands run) command)
                (throw (ex-info (str "no operator command " (name command) " in this run") {:command command})))]
-     (submit! run #(let [[evs emitted]
-                         (locking (:world run)
-                           (let [before (count @(:events run))
-                                 evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
-                                           (commands/command-events c @(:world run) args))]
-                             (run/emit! run evs)
-                             [evs (subvec @(:events run) before)]))]
-                     ;; outside the lock: it may make a model call
-                     (judges/check-events-knowledge! run "operator" emitted)
+     (submit! run #(let [evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
+                                   (commands/command-events c @(:world run) args))]
+                     (run/emit! run evs)
+                     (judges/flush-observers! run "operator")
                      evs)))))
 
 ;; Shorthands for the commands most used from code and tests.
@@ -601,6 +538,8 @@
      (store/write-config! dir {:scenario scenario-key :opts (apply dissoc opts :run-id non-data-opts)})
      (init! run)
      (reset! (:transcript-at run) (count @(:events run)))
+     ;; the starting world is set up, not happened: nobody observes it
+     (reset! (:observed-through run) (count @(:events run)))
      run)))
 
 (defn load-run
@@ -616,6 +555,8 @@
      (reset! (:events run) evs)
      (reset! (:world run) (w/replay evs))
      (reset! (:transcript-at run) (count evs))
+     ;; what happened before the load was observed then: never again
+     (reset! (:observed-through run) (count evs))
      run)))
 
 (defn branch-run

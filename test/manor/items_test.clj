@@ -597,9 +597,11 @@
   (let [run (start)
         world (w/apply-event (assoc (e/world run) :round 4) {:type :item/added :data {:item pantry}})
         job {:id "job-9" :actor "ben" :items ["clock" "pipe"] :doing "polishing the clock" :place "hall" :started 1 :due 4}
+        said {:id 900 :round 3 :type :agent/said :actor "ada" :data {:text "Ada speaks." :at "hall"} :visible-to #{"ada" "ben"}}
+        events [{:id 899 :round 1 :type :item/work-begun :actor "ben" :data {:id "job-9"} :visible-to #{"ben"}} said]
         request (item-judge/judge-request (assoc (:scenario run) :items {:judge-brief (constantly "A small house.")
                                                                          :aspect-keys {:cleanliness "how clean"}})
-                                          world job {:minutes 60 :stopped-early? true :luck 7 :recent ["Ada speaks."]})
+                                          world job {:minutes 60 :stopped-early? true :luck 7 :events events})
         [system user] (:messages request)
         scene (request-scene request)]
     (is (= ["judge"] (map #(get-in % [:function :name]) (:tools request))))
@@ -633,7 +635,8 @@
     (is (= ["umbrella"] (map :id (:also_here scene))))
     (is (= [{:name "Ada"} {:id "ben" :name "Ben" :person true}] (:people scene))
         "the worker is judged, as a person; others are context")
-    (is (= ["Ada speaks."] (:recent scene)))
+    (is (= (recent/shared-lines world [said] "ben") (:recent scene)) "what the worker saw since the job began")
+    (is (seq (:recent scene)))
     (is (not (str/includes? (:content user) "basket")) "nothing from elsewhere")
     (testing "a place named as focus is marked as a room too"
       (let [scene (request-scene (item-judge/judge-request (:scenario run) world (assoc job :items ["hall"]) {:minutes 60}))]

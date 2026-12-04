@@ -1,5 +1,5 @@
 (ns manor.judging.read
-  "Reading and writing on things (docs/written-text-design.md). An item may
+  "Reading and writing on things (docs/archived/written-text-design.md). An item may
   carry :text, the words written on it, which no view or `look` shows.
 
   - `read {item}`: the words on a thing within reach. Free when it has
@@ -104,7 +104,7 @@
 ;; read
 
 (defn- judged?
-  "Is reading `id` a query to the reader judge: it exists and has neither
+  "Is reading `id` a call to the reader judge: it exists and has neither
   words written on it nor a kept summary?"
   [world {id :item}]
   (let [it (items/item world id)]
@@ -133,19 +133,19 @@
 (def read-action
   {:name :read
    :kind :free
-   :kind-for (fn [world _ args] (if (judged? world args) :query :free))
-   :hint (prompts/doc "docs/hints/read.md")
    :per-turn 4
    :doc (prompts/doc "docs/items/read.md")
    :args [:map [:item :string]]
    :available? anything-within-reach?
    :valid? read-reason
    :effect (fn [world actor {id :item}] [(read-event world actor id nil)])
-   :adjudicate :items/read
-   :on-result (fn [world actor {id :item} {:keys [summary]}] [(read-event world actor id summary)])
-   :reply (fn
-            ([world _ {id :item}] (reading (items/item world id)))
-            ([world _ {id :item} _] (reading (items/item world id))))})
+   ;; an item with neither words nor a kept summary is read by the reader judge
+   :run (fn [world actor {id :item :as args} {:keys [adjudicate] :as services}]
+          (if (judged? world args)
+            (let [{:keys [summary]} (adjudicate :items/read args)]
+              {:events [(read-event ((:world services)) actor id summary)]})
+            {:events [(read-event world actor id nil)]}))
+   :reply (fn [world _ {id :item} _] (reading (items/item world id)))})
 
 ;; ---------------------------------------------------------------------------
 ;; write

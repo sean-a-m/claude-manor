@@ -99,7 +99,7 @@
               (is (not-any? #(contains? (:location view) %) [:people-here :items]))
               (doseq [acted (events-of run :person/acted-on)]
                 (is (not (str/includes? messages (get-in acted [:data :summary])))))))
-          (is (empty? (filter #(#{:action/forfeited :action/rejected :item/judge-failed :items/steward-failed :adjudication/failed} (:type %)) events)))
+          (is (empty? (filter #(#{:action/forfeited :item/judge-failed :items/steward-failed :adjudication/failed} (:type %)) events)))
           (doseq [reply (mapcat :replies calls)]
             (is (not-any? #(str/starts-with? (:content reply "") %) ["error:" "rejected:"])
                 (:content reply)))

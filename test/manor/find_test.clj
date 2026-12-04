@@ -39,7 +39,7 @@
     run))
 
 (defn- action [run] (get (a/by-name (:actions run)) "find"))
-(defn- query! [run what] (resolve/run-query! run "ada" (action run) {:what what}))
+(defn- query! [run what] (resolve/execute! run "ada" (action run) {:what what}))
 (defn- response [args] {:tool-calls [{:id "f1" :name "finder" :arguments args}]})
 (defn- check [world args]
   ((:check (item-find/finder-request world "ada" {:what "mustard"})) (response args)))
@@ -92,7 +92,7 @@
           (is (= {:cleanliness "wiped"} (:aspects (items/item world "hooks")))))
         (is (= "Ada looks for the goose and finds the goose here. (Game hooks: no longer state)." (n/describe event (n/names world))))
         (testing "a following take gives it to the searcher"
-          (is (:ok (resolve/resolve! run "ada" (get (a/by-name (:actions run)) "take") {:item "goose"})))
+          (is (:ok (resolve/execute! run "ada" (get (a/by-name (:actions run)) "take") {:item "goose"})))
           (is (= "ada" (:custodian (items/item (e/world run) "goose")))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
@@ -326,9 +326,9 @@
         run (start {:llm-impl (llm/mock (fn [_] (swap! attempts inc) {:tool :finder :args (assoc answer :likelihood "bad")}))})]
     (try
       (let [by-name (a/by-name (:actions run))
-            st {:finals [] :queries 0 :used [] :replies []}
+            st {:finals [] :used [] :replies []}
             call {:id "f" :name "find" :arguments {:what "mustard"}}
-            step #(turn/handle-call run "ada" by-name {:max-queries 2} % call)
+            step #(turn/handle-call run "ada" by-name {} % call)
             before (:items (e/world run))
             st (step st)
             again (step (assoc st :replies []))]
@@ -337,7 +337,6 @@
         (is (= 4 (count (store/read-llm (:dir run)))))
         (is (str/starts-with? (get-in (last (e/events run)) [:data :reason])
                              "no valid answer after 4 attempts:"))
-        (is (= 1 (:queries st)))
         (is (= 1 (get-in st [:uses :find])))
         (is (str/includes? (:content (last (:replies again))) "only once per turn"))
         (is (= before (:items (e/world run))))
@@ -345,11 +344,9 @@
         (is (= :system (:visible-to (last (e/events run)))))
         (is (= :items/find (get-in (last (e/events run)) [:data :task])))
         (is (not-any? #(#{:item/found :item/not-found} (:type %)) (e/events run)))
-        (let [blocked (step (assoc st :uses {} :queries 2 :replies []))]
-          (is (str/includes? (:content (last (:replies blocked))) "query limit reached")))
         (doseq [raw [{:what ""} {:what (apply str (repeat 61 "x"))} {}]]
           (is (:error (a/decode-args (action run) raw))))
-        (is (= :query (:kind (action run))))
+        (is (= :free (:kind (action run))))
         (is (= 1 (:per-turn (action run))))
         (let [world (-> (e/world run)
                         (assoc-in [:agents "ada" :travel] {:to "porch"})
@@ -643,7 +640,7 @@
     run))
 
 (defn- take! [run actor id]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) "take") {:item id}))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) "take") {:item id}))
 
 (defn- found-event [run] (last (filter #(= :item/found (:type %)) (e/events run))))
 

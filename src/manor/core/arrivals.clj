@@ -8,6 +8,7 @@
             [manor.core.physical :as physical]
             [manor.core.space :as space]
             [manor.core.spawn :as spawn]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w])
@@ -42,6 +43,10 @@
 (doseq [t [:people/departed :people/returned]]
   (defmethod w/perceived-by t [_] :sight)
   (defmethod w/done-to t [{:keys [data]}] [(:id data)]))
+
+(defmethod knowledge/subjects :people/returned [{:keys [data]}] (knowledge/typed :location [(:at data)]))
+(defmethod knowledge/subjects :people/departed [{:keys [data]}]
+  (knowledge/typed :location [(get-in data [:returns :at])]))
 
 (defn arrival
   "Someone arriving at `at` (the meeting place) from elsewhere, shared by

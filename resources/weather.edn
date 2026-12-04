@@ -1,4 +1,4 @@
-;; How the outdoor weather is written (manor.weather, docs/weather-design.md, section 6).
+;; How the outdoor weather is written (manor.weather, docs/archived/weather-design.md, section 6).
 ;; A setting pack's own weather.edn is merged over this, map by map (a vector or a
 ;; string it gives replaces this one's), so a pack names its units and may reword
 ;; anything here. Bands are in the source's units, whatever the pack writes: °C for

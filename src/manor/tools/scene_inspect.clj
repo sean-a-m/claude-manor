@@ -93,7 +93,7 @@
 (defn recently
   "Actual calls in the latest recorded round, retaining separate request roots
   and speaking turns. Outcomes are separate event evidence, never inferred from
-  a tool reply of 'done' (simultaneous resolution may reject it afterwards)."
+  a tool reply of 'done'."
   [{:keys [world events]} calls id]
   (let [calls (filter #(and (= id (:agent %)) (number? (:round %))
                             (<= (:round %) (:round world))) calls)
@@ -247,7 +247,7 @@
 (defn- recent-view [world {:keys [round groups outcomes dialogue]}]
   [:div
    [:h3 "Requested tools and recorded replies"]
-   [:p "A recorded reply of ‘done’ is not proof of final resolution. Simultaneous actions may be rejected later; see recorded outcomes below."]
+   [:p "A recorded reply of ‘done’ is not proof of final resolution; see recorded outcomes below."]
    (if round
      [:div [:p (str "Latest recorded round: " (at world round))]
       (for [[i group] (map-indexed vector groups)]

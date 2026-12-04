@@ -32,6 +32,7 @@
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w]))
@@ -110,6 +111,8 @@
                   (:from data) (assoc :from (:from data))))))
 
 (defmethod w/perceived-by :post/dispatched [_] :sight)
+(defmethod knowledge/subjects :post/dispatched [{:keys [data]}]
+  (concat (knowledge/typed :item (cons (:item data) (:inside data))) (knowledge/typed :location [(:place data)])))
 
 (defmethod n/describe :post/dispatched [{:keys [actor data]} names]
   (str (n/who names actor) " sends off the " (:name data)

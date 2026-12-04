@@ -21,6 +21,7 @@
   (manor.core.arrivals/first-arrival-events). Install after hiring and
   visits."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.features.hiring :as hiring]
@@ -32,6 +33,7 @@
             [manor.core.spawn :as spawn]
             [manor.core.visitors :as visitors]
             [manor.features.visits :as visits]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]
             [manor.world :as w])
@@ -148,7 +150,7 @@
   "Someone new from elsewhere: an away agent of the :caller position,
   spawned from person `p` with their situation, living where they're based,
   and their contact, with any belongings written for their first arrival,
-  and their purse if the judge gave them one (docs/selling-design.md 4).
+  and their purse if the judge gave them one (docs/archived/selling-design.md 4).
   All :system: a spawn holds a private persona and traits."
   [scenario world p {:keys [line age based known-as situation purse]}]
   (let [spawned (spawn/spawn-events scenario world (merge (people/spawn-spec p)
@@ -215,8 +217,8 @@
               " hours later, if they're willing.")
          (str "they arrive at the " (:at data) " " (:lead-hours data) " hours later."))))
 
-(defn- wanted-reply [_ _ _ {:keys [verdict events]}]
-  (cond (seq events)
+(defn- wanted-reply [_ _ _ {{:keys [verdict]} :result :keys [events]}]
+  (cond (some #(= :contacts/recommended (:type %)) events)
         (str/join "\n" (map #(n/describe % {}) (filter #(#{:contacts/recommended :people/reputation-known} (:type %)) events)))
         (:impossible verdict) (str "No recommendation was made: " (:impossible verdict))
         :else "No recommendation was made: the person meant can't be had now."))
@@ -281,6 +283,8 @@
                    :when (clock/short-time world (clock/round-of (:clock world) at))}}]
           (visits/sent-for-events world actor (cond-> {:guest id :about about :at at}
                                                 (not (:local? c)) (assoc :situation (arrival-situation world actor c about)))))))
+
+(defmethod knowledge/subjects :contacts/sent-for [{:keys [data]}] (knowledge/typed :location [(:at data)]))
 
 (defmethod n/describe :contacts/sent-for [{:keys [data]} names]
   (str (n/who names (:by data)) " sends for " (n/who names (:id data)) " (" (:id data) ") to come to the "
@@ -384,12 +388,14 @@
   "`recommend`, `send-for`, `engage`, `accept-place`, `decline-place` and
   `send-away`. `scenario` spawns the new people recommendations make."
   [scenario]
-  [{:name :recommend :kind :query :roles :all
+  [{:name :recommend :kind :free :hint a/query-hint :roles :all
     :doc (prompts/doc "docs/contacts/recommend.md" {:max-wanted judge/max-wanted})
     :args [:map [:wanted [:string {:min 1 :max judge/max-wanted}]] [:for :string]]
     :valid? wanted-reason
-    :query-fn recommend-wanted!
-    :on-result (partial wanted-recommendation-events scenario)
+    :run (fn [world actor args services]
+           (let [result (recommend-wanted! world actor args services)]
+             {:result result
+              :events (wanted-recommendation-events scenario ((:world services)) actor args result)}))
     :reply wanted-reply}
    {:name :send-for :kind :free :roles :all
     :doc (prompts/doc "docs/contacts/send-for.md" {:lead-hours lead-hours})
@@ -428,13 +434,7 @@
     :valid? (fn [world actor {:keys [who]}] (send-away-reason world actor who))
     :effect (fn [world _ {:keys [who]}] (sent-away world who))}])
 
-(defn install
-  "Add contacts to a scenario on hiring and visits: its actions, in place of
-  any of the same names, and the recommendation judge. Idempotent. The
+(def adjudicators
+  "The recommendation judge. Contacts stand on hiring and visits; the
   world's positions need a :caller for people from elsewhere."
-  [scenario]
-  (let [actions (actions scenario)
-        names (set (map :name actions))]
-    (-> scenario
-        (update :actions #(into (vec (remove (comp names :name) %)) actions))
-        (update :adjudicators merge judge/adjudicators))))
+  judge/adjudicators)

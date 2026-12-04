@@ -1,4 +1,4 @@
-;; Fixed world for hidden knowledge (manor.knowledge, docs/hidden-knowledge-design.md),
+;; Fixed world for hidden knowledge (manor.knowledge, docs/archived/hidden-knowledge-design.md),
 ;; scenario manor.scenarios.hidden on the ruleset. A small recusant house: a priest hole
 ;; off the library that only the mistress knows of, with a letter hidden in it; a dagger
 ;; hidden in the library; and a priest who starts in the priest hole, holding a hidden

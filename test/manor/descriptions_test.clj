@@ -11,6 +11,7 @@
             [manor.io.store :as store]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.judging.place-review :as place-review]
             [manor.core.items.work :as item-work]
             [manor.core.space :as space]
@@ -72,9 +73,9 @@
                                                            world things nil job))
                              "is gone or put away"))))
       (testing "a planned work's job has no redescribed"
-        (is (not (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false true)))
+        (is (not (contains? (into {} (map (juxt first identity)) (rest (scene-verdict/answer-schema nil false true)))
                             :redescribed)))
-        (is (contains? (into {} (map (juxt first identity)) (rest (item-judge/answer-schema nil false false)))
+        (is (contains? (into {} (map (juxt first identity)) (rest (scene-verdict/answer-schema nil false false)))
                        :redescribed)))
       (testing "an immediate act can't rewrite descriptions: the key is dropped"
         (let [act {:act? true :id "act-1" :place "hall" :actor "ben" :items [] :people ["ada"]}

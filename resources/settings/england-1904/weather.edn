@@ -1,4 +1,4 @@
 ;; How England in 1904 writes the weather (merged over resources/weather.edn):
 ;; thermometers read Fahrenheit, and rain and snow were measured in inches. Wind
-;; stays in Beaufort's words (docs/weather-design.md, section 6).
+;; stays in Beaufort's words (docs/archived/weather-design.md, section 6).
 {:units {:temperature :fahrenheit :depth :inch}}

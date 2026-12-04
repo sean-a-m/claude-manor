@@ -2,7 +2,7 @@
 
 Evidence and options, nothing decided. Roadmap B35.
 
-Building `docs/knowledge-jev-design.md` (learning hidden things from talk, reading, sights and
+Building `docs/archived/knowledge-jev-design.md` (learning hidden things from talk, reading, sights and
 work) needed five read-only audits before the code could be written, and the first three
 attempts to have one agent survey and build in one go ran out of time or context without
 committing. The audits are kept in `docs/investigations/knowledge-jev-audits/` (A to E; their

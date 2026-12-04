@@ -14,7 +14,9 @@
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.narrate :as n]
             [manor.prompts :as prompts]))
 
@@ -83,7 +85,7 @@
   [:map
    [:desc {:optional true} [:string {:min 1 :max items/max-desc}]]
    [:detail {:optional true} [:string {:max items/max-detail}]]
-   [:changes {:optional true} [:vector [:map [:aspect :string] [:value item-judge/aspect-value]]]]
+   [:changes {:optional true} [:vector [:map [:aspect :string] [:value scene-verdict/aspect-value]]]]
    [:summary [:string {:min 1 :max items/max-summary}]]])
 
 (defn- review-tool [world]
@@ -111,6 +113,15 @@
   [reasons]
   (set (mapcat (fn [{:keys [data]}] (concat [(get-in data [:item :id]) (:target data)] (:left data))) reasons)))
 
+(defn public-world
+  "The world the reviewer is shown for `place`: without any hidden subject
+  (manor.knowledge/conceal), so a description everyone reads never reveals
+  a hidden room or thing. A hidden `place` itself stays, so works there are
+  still reviewed, without the hidden things in it."
+  [world place]
+  (reduce knowledge/conceal world
+          (sort (remove #{[:location place]} (keys (:hidden world))))))
+
 (defn things-shown
   "The things lying at `place` the reviewer sees: those the works named
   first, then the rest, at most `max-things`."
@@ -119,10 +130,19 @@
         here (items/visible-at world place)]
     (vec (take max-things (concat (filter #(named (:id %)) here) (remove #(named (:id %)) here))))))
 
+(defn- names-concealed?
+  "Does `event` name a subject `public` (see `public-world`) concealed?"
+  [public event]
+  (boolean (some (set (:concealed public)) (knowledge/subjects event))))
+
 (defn request
-  "The reviewer's request for `place`, with the `reasons` (events) that made it due."
+  "The reviewer's request for `place`, with the `reasons` (events) that made
+  it due, built on `public-world`: no hidden thing is shown, and a reason
+  that names one (manor.knowledge/subjects) is left out of what happened."
   [world place reasons]
-  (let [loc (space/location world place)]
+  (let [world (public-world world place)
+        loc (space/location world place)
+        told (remove #(names-concealed? world %) reasons)]
     {:tools [(review-tool world)]
      :messages [{:role "system"
                  :content (prompts/render world "judges/place-review.md"
@@ -133,7 +153,7 @@
                                (json/write-value-as-string
                                 {:place (select-keys loc [:id :name :desc :detail :aspects])
                                  :things (mapv thing-json (things-shown world place reasons))
-                                 :what_happened (mapv #(reason-text world %) (take-last max-works reasons))}
+                                 :what_happened (mapv #(reason-text world %) (take-last max-works told))}
                                 item-judge/pretty)
                                "\n```\n\nCall `review_place` now.")}]}))
 

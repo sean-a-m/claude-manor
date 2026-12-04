@@ -27,6 +27,7 @@
             [manor.core.positions :as positions]
             [manor.core.space :as space]
             [manor.features.visits :as visits]
+            [manor.features.visits.lifecycle :as lifecycle]
             [manor.features.visits.judge :as judge]
             [manor.narrate :as n]
             [manor.engine.prompt :as prompt]
@@ -63,7 +64,7 @@
       (is (= :idle (e/wait-idle run 60000))))
     (is (= r (:round (e/world run))))))
 
-(defn- round-at [world t] (visits/round-of (:clock world) (LocalDateTime/parse t)))
+(defn- round-at [world t] (lifecycle/round-of (:clock world) (LocalDateTime/parse t)))
 (defn- status [world id] (:status (visits/visit world id)))
 (defn- hibernating? [run id] (occupation/hibernating? (e/world run) id))
 (defn- calendar-of [run id] (calendar/character-section (e/world run) id))
@@ -278,7 +279,7 @@
       (replay! run)
       (finally (e/stop-run run)))))
 
-(deftest install-is-idempotent
+(deftest ruleset-composes-visits-once-and-in-order
   (doseq [scenario [cw/scenario medium/scenario]]
     (is (= 1 (count (filter #(= :invite (:name %)) (:actions scenario)))))
     (is (= 1 (count (filter #(= :visits/tick (:name %)) (:systems scenario)))))
@@ -319,7 +320,11 @@
       (finally (e/stop-run run)))))
 
 (deftest scenario-visits-config-between-defaults-and-run-option
-  (let [scenario (visits/install (assoc cw/scenario :visits {:lead-hours {:post 2 :messenger 2} :lapse-hours 5}))
+  (let [with-visits (assoc cw/scenario :visits {:lead-hours {:post 2 :messenger 2} :lapse-hours 5})
+        scenario (assoc with-visits :init (fn [opts]
+                                            (let [result ((:init cw/scenario) opts)]
+                                              (assoc-in result [:state :visit-config]
+                                                        (visits/starting-config with-visits result opts)))))
         run (start-with scenario {} {:visits {:lead-hours {:messenger 4}}})]
     (try
       (is (= {:lead-hours {:in-person 0 :messenger 4 :post 2} :from-away-hours 24 :wake-from "06:00"
@@ -457,7 +462,8 @@
       (finally (e/stop-run run)))))
 
 (deftest away-guests-wait-for-room-and-never-lapse
-  (let [scenario (-> cw/scenario (assoc-in [:limits :max-agents] 4) hiring/install contacts/install)
+  (let [limited (assoc-in cw/scenario [:limits :max-agents] 4)
+        scenario (assoc limited :init (fn [opts] (update ((:init cw/scenario) opts) :state merge (hiring/starting-state limited))))
         run (start-with scenario {} {})]
     (try
       (testing "the world file's away friend is in the run, away, from the start"
@@ -535,7 +541,7 @@
                        {:type :people/departed :data {:id cook :reason "takes leave" :towards "Ely"}}
                        {:type :people/departed :data {:id courier :reason "the delivery is made" :towards "the shop"}}
                        {:type :people/departed :data {:id dismissed :reason "takes leave" :towards "Ely"}}])
-        world (reduce (fn [world who] (reduce w/apply-event world (visits/operator-events world {:who who :date "1904-10-15" :time "21:00" :stay "to tea"})))
+        world (reduce (fn [world who] (reduce w/apply-event world (lifecycle/operator-events world {:who who :date "1904-10-15" :time "21:00" :stay "to tea"})))
                       world [cook courier dismissed])
         world (assoc world :round 3)
         after (reduce w/apply-event world (visits/tick scenario world))]
@@ -552,7 +558,7 @@
 
 (deftest a-contact-who-dies-is-not-recommended-again
   (let [run (start {} {})
-        recommend! #(resolve/run-query! run "hale" (action run :recommend)
+        recommend! #(resolve/execute! run "hale" (action run :recommend)
                                         {:wanted "a cook wanting a place" :for "lord-claudeworth"})]
     (try
       @(e/place! run "hale" "carriage-sweep")
@@ -588,7 +594,7 @@
                {:type :contacts/made :data {:id (str "contact-" (inc i)) :created (inc i) :agent-id (str "nobody-" i)
                                             :line "cook" :based "Ely" :known-to #{} :name (str "Made " i)}})
         world (reduce w/apply-event base made)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-16" :time "10:00" :stay "a week"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-16" :time "10:00" :stay "a week"}))
         events (contacts/wanted-recommendation-events (:scenario run) world "lord-claudeworth" {:wanted "a blacksmith" :for "hale"}
                                                       {:verdict {:existing "carter"}})
         after (reduce w/apply-event world events)]
@@ -678,7 +684,7 @@
 (deftest a-guest-who-goes-away-first-arrives-from-elsewhere
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "carter" :date "1904-10-15" :time "21:00" :stay "a word"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "carter" :date "1904-10-15" :time "21:00" :stay "a word"}))
         _ (is (:told? (visits/visit world "visit-1")))
         world (w/apply-event world {:type :people/departed :data {:id "carter" :reason "gone to market" :towards "Ely"}})
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
@@ -692,8 +698,8 @@
 (deftest two-visits-due-together-for-an-away-guest
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"}))
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "to dine"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"
                                                                          :bedroom "blue-room"}))
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
         events (visits/tick (:scenario run) world)
@@ -713,7 +719,7 @@
 (deftest a-guest-from-elsewhere-who-means-to-come-back
   (let [run (start {} {})
         world (e/world run)
-        world (reduce w/apply-event world (visits/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"}))
+        world (reduce w/apply-event world (lifecycle/operator-events world {:who "captain-hart" :date "1904-10-15" :time "21:00" :stay "a week"}))
         world (assoc world :round (:arrive (visits/visit world "visit-1")))
         here (reduce w/apply-event world (visits/tick (:scenario run) world))]
     (try
@@ -769,8 +775,7 @@
   (let [run (start {} {})
         invite (action run :invite)]
     (try
-      (is (= :free (a/kind invite {} "ada" {:who "mrs-bell"})))
-      (is (= :query (a/kind invite {} "ada" {:person "Mrs Bell"})))
+      (is (= :free (a/kind invite)))
       (let [world (e/world run)]
         (is (str/includes? (get-in (a/->tool invite world) [:function :description]) "my father, Sir Henry Vane"))
         (is (str/includes? (visits/rules world) "my father, Sir Henry Vane"))
@@ -896,7 +901,7 @@
                                        :run-id (str (gensym "visits-pugh-"))})]
     (try
       (let [agents (count (:agents (e/world run)))
-            {:keys [reply error]} (resolve/run-query! run "mrs-bell" (action run :invite)
+            {:keys [reply error]} (resolve/execute! run "mrs-bell" (action run :invite)
                                                       {:by "post" :person "Pugh the architect" :date "1904-10-16"
                                                        :time "10:00" :stay "to talk about a new porch"})
             world (e/world run)]
@@ -910,7 +915,7 @@
 (deftest impossible-schedules-nothing
   (let [run (start {} {})
         before (count (e/events run))
-        {:keys [reply error]} (resolve/run-query! run "lord-claudeworth" (action run :invite)
+        {:keys [reply error]} (resolve/execute! run "lord-claudeworth" (action run :invite)
                                                   {:by "post" :person "Lord Claudeworth himself" :date "1904-10-16"
                                                    :time "10:00" :stay "to dine"})]
     (try
@@ -923,7 +928,7 @@
 
 (deftest a-judge-that-never-answers-well-fails-neutrally
   (let [run (start-with (with-judge cw/scenario (constantly {:tool :invitee :args {:existing "nobody"}})) {} {})
-        {:keys [error]} (resolve/run-query! run "lord-claudeworth" (action run :invite)
+        {:keys [error]} (resolve/execute! run "lord-claudeworth" (action run :invite)
                                             {:by "post" :person "Mrs Bell" :date "1904-10-16" :time "10:00" :stay "x"})]
     (try
       (is (= "The enquiry failed; try again later." error))
@@ -938,7 +943,7 @@
                   (assoc-in [:agents "lord-claudeworth" :notes] [{:round 1 :text "NOTE-SENTINEL"}])
                   (assoc-in [:agents "lord-claudeworth" :persona] "NATURE-SENTINEL")
                   (assoc-in [:agents "lord-claudeworth" :situation] "SITUATION-SENTINEL"))
-        world (reduce w/apply-event world (visits/invite-events world "lord-claudeworth"
+        world (reduce w/apply-event world (lifecycle/invite-events world "lord-claudeworth"
                                                                 {:by "post" :who "captain-hart" :date "1904-10-17"
                                                                  :time "10:00" :stay "STAY-SENTINEL"}))
         request (judge/invitation-request world "lord-claudeworth" {:person "DESCRIPTION-SENTINEL" :reason "REASON-SENTINEL"
@@ -1137,7 +1142,7 @@
         @(e/afflict! run "captain-hart" {:faculty faculty :level :disabled})
         (is (some? (check run (e/world run) "captain-hart" :take-leave {})))
         @(e/afflict! run "captain-hart" {:faculty faculty :level (if (= faculty :movement) :impeded :normal)})
-        (is (nil? (:rejected (resolve/resolve! run "captain-hart" (action run :take-leave) {}))))
+        (is (nil? (:rejected (resolve/execute! run "captain-hart" (action run :take-leave) {}))))
         (is (= :ended (status (e/world run) "visit-1")))
         (is (= :away (:status (w/agent (e/world run) "captain-hart"))))
         (replay! run)
@@ -1153,7 +1158,7 @@
       (is (empty? (of-type run :visits/arrived)))
       (is (= :dead (:status (w/agent (e/world run) "captain-hart"))))
       (is (= "Captain Hart cannot come"
-             (visits/arranged-reason (e/world run) {:who "captain-hart" :date "1904-10-16" :time "20:30" :stay "to call"})))
+             (lifecycle/arranged-reason (e/world run) {:who "captain-hart" :date "1904-10-16" :time "20:30" :stay "to call"})))
       (is (= true (:dead (first (filter #(= "captain-hart" (:id %)) (mapcat val (judge/people (e/world run) "lord-claudeworth")))))))
       (is (empty? (:events (arrivals/arrival (:scenario run) (e/world run) "carriage-sweep" {:id "captain-hart"}))))
       (replay! run)
@@ -1190,7 +1195,7 @@
       (is (= #{"lord-claudeworth" "captain-hart"} (:visible-to (first (of-type run :visits/arrived)))))
       (is (nil? (get-in (e/world run) [:seen "hale" "captain-hart"])))
       @(e/afflict! run "captain-hart" {:faculty :sight :level :disabled})
-      (resolve/resolve! run "captain-hart" (action run :take-leave) {})
+      (resolve/execute! run "captain-hart" (action run :take-leave) {})
       (let [world (e/world run)
             view (prompt/agent-view (:scenario run) world "hale")]
         (is (= #{"lord-claudeworth" "captain-hart"} (:visible-to (last (of-type run :people/departed)))))
@@ -1224,12 +1229,14 @@
       (is (not (str/includes? (calendar-of run "mrs-bell") "SECRET-MUFFLED-STAY")))
       (let [spec (action run :invite)
             args {:by "in-person" :person "Mrs Bell" :date "1904-10-16" :time "10:00" :stay "to tea"}
-            result ((:query-fn spec) (e/world run) "lord-claudeworth" args
-                    {:adjudicate (fn [& _] (throw (ex-info "must not call a judge for muffled speech" {})))})]
-        (is (= {:muffled? true} result))
-        (is (= [:person/muffled] (mapv :type ((:on-result spec) (e/world run) "lord-claudeworth" args result))))
+            world (e/world run)
+            outcome ((:run spec) world "lord-claudeworth" args
+                     {:adjudicate (fn [& _] (throw (ex-info "must not call a judge for muffled speech" {})))
+                      :world (constantly world)})]
+        (is (= {:muffled? true} (:result outcome)))
+        (is (= [:person/muffled] (mapv :type (:events outcome))))
         (is (= "Only muffled noises come out. No invitation was arranged."
-               ((:reply spec) (e/world run) "lord-claudeworth" args result))))
+               ((:reply spec) world "lord-claudeworth" args outcome))))
       (replay! run)
       (finally (e/stop-run run)))))
 

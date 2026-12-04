@@ -11,6 +11,7 @@
             [manor.adjudication :as adjudication]
             [manor.core.items :as items]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.core.items.work :as item-work]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
@@ -43,14 +44,14 @@
    [:found {:optional true} [:map
                              [:name [:string {:min 1 :max items/max-name}]]
                              [:desc [:string {:min 1 :max items/max-desc}]]
-                             ;; how many is checked by item-judge/made-problem, not counting `amount`
+                             ;; how many is checked by scene-verdict/made-problem, not counting `amount`
                              [:aspects {:optional true} [:map-of :keyword :string]]
                              [:consumable :boolean]
                              [:from {:optional true} :string]
                              [:in {:optional true} :string]
                              [:with {:optional true} :string]]]
    [:spot {:optional true} [:string {:min 1 :max max-spot :json-schema/maxLength advised-spot}]]
-   item-judge/taken-entry
+   scene-verdict/taken-entry
    [:lacking {:optional true} [:string {:min 1 :max items/max-aspect :json-schema/maxLength items/advised-aspect}]]])
 
 (defn finder-instructions
@@ -61,7 +62,7 @@
 
 (defn- concealed?
   "Is the thing `id` hidden and unknown to `actor`: here, if it is here,
-  but not simply found (docs/hidden-knowledge-design.md, section 7)?"
+  but not simply found (docs/archived/hidden-knowledge-design.md, section 7)?"
   [world actor id]
   (not (knowledge/knows? world actor [:item id])))
 
@@ -221,7 +222,7 @@
    (fn [raw]
      (let [{:keys [args error]} (a/decode-args {:args finder-schema} raw)
            existing (:existing args)
-           found (when (:found args) (first (item-judge/made-entries [(:found args)])))
+           found (when (:found args) (first (scene-verdict/made-entries [(:found args)])))
            in-scope (items/containers-for world place)
            people (finder-people world actor place)
            ;; found.from and lacking name a container here with a stock or lacking aspect
@@ -251,12 +252,12 @@
                                 "lacking needs found.from naming a container here")
                               (when (:taken args) (taken-problem (hosts world place) (:taken args)))
                               (when (:taken args)
-                                (item-judge/container-aspect-problem
+                                (scene-verdict/container-aspect-problem
                                  (hosts world place)
                                  [{:thing (get-in args [:taken :thing]) :aspect (a/kebab-key (get-in args [:taken :aspect]))
                                    :to (when-not (str/blank? (get-in args [:taken :value])) (get-in args [:taken :value]))}]))
                               (with-problem actor people found)
-                              (item-judge/made-problem (items/containers-at world place) sources [] [found])
+                              (scene-verdict/made-problem (items/containers-at world place) sources [] [found])
                               (when (:spot args) (found-spot-problem world place found (:taken args))))]
            {:error problem}
            (assoc args :found found)))))))

@@ -1,6 +1,6 @@
 (ns manor.knowledge-jev-test
   "Learning of hidden things from what is heard (Phase 1 of
-  docs/knowledge-jev-design.md: manor.judging.knowledge, the engine's
+  docs/archived/knowledge-jev-design.md: manor.judging.knowledge, the engine's
   judges/check-conversation-knowledge! and check-events-knowledge!), on
   test/fixtures/hidden.edn (manor.scenarios.hidden): Mrs Ashe knows the
   priest hole, the dagger and the letter; Father Gale, in the priest hole,
@@ -57,7 +57,7 @@
                                opts))))
 
 (defn- try! [run actor action args]
-  (resolve/resolve! run actor (run/action-named run action) args))
+  (resolve/execute! run actor (run/action-named run action) args))
 
 (defn- learned
   "The {agent subject} pairs learned from talk since the start (events
@@ -254,8 +254,10 @@
     (try
       @(e/place! run "tom" "library")
       (let [from (count (e/events run))]
-        (is (:summary (ask/run-ask! run "mrs-ashe" (run/action-named run :ask-along)
-                                    {:who ["tom"] :text "Come, I'll show you the priest hole behind the chimney."})))
+        (is (:ok (resolve/execute! run "mrs-ashe" (run/action-named run :ask-along)
+                                   {:who ["tom"] :text "Come, I'll show you the priest hole behind the chimney."}
+                                   {:react (fn [action args result before]
+                                             (ask/run-reactions! run "mrs-ashe" action args result before))})))
         (is (= 1 (count @seen)))
         (is (contains? (learned run from) ["tom" hole])))
       (finally (e/stop-run run)))))
@@ -365,7 +367,7 @@
     (try
       @(e/place! run "tom" "library")
       (let [from (count (e/events run))]
-        (is (:reply (resolve/run-query! run "tom" (run/action-named run :read) {:item "lamp"})))
+        (is (:reply (resolve/execute! run "tom" (run/action-named run :read) {:item "lamp"})))
         (is (= 1 (count @seen)))
         (is (contains? (learned run from) ["tom" hole])))
       (finally (e/stop-run run)))))
@@ -413,7 +415,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Witnessing: the hidden subjects an event names (Phase 2b)
 
-(deftest subjects-involved-are-read-from-the-event-by-value
+(deftest subjects-involved-are-the-hidden-subjects-an-event-declares
   (let [run (start)]
     (try
       (let [world (e/world run)]
@@ -500,9 +502,10 @@
       (e/emit! run [(occupation/occupy (e/world run) "father-gale" "reading his breviary" 99 {})])
       (let [world (e/world run)
             [{:keys [state questions asked]} :as requests]
-            (knowledge-judge/noticed-request world {:type :agent/moved :actor "mrs-ashe"
+            ;; the dagger put down in the priest hole: a sight naming both
+            (knowledge-judge/noticed-request world {:type :item/put-down :actor "mrs-ashe"
                                                     :visible-to #{"mrs-ashe" "tom" "father-gale"}
-                                                    :data {:from "library" :to "priest-hole" :carrying ["dagger"]}})
+                                                    :data {:item "dagger" :place "priest-hole"}})
             names (mapv :name (:bystanders state))
             gale (get-in world [:agents "father-gale" :name])
             tom (get-in world [:agents "tom" :name])]
@@ -543,8 +546,8 @@
       @(e/place! run "father-gale" "old-chapel")
       (let [world (e/world run)
             requests (knowledge-judge/noticed-request
-                      world {:type :agent/moved :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom" "father-gale"}
-                             :data {:from "library" :to "old-chapel" :with-item "dagger"}})
+                      world {:type :item/taken :actor "mrs-ashe" :visible-to #{"mrs-ashe" "tom" "father-gale"}
+                             :data {:item "dagger" :from-place "library"}})
             place (fn [id] (:name (get-in world [:space :locations id])))]
         (is (= #{[(place "library") ["tom"]] [(place "old-chapel") ["father-gale"]]}
                (set (for [{:keys [state asked]} requests]

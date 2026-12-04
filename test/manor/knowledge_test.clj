@@ -1,6 +1,6 @@
 (ns manor.knowledge-test
   "Hidden things and who knows of them (manor.knowledge, phase 1 of
-  docs/hidden-knowledge-design.md), on a small world built from events here:
+  docs/archived/hidden-knowledge-design.md), on a small world built from events here:
   a hall, a passage and a hidden priest hole off the passage with a door
   between them, a chest lying in the priest hole with a letter in it, and a
   hidden dagger carried by Ada."
@@ -97,7 +97,7 @@
     (is (nil? (space/location-of concealed "ada")))
     (is (= {:place "hall" :round 0} (get-in concealed [:seen "ben" "ada"])))
     (is (nil? (get-in concealed [:seen "ada" "ben"])))
-    (is (= #{hole [:item "chest"] [:item "letter"]} (:concealed concealed)))
+    (is (= #{hole [:between "panel"] [:item "chest"] [:item "letter"]} (:concealed concealed)))
     (is (= concealed (knowledge/conceal concealed hole)) "a place no longer there is a no-op")))
 
 (deftest a-concealed-item-takes-its-contents
@@ -119,7 +119,7 @@
       (is (nil? (items/item bens "dagger")))
       (is (nil? (items/item bens "letter")))
       (is (items/item bens "lamp"))
-      (is (= #{hole dagger [:item "chest"] [:item "letter"]} (:concealed bens))))))
+      (is (= #{hole dagger [:between "panel"] [:item "chest"] [:item "letter"]} (:concealed bens))))))
 
 (deftest replay-reproduces-knowledge
   (let [[world log] hidden-run

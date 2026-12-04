@@ -78,7 +78,7 @@
   the positions (without forms of address if :addressed-as? is false), the
   setting, the meeting place, the home area if the world names one
   (manor.core.space/home-domain), the outdoor weather if the world has it
-  (manor.weather), and the query limit the rules quote. The clock takes the setting pack's
+  (manor.weather). The clock takes the setting pack's
   :clock :day-label, if it has one (manor.clock/short-label).
   Everyone's post, bedroom and routine are set as they arrive (`on-spawn`)."
   [{:keys [world-file leave-out] :as opts}]
@@ -110,8 +110,7 @@
                                     :posts {} :bedrooms {} :routines {}
                                     :setting (get-in wf [:meta :setting])
                                     :meeting-place (get-in wf [:meta :meeting-place])
-                                    :quotes {}
-                                    :max-queries (:max-queries opts 20)})
+                                    :quotes {}})
                       (get-in wf [:meta :home-domain]) (assoc :home-domain (get-in wf [:meta :home-domain]))
                       (get-in wf [:meta :writing-blank]) (assoc :writing-blank (get-in wf [:meta :writing-blank]))
                       (get-in wf [:meta :weather]) (assoc :weather (get-in wf [:meta :weather])))))))

@@ -1,7 +1,7 @@
 (ns weather-fetch
   "Fetch one year of hourly weather from Open-Meteo's Historical Weather API
   (ERA5, CC BY 4.0) and write it as a weather source (manor.weather,
-  docs/weather-design.md, section 5). Run by hand; never by the tests or a run:
+  docs/archived/weather-design.md, section 5). Run by hand; never by the tests or a run:
 
     clojure -M:dev -m weather-fetch 52.3 -0.9 1950 resources/weather/northants-1950.edn
 

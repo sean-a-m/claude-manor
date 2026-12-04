@@ -18,7 +18,6 @@
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
             [manor.knowledge :as knowledge]
-            [manor.recent :as recent]
             [manor.weather :as weather]
             [manor.world :as w]))
 
@@ -123,13 +122,10 @@
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
   recorded in llm.edn as agent \"judge\", and its usage counts towards the
-  run's cost. The recent lines name things as the worker knows them
-  (manor.knowledge/world-for)."
+  run's cost. The request is built from the worker's judge view
+  (item-work/judge-view) on the run's events."
   [run world job work things]
-  (let [seen (knowledge/world-for world (:actor job))
-        work (assoc work :recent (if (:act? job)
-                                   (recent/shared-lines seen (run/events run) (:actor job))
-                                   (recent/scene-lines seen (run/events run) job)))
+  (let [work (assoc work :events (run/events run))
         request (assoc (item-judge/judge-request (:scenario run) world job work)
                        :label "judge" :defer-records? true :keep-messages? true
                        :ctx (assoc (select-keys work [:minutes :stopped-early? :luck])
@@ -154,10 +150,9 @@
     (when-let [{:keys [state questions meta]} (relations-judge/request world cfg interaction)]
       (try
         (let [resp (models/decide! run "decision/relations" state questions
-                                   {:kind :relations :source source :interaction interaction})]
-          (locking (:world run)
-            (let [evs (relations-judge/apply-answers @(:world run) cfg source meta (:answers resp))]
-              (when (seq evs) (run/emit! run evs)))))
+                                   {:kind :relations :source source :interaction interaction})
+              evs (relations-judge/apply-answers @(:world run) cfg source meta (:answers resp))]
+          (when (seq evs) (run/emit! run evs)))
         (catch Throwable t
           (run/emit! run [{:type :relations/failed :visible-to :system
                            :data {:source source :reason (or (ex-message t) (str t))}}]))))))
@@ -180,19 +175,18 @@
   emit a :knowledge/learned for each person it teaches, by `apply-answers`
   (knowledge-judge/apply-disclosed-answers or apply-noticed-answers); `mode`
   (:disclosed or :noticed) names the question for the call's record. Asks
-  nothing when the run's cost limit is reached. The call is made outside the
-  world's lock, on a snapshot; the answers are applied on the live world, so
-  a subject hidden again or learned meanwhile isn't learned twice. A failed
+  nothing when the run's cost limit is reached. The call is made on a
+  snapshot; the answers are applied on the live world, so a subject hidden
+  again or learned meanwhile isn't learned twice. A failed
   call records :knowledge/failed and changes nothing."
   [run source mode apply-answers request-for]
   (when-not (run/cost-reached? run)
     (try
       (when-let [{:keys [state questions asked]} (request-for @(:world run))]
         (let [resp (models/decide! run "decision/knowledge" state questions
-                                   {:kind :knowledge :mode mode :source source :asked asked})]
-          (locking (:world run)
-            (let [evs (apply-answers @(:world run) asked (:answers resp))]
-              (when (seq evs) (run/emit! run evs))))))
+                                   {:kind :knowledge :mode mode :source source :asked asked})
+              evs (apply-answers @(:world run) asked (:answers resp))]
+          (when (seq evs) (run/emit! run evs))))
       (catch Throwable t
         (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
 
@@ -288,6 +282,76 @@
                           #(knowledge-judge/read-request % ev)))
       (doseq [ev (knowledge-judge/witnessed @(:world run) events)]
         (check-noticed! run ev)))))
+
+(defn- conversation-line?
+  "Is `event` part of a conversation (tagged :conversation)? Those are
+  judged once, with the whole conversation (manor.engine.talk)."
+  [event]
+  (some? (get-in event [:data :conversation])))
+
+(defn flush-observers!
+  "Run the post-commit observers on every event emitted since the last
+  flush: the run's events from its :observed-through cursor on. The cursor
+  is moved to the end first, so what the observers emit (a
+  :knowledge/learned, a failure) is left to the next flush and no event is
+  observed twice or missed. The only observer is
+  `check-events-knowledge!`, given `source` (an agent id, :round or
+  \"operator\") and the events outside a conversation. Called outside the
+  world's lock at the engine's clean boundaries: after an action, a query's
+  result or an asking, an answer, a judged job, a turn, the round's
+  pre-turn phase, :round/ended and an operator command."
+  [run source]
+  (let [events @(:events run)
+        from @(:observed-through run)]
+    (when (< from (count events))
+      (reset! (:observed-through run) (count events))
+      (check-events-knowledge! run source (filterv (complement conversation-line?) (subvec events from))))))
+
+;; ---------------------------------------------------------------------------
+;; The scene judge's one path: timed jobs ending (manor.engine.work) and
+;; immediate judged acts (manor.engine.resolve) alike
+
+(defn prepare-job
+  "Judge `job` with its `work` (its outcome) on the snapshot `world`,
+  emitting nothing, so a job's future may call it: first whether the worker
+  came on a hidden thing in its course (`ask-uncovered`), then the scene
+  judge (`ask-judge`) on the world in which they know it, told so. Every
+  call's records are deferred. {:verdict v} or {:failure reason}, with
+  :records and :uncovered, for `apply-job!`."
+  [run world job work]
+  (let [uncovered (ask-uncovered run world job work)
+        world (:world uncovered)]
+    (assoc (select-keys (ask-judge run world job (assoc work :uncovered (:uncovered uncovered))
+                                   (item-work/judged-things world job))
+                        [:verdict :failure :records])
+           :uncovered (dissoc uncovered :world))))
+
+(defn apply-job!
+  "Apply `prepared` (from `prepare-job`, or {:ended reason} for a job ended
+  unjudged) on the live run, on the round's or the turn's thread: what the
+  worker uncovered (`emit-uncovered!`), the deferred records, then the
+  events `outcome-events-fn` makes of the live world (a job's
+  :item/work-done or :item/work-ended, an act's :person/acted-on), the
+  relations a verdict shifts (`update-work-relations!`), and the
+  post-commit observers (`flush-observers!`). Last, for a timed job (not
+  an act), the scenario's :after-job hooks, each (fn [world job work
+  prepared]) on the world after those events, may add events of their own
+  (works record progress on a work order this way). Returns the outcome's
+  events as emitted."
+  [run job work {:keys [uncovered records verdict] :as prepared} outcome-events-fn]
+  (when uncovered (emit-uncovered! run uncovered))
+  (doseq [record! records] (record!))
+  (let [before (count @(:events run))
+        _ (run/emit! run (outcome-events-fn @(:world run)))
+        emitted (subvec @(:events run) before)]
+    (when verdict
+      (update-work-relations! run @(:world run) job verdict))
+    ;; an act is its actor's; a timed job ending is the round's own change
+    (flush-observers! run (if (:act? job) (:actor job) :round))
+    (when-not (:act? job)
+      (doseq [hook (get-in run [:scenario :after-job])]
+        (run/emit! run (hook @(:world run) job work prepared))))
+    emitted))
 
 (defn adjudicate
   "Ask the scenario's adjudicator for `task` about `args`, on `world`:

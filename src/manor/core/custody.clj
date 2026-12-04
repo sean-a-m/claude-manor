@@ -1,5 +1,5 @@
 (ns manor.core.custody
-  "Custody: one rule for what moves together (docs/custody-design.md).
+  "Custody: one rule for what moves together (docs/archived/custody-design.md).
   Anything, a thing or a person, may be in one person's custody, and
   whatever is in someone's custody goes where they go. That person is its
   custodian; a custodian with everything in their custody, and in the
@@ -20,8 +20,8 @@
   line.
 
   Asking someone along: `ask-along {who text?}` asks up to `max-asked`
-  people here to come with you. It is an :ask action (manor.actions): each
-  of them answers at once, within the asker's turn, with `come-along` (they
+  people here to come with you. A free action with :handoff :react (manor.actions):
+  its :react asks each of them, who answers at once, within the asker's turn, with `come-along` (they
   follow the asker, exactly as `follow` would) or `stay-behind`, so someone
   setting off needn't guess whether the other will follow on a later turn.
   Nobody is made to come: that is `take-hold`. It is offered in speaking
@@ -47,6 +47,7 @@
             [manor.core.space :as space]
             [manor.narrate :as narrate]
             [manor.prompts :as prompts]
+            [manor.recent :as recent]
             [manor.world :as w]))
 
 ;; ---------------------------------------------------------------------------
@@ -504,8 +505,8 @@
                 (conj (vec (said world actor text)) (stayed world actor asker)))}]))
 
 (defn- asking
-  "What the engine needs to put `asker`'s `ask-along` to `asked` (an :ask
-  action's entry, manor.actions): their answer tools, the closing of their
+  "What the engine needs to put `asker`'s `ask-along` to `asked` (an asking
+  its :react gives, manor.actions): their answer tools, the closing of their
   request (agent/asked-along.md), the event if they give no answer, and
   the mock's answer."
   [world asker asked]
@@ -546,15 +547,23 @@
     :effect (fn [world actor _] [(stopped world actor :chose)])}
 
    {:name :ask-along
-    :kind :ask :per-turn 1
+    :kind :free :handoff :react :per-turn 1
     :doc (prompts/doc "docs/following/ask-along.md" {:max-asked max-asked})
+    :hint (prompts/doc "docs/hints/ask.md")
     :args [:map
            [:who [:vector {:min 1 :max 10 :decode/json #(if (string? %) [%] %)} :string]]
            [:text {:optional true} words]]
     :valid? ask-reason
     :effect (fn [world actor {:keys [who text]}]
               (conj (vec (said world actor text)) (asked-along world actor who)))
-    :ask (fn [world actor {:keys [who]}] (mapv #(asking world actor %) who))}])
+    ;; asked once, for the events holding this call's own asking; nobody after the answers
+    :react (fn [world actor {:keys [who]} _ events]
+             (when (some #(and (= :agent/asked-along (:type %)) (= actor (:actor %))) events)
+               (mapv #(asking world actor %) who)))
+    ;; what the asker saw of the answers
+    :reply (fn [world actor _ {:keys [events]}]
+             (or (not-empty (str/join "\n" (recent/seen-lines world events actor)))
+                 "You can't tell what answer you were given."))}])
 
 ;; ---------------------------------------------------------------------------
 ;; Views

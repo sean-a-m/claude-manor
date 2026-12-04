@@ -15,6 +15,7 @@
             [manor.core.items :as items]
             [manor.judging.find :as find]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.core.items.work :as item-work]
             [manor.core.space :as space]
             [manor.prompts :as prompts]))
@@ -64,7 +65,7 @@
   [:map
    [:absorbed {:optional true} [:vector [:map [:thing :string] [:into :string]]]]
    [:changes {:optional true}
-    [:vector [:map [:thing :string] [:aspect [:enum "stock" "lacking"]] [:value item-judge/aspect-value]]]]
+    [:vector [:map [:thing :string] [:aspect [:enum "stock" "lacking"]] [:value scene-verdict/aspect-value]]]]
    [:summary [:string {:min 1 :max items/max-summary}]]])
 
 (defn- tidy-tool [world]
@@ -159,12 +160,12 @@
 (defn checked
   "The decoded answer `args` checked against the containers here and all
   they hold (`things`), with the scene judge's checks
-  (item-judge/checked-verdict): only absorbable things, a container only
+  (scene-verdict/checked-verdict): only absorbable things, a container only
   with all it holds, each container absorbed into given its `stock` (C9),
   and an unchanged `stock` not recorded. A verdict, or {:error reason}."
   [world things args]
   (or (some->> (scope-problem things args) (hash-map :error))
-      (item-judge/checked-verdict world args things (filter :container things) false)))
+      (scene-verdict/checked-verdict world args things (filter :container things) false)))
 
 (defn tidy-check
   "Check a `tidy` response for `place` and its `dirty` containers."

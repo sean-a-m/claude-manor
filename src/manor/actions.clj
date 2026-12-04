@@ -12,12 +12,16 @@
                                             ; position must give (manor.core.positions)
      :leaves-occupation? true               ; optional: accepted while interrupted, it doesn't
                                             ; end the occupation (as carry-on doesn't)
-     :kind    :final | :free | :query | :act | :ask
-     :kind-for (fn [world actor args]) => kind ; optional: the kind of a call with
-                                            ; these args, for an action that is free
-                                            ; with some and a query (invite, a walk
-                                            ; past someone) or final (put-down) with
-                                            ; others; give it both kinds' keys and a :hint
+     :kind    :final | :free | :act | :converse
+     :handoff :react                        ; optional: the call's whole point is
+                                            ; others' answers within the turn
+                                            ; (its :react), so a turn mode that
+                                            ; allows no :react handoff doesn't
+                                            ; offer it (manor.engine.turn/offers?).
+                                            ; An action whose :react is incidental
+                                            ; leaves it out: it is offered
+                                            ; everywhere, and where the mode allows
+                                            ; no reactions nobody is asked
      :available? (fn [world actor]) => bool ; optional: offer the tool only when true
      :valid?  (fn [world actor args]) => nil or a reason string
      :effect  (fn [world actor args]) => [events]
@@ -30,75 +34,89 @@
                                             ; share one :per-turn limit (default:
                                             ; the action's own :name)
      :hint    \"Ends your line.\"            ; optional: replaces the kind's hint
-                                            ; in the tool description
+                                            ; in the tool description (a/query-hint
+                                            ; for a free action that calls out for
+                                            ; information)
 
-     ;; :free actions, optional; a :final one's is its reply on a sequential turn
-     :reply   (fn [world actor args]) => data ; the tool result instead of \"ok\":
-                                            ; a string as is, else JSON; `world`
-                                            ; is the world after the effect
+     ;; any action, optional: what it does through the engine's services
+     ;; (a bridge, an adjudicator, the decision model, the scene judge),
+     ;; instead of an :effect (an action may keep an :effect for its plain
+     ;; outcome, which its :run gives when it needs no service; the engine
+     ;; runs the :run). The engine emits the returned :events (actor
+     ;; filled in); services may emit their own records while it runs. A
+     ;; thrown exception is a failed enquiry: an :adjudication/failed system
+     ;; event, and the reply \"error: The enquiry failed; try again later.\"
+     :run (fn [world actor args services]) => {:events [...] :result any}
+     ;; services (manor.engine.resolve/services): :bridge (fn [bridge-id args]),
+     ;; :adjudicate (fn [task-id args]), :decide (fn [who state questions ctx])
+     ;; => checked answers, :recent (fn []), :events (fn []), :world (fn [])
+     ;; (the live world, after a model call), and :judge-job
+     ;; (fn [job work outcome-events-fn]) => {:verdict .. :failure .. :job ..
+     ;; :work .. :events emitted}: the scene judge judges the job and its
+     ;; outcome, (outcome-events-fn world judged), is applied at once
 
-     ;; :query actions may also supply a reply after :on-result
-     ;; :reply (fn [world actor args result]) => data
-     ;; result includes :events, the stamped :on-result events actually emitted
-
-     ;; :query and :act actions only
+     ;; a :free action, optional: shorthand for a :run that calls one
+     ;; bridge or adjudicator: the engine calls it (a :bridge/called event
+     ;; the actor sees, the bridge's cost counted; an adjudicator's
+     ;; :failure-reply on failure), then emits the :on-result events, made
+     ;; on the world after the call. An :act uses :bridge and :on-result
+     ;; too, once the operator approves.
      :bridge      :open-meteo/daily
      :bridge-args (fn [world actor args]) => bridge args
+     :adjudicate  :shop/appraise            ; key in scenario :adjudicators
      :on-result   (fn [world actor args result]) => [events]
 
-     ;; :query only: internal adjudication instead of :bridge
-     :adjudicate  :shop/appraise            ; key in scenario :adjudicators
+     ;; optional: the tool result. Without it: the call's result as JSON
+     ;; when it has one, else \"ok\" (free) or \"done\" (turn-ending).
+     ;; A string is sent as is, else JSON; `world` is the world after the call.
+     :reply   (fn [world actor args]) => data            ; a plain :effect action
+     ;; an action with :run, :react or the shorthand: `outcome` is
+     ;; {:result r :events [stamped events emitted since the call began;
+     ;; for the shorthand, its :on-result events]}
+     ;; :reply (fn [world actor args outcome]) => data
 
-     ;; :query only: compose engine-owned calls instead of either above
-     :query-fn (fn [world actor args services] result)
-     ;; :query only: false for a query that doesn't count towards the turn's
-     ;; :max-queries (a walk that asks; its own :per-turn limits it)
-     :query-limit? false}
-     ;; services: :bridge (fn [bridge-id args]), :adjudicate (fn [task-id args]),
-     ;; :decide (fn [who state questions ctx]) => checked answers.
-     ;; Intermediate records stay operator-only; use :reply to project the result.
+     ;; any action, optional: who answers the call at once, within the
+     ;; caller's turn (manor.engine.ask/run-reactions!), once it has
+     ;; succeeded: askings, or nil for nobody. `events` are the run's
+     ;; events from the call's start, then those the last answers made;
+     ;; asked again after each round of answers until it gives none, so
+     ;; it names people only for the events that call for them. An action
+     ;; with :react gets the 4-argument :reply, with the outcome.
+     :react (fn [world actor args result events])
+            => [{:of id            ; who answers
+                 :actions [...]    ; their answer tools, each :final
+                 :closing text     ; the end of their request
+                 :unanswered [events] ; if they give no answer
+                 :mock {:tool ..}     ; the mock's answer, or (fn [ctx])
+                 ;; optional: an answer may open a turn of their own.
+                 ;; Once (begun? events-since-asked), their tools are
+                 ;; these and their ordinary ones (no conversation or
+                 ;; :handoff action), with the run's step limit. Free
+                 ;; actions leave an interrupted occupation
+                 ;; set aside; the turn-ending action that ends the answer
+                 ;; ends it, unless it is carry-on or :leaves-occupation?
+                 :turn {:begun? (fn [events]) :actions [...]}}] or nil
 
-     ;; :ask only: whom to ask, after the :effect (the asking itself)
-     :ask (fn [world actor args]) => [{:of id            ; who answers
-                                       :actions [...]    ; their answer tools, each :final
-                                       :closing text     ; the end of their request
-                                       :unanswered [events] ; if they give no answer
-                                       :mock {:tool ..}     ; the mock's answer, or (fn [ctx])
-                                       ;; optional: an answer may open a turn of their own.
-                                       ;; Once (begun? events-since-asked), their tools are
-                                       ;; these and their ordinary ones (no conversation or
-                                       ;; :ask), with the run's step and query limits. Free
-                                       ;; actions and queries leave an interrupted occupation
-                                       ;; set aside; the turn-ending action that ends the answer
-                                       ;; ends it, unless it is carry-on or :leaves-occupation?
-                                       :turn {:begun? (fn [events]) :actions [...]}}]
-
-     ;; a query only, optional: who reacts once its :on-result is applied, in
-     ;; the shape :ask gives. `events` are the run's events since the result
-     ;; was applied, then since the last answers; asked again after each
-     ;; round of answers until it gives none (manor.engine.ask/run-reactions!)
-     :react (fn [world actor args result events]) => [askings] or nil
-
-     ;; a query only, optional: does this call end the turn, as a final
-     ;; would? Asked once its :on-result is applied and everyone named by
-     ;; :react has answered; `events` are the run's events since the result
-     ;; was applied. The call is then in the turn's :finals, marked
-     ;; :applied? (manor.engine.turn/handle-call). Give the action :kind
-     ;; :final so it is named among the turn-ending tools.
+     ;; any action, optional: does this call end the turn? When an action
+     ;; has :ends-turn?, it decides for each call after the call ran and
+     ;; everyone named by :react has answered (`events` as :react's, from
+     ;; the call's start); otherwise :kind decides (:final and :act end
+     ;; it). A call that ends the turn is in the turn's :finals
+     ;; (manor.engine.turn/handle-call). Give such an action :kind :final
+     ;; so it is named among the turn-ending tools.
      :ends-turn? (fn [world actor args result events]) => bool
 
   Kinds:
     :final  the agent's action for the round; ends the turn
-    :free   does not end the turn (notes, declining an offer)
-    :query  a bridge or internal adjudication resolved during the turn, without
-            approval; the result goes back to the agent
+    :free   does not end the turn (notes, declining an offer, an enquiry
+            whose result goes back to the agent)
     :act    a real-world bridge with side effects; ends the turn and waits
             for operator approval, then runs at the next round boundary
     :converse  a conversation the engine runs within the turn, with others
             present taking turns to speak (manor.core.conversation); free
-    :ask    something put to others that each answers at once, within the
-            asker's turn, with one of the answer tools the action gives
-            (manor.engine.ask; custody's `ask-along`); free"
+
+  A check that fails replies \"rejected: <reason>\"; \"error: ...\" is for
+  malformed arguments, an unknown tool and a failed enquiry."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.core :as m]
@@ -108,26 +126,77 @@
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
+(def ^:private fn-or-string [:or :string fn?])
+
+(def ^:private spec-map
+  [:map
+   [:name :keyword]
+   [:doc fn-or-string]
+   [:args {:optional true} [:fn {:error/message "should be a malli schema"} #(try (m/schema %) true (catch Exception _ false))]]
+   [:roles {:optional true} [:or [:= :all] [:set :keyword]]]
+   [:needs {:optional true} :keyword]
+   [:leaves-occupation? {:optional true} :boolean]
+   [:kind {:optional true} [:enum :final :free :act :converse]]
+   [:handoff {:optional true} [:= :react]]
+   [:available? {:optional true} fn?]
+   [:valid? {:optional true} fn?]
+   [:effect {:optional true} fn?]
+   [:admission {:optional true} :keyword]
+   [:per-turn {:optional true} [:or pos-int? fn?]]
+   [:limit-key {:optional true} :keyword]
+   [:hint {:optional true} fn-or-string]
+   [:run {:optional true} fn?]
+   [:bridge {:optional true} :keyword]
+   [:bridge-args {:optional true} fn?]
+   [:adjudicate {:optional true} :keyword]
+   [:on-result {:optional true} fn?]
+   [:reply {:optional true} fn?]
+   [:react {:optional true} fn?]
+   [:ends-turn? {:optional true} fn?]])
+
+(def ^:private spec-keys (set (map first (m/children (m/schema spec-map)))))
+
+(defn- unknown-keys [action] (remove #(or (qualified-keyword? %) (spec-keys %)) (keys action)))
+
+(def spec-schema
+  "An action spec, as the namespace docstring describes it, with the rules
+  that join its keys. Closed: a key it doesn't know (misspelt or removed)
+  fails, except a namespace-qualified one, a mechanic's own marker."
+  [:and
+   spec-map
+   [:fn {:error/fn (fn [{:keys [value]} _] (str "unknown keys " (pr-str (vec (unknown-keys value)))))}
+    #(empty? (unknown-keys %))]
+   [:fn {:error/message "calls out one way only: :run, :bridge or :adjudicate"}
+    #(>= 1 (count (filter % [:run :bridge :adjudicate])))]
+   [:fn {:error/message ":bridge-args only with :bridge"}
+    #(or (not (:bridge-args %)) (:bridge %))]
+   [:fn {:error/message ":on-result only with the :bridge or :adjudicate shorthand, or on an :act"}
+    #(or (not (:on-result %)) (:bridge %) (:adjudicate %) (= :act (:kind %)))]
+   [:fn {:error/message "the :bridge or :adjudicate shorthand only on a :free or :act action"}
+    #(or (not (or (:bridge %) (:adjudicate %))) (#{:free :act} (:kind %)))]
+   [:fn {:error/message ":handoff :react needs a :react"}
+    #(or (not (:handoff %)) (:react %))]])
+
 (defn kind
-  "The action's kind, or with `world`, `actor` and `args` the kind of that
-  call (its :kind-for), decided on the world as `actor` knows it
-  (manor.knowledge/world-for), as its check first is: a call naming a
-  hidden thing they don't know is handled as one naming nothing."
-  ([action] (or (:kind action) :final))
-  ([action world actor args]
-   (if-let [f (:kind-for action)] (f (knowledge/world-for world actor) actor args) (kind action))))
+  "The action's kind: :final unless it says otherwise."
+  [action]
+  (or (:kind action) :final))
 
 (defn ends-turn?
-  "Does `action` end the turn, or with `world`, `actor` and `args`, that
-  call of it?"
-  ([action] (#{:final :act} (kind action)))
-  ([action world actor args] (#{:final :act} (kind action world actor args))))
-
-(defn query-limited?
-  "Does a query call of `action` count towards the turn's :max-queries? All
-  do but those marked :query-limit? false."
+  "Might a call of `action` end the turn, by its :kind? (An action with
+  :ends-turn? decides each call after it ran, manor.engine.resolve/execute!.)"
   [action]
-  (not (false? (:query-limit? action))))
+  (#{:final :act} (kind action)))
+
+(defn calls-out?
+  "Does `action` call out within the turn: a :run, or the :bridge or
+  :adjudicate shorthand?"
+  [action]
+  (some? (or (:run action) (:bridge action) (:adjudicate action))))
+
+(def query-hint
+  "The :hint of a free action that returns information it calls out for."
+  (prompts/doc "docs/hints/query.md"))
 
 (defn limit-key
   "The key an action's :per-turn uses are counted under. Actions with the
@@ -331,7 +400,7 @@
 (defn reply
   "The action's :reply for `actor`, made from `world` as they know it
   (manor.knowledge/world-for): what they are told back names only what
-  they know of. `more` is a query's result, for a 4-argument :reply."
+  they know of. `more` is the call's outcome, for a 4-argument :reply."
   [action world actor args & more]
   (apply (:reply action) (knowledge/world-for world actor) actor args more))
 

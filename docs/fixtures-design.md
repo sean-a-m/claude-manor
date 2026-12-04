@@ -6,7 +6,7 @@ answers (section 2). Agents should be able to add, change, move and remove fixtu
 cases still to settle.
 
 **Renamed:** the worker's action `carry-out` (tool doc `docs/works/carry-out.md`) is now `do-work`
-(`docs/works/do-work.md`), phase 1 of `docs/works-away-design.md`: agents read "carry out" as
+(`docs/works/do-work.md`), phase 1 of `docs/archived/works-away-design.md`: agents read "carry out" as
 carrying furniture out. This document keeps the old name where it tells what was built.
 
 Read `AGENTS.md`, `docs/archived/trades-design.md` (contacts, `send-for`), `docs/archived/deliveries-design.md`,
@@ -71,7 +71,7 @@ another room, alters what it is (`:desc` never changes) or takes one away.
 8. **Kinds: `install`, `move` and `remove`, and `alter` if it stays simple** (section 4).
    `remove` makes something vanish; moving something elsewhere is a `move`. No `supply`:
    small things come from shops.
-   *Superseded 2026-11-11 (docs/custody-design.md phase 4):* the `move` kind is gone; moving a
+   *Superseded 2026-11-11 (docs/archived/custody-design.md phase 4):* the `move` kind is gone; moving a
    thing is `take-hold`, walking and `put-down`.
 9. **Plans are private** to whoever planned them, until offered with `order-work`.
    *Superseded 2026-11-09 by decision 13:* open works are shown to everyone in the home.
@@ -93,7 +93,7 @@ another room, alters what it is (`:desc` never changes) or takes one away.
     - the judge sets the one phase's length, **30 to 120 minutes** in half hours (kept short for
       testing).
     A separate judged move action, and unfixing small furniture, were set aside for now.
-    *Superseded in part 2026-11-11 (docs/custody-design.md, decision 9 and phase 4):* the
+    *Superseded in part 2026-11-11 (docs/archived/custody-design.md, decision 9 and phase 4):* the
     judged move action came after all, as custody's `take-hold`: a fixed thing is taken hold
     of, walked with and set down (`put-down`, judged), and the works `move` kind is gone (the
     works judge refuses a request that is only a move). `take`'s refusal now names
@@ -431,7 +431,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
      four rounds, and the cabinet ends in the dining room; her calendar entry is made and
      cancelled; no forfeits or refused calls; replay matches. The bundled mock days are left
      alone (Claudeworth's day checks the china cabinet's dusting and Nellie's round). The
-     contract is under Works in `scenario-authoring.md`; roadmap B20.
+     contract is under Works in `reference/works.md`; roadmap B20.
 
    **Phase 1 is done**, mock-tested only; no real-model check yet. Phase 2 is next.
 

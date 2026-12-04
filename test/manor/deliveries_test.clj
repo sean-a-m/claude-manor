@@ -59,34 +59,43 @@
 
 (def errand-boy {:title "Errand boy" :ages [13 18] :sex :male :about "You carry goods out for a tradesman."})
 
-(defn scenario [shop-extra]
-  (deliveries/install
-   {:name :delivery-fixture
-    :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy]] [role {:brief (fn [_ _] "Test role.")}]))
-    :init (fn [_]
-            {:agents agents
-             :clock {:start "1904-10-15T10:00" :minutes-per-round 30}
-             :space {:locations [(merge {:id "counter" :name "Counter" :desc "A counter." :services #{:general-store}
-                                         :store-profile profile :hours ["08:00" "18:00"]}
-                                        (dissoc shop-extra :hiring-max-agents))
-                                 {:id "front-door" :name "Front door" :desc "The front door of the house."}
-                                 {:id "hall" :name "Hall" :desc "A hall."}]
-                     :routes [["front-door" "hall" 0] ["counter" "front-door" 1]]}
-             :state (merge {:setting "Rural England, 1904." :accounts {"household" 600}
-                            :positions {:shopkeeper {:capabilities #{:shop-clerk}} :errand-boy errand-boy}
-                            :quotes {} :meeting-place "front-door"}
-                           (select-keys shop-extra [:hiring-max-agents]))
-             :items []})
-    :actions shop/actions :items {}
-    :adjudicators (merge people/adjudicators (assoc-in shop/adjudicators [:shop/appraise :mock] appraisal))
-    :bridges people/bridges :offline-stubs people/offline-stubs
-    :observe shop/observe :mock-policy policy}))
+(defn- with-deliveries
+  "`scenario` with the deliveries system, as manor.ruleset/scenario composes it."
+  [scenario]
+  (-> scenario
+      (update :systems (fnil conj []) (deliveries/system scenario))
+      (assoc :order-books deliveries/order-books)
+      (update :items merge deliveries/items-hooks)))
+
+(defn scenario
+  "The fixture scenario, before deliveries (`start` composes them in)."
+  [shop-extra]
+  {:name :delivery-fixture
+   :roles (into {} (for [role [:secretary :shopkeeper :bystander :errand-boy]] [role {:brief (fn [_ _] "Test role.")}]))
+   :init (fn [_]
+           {:agents agents
+            :clock {:start "1904-10-15T10:00" :minutes-per-round 30}
+            :space {:locations [(merge {:id "counter" :name "Counter" :desc "A counter." :services #{:general-store}
+                                        :store-profile profile :hours ["08:00" "18:00"]}
+                                       (dissoc shop-extra :hiring-max-agents))
+                                {:id "front-door" :name "Front door" :desc "The front door of the house."}
+                                {:id "hall" :name "Hall" :desc "A hall."}]
+                    :routes [["front-door" "hall" 0] ["counter" "front-door" 1]]}
+            :state (merge {:setting "Rural England, 1904." :accounts {"household" 600}
+                           :positions {:shopkeeper {:capabilities #{:shop-clerk}} :errand-boy errand-boy}
+                           :quotes {} :meeting-place "front-door"}
+                          (select-keys shop-extra [:hiring-max-agents]))
+            :items []})
+   :actions shop/actions :items {}
+   :adjudicators (merge people/adjudicators (assoc-in shop/adjudicators [:shop/appraise :mock] appraisal))
+   :bridges people/bridges :offline-stubs people/offline-stubs
+   :observe shop/observe :mock-policy policy})
 
 (defn start
   ([] (start {:delivery-profile delivery-profile}))
   ([shop-extra] (start shop-extra {}))
   ([shop-extra overrides]
-   (with-redefs [e/load-scenario (constantly (deliveries/install (merge (scenario shop-extra) overrides)))]
+   (with-redefs [e/load-scenario (constantly (with-deliveries (merge (scenario shop-extra) overrides)))]
      (e/start-run :delivery-fixture {:test? true :llm :mock :offline? true
                                      :run-id (str (gensym "deliveries-"))}))))
 

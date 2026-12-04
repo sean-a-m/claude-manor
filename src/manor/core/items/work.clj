@@ -11,7 +11,9 @@
             [manor.core.physical.changes :as physical-changes]
             [manor.core.space :as space]
             [manor.knowledge :as knowledge]
+            [manor.recent :as recent]
             [manor.rng :as rng]
+            [manor.weather :as weather]
             [manor.world :as w]))
 
 (defn place-worked?
@@ -89,6 +91,30 @@
          (remove #(named (:id %)))
          distinct vec)))
 
+(defn- scene-in
+  "`scene` on `seen`, a world already projected for the worker."
+  [seen {:keys [place act?] :as job}]
+  (let [focus (focus-things seen job)
+        carried (if act? [] (carried-things seen job))
+        named (set (map :id focus))
+        judged (set (judged-people seen job))
+        in-scope (items/containers-for seen place)
+        boxed (set (map :id in-scope))
+        containers (vec (remove #(named (:id %)) in-scope))]
+    {:place (assoc (select-keys (space/location seen place) [:id :name :desc :aspects]) :room? true)
+     :between (mapv #(assoc (select-keys % [:id :name :desc :aspects]) :between? true) (between/at seen place))
+     :focus focus
+     :carried carried
+     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %))) (items/visible-at seen place))))
+     :containers containers
+     :people (mapv (fn [id]
+                     (cond-> (if (judged id)
+                               (person-thing seen id)
+                               (physical/with-status {:id id :name (:name (w/agent seen id))} (w/agent seen id)))
+                       (w/busy seen id) (assoc :doing (:activity (w/busy seen id)))
+                       (and act? (judged id)) (assoc :carrying (carrying seen id))))
+                   (sort (-> (space/present seen place) (into (physical/dead-at seen place)) (into judged))))}))
+
 (defn scene
   "The activity's local scene: place, named focus (including container contents),
   for work the worker's other carried things (see `carried-things`), at most
@@ -102,28 +128,15 @@
   as judged things, marked :between?: their aspects change as the place's do.
   Built on the world as the worker knows it (manor.knowledge/world-for), so
   no hidden thing they don't know of is in it."
-  [world {:keys [place act? actor] :as job}]
-  (let [world (knowledge/world-for world actor)
-        focus (focus-things world job)
-        carried (if act? [] (carried-things world job))
-        named (set (map :id focus))
-        judged (set (judged-people world job))
-        in-scope (items/containers-for world place)
-        boxed (set (map :id in-scope))
-        containers (vec (remove #(named (:id %)) in-scope))]
-    {:place (assoc (select-keys (space/location world place) [:id :name :desc :aspects]) :room? true)
-     :between (mapv #(assoc (select-keys % [:id :name :desc :aspects]) :between? true) (between/at world place))
-     :focus focus
-     :carried carried
-     :also-here (vec (take 12 (remove #(or (named (:id %)) (boxed (:id %))) (items/visible-at world place))))
-     :containers containers
-     :people (mapv (fn [id]
-                     (cond-> (if (judged id)
-                               (person-thing world id)
-                               (physical/with-status {:id id :name (:name (w/agent world id))} (w/agent world id)))
-                       (w/busy world id) (assoc :doing (:activity (w/busy world id)))
-                       (and act? (judged id)) (assoc :carrying (carrying world id))))
-                   (sort (-> (space/present world place) (into (physical/dead-at world place)) (into judged))))}))
+  [world job]
+  (scene-in (knowledge/world-for world (:actor job)) job))
+
+(defn- scene-things
+  "The judged things of a `scene`, once each (see `judged-things`)."
+  [{:keys [place between focus carried also-here containers people]}]
+  (->> (concat [place] between focus carried also-here containers (filter :person? people))
+       (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
+       vec))
 
 (defn judged-things
   "Everything the scene judge may change, once each: place, what lies
@@ -132,10 +145,38 @@
   hold, and the judged people. A person whose id is also a thing's isn't
   judged."
   [world job]
-  (let [{:keys [place between focus carried also-here containers people]} (scene world job)]
-    (->> (concat [place] between focus carried also-here containers (filter :person? people))
-         (reduce (fn [its it] (if (some #(= (:id it) (:id %)) its) its (conj its it))) [])
-         vec)))
+  (scene-things (scene world job)))
+
+(defn judge-view
+  "Everything the scene judge is shown of `job`, built once on the world as
+  the worker knows it (manor.knowledge/world-for), so no hidden thing they
+  don't know of reaches it: the `scene` (:place :between :focus :carried
+  :also-here :containers :people), with
+    :world     the projected world itself, for the request's other reads
+               (names, the time, briefs and order books)
+    :location  the place's whole record (its :detail and :store-profile)
+    :seen-from what lies between it and others as seen from it
+               (manor.core.between/seen-from)
+    :held      what the worker carries, by name
+    :things    the judged things (`judged-things`)
+    :weather   the weather's lines, nil without weather
+    :recent    at most ten lines the worker shared among `events`: an act's
+               last ones, a job's since it began (manor.recent).
+  Only what the judge is shown is projected: its verdict is checked and
+  applied on the world as it is."
+  [world events {:keys [actor place act?] :as job}]
+  (let [seen (knowledge/world-for world actor)
+        s (scene-in seen job)]
+    (assoc s
+           :world seen
+           :location (space/location seen place)
+           :seen-from (between/seen-from seen place)
+           :held (items/by-name (items/held-by seen actor))
+           :things (scene-things s)
+           :weather (weather/lines seen "judges/scene-weather.md" "judges/scene-weather-lately.md")
+           :recent (if act?
+                     (recent/shared-lines seen (vec events) actor)
+                     (recent/scene-lines seen (vec events) job)))))
 
 (defn job-scope
   "Places, containers and people a job can affect, including the places of

@@ -1,6 +1,6 @@
 (ns manor.judging.relations
   "Jev decision-model evaluation of interpersonal relation shifts
-  (docs/relations-jev-design.md, section 7).
+  (docs/archived/relations-jev-design.md, section 7).
 
   Pure request builder and answer applier in the `judging` tier (no dependency
   on `engine/`). Builds one batched decision request per interaction (a

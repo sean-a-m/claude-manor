@@ -1,6 +1,6 @@
 (ns manor.written-text-test
   "Reading and writing on things (manor.judging.read,
-  docs/written-text-design.md): `write` adds words to a thing or makes the
+  docs/archived/written-text-design.md): `write` adds words to a thing or makes the
   world's blank; `read` shows them, or for a thing with none asks the reader
   judge once and keeps its summary; words are never shown elsewhere, never
   lost to housekeeping, never divided. In the hamlet test world, Ada and
@@ -17,6 +17,7 @@
             [manor.io.store :as store]
             [manor.judging.read :as reading]
             [manor.judging.scene :as item-judge]
+            [manor.judging.scene.verdict :as scene-verdict]
             [manor.narrate :as n]
             [manor.test-support :as support]
             [manor.world :as w]))
@@ -38,9 +39,9 @@
 
 (defn- call!
   "One tool call by `actor` in a fresh turn state (or `st`): the turn state after it."
-  ([run actor tool args] (call! run actor tool args {:finals [] :queries 0 :used [] :replies []}))
+  ([run actor tool args] (call! run actor tool args {:finals [] :used [] :replies []}))
   ([run actor tool args st]
-   (turn/handle-call run actor (by-name run) {:max-queries 20 :max-finals 1}
+   (turn/handle-call run actor (by-name run) {}
                      (assoc st :replies []) {:id "c" :name (name tool) :arguments args})))
 
 (defn- reply [st] (:content (last (:replies st))))
@@ -66,7 +67,6 @@
         (is (= "Dear Mother, all is well.\n\nYour loving Ada." (:text (item run "letter")))))
       (testing "reading it is free and shows the words exactly"
         (let [st (call! run "ada" :read {:item "letter"})]
-          (is (= 0 (:queries st)))
           (is (= "The letter (letter): it reads:\nDear Mother, all is well.\n\nYour loving Ada." (reply st)))))
       (testing "others see the writing and the reading, never the words"
         (let [lines (map #(n/describe % (n/names (e/world run))) (concat (of-type run :item/written) (of-type run :item/read)))]
@@ -119,7 +119,6 @@
         run (start {:llm-impl llm})]
     (try
       (let [st (call! run "ada" :read {:item "ledger"})]
-        (is (= 1 (:queries st)) "a judged read is a query")
         (is (= "The ledger (ledger): Columns of the household's accounts, the last entry a week old." (reply st)))
         (is (= "Columns of the household's accounts, the last entry a week old." (:summary-cache (item run "ledger")))))
       (testing "the judge sees the reader's whole record and the thing"
@@ -129,7 +128,6 @@
           (is (str/includes? user "The household's account book."))))
       (testing "later reads are free and the same, for anyone"
         (let [st (call! run "ben" :read {:item "ledger"})]
-          (is (= 0 (:queries st)))
           (is (str/includes? (reply st) "Columns of the household's accounts")))
         (is (= 1 (count (filter #(= :items/read (:task %)) @calls)))))
       (testing "words written on it later come after the summary"
@@ -185,15 +183,15 @@
             room (assoc (select-keys (get-in world [:space :locations "hall"]) [:id :name :aspects]) :room? true)
             things [room letter]]
         (testing "work may destroy it"
-          (is (nil? (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "burnt in the grate"}] :summary "s"}
+          (is (nil? (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "burnt in the grate"}] :summary "s"}
                                                         things [] false)))))
         (testing "never kept as an aspect: its words would be lost"
-          (is (str/includes? (str (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "f" :on "hall" :aspect :state :value "ash"}]
+          (is (str/includes? (str (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "f" :on "hall" :aspect :state :value "ash"}]
                                                                              :summary "s"}
                                                                       things [] false)))
                              "has writing on it")))
         (testing "housekeeping never clears it"
-          (is (some? (:error (item-judge/checked-verdict world {:gone [{:thing "letter" :fate "tidied"}] :summary "s"}
+          (is (some? (:error (scene-verdict/checked-verdict world {:gone [{:thing "letter" :fate "tidied"}] :summary "s"}
                                                          things [] true))))))
       (finally (e/stop-run run)))))
 

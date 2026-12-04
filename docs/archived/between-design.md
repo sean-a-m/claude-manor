@@ -6,7 +6,7 @@
 a first real run, done (section 11), with faults found and nothing barred in it. Of the open questions in section 6, 6.2 is decided; the rest are
 proposals until the user decides them. Roadmap B31.
 
-This is the "connection aspects" piece that `docs/traversal-design.md` leaves for later
+This is the "connection aspects" piece that `docs/archived/traversal-design.md` leaves for later
 (its section 1, the empty `:connections` of phase 2, and the "plain stop" of section 12).
 It comes from item 6 of `docs/investigations/intrigue-open-items.md`.
 

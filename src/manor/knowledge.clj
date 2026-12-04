@@ -1,5 +1,5 @@
 (ns manor.knowledge
-  "Hidden things and who knows of them (docs/hidden-knowledge-design.md).
+  "Hidden things and who knows of them (docs/archived/hidden-knowledge-design.md).
 
   A subject is a typed key, so an item and a place may share an id:
     [:location \"priest-hole\"]   [:item \"dagger\"]

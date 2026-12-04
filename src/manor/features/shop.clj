@@ -5,7 +5,7 @@
   be quoted for delivery at a shop that sends goods out
   (manor.features.deliveries), and there the shop's clerk can send up
   goods left waiting at the shop. No catalogue, bulk counters, or
-  model-owned money. See docs/selling-design.md."
+  model-owned money. See docs/archived/selling-design.md."
   (:require [clojure.string :as str]
             [jsonista.core :as json]
             [malli.json-schema :as mjs]

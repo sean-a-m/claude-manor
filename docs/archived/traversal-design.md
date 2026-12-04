@@ -1,7 +1,7 @@
 # Traversal: a walk can be stopped
 
 **Status:** phases 0–5 built and mock-tested; records of what lies between two places (a door,
-a gate) are candidates too since `docs/between-design.md` phase 3. The place left and destination count
+a gate) are candidates too since `docs/archived/between-design.md` phase 3. The place left and destination count
 alongside places passed through (3.4, 3.5), and the decision model sees the full ordered
 route and what the walker and each candidate lately saw (3.7). Stops were seen in the
 second real run (section 10); the route guidance was refined and tested on written cases
@@ -29,7 +29,7 @@ and a moat the walker has a drawbridge for. Code finds the candidates, a decisio
 Where the path holds no candidate, a walk is exactly as it is now, with no model call.
 
 Not in this plan: connection aspects (built since as records of what lies between two places,
-`docs/between-design.md` phase 3: met on each step, judged by a question of their own), sneaking (later, one more fact in the state the decision model reads), free-text
+`docs/archived/between-design.md` phase 3: met on each step, judged by a question of their own), sneaking (later, one more fact in the state the decision model reads), free-text
 movement such as climbing in by a window, `travel` between areas, and routes round an
 obstacle (section 5).
 
@@ -142,7 +142,7 @@ contradicting each other, and it was dropped. A keeper may therefore be at the w
 origin next time; the decision prompt judges the proposed route without treating a previous
 stop as a hold (section 11). Stopped by a connection (a record of what lies between two
 places): in the place before it, with their party (decided by the user, 2026-12-01; built,
-`docs/between-design.md` 6.2 and phase 3).
+`docs/archived/between-design.md` 6.2 and phase 3).
 
 **3.6 Who is a candidate? Decided.** Anyone at the place left, a place passed through or the
 destination (3.4) who is busy, awake,
@@ -236,7 +236,7 @@ and `household.edn` first; add a small one if neither has it).
    (the places passed through), recorded only: nobody new sees the move (3.9). A new
    `manor.judging.traversal` has `candidates`: for a walker and a path, the places passed
    through that hold a candidate, each with its people (rule 3.6) and an empty `:connections`
-   for the other agent's work (filled since: `docs/between-design.md`, phase 3). Pure; tests on the fixture. `walk` still always arrives.
+   for the other agent's work (filled since: `docs/archived/between-design.md`, phase 3). Pure; tests on the fixture. `walk` still always arrives.
    **Built:** `:via` is `(butlast (space/walk-path ...))` as a vector, left out when the
    destination is next door; the party's moves copy the walker's `:data`, so they carry the
    same `:via`. Other makers of `:agent/moved` don't record it. `traversal/candidates` gives
@@ -341,7 +341,7 @@ and `household.edn` first; add a small one if neither has it).
 
 Phase 5 changes nothing about how agents choose their way: see section 6.
 
-Later, each its own piece: connection aspects as candidates (built: `docs/between-design.md`,
+Later, each its own piece: connection aspects as candidates (built: `docs/archived/between-design.md`,
 phase 3); a route round an obstacle;
 sneaking; movement as the outcome of a judged free-text act; `travel`.
 
@@ -677,7 +677,7 @@ Decided by the user:
 - **A person always reacts.** There is no "plain stop or reaction" question for people. A
   plain stop is for obstacles that can't react (a locked door, a moat), when connections
   become candidates; the place for it exists (below), and records of what lies between two
-  places use it (`docs/between-design.md`, phase 3).
+  places use it (`docs/archived/between-design.md`, phase 3).
 - **Kept simple:** only the person named as the stopper reacts, to the walker. The
   reaction's request is rendered for `:tools` whatever interface the stopper has, as
   `ask-along`'s answer is; simultaneous groups and human seats get what `ask-along` gets
@@ -1026,7 +1026,7 @@ Mock-tested only; not seen again with a real model.
 
 ## 16. Travel checks its way as a walk does, one timed leg a call (2026-12-01)
 
-The problem (`docs/between-design.md`, 6.3 and section 11): `travel` went anywhere reachable
+The problem (`docs/archived/between-design.md`, 6.3 and section 11): `travel` went anywhere reachable
 and checked nothing. It took in the walkable steps before and after a timed connection, so a
 gate or a keeper on them was never met, and on a journey of several timed legs the traveller
 stood in none of the places between: a maid travelled from the covered street to a stall and
@@ -1208,7 +1208,7 @@ round 7 (she wanted to find Li), a stop.
 **What worked.**
 - **The gate is asked about on a travel, and lets people by while open (item 1 of the
   run's aims).** Three travels through it scored 0.01 or 0.02; the maid's journey of
-  `docs/between-design.md` section 11 that went through it unasked now asks.
+  `docs/archived/between-design.md` section 11 that went through it unasked now asks.
 - **A barred gate stops a traveller, and she understood (item 2).** Li, coming back with the
   pills, was told "Stopped at Palace gate by Gate of the inner court on the way into Long
   covered street: shut and barred; the guards are letting nobody in or out until noon, by

@@ -1,5 +1,5 @@
 (ns manor.features.works.return
-  "The return judge (docs/works-away-design.md 6.2): how a work done away
+  "The return judge (docs/archived/works-away-design.md 6.2): how a work done away
   came out, judged once when its worker is back on the map, since there's
   no scene to judge it in. One checked narrow call, built like the works
   planning judge (manor.features.works.judge): it sees the setting's era,

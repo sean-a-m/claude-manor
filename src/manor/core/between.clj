@@ -1,5 +1,5 @@
 (ns manor.core.between
-  "What lies between two places (docs/between-design.md): a door, a gate,
+  "What lies between two places (docs/archived/between-design.md): a door, a gate,
   a ford, a window. A record belongs to neither place, so it is stored once
   and named by its own id:
 

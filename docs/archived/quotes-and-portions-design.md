@@ -7,7 +7,7 @@ Branch `selling-split-fixes`.
 
 Evidence: `runs/claudeworth-medium-20261117-222815` in the `goals-experiments` worktree
 (`~/development/git-worktrees/claude-manor/goals-experiments/runs/`), rounds 2 to 9 (08:30 to
-12:00). Read `docs/selling-design.md` and `src/manor/mechanics/shop.clj` first.
+12:00). Read `docs/archived/selling-design.md` and `src/manor/mechanics/shop.clj` first.
 
 ## 1. What happened
 

@@ -1,5 +1,5 @@
 (ns manor.core.custody
-  "Custody: one rule for what moves together (docs/custody-design.md).
+  "Custody: one rule for what moves together (docs/archived/custody-design.md).
   Anything, a thing or a person, may be in one person's custody, and
   whatever is in someone's custody goes where they go. That person is its
   custodian; a custodian with everything in their custody, and in the

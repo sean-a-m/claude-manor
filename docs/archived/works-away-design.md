@@ -112,7 +112,7 @@ boolean for those kinds and the days are in bounds.
 
 ### 5.2 One record, open throughout
 
-*Superseded in part 2026-11-11 (docs/custody-design.md section 5, phase 4):* there is no
+*Superseded in part 2026-11-11 (docs/archived/custody-design.md section 5, phase 4):* there is no
 `:loaded` status and no loading phase. An away alter stays `:accepted` until its worker leaves;
 the worker gets the target into their custody with `take-hold` (or `take`, if it isn't fixed),
 and at their `take-leave` with a late enough return time the work becomes `:away` if they have
@@ -144,7 +144,7 @@ agent, so nobody on the map sees or touches it.
 
 ### 5.3 The held fixed thing
 
-*Superseded 2026-11-11 by docs/custody-design.md:* a fixed thing in someone's custody is now
+*Superseded 2026-11-11 by docs/archived/custody-design.md:* a fixed thing in someone's custody is now
 general (custody section 3.3): taken hold of with `take-hold` and set down with a judged
 `put-down`, never `give`n or `put-in`. Nothing here is special to works any more.
 
@@ -179,7 +179,7 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
   target, no `item` (it fits the target). The steering lines in section 4.
 - **The scene judge** judges every phase done here as now (fabricate here makes its item at the
   place like an install; alter here applies its `item`; loading for alter away judges only the
-  loading: `work.outcome` `as-planned` means loaded). *Superseded 2026-11-11 (docs/custody-design.md
+  loading: `work.outcome` `as-planned` means loaded). *Superseded 2026-11-11 (docs/archived/custody-design.md
   phase 4): there is no loading; the worker takes the thing with `take-hold`.*
 - **The return**: one checked narrow call for an away work's outcome, since there's no scene.
   It sees the plan, the worker (trade, persona), `away-days` and a luck roll keyed on the work,
@@ -188,7 +188,7 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
 
 ### 6.3 Events and reducers
 
-*Superseded in part 2026-11-11 (docs/custody-design.md phase 4):* `:works/loaded`,
+*Superseded in part 2026-11-11 (docs/archived/custody-design.md phase 4):* `:works/loaded`,
 `:works/load-failed` and `:works/unloaded` are gone, with the wrappers around `give`, `put-in`,
 `take` and `put-down` and the leaving and dismissal hooks that set a loaded thing down.
 `:works/away`, `:works/done` and `:works/failed` stand.
@@ -206,7 +206,7 @@ the activity-check cases, the tests and the docs (15 files). Old runs aren't kep
 
 ### 6.4 Views and next steps
 
-*Superseded in part 2026-11-11 (docs/custody-design.md phase 4):* an accepted alter away reads
+*Superseded in part 2026-11-11 (docs/archived/custody-design.md phase 4):* an accepted alter away reads
 "take hold of the Kitchen chairs with take-hold {of: ["kitchen-chairs"]} in the Parlour
 (parlour); then take-leave with a return time on or after Thursday, and bring the Kitchen chairs
 back done", and once the worker has them "you have the Kitchen chairs; take-leave ...". A thing
@@ -300,7 +300,7 @@ belongings. A judge instruction, not a word check.
    and its mock, `next` lines, the order book. A scripted day: Quince loads the chairs, leaves
    with a return time, comes back, the chairs are at the front yard re-stuffed, and Fenwick
    moves them back. Replay and privacy tests.
-   *Loading and holding superseded 2026-11-11 (docs/custody-design.md phase 4):* `:loaded`,
+   *Loading and holding superseded 2026-11-11 (docs/archived/custody-design.md phase 4):* `:loaded`,
    `works/loaded?`, `loading?`, `loading-events`, `item-actions` and the put-down-on-leaving
    hooks are gone; an away alter's worker takes hold of the thing (`works/has-target?`), and
    `works/going-works` asks only that. The notes below on them are history.

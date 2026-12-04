@@ -79,7 +79,7 @@ After the independent review (2026-11-18; section 17 lists every finding):
 16. **The aspect limit in `judges/works.md` (line 19) is left alone for now.** The user doesn't
     want the aspect-limit area touched beyond decision 4. Deferred, not fixed (section 9).
 17. **Renaming happens only in a split**, because one thing becomes two; nothing else renames.
-    This overrides decision 1 of `docs/descriptions-design.md` ("Names and ids never change")
+    This overrides decision 1 of `docs/archived/descriptions-design.md` ("Names and ids never change")
     for splits only, and those docs are updated in step (section 7.2). The plan is that the
     remainder keeps the original id (option (a), section 16), accepting that earlier lines about
     it then read with its new name.
@@ -315,7 +315,7 @@ These state the general principle, not a list of kinds of thing:
   one ("1 goose" and "2 × 1 goose"), and no more exact than its words allow. A thing without an
   `amount` gets one on both sides ("about half the bag").
 - Give a side a new `name` or `desc` whenever its old one would no longer read true or clear for
-  it. Names say what a thing is, never its state (docs/descriptions-design.md).
+  it. Names say what a thing is, never its state (docs/archived/descriptions-design.md).
 - **From a container:** if the request means one of the listed contents, name it in `thing`
   and answer `split` or `whole` for it as above. Otherwise, if the `stock` phrase covers it,
   answer `drawn` with the new thing as it is (name, desc, aspects with its `amount`,
@@ -326,7 +326,7 @@ These state the general principle, not a list of kinds of thing:
 - A refusal's reason is read by the person who asked: one plain sentence in the world's terms,
   saying what they could do instead.
 
-**Renaming happens only here** (decision 17). `docs/descriptions-design.md` decision 1 says
+**Renaming happens only here** (decision 17). `docs/archived/descriptions-design.md` decision 1 says
 "Names and ids never change", and so do `docs/scenario-authoring.md` (~1207 and ~1237) and the
 comment above `items/redescribe` (items.clj ~606). A split is the one exception, because one
 thing becomes two and "Fat goose" may no longer say what either half is; no other judge or
@@ -646,7 +646,7 @@ share out and a larder with stock, is the last check, with the user's go-ahead.
    actions; the `line-queries` fix.
 4. The templates for all three audiences (`turns.md` in both), the hints, `docs/prompts.md` and
    `docs/scenario-authoring.md` (the new events, the argument, the aspect rule). The rename
-   exception (decision 17) in `docs/descriptions-design.md` decision 1,
+   exception (decision 17) in `docs/archived/descriptions-design.md` decision 1,
    `docs/scenario-authoring.md` (~1207, ~1237) and the comment above `items/redescribe`.
 5. Tests 1–12, `clojure -M:test`, then the roadmap entry marked done.
 
@@ -740,7 +740,7 @@ Built as designed, in `manor.mechanics.items.portion` (registered in `engine/mak
 - **A whole from a container** is refused by the check when the content named is fixed, and a
   `stock` given with any outcome but `drawn` is dropped.
 - **Docs:** `docs/scenario-authoring.md` ("Moving part of a thing", the events, the aspect rule),
-  `docs/prompts.md`, and the rename exception in `docs/descriptions-design.md` decision 1 and
+  `docs/prompts.md`, and the rename exception in `docs/archived/descriptions-design.md` decision 1 and
   scenario-authoring's naming rules. `README-FOR-AGENTS.md` has no option or command for it.
 
 Not done: the interpreter case of test 13 and the short real run, both needing the user's

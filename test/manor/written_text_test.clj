@@ -1,6 +1,6 @@
 (ns manor.written-text-test
   "Reading and writing on things (manor.judging.read,
-  docs/written-text-design.md): `write` adds words to a thing or makes the
+  docs/archived/written-text-design.md): `write` adds words to a thing or makes the
   world's blank; `read` shows them, or for a thing with none asks the reader
   judge once and keeps its summary; words are never shown elsewhere, never
   lost to housekeeping, never divided. In the hamlet test world, Ada and

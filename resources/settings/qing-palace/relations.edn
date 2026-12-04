@@ -1,5 +1,5 @@
 ;; Qing palace setting pack extension: adds unipolar :fear alongside the
-;; default bipolar axes (docs/relations-jev-design.md, section 4).
+;; default bipolar axes (docs/archived/relations-jev-design.md, section 4).
 {:axes
  {:fear {:kind :unipolar :min 0.0 :max 10.0 :default 0.0
          :bands [{:id :neutral}

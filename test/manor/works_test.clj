@@ -1285,7 +1285,7 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; docs/works-away-design.md phase 2: alter and fabricate here, install with a target
+;; docs/archived/works-away-design.md phase 2: alter and fabricate here, install with a target
 
 (def chairs
   "Two kitchen chairs, fixed, in the drawing room."
@@ -1632,8 +1632,8 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; docs/works-away-design.md phase 3a: away plans, the thing taken with
-;; take-hold (docs/custody-design.md phase 4), leaving
+;; docs/archived/works-away-design.md phase 3a: away plans, the thing taken with
+;; take-hold (docs/archived/custody-design.md phase 4), leaving
 
 (def restuffed-away
   "The works judge's plan for the chairs, re-stuffed at the upholsterer's
@@ -2026,7 +2026,7 @@
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
-;; Altering the place itself (docs/works-away-design.md 8, place alters)
+;; Altering the place itself (docs/archived/works-away-design.md 8, place alters)
 
 (def stable
   "A stable off the carriage sweep, its doors on rusted hinges."

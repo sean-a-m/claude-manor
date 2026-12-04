@@ -1,6 +1,6 @@
 (ns manor.hidden-prompt-test
   "What an agent is shown comes from the world as they know it (phase 3 of
-  docs/hidden-knowledge-design.md, manor.knowledge/world-for), on
+  docs/archived/hidden-knowledge-design.md, manor.knowledge/world-for), on
   test/fixtures/hidden.edn (manor.scenarios.hidden): every request the
   engine sends for a turn is recorded and read for the hidden things' ids
   and names."

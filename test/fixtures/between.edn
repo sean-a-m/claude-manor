@@ -1,5 +1,5 @@
 ;; Fixed world for what lies between two places (manor.core.between,
-;; docs/between-design.md), run on the :household scenario with
+;; docs/archived/between-design.md), run on the :household scenario with
 ;; {:world-file "test/fixtures/between.edn" :leave-out []}.
 ;; A chain of places, yard - passage - hall - chamber, with a garden off the
 ;; yard and a pantry, which no record touches, off the passage. Records on

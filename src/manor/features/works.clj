@@ -7,7 +7,7 @@
   target a thing of the home brought here and fitted), `fabricate`
   (something new made here, set down fixed), `alter` (a thing here changed
   in place, keeping its id) or `remove`
-  (docs/works-away-design.md 4). Moving a thing is no work: anyone takes
+  (docs/archived/works-away-design.md 4). Moving a thing is no work: anyone takes
   hold of it with `take-hold`, walks and sets it down (manor.core.custody).
   `order-work` offers a
   plan someone knows to a worker with them at a price, paid from the
@@ -66,7 +66,7 @@
 
 (defn- next-n [world] (inc (get-in world [:state :work-order-count] 0)))
 
-;; :away is for works done away (docs/works-away-design.md 5.2).
+;; :away is for works done away (docs/archived/works-away-design.md 5.2).
 (def open-statuses #{:planned :offered :accepted :away :finishing})
 
 (defn away?
@@ -842,7 +842,7 @@
   "Why the thing of work `wo` can't be worked on now, or nil: it must still
   exist and not be carried. A targeted install brings its thing from
   wherever it lies in the home as part of the job, so the worker needn't
-  be with it, nor a way open to it (docs/works-away-design.md 4); a rule
+  be with it, nor a way open to it (docs/archived/works-away-design.md 4); a rule
   that they must belongs here, the one place it would be checked."
   [world {:keys [id target kind]}]
   (let [it (items/item world target)]
@@ -1459,7 +1459,7 @@
     (prompts/render world "custody/fixed-hint.md" {:id (:id it)})))
 
 ;; ---------------------------------------------------------------------------
-;; Leaving with a work done away (docs/works-away-design.md 5.2)
+;; Leaving with a work done away (docs/archived/works-away-design.md 5.2)
 
 (defn going-works
   "The accepted works done away that go with `id` if they leave now: an
@@ -1527,7 +1527,7 @@
          " due back about " due-label ".")))
 
 ;; ---------------------------------------------------------------------------
-;; The return (docs/works-away-design.md 5.2, 6.2): an away work settles when
+;; The return (docs/archived/works-away-design.md 5.2, 6.2): an away work settles when
 ;; its worker is back on the map, judged once by the return judge
 
 (defn returning-works

@@ -1,6 +1,6 @@
 (ns manor.travel-test
   "The ruleset's travel checks its way as walk does, one timed leg a call
-  (docs/traversal-design.md, section 16), on test/fixtures/journey.edn:
+  (docs/archived/traversal-design.md, section 16), on test/fixtures/journey.edn:
   yard - lane ~1 round~ green - market ~3 rounds~ farm - barn. Tull
   travels; Wren is in the lane, Moss in the market, Ivy at the farm; a
   test occupies whoever is to be a candidate and adds the records it needs."

@@ -1,6 +1,6 @@
 (ns traversal-eval
-  "Written cases for the traversal decision (docs/traversal-design.md,
-  sections 7, 9, 11 and 13; docs/between-design.md, section 9, for records
+  "Written cases for the traversal decision (docs/archived/traversal-design.md,
+  sections 7, 9, 11 and 13; docs/archived/between-design.md, section 9, for records
   of what lies between two places, under a place's :way_in) against the
   real decision model. Costs money: one
   call a case, about $0.00004 each.

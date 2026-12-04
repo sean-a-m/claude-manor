@@ -1,5 +1,5 @@
 (ns manor.judging.read
-  "Reading and writing on things (docs/written-text-design.md). An item may
+  "Reading and writing on things (docs/archived/written-text-design.md). An item may
   carry :text, the words written on it, which no view or `look` shows.
 
   - `read {item}`: the words on a thing within reach. Free when it has

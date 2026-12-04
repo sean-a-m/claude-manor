@@ -27,7 +27,7 @@
                               ;;   only `write` adds to them; never shown but by `read`
                               ;; :summary-cache \"A character for ...\" ; optional: the reader judge's
                               ;;   summary of what it says, kept for later reads; engine and judge only
-                              ;;   (manor.judging.read, docs/written-text-design.md)
+                              ;;   (manor.judging.read, docs/archived/written-text-design.md)
                               :touched 12}}           ; set by the reducers: the round it was last
                                                       ;   taken, put down or in, given or changed
     :items-dirty #{\"larder-shelves\"}  ; set by the reducers: containers whose contents
@@ -122,7 +122,7 @@
 
 (def max-text
   "The most words a thing may carry in :text, all writing on it together
-  (docs/written-text-design.md)."
+  (docs/archived/written-text-design.md)."
   2000)
 
 (def max-summary-cache
@@ -352,7 +352,7 @@
   "Does `it` carry words someone wrote on it (:text)? Such things are
   never folded into stock, cleared by housekeeping, left on something as an
   aspect or divided, so the words are never lost or copied; they may still
-  be destroyed on purpose (docs/written-text-design.md, 8.B)."
+  be destroyed on purpose (docs/archived/written-text-design.md, 8.B)."
   [it]
   (contains? it :text))
 

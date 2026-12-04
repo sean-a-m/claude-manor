@@ -1,6 +1,6 @@
 (ns manor.knowledge-scene-test
   "The scene judge sees only what the worker knows (Phase 3a of
-  docs/knowledge-jev-design.md: manor.core.items.work/scene built on
+  docs/archived/knowledge-jev-design.md: manor.core.items.work/scene built on
   manor.knowledge/world-for, and manor.judging.scene/judge-request and its
   `moved` check on the same projection), on test/fixtures/hidden.edn
   (manor.scenarios.hidden): Mrs Ashe knows the priest hole, the dagger and

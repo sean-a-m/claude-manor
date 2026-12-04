@@ -56,7 +56,7 @@
   (:71, faculty not disabled), `physical/unconscious?` (:60). Faculties: physical.clj:32-40
   (`:sight` only `:disabled`). `physical/judge-view` (:186-196) is the work-judge variant with times.
 - Eligibility precedent: judging/knowledge.clj:61-68 `listening?` (active, not GM, not asleep,
-  not hibernating). Design §3.3 (docs/knowledge-jev-design.md:161-165): onlookers = recorded
+  not hibernating). Design §3.3 (docs/archived/knowledge-jev-design.md:161-165): onlookers = recorded
   `:visible-to` less asleep/hibernating; sight/unconsciousness already filtered by
   `physical/perceivable` (physical.clj:261-275) for `:sight` events.
 

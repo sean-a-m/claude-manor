@@ -170,7 +170,7 @@ All of these follow the exact same Jev fast-path pattern as 3.1–3.4:
 ### 4.1 Trim `decision/traversal` State — Cut Existing Jev Spend by ~55–60% ($0.0898 -> ~$0.035)
 - **Code:** `src/manor/judging/traversal.clj:165-199`
 - **Finding:** `decision/traversal` cost **$0.0898 (2.3% of the run)**—*more* than `activity-check`, `find-person`, or `items/find`.
-- **Why:** Average prompt size was **5,776 tokens** (`4,781` on day 1, growing on day 2 as `:feelings` accumulated) instead of the ~809 tokens measured in `docs/traversal-design.md`.
+- **Why:** Average prompt size was **5,776 tokens** (`4,781` on day 1, growing on day 2 as `:feelings` accumulated) instead of the ~809 tokens measured in `docs/archived/traversal-design.md`.
   - `moving-agent` alone averaged **~7,300–9,865 chars**: `recent` (`2,711`), `feelings` (`1,428`+), `persona` (`797`), `situation` (`422`), `goals` (`373`), `circumstances` (`358`), `appearance` (`306`), `temperament` (`210`), `inner` (`197`), `manner` (`162`).
   - `places` averaged `4,527` chars, and repeated question text averaged `4,114` chars.
 - **Fix:**

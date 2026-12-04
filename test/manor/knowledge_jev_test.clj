@@ -1,6 +1,6 @@
 (ns manor.knowledge-jev-test
   "Learning of hidden things from what is heard (Phase 1 of
-  docs/knowledge-jev-design.md: manor.judging.knowledge, the engine's
+  docs/archived/knowledge-jev-design.md: manor.judging.knowledge, the engine's
   judges/check-conversation-knowledge! and check-events-knowledge!), on
   test/fixtures/hidden.edn (manor.scenarios.hidden): Mrs Ashe knows the
   priest hole, the dagger and the letter; Father Gale, in the priest hole,

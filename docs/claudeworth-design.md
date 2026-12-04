@@ -467,7 +467,7 @@ Done 2026-10-15. Built: `resources/worlds/claudeworth.edn`, `src/manor/scenarios
 (`walk`, `travel`, `sleep`, `spend-time`, `rouse`, a `pass` only those present notice, `:observe`
 with `places`, `walkable` and `journeys`, and a scripted mock day), and `claudeworth_test` (the
 world, the actions, the mock day to 07:00 Sunday, privacy, `:architect? false`, and "move the
-abbey"). Then, from the first real run (`docs/claudeworth-phase1-fixes.md`):
+abbey"). Then, from the first real run (`docs/archived/claudeworth-phase1-fixes.md`):
 
 - length rejections say how long the text was and how much to cut (`manor.actions`, from the
   schema's `:min`/`:max` and an optional `:advised-max`); `say` and `whisper` allow 1500
@@ -586,8 +586,8 @@ These are estimates for the user's own long runs, not test plans: checks use sho
 10. **Phase 1 details:** the names and personas above, the start at 08:00 on Saturday 15 October
     1904, and a real-run cap of $0.25 for one simulated day. The architect is in the scenario
     from phase 1, where he can only talk and pass the time; he gets his building role in
-    phase 2. The build brief is `docs/claudeworth-phase1.md`, and its follow-up
-    `docs/claudeworth-phase1-fixes.md`.
+    phase 2. The build brief is `docs/archived/claudeworth-phase1.md`, and its follow-up
+    `docs/archived/claudeworth-phase1-fixes.md`.
 11. **The architect shouldn't stay a full-time agent** (done, 2026-10-16). He cost a model
     call every waking half hour even when nobody came near the village. He now hibernates
     when no one else is in the village.
@@ -637,7 +637,7 @@ These are estimates for the user's own long runs, not test plans: checks use sho
     which the GM brief already carries; it keeps the other roles' `:about` paragraphs.
     *Moot since 2026-12-03: the GM was removed.*
 
-Decisions for phase 2 (2026-10-16), detailed in `docs/claudeworth-phase2.md`:
+Decisions for phase 2 (2026-10-16), detailed in `docs/archived/claudeworth-phase2.md`:
 
 17. **Interruptions, not special cases.** `rouse` interrupts anyone asleep or busy in the same
     room instead of freeing them. The interrupted agent gets a turn and decides: `carry-on`

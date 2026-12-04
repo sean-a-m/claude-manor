@@ -12,7 +12,7 @@
 
   A query's :react (manor.actions) names people the same way, after its
   result is applied: `run-reactions!` has them answer before the query's
-  reply is made (a walk stopped by someone, docs/traversal-design.md). An
+  reply is made (a walk stopped by someone, docs/archived/traversal-design.md). An
   asking with a :turn lets one of its answers open a turn of the asked
   person's own within it: their ordinary tools, their occupation set
   aside as an interruption would."

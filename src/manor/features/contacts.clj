@@ -148,7 +148,7 @@
   "Someone new from elsewhere: an away agent of the :caller position,
   spawned from person `p` with their situation, living where they're based,
   and their contact, with any belongings written for their first arrival,
-  and their purse if the judge gave them one (docs/selling-design.md 4).
+  and their purse if the judge gave them one (docs/archived/selling-design.md 4).
   All :system: a spawn holds a private persona and traits."
   [scenario world p {:keys [line age based known-as situation purse]}]
   (let [spawned (spawn/spawn-events scenario world (merge (people/spawn-spec p)

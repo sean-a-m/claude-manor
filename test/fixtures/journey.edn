@@ -1,5 +1,5 @@
 ;; Fixed world for travel checked as a walk is, one timed leg a call
-;; (docs/traversal-design.md, section 16), run on the :household scenario with
+;; (docs/archived/traversal-design.md, section 16), run on the :household scenario with
 ;; {:world-file "test/fixtures/journey.edn" :leave-out []}.
 ;; Three areas joined by two timed legs, with walkable stretches before,
 ;; between and after them:

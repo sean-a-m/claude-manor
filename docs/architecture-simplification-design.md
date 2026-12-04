@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0, 1, 2, 4 and 5 done; Phase 3 in progress (3a done; 3c-1a (resolve/execute!, :run, judge-job as a service; the judged acts migrated; old query forms through a/for-call) done; 3c-1b (ask-along as :free + :handoff :react + :react, :kind :ask and run-ask! deleted; walk and travel on :run) done; 3c-2 (every action in the new form; a/for-call, :kind :query, :kind-for and :query-fn deleted) done); Phase 6 not started. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); Phases 0–5 done; Phase 6 in progress (the `core/items` and `judging/scene` splits done). Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -244,7 +244,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 3 — Decoupled Action Spec, Drop `:max-queries`, & Explicit 4-Mode Turn Frames
 
-- **Status:** In progress: 3a (drop `:max-queries`) and 3b (turn modes, occupation policy) done (branch `arch-phase-3-actions`). 3b: the four modes are data in `turn/modes` (`:max-steps`, `:handoffs`, `:occupation-policy`); call options carry `:mode`; `resolve/apply-occupation-policy!` replaces `keep-occupation?` and `:final-keeps-occupation?`. Kept from the old behaviour where the table differs: an asking with a `:turn` (a stopped walk) is answered as a `:reaction-turn` from its first call (the run's step limit, `:end-on-final`), not as a 3-step `:answer` first; a query whose `:ends-turn?` fires is a turn-ending action under the policy. 3a: the cap, `:query-limit?`, the `:queries` count and the line query budget are gone; a speaking line has a fixed `talk/speaking-line-steps` (10); `turns.md` (both audiences) no longer counts queries, `turns-counted*.md` and the `invite`, `read` and `amount` hints are deleted (the kind hints serve), and `put-down`'s and `query`'s hints lost their counting clause
+- **Status:** Done (branch `arch-phase-3-actions`): no `:max-queries`; four turn modes with occupation policies (`turn/modes`, `resolve/apply-occupation-policy!`); `:kind` is only `:free`, `:final`, `:act` or `:converse`; `:run` with the engine's services (`resolve/execute!`) and the `:bridge`/`:adjudicate` shorthand; `:react` on any action; `:ends-turn?`; one `:reply` signature per form; the spec checked by `actions/spec-schema` (`test/manor/actions_spec_test.clj`). Where it differs from the design as written: a stopped walker's whole answer runs as a `:reaction-turn` (not a 3-step `:answer` first); `:handoff :react` was added to the spec, so modes that run no answers don't offer an action whose point is answers; `walk` and `travel` keep a plain `:effect` beside `:run`, for the move nobody is asked about; a `:world` service gives a `:run` the live world after a model call; a refused check or admission replies `rejected:` (`error:` is only for malformed arguments, an unknown tool and a failed enquiry).
 - **Depends on:** Phase 2
 - **Goal:** Simplify `actions.clj`, `turn.clj`, `resolve.clj`, `ask.clj`, `talk.clj`, and `seat.clj` to the decoupled action model and 4-mode turn state machine in Sections 2.2–2.3.
 - **Scope:**
@@ -311,7 +311,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 6 — Leaf Cleanup, `ruleset/install` Flattening, & Reference Docs Overhaul
 
-- **Status:** Not started
+- **Status:** In progress: the `core/items` and `judging/scene` splits are done.
 - **Depends on:** Phases 1–5 (run last, once action and event conventions are settled)
 - **Goal:** Cut everyday file-read context load by splitting the 4 oversized leaf files, removing mutating `install` wrappers, updating `DESIGN.md`, and breaking up `docs/scenario-authoring.md`.
 - **Scope:**

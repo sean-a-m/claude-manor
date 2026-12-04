@@ -5,18 +5,22 @@
   Each checked LLM call gets up to three correction attempts and a safe
   failure; the domain code (manor.core.items, manor.judging.relations,
   the scenario) owns the prompts and the checks."
-  (:require [manor.core.items.work :as item-work]
+  (:require [manor.core.conversation :as conversation]
+            [manor.core.items.work :as item-work]
             [manor.core.relations :as relations]
             [manor.engine.models :as models]
             [manor.engine.run :as run]
+            [manor.judging.knowledge :as knowledge-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.place-review :as place-review]
             [manor.judging.relations :as relations-judge]
             [manor.judging.scene :as item-judge]
             [manor.judging.steward :as item-steward]
             [manor.judging.tidy :as tidy]
+            [manor.knowledge :as knowledge]
             [manor.recent :as recent]
-            [manor.weather :as weather]))
+            [manor.weather :as weather]
+            [manor.world :as w]))
 
 (def max-attempts
   "Total attempts for a checked model answer: the initial call plus corrections."
@@ -119,11 +123,13 @@
   act's recent lines are the actor's last, not those since a job began. A bad
   answer is sent back with the reason, up to four total attempts. Each call is
   recorded in llm.edn as agent \"judge\", and its usage counts towards the
-  run's cost."
+  run's cost. The recent lines name things as the worker knows them
+  (manor.knowledge/world-for)."
   [run world job work things]
-  (let [work (assoc work :recent (if (:act? job)
-                                   (recent/shared-lines world (run/events run) (:actor job))
-                                   (recent/scene-lines world (run/events run) job)))
+  (let [seen (knowledge/world-for world (:actor job))
+        work (assoc work :recent (if (:act? job)
+                                   (recent/shared-lines seen (run/events run) (:actor job))
+                                   (recent/scene-lines seen (run/events run) job)))
         request (assoc (item-judge/judge-request (:scenario run) world job work)
                        :label "judge" :defer-records? true :keep-messages? true
                        :ctx (assoc (select-keys work [:minutes :stopped-early? :luck])
@@ -167,6 +173,121 @@
   [run world job verdict]
   (when-let [interaction (relations-judge/work-interaction world job verdict)]
     (update-relations! run world {(if (:act? job) :act :job) (:id job)} interaction)))
+
+(defn- check-knowledge!
+  "Ask the run's decision model (\"decision/knowledge\", manor.judging.knowledge)
+  the request `request-for` makes of the world (nil: nothing to ask), and
+  emit a :knowledge/learned for each person it teaches, by `apply-answers`
+  (knowledge-judge/apply-disclosed-answers or apply-noticed-answers); `mode`
+  (:disclosed or :noticed) names the question for the call's record. Asks
+  nothing when the run's cost limit is reached. The call is made outside the
+  world's lock, on a snapshot; the answers are applied on the live world, so
+  a subject hidden again or learned meanwhile isn't learned twice. A failed
+  call records :knowledge/failed and changes nothing."
+  [run source mode apply-answers request-for]
+  (when-not (run/cost-reached? run)
+    (try
+      (when-let [{:keys [state questions asked]} (request-for @(:world run))]
+        (let [resp (models/decide! run "decision/knowledge" state questions
+                                   {:kind :knowledge :mode mode :source source :asked asked})]
+          (locking (:world run)
+            (let [evs (apply-answers @(:world run) asked (:answers resp))]
+              (when (seq evs) (run/emit! run evs))))))
+      (catch Throwable t
+        (run/emit! run [(knowledge-judge/failed source (or (ex-message t) (str t)))])))))
+
+(defn ask-uncovered
+  "Whether the worker on `job` came on a hidden thing in its course
+  (knowledge-judge/uncovered-request, `work` its outcome), on the snapshot
+  `world`, asked as \"decision/knowledge\" and rolled
+  (knowledge-judge/uncovered-rolls). Never emits, so a job's future may
+  call it: {:records [thunks] :events [rolled] :failed event-or-nil :world
+  world' :uncovered [names]}, where `world'` is `world` with what was
+  uncovered learned (applied with w/apply-event, so :seq is unchanged and
+  ids made from it stay the same) and :uncovered the names of those
+  things. The caller runs the records, emits the rolled events and the
+  :knowledge/learned events rebuilt on the live world
+  (knowledge-judge/uncovered-learned), and any failure. Nothing is asked
+  at the run's cost limit; a failed call gives :failed and leaves the world
+  as it was."
+  [run world job work]
+  (let [nothing {:records [] :events [] :failed nil :world world :uncovered []}]
+    (if (run/cost-reached? run)
+      nothing
+      (if-let [{:keys [state questions asked]} (knowledge-judge/uncovered-request world job work)]
+        (try
+          (let [{:keys [response records]}
+                (models/decide-deferred! run "decision/knowledge" state questions
+                                         {:kind :knowledge :mode :uncovered :source {:job (:id job)} :asked asked})
+                rolled (knowledge-judge/uncovered-rolls world job asked (:answers response))
+                learned (knowledge-judge/uncovered-learned world rolled)]
+            {:records records :events rolled :failed nil
+             :world (reduce w/apply-event world learned)
+             :uncovered (mapv #(:name (knowledge/describe-subject world (get-in % [:data :subject]))) learned)})
+          (catch Throwable t
+            (assoc nothing :failed (knowledge-judge/failed {:job (:id job)} (or (ex-message t) (str t))))))
+        nothing))))
+
+(defn emit-uncovered!
+  "Apply `uncovered` (from `ask-uncovered`) to the live run: its records,
+  then its rolled events, the :knowledge/learned events they give on the
+  live world, and any failure, in that order."
+  [run {:keys [records events failed]}]
+  (doseq [record! records] (record!))
+  (when (seq events)
+    (run/emit! run events)
+    (let [learned (knowledge-judge/uncovered-learned @(:world run) events)]
+      (when (seq learned) (run/emit! run learned))))
+  (when failed (run/emit! run [failed])))
+
+(defn check-disclosed!
+  "Whether `lines` (events: a conversation's lines, or words heard outside
+  one) disclosed a hidden thing to someone who heard them and didn't know
+  of it (`disclosed-request`), by `check-knowledge!`."
+  [run source lines]
+  (check-knowledge! run source :disclosed knowledge-judge/apply-disclosed-answers
+                    #(knowledge-judge/disclosed-request % lines)))
+
+(defn check-conversation-knowledge!
+  "After conversation `conv`, whether its lines (among `events`, the
+  conversation's own) disclosed a hidden thing to someone who heard them:
+  all of them at once, so a later line can lean on an earlier one."
+  [run conv events]
+  (when (seq (:hidden @(:world run)))
+    (check-disclosed! run {:conversation (:id conv)} (conversation/lines events (:id conv)))))
+
+(defn- check-noticed!
+  "Whether bystanders who saw `event` (a sight, knowledge-judge/witnessed)
+  noticed a hidden thing it names: one call for each place they stand in
+  (knowledge-judge/noticed-request, on the world as it is now, after the
+  event), each by `check-knowledge!`."
+  [run event]
+  (let [source {:sight (:actor event) :events [(:id event)]}]
+    (doseq [request (or (knowledge-judge/noticed-request @(:world run) event) [])]
+      (check-knowledge! run source :noticed knowledge-judge/apply-noticed-answers
+                        (constantly request)))))
+
+(defn check-events-knowledge!
+  "After `events` were emitted (by an action or a query of `actor`, or with
+  no agent behind them: the round's own changes, an operator's command,
+  `actor` then naming that source), whether the words heard among them
+  outside a conversation (knowledge-judge/speech: something said, whispered
+  or called) disclosed a hidden thing to someone who heard them, whether
+  what each reader among them was shown (an :item/read,
+  knowledge-judge/read-request) disclosed one to them, and whether someone
+  who saw one of them (knowledge-judge/witnessed) noticed a hidden thing it
+  names. A conversation's lines are left to `check-conversation-knowledge!`."
+  [run actor events]
+  (when (seq (:hidden @(:world run)))
+    (let [heard (knowledge-judge/speech events)]
+      (when (seq heard)
+        (check-disclosed! run {:speech actor :events (mapv :id heard)} heard))
+      (doseq [ev (filter knowledge-judge/reading? events)]
+        (check-knowledge! run {:read (:actor ev) :events [(:id ev)]} :disclosed
+                          knowledge-judge/apply-disclosed-answers
+                          #(knowledge-judge/read-request % ev)))
+      (doseq [ev (knowledge-judge/witnessed @(:world run) events)]
+        (check-noticed! run ev)))))
 
 (defn adjudicate
   "Ask the scenario's adjudicator for `task` about `args`, on `world`:

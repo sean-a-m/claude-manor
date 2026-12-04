@@ -1,0 +1,1 @@
+Which of the people listed in `people` does `who` mean, read as `seeker` means it? A matching name, surname, form of address or position means that person; a nickname, a family term or a position may mean one particular person to this seeker, as their own account shows.

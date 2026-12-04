@@ -189,7 +189,8 @@
 (defn run-round!
   "Run one full round on the calling thread. Returns pause reasons, if any."
   [run]
-  (let [round (inc (:round @(:world run)))]
+  (let [round (inc (:round @(:world run)))
+        before (count @(:events run))]
     (run/emit! run [{:type :round/started :data {:round round} :visible-to :all}])
     (let [ending (locking (:world run)
                    ;; decided before releases, so a worker whose job is due still holds it
@@ -213,6 +214,10 @@
     (run-approved-bridges! run)
     (run-systems! run)
     (work/run-place-reviews! run)
+    ;; what the round itself changed before anyone's turn (journeys arriving,
+    ;; routines, jobs, tidying, the steward, bridges, systems), seen by
+    ;; whoever was there; turns and the calendar's GM are checked per action
+    (judges/check-events-knowledge! run :round (subvec @(:events run) before))
     (review-calendar! run)
     (let [acted (reduce (fn [acted group]
                           (into acted (map :agent-id (run-group! run group))))

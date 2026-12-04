@@ -66,7 +66,8 @@
     (is (= (str (a/description action world) " " (prompts/render world "docs/hints/query.md" {})
                 " " (prompts/render world "docs/hints/once-per-turn.md" {}))
            (get-in (a/->tool action world) [:function :description])))
-    (is (= "Find the person in a test setting." (find-person/instructions world)))
+    (is (= "Find the person in a test setting."
+           (get-in (find-person/questions world [{:id "a" :name "A"}]) [:means :instructions])))
     (is (= "Visible appearance in a test setting, at most 600 characters."
            (get-in (people/appearance-request world {}) [:messages 0 :content])))
     (is (= "2000-01-02 08:30" (clock/world-label world 2)))

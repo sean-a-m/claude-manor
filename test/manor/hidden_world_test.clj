@@ -20,6 +20,7 @@
 (def dagger [:item "dagger"])
 (def letter [:item "letter"])
 (def chalice [:item "chalice"])
+(def rosary [:item "rosary"])
 
 (defn- hidden-run [& [opts]]
   (e/start-run :hidden (merge {:llm :mock :offline? true :test? true :run-id (str (gensym "hidden-"))} opts)))
@@ -34,7 +35,7 @@
     (try
       (let [world (e/world run)]
         (testing "the places and items marked :hidden? are hidden; the mark isn't kept on them"
-          (is (= #{hole dagger letter chalice} (set (keys (:hidden world)))))
+          (is (= #{hole dagger letter chalice rosary} (set (keys (:hidden world)))))
           (is (not-any? :hidden? (vals (get-in world [:space :locations]))))
           (is (not-any? :hidden? (items/all world))))
         (testing ":knowledge is learned at the current revision"
@@ -60,7 +61,7 @@
       (testing "export writes :hidden? and :knowledge back, people by name"
         (let [out (wf/export (e/world run) (store/read-world-start (:dir run)))]
           (is (= #{"priest-hole"} (set (map :id (filter :hidden? (:locations out))))))
-          (is (= #{"dagger" "letter" "chalice"} (set (map :id (filter :hidden? (:items out))))))
+          (is (= #{"dagger" "letter" "chalice" "rosary"} (set (map :id (filter :hidden? (:items out))))))
           (is (= {"Mrs Ashe" (vec (sort [hole dagger letter]))
                   "Father Gale" (vec (sort [hole chalice]))
                   "Tom" (vec (sort [hole chalice]))}
@@ -81,7 +82,7 @@
   (let [run (hidden-run {:leave-out ["mrs-ashe" "father-gale"]})]
     (try
       (let [world (e/world run)]
-        (is (= #{hole dagger letter} (set (keys (:hidden world)))) "the chalice left with the priest")
+        (is (= #{hole dagger letter rosary} (set (keys (:hidden world)))) "the chalice left with the priest")
         (is (empty? (:known world))))
       (finally (e/stop-run run)))))
 

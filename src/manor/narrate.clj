@@ -151,7 +151,7 @@
 (defmethod describe :gm/intervened [_ _]
   "The game master finishes intervening.")
 
-(defn- subject-name
+(defn subject-name
   "A hidden-knowledge subject (manor.knowledge) as a name: [:location id] or
   [:item id] by its display name, else its id."
   [names [kind id]]

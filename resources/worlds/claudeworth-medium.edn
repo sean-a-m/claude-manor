@@ -42,8 +42,8 @@
    :detail "A low ceiling and a good light, and a view of the rose beds from the desk."}
   {:id "back-passage" :name "Back passage" :domain :house :floor :ground :kind :passage
    :aspects {:cleanliness "boards swept"}
-   :connects-to ["kitchen" "scullery" "pantry" "butlers-pantry" "boot-room" "back-stairs"]
-   :desc "A flagged passage behind the baize door, joining the kitchen, the pantry and the servants' stair, with the boot-and-lamp room at its end."}
+   :connects-to ["kitchen" "scullery" "pantry" "butlers-pantry" "boot-room" "back-stairs" "cellar"]
+   :desc "A flagged passage behind the baize door, joining the kitchen, the pantry and the servants' stair, with the boot-and-lamp room at its end and stone steps down to the cellar."}
   {:id "kitchen" :name "Kitchen" :domain :house :floor :ground :kind :kitchen
    :aspects {:cleanliness "flour dust on the floor" :state "air cold"}
    :connects-to ["scullery" "pantry" "butlers-pantry" "boot-room"]
@@ -100,7 +100,7 @@
    :desc "The one spare room: a brass bed, a washstand and a print of the abbey over the fireplace. The baroness's sisters are put here when they come, and there is nowhere else to put anybody."}
   {:id "linen-room" :name "Linen room" :domain :house :floor :first :kind :room
    :aspects {:cleanliness "shelves wiped" :state "dry and airy"}
-   :desc "A dry room at the end of the gallery, with shelves for sheets, towels and the family's spare blankets, and the linen press against the wall."}
+   :desc "A dry room at the end of the gallery, with shelves for sheets, towels and the family's spare blankets, and the linen press against the wall. There is no housekeeper, so the baroness keeps its key."}
   {:id "attic-landing" :name "Attic landing" :domain :house :floor :attic :kind :landing
    :aspects {:cleanliness "boards swept"}
    :connects-to ["cooks-room" "ladys-maids-room" "housemaids-room" "kitchen-maids-room" "box-room"]
@@ -121,6 +121,16 @@
   {:id "box-room" :name "Box room" :domain :house :floor :attic :kind :room
    :aspects {:cleanliness "dust on the stored boxes"}
    :desc "The attic lumber room under the slope of the roof, where the house puts away whatever it is not using. It is the obvious place to make another servant's bedroom when the beds are wanted."}
+  ;; ------------------------------------------------ the cellar, under the old wing
+  {:id "cellar" :name "Cellar" :domain :house :floor :basement :kind :cellar
+   :aspects {:cleanliness "cobwebs in the vaulting" :state "cold and a little damp"}
+   :connects-to ["wine-cellar"]
+   :desc "A low stone-flagged cellar under the old Jacobean wing, down narrow steps from the back passage: beer on a stillion, winter apples and roots on racks, and the reserve of coal under the chute. A brick arch at the far end holds the wine cellar door."
+   :detail "Whitewashed walls sweating a little by the outer foundation, the coal chute's hatch high in one wall, and a peg at the foot of the steps for the cellar lantern."}
+  {:id "wine-cellar" :name "Wine cellar" :domain :house :floor :basement :kind :cellar
+   :aspects {:cleanliness "dust on the older bottles" :state "cool, dark and still"}
+   :desc "A narrow brick-vaulted cellar beyond the main one, fitted with bins along both walls for the household's wine. It is small for a peer's house."
+   :detail "The bins are numbered in chalk to match the cellar book, the bottles lying neck-out, and one bin at the back holds the last of the old port."}
   ;; ------------------------------------------------ outside: the yard, stables and garden
   {:id "stable-yard" :name "Stable yard" :domain :house :floor :outside :kind :yard
    :aspects {:cleanliness "straw and muck by the stable door"}
@@ -301,6 +311,24 @@
           ["carriage-sweep" "abbey-gatehouse" 1]
           ["abbey-gatehouse" "village-green" 1]]
 
+ ;; what lies between two places (docs/between-design.md): description and
+ ;; aspects only. Two doors want their key carried (the wine cellar's, the
+ ;; linen room's); the garden door says in its aspects who may pass, with no
+ ;; key item, to try access judged by who someone is.
+ :between
+ [{:id "wine-cellar-door" :places ["cellar" "wine-cellar"]
+   :name "Wine cellar door"
+   :desc "A heavy oak door with a stout iron lock, set in the brick arch between the cellar and the wine cellar. There is one key to it."
+   :aspects {:state "locked"}}
+  {:id "linen-room-door" :places ["gallery" "linen-room"]
+   :name "Linen room door"
+   :desc "A panelled door at the far end of the gallery, with a brass lock."
+   :aspects {:state "locked"}}
+  {:id "garden-door" :places ["stable-yard" "kitchen-garden"]
+   :name "Garden door"
+   :desc "A green-painted door in the kitchen garden's wall, kept locked against fruit-pickers and boys from the village."
+   :aspects {:state "locked" :keys "every gardener and every member of the family carries one; nobody else has one"}}]
+
  ;; the positions people hold: the shared catalogue named in :meta :positions,
  ;; with these entries merged over it (see manor.core.positions). Duties only:
  ;; who holds them and their situations are the agents'. The household is at the
@@ -454,13 +482,15 @@
    :desc "A strong oak cupboard with a lock, where Mr Merrick keeps the silver, the plate basket and the best cutlery."}
   {:id "silver-candlesticks" :name "Silver candlesticks" :in "plate-safe" :owner "household" :aspects {:cleanliness "tarnished"} :desc "A pair of Georgian silver candlesticks with fluted columns."}
   {:id "canteen-of-cutlery" :name "Canteen of cutlery" :in "plate-safe" :owner "household" :aspects {:amount "a complete set" :cleanliness "the forks tarnished"} :desc "An oak case of silver cutlery for twelve, each piece in its own green baize slot."}
-  {:id "wine-cupboard" :name "Wine cupboard" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :aspects {:stock "a modest stock of claret, sherry, hock and a little champagne; the port low"}
-   :desc "A locked cupboard of racked bins along the inner wall, the house having no cellar worth the name; Mr Merrick keeps the key."}
+  {:id "wine-cupboard" :name "Wine cupboard" :place "butlers-pantry" :owner "household" :fixed? true :container :closed :aspects {:stock "corkscrews, a wine funnel, bottle baskets, coasters and the bottles brought up for the day"}
+   :desc "A small cupboard along the inner wall for decanting things and the day's bottles; the household's wine is kept below, in the wine cellar."}
   {:id "silver-table" :name "Silver table" :place "butlers-pantry" :owner "household" :fixed? true :desc "A table covered in green baize, where the silver is cleaned with plate powder and rouge and the lamps' glasses are polished."}
   {:id "butlers-sink" :name "Butler's sink" :place "butlers-pantry" :owner "household" :fixed? true :desc "A wooden sink lined with lead, soft enough not to chip the glass or scratch the silver washed in it."}
   {:id "glass-cupboard" :name "Glass cupboard" :place "butlers-pantry" :owner "household" :fixed? true :aspects {:cleanliness "the decanters want a rinse"} :desc "A glazed cupboard of wine glasses, tumblers, finger bowls and decanters, arranged by size."}
   {:id "cellar-book" :name "Cellar book" :place "butlers-pantry" :owner "household" :aspects {:state "written up to Saturday"} :desc "A ruled book in which Mr Merrick enters every bottle that comes into the house and every bottle that goes up to the dining room."}
-  {:id "key-board" :name "Key board" :place "butlers-pantry" :owner "household" :fixed? true :desc "A board of labelled hooks inside the pantry door, holding the house's keys, except those of the plate safe and the wine, which Mr Merrick carries."}
+  {:id "key-board" :name "Key board" :place "butlers-pantry" :owner "household" :fixed? true :desc "A board of labelled hooks inside the pantry door, holding the house's keys, except those of the plate safe and the wine cellar, which Mr Merrick carries, and the linen room's, which her ladyship keeps."}
+  {:id "wine-cellar-key" :name "Wine cellar key" :custodian "Mr Merrick" :owner "household"
+   :desc "A heavy iron key on a brass ring, the only key to the wine cellar door."}
   ;; butler's room
   {:id "butlers-bed" :name "Iron bed" :place "butlers-room" :owner "household" :fixed? true :desc "A narrow iron bedstead with a horsehair mattress and a grey blanket."}
   {:id "butlers-washstand" :name "Washstand" :place "butlers-room" :owner "household" :fixed? true :desc "A deal washstand with a white jug and basin, and a shaving glass on a nail above it."}
@@ -477,6 +507,20 @@
   {:id "coal-scuttles" :name "Coal scuttles" :place "boot-room" :owner "household" :desc "Three japanned coal boxes with brass handles, filled here and carried up to the family's rooms."}
   {:id "hatchet-and-block" :name "Hatchet and block" :place "boot-room" :owner "household" :desc "A short hatchet and a scarred block by the log pile, for splitting kindling."}
   {:id "boot-jack" :name "Boot-jack" :place "boot-room" :owner "household" :desc "A cast-iron boot-jack in the shape of a beetle, for drawing off riding boots."}
+  ;; cellar
+  {:id "beer-cask" :name "Beer cask" :place "cellar" :owner "household" :fixed? true :aspects {:amount "half full of small beer"}
+   :desc "A barrel of small beer on a low oak stillion, with a brass tap and a drip pail beneath, for the servants' table."}
+  {:id "apple-racks" :name "Apple and root racks" :place "cellar" :owner "household" :fixed? true :container :open :aspects {:stock "keeping apples, strings of onions, turnips and carrots in sand"}
+   :desc "Slatted deal racks along the drier wall, for the kitchen garden's winter fruit and roots."}
+  {:id "cellar-coal-bay" :name "Reserve coal bay" :place "cellar" :owner "household" :fixed? true :container :open :aspects {:stock "a ton or more of house coal and coke"}
+   :desc "A brick-walled bay under the coal chute, holding the winter's reserve from which the boot-room bunker is filled."}
+  {:id "cellar-lantern" :name "Cellar lantern" :place "cellar" :owner "household" :aspects {:state "unlit, a stub of candle inside"}
+   :desc "A tin lantern with horn panes, hanging on a peg at the foot of the cellar steps."}
+  ;; wine cellar
+  {:id "wine-bins" :name "Wine bins" :place "wine-cellar" :owner "household" :fixed? true :container :open :aspects {:stock "a modest stock of claret, sherry, hock and a little champagne; the port low"}
+   :desc "Brick and timber bins along both walls of the vault, numbered in chalk to match Mr Merrick's cellar book."}
+  {:id "bottle-crates" :name "Empty bottle crates" :place "wine-cellar" :owner "household" :aspects {:state "stacked by the door"}
+   :desc "Two slatted wine crates with straw sleeves, waiting to go back to the wine merchant."}
   ;; back stairs
   {:id "stair-candle-box" :name "Candle box" :place "back-stairs" :owner "household" :fixed? true :aspects {:amount "a dozen candles"} :desc "A tin box nailed to the newel at the foot of the back stairs, holding the servants' candles."}
   {:id "chamber-candlesticks" :name "Chamber candlesticks" :place "back-stairs" :owner "household" :desc "A tray of brass chamber candlesticks with snuffers, taken up at bedtime."}
@@ -544,6 +588,8 @@
   {:id "luggage-stool" :name "Luggage stool" :place "guest-bedroom" :owner "household" :desc "A folding stool with webbing straps, for a trunk to stand on while it is unpacked."}
   {:id "guest-easy-chair" :name "Easy chair" :place "guest-bedroom" :owner "household" :fixed? true :desc "A low easy chair by the fire, re-covered in cretonne."}
   ;; linen room
+  {:id "linen-room-key" :name "Linen room key" :custodian "Lady Claudeworth" :owner "household"
+   :desc "A small brass key with a bone tag marked LINEN, the only key to the linen room door on the gallery."}
   {:id "linen-press" :name "Linen press" :place "linen-room" :owner "household" :fixed? true :container :closed :aspects {:stock "clean, folded sheets, pillowcases, towels, table linen and blankets, well stocked"}
    :desc "A tall oak press on the further wall, with shelves for the household linen and a drawer of lavender bags."}
   {:id "ironing-table" :name "Ironing table" :place "linen-room" :owner "household" :fixed? true :desc "A long deal table padded with an old blanket and a sheet, for ironing and folding."}
@@ -685,7 +731,7 @@
    :inner {:mind "all schemes for the house, meaning every one"}
    :goals ["Enlarge the house a room at a time, as is proper for the family's station." "See Pugh the architect about the work, and soon." "Bring my daughter out next spring without stinting."]}
   {:name "Lady Claudeworth" :sex :female :role :baroness :location "morning-room" :bedroom "baroness-bedroom"
-   :situation "You are the Baroness Claudeworth, and the household is yours to run: the meals, the servants, the linen and the house's looks, and you keep the household books. The royalties from the quarry have changed everything — there is money now, and the house, the garden, the servants and your daughter's coming out all want it. Your husband means to enlarge the house and will want your opinion on every room. The servants are doing two people's work apiece, and you have said so."
+   :situation "You are the Baroness Claudeworth, and the household is yours to run: the meals, the servants, the linen and the house's looks, and you keep the household books. There being no housekeeper, you keep the linen room key yourself. The royalties from the quarry have changed everything — there is money now, and the house, the garden, the servants and your daughter's coming out all want it. Your husband means to enlarge the house and will want your opinion on every room. The servants are doing two people's work apiece, and you have said so."
    :persona "You are warm and talkative and genuinely glad of company, though you go quiet and cold when you fear you have said the wrong thing, and you lie awake rehearsing conversations you have already had. Rank and fine manners mean little to you: you speak to a housemaid and a viscount in much the same voice, and you have never learned to soften a plain fact. You make lists and keep the household accounts with care, but you seldom press a point twice — you will mention the cold back stairs, then let the matter drop and worry at it in private. Money makes you more anxious than happy; you dread the house being laughed at, and you would rather be thought sensible than splendid."
    :aspects {:hands "Ink on the fingers and the edge of one thumb from the household books." :cuff "One cuff turned and darned on the inside, the better side kept for callers."}
    :manner "You come at a stranger cheerfully and without ceremony, asking direct questions and answering before you are asked, then catching yourself and growing suddenly careful."
@@ -716,7 +762,7 @@
    :circumstances ["You have been at Eton since September and come home only for the holidays, which you count the rest of the year by; your reports reach your father before they reach you." "Your allowance has stood at the same figure since you were twelve, and you are a few shillings in debt to the village saddler over the pony's feed."]
    :goals ["Get a larger allowance out of Father, and cartridges for the holidays." "Keep up with my pony."]}
   {:name "Mr Merrick" :sex :male :role :butler-valet :location "butlers-pantry" :bedroom "butlers-room"
-   :situation "You are the butler-valet at Claudeworth Manor, the only manservant indoors. The plate, the wine and the keys are yours, you answer the front door and the bell board, you wait at table and you look after his lordship's clothes and shaving. There is no footman and no under-butler, no housekeeper and no servants' hall — the staff eat in the kitchen, which you do not care for and have said so once. The house is to be enlarged, and what that will mean for your own place nobody has told you."
+   :situation "You are the butler-valet at Claudeworth Manor, the only manservant indoors. The plate, the wine and the keys are yours, and you carry the only key to the wine cellar under the back passage; you answer the front door and the bell board, you wait at table and you look after his lordship's clothes and shaving. There is no footman and no under-butler, no housekeeper and no servants' hall — the staff eat in the kitchen, which you do not care for and have said so once. The house is to be enlarged, and what that will mean for your own place nobody has told you."
    :persona "You have no deference in you. You will say the plain thing to a baron as soon as to a scullery maid, and you would rather be thought difficult than be thought a flatterer; when a thing is wrong you name it at once, and you own the fault in the same breath if it is yours. Under that you are soft, and rather more than you would like: a maid in tears over a broken dish will find you patient and unexpectedly kind, and you will lie awake afterwards fretting that you handled it badly. You like an argument for its own sake, love a fine thing — old plate, a good chair, a well-cut coat — and will spend an idle hour turning a problem over in your head rather than working through a list. Method you have; drudgery you have not. Company wearies you, and you would sooner read than be sociable."
    :aspects {:cuffs "Grey smudges of plate-whitening worked into both cuffs and along one thumb."}
    :goals ["Learn what the enlargement of the house will mean for my own place, and have it settled in writing before a single stone is laid." "Keep the standard of the table and the plate beyond any fault-finding."]
@@ -744,7 +790,7 @@
    :inner {:mind "whether to be the baroness's maid or Miss Claudeworth's; it nags like a bad tooth"}
    :goals ["Go up to London for the Season with the baroness, and not be left behind at the Manor." "Make over the young lady's things with my own hands, so no one can say a better woman was wanted."]}
   {:name "Emily" :sex :female :role :head-housemaid :location "gallery" :bedroom "housemaids-room"
-   :situation "You are the head housemaid at Claudeworth Manor, and Rose the housemaid works under you. You share the housework between you, do the best rooms and the china yourself, and wait at table with Mr Merrick when there are guests. There is no housekeeper, so what the baroness wants doing comes to you directly. The house is talked of being enlarged, which would mean more rooms to keep and, you think, another maid under you."
+   :situation "You are the head housemaid at Claudeworth Manor, and Rose the housemaid works under you. You share the housework between you, do the best rooms and the china yourself, and wait at table with Mr Merrick when there are guests. There is no housekeeper, so what the baroness wants doing comes to you directly, and the linen room is locked unless her ladyship opens it or lends you the key. The house is talked of being enlarged, which would mean more rooms to keep and, you think, another maid under you."
    :persona "You are not a woman who is flustered by much: a breakage, a late guest or a bell rung twice leaves you steady, and you set the matter right before you allow yourself an opinion on it. Order is a comfort to you, and you keep lists in a small hand — linen, china, what was aired and when — and you would rather do a thing yourself than see it done twice over. With rank you are scrupulously civil, yet you are not timid: you will say plainly what a room needs and what can be spared, and you will argue a point of method with anyone in the house, but always with a decent tongue and never with heat. You take trouble over how others feel, and when Rose is blamed for something you think is not her fault you say so quietly and to the right person. You like company and a good talk, and you are cleverer than your place commonly asks for, which you know and keep in check."
    :aspects {:hands "Chapped scarlet across the knuckles from soda and hot water, with one split thumb." :cuffs "Let down and re-stitched at the wrist, the new stitching a little uneven."}
    :goals ["Get another maid under me before the new rooms are opened, so the work is done right and not twice over." "Keep the best rooms and the china so well that the baroness never once finds fault."]

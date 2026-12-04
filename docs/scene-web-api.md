@@ -255,7 +255,7 @@ No engine/mechanics/I/O/world/prompt/action changes, new event metadata or persi
 
 The `:history` hook intentionally replaces the original world-only `:ghosts` sketch: world-only
 current works cannot reconstruct completed reservations after reload. The callback contract is
-also documented under `:scene` in `scenario-authoring.md`. There are no cancellation/deletion
+also documented under `:scene` in `reference/scenario-map.md`. There are no cancellation/deletion
 simulation events to adapt; do not infer either from missing current works. Missing historical
 size evidence cannot retroactively resize frozen generic rooms.
 

@@ -431,7 +431,7 @@ architect laying brickwork on the old hall footings). It made no fixed things, o
      four rounds, and the cabinet ends in the dining room; her calendar entry is made and
      cancelled; no forfeits or refused calls; replay matches. The bundled mock days are left
      alone (Claudeworth's day checks the china cabinet's dusting and Nellie's round). The
-     contract is under Works in `scenario-authoring.md`; roadmap B20.
+     contract is under Works in `reference/works.md`; roadmap B20.
 
    **Phase 1 is done**, mock-tested only; no real-model check yet. Phase 2 is next.
 

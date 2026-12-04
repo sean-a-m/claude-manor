@@ -21,7 +21,7 @@ user explicitly asks.
 | `README-FOR-AGENTS.md` | quick start, options, commands: the readme as far as agents are concerned |
 | `README.md` | for humans only; never edit it autonomously |
 | `DESIGN.md` | architecture and the decisions behind it |
-| `docs/scenario-authoring.md` | the complete scenario contract: how to write a scenario, and how every built mechanic behaves |
+| `docs/scenario-authoring.md` | index of the scenario contract (how to write a scenario, how every built mechanic behaves); the topic files it lists are under `docs/reference/` |
 | `docs/roadmap.md` | what's left: prioritized tasks with approaches, plus known issues; each item links the design document behind it |
 | `docs/refactor-follow-ups.md` | handoff after the namespace tiers: assessing what optional mechanics cost |
 | `docs/prompts.md` | catalogue of the prompt templates in `resources/prompts/`: what each is for, who renders it, its parameters; keep it current |
@@ -46,7 +46,7 @@ Everything else is history, kept for why things are as they are; none of it is o
 
 | Where | What |
 |---|---|
-| `docs/archived/` | design documents of features that are built, finished build briefs and old handoff notes. Where one disagrees with `docs/scenario-authoring.md` or the code, it is the one that is out of date |
+| `docs/archived/` | design documents of features that are built, finished build briefs and old handoff notes. Where one disagrees with `docs/reference/` or the code, it is the one that is out of date |
 | `docs/investigations/` | run reviews, investigations and research: evidence and options, nothing decided. What is still open from them is in the roadmap |
 
 Read one when working on its feature, finding it from its roadmap item or from the code that
@@ -65,7 +65,7 @@ dates, test counts or "phase N is next" here.
   `docs/claudeworth-design.md`, and its decisions (section 12) say which are done or deferred.
 - **Whether the code works:** `clojure -M:lint` and `clojure -M:test` run before committing, otherwise don't run unless asked or if there are doubts about whether the current state is functional
 - **When you finish something,** record the outcome where it belongs: mark the roadmap item or
-  design decision done, and update `docs/scenario-authoring.md` for contract changes. Don't start a
+  design decision done, and update the relevant file under `docs/reference/` for contract changes. Don't start a
   new handoff file; build briefs and notes go to `docs/archived/` once their work is committed.
   A design document goes there too once its implementation phases are built, even if real runs,
   open questions or follow-ups remain: first add those as short, concrete bullets under its
@@ -387,7 +387,7 @@ clojure -M:cache report runs/<id>             # cache hits and cost by kind and 
   generic whole-mock-day test over `bundled`, and anything more said about it is read from its
   world file or mock day, not written as a literal (no cast counts, names, ids, amounts or
   wording). So editing `resources/worlds/` needs no test edits beyond that world's mock day, and
-  a new mechanic needs no shipped world. Which fixture to use: `docs/scenario-authoring.md`,
+  a new mechanic needs no shipped world. Which fixture to use: `docs/reference/testing.md`,
   "Stable test conditions".
 - **Tests never assert a template's wording.** Templates under `resources/prompts/` and a pack's
   `prompts/` are meant to be reworded freely, so a test checks only that a section or text is

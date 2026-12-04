@@ -2,7 +2,7 @@
   "Every bundled scenario should run offline with its mock policy and replay
   to the same world. Add new scenarios to `bundled`: `every-bundled-mock-day`
   checks each one whatever its content, so a scenario's own test says only
-  what it reads from its world file or mock day (docs/scenario-authoring.md,
+  what it reads from its world file or mock day (docs/reference/testing.md,
   \"Stable test conditions\")."
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [manor.actions :as a]

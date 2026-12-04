@@ -592,7 +592,7 @@ These are estimates for the user's own long runs, not test plans: checks use sho
     call every waking half hour even when nobody came near the village. He now hibernates
     when no one else is in the village.
 
-    How: the engine's `:hibernate` hook (`docs/scenario-authoring.md`, Hibernation) occupies
+    How: the engine's `:hibernate` hook (`docs/reference/turns-and-conversations.md`, Hibernation) occupies
     an agent with no end time and frees them when the scenario says. Claudeworth's rule: an
     agent with a `:routine` in the world file is out of play whenever nobody else (not
     hibernating) is at the place they're in or the place their routine puts them in, or on the

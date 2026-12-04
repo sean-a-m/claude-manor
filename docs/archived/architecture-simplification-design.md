@@ -1,6 +1,6 @@
 # Architecture Simplification & Cross-Cutting Mechanics Refactor
 
-**Status:** Design agreed (2026-12-03); Phases 0–5 done; Phase 6 in progress (the `core/items` and `judging/scene` splits done). Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
+**Status:** Design agreed (2026-12-03); all phases (0–6) done (2026-12-04); archived. Each phase's status line records where the build differs from the plan below. Supersedes the ad-hoc options list in `docs/investigations/cross-cutting-mechanics-audit.md` as the concrete build plan for roadmap **B35**, and folds in **C18**, **C19**, and the remaining cleanup in `docs/refactor-follow-ups.md`.
 
 Each phase in Section 4 is designed to be handed off independently to a coding agent on its own branch/worktree. Update a phase's status line when it lands.
 
@@ -311,7 +311,7 @@ Phase 4 (Event contract + unified audience + C18 + event test)  ── independe
 
 ### Phase 6 — Leaf Cleanup, `ruleset/install` Flattening, & Reference Docs Overhaul
 
-- **Status:** In progress: the `core/items` and `judging/scene` splits are done.
+- **Status:** Done (2026-12-04, branches `arch-phase-6a-splits`, `-6b-feature-splits`, `-6c-install`, `-6d-reference-docs`, `-6e-design-md`). `core/items` split into `items/access` and `items/events`, `judging/scene` into `scene/verdict`, `features/works` into `works/{record,orders,execution,away}`, `features/visits` into `visits/lifecycle`; the five `install` wrappers replaced by composition in `manor.ruleset/scenario`; `DESIGN.md` rewritten against the code (the world has 21 possible top-level keys, not 22); `docs/scenario-authoring.md` is an index over 16 topic files in `docs/reference/`. Not done: removing `items/enabled?`/`space/enabled?` guards, which waits on the optional-mechanics assessment left open in roadmap B28 (`features/` has none).
 - **Depends on:** Phases 1–5 (run last, once action and event conventions are settled)
 - **Goal:** Cut everyday file-read context load by splitting the 4 oversized leaf files, removing mutating `install` wrappers, updating `DESIGN.md`, and breaking up `docs/scenario-authoring.md`.
 - **Scope:**

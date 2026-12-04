@@ -1334,16 +1334,29 @@ Left, in the audit's order: trimming the traversal state, `activity-check` fast 
 `made-review`, `find` stage 1, `scene-judge` slimming, `tidy`/`steward` gates, `ask-along`, the
 rare adjudicators, and the conversation early stop.
 
-### B35. Making cross-cutting mechanics cheap to add (`docs/architecture-simplification-design.md`)
+### B35. Making cross-cutting mechanics cheap to add: done (2026-12-04)
 
-Phases 0 (docs cleanup), 1 (sequential rounds, `:simultaneous` deleted), 2 (post-commit observer cursor, one scene-judge path, `engine/mock.clj`), 3 (decoupled action spec: `:run` and services, `:react`, four turn modes, no `:max-queries`), 4 (event contract, C18) and 5 (projected judge view, C19) done; 6 in progress (the `core/items` and `judging/scene` splits done). Learning hidden things (`docs/archived/knowledge-jev-design.md`) needed five audits of the
-codebase before it could be written (`docs/investigations/cross-cutting-mechanics-audit.md`), and
-coding agents hit thinking loops on cross-cutting changes because event data has no convention,
-events emit from ~50–60 sites with no post-commit cursor, the scene judge has two paths and 7
-raw-world reads, perception is split across three places, `:simultaneous` turn machinery warps
-the engine, and `:kind` + `:max-queries` + `keep-occupation?` tangle the action spec and
-round-robin turns. Full target architecture and self-contained handoff plan (Phases 0–6, also
-closing C18, C19 and `docs/refactor-follow-ups.md`): [architecture-simplification-design.md](architecture-simplification-design.md).
+The refactor of `docs/archived/architecture-simplification-design.md`, all seven phases:
+sequential rounds with one writer (`:simultaneous` deleted), a post-commit observer cursor
+(`judges/flush-observers!`), one path to the scene judge (`judges/prepare-job`, `apply-job!`),
+the decoupled action spec through `resolve/execute!` (`:run` and services, `:react`, four turn
+modes, no `:max-queries`), declared event subjects and one audience helper (C18), one projected
+judge view (C19), the large files split, the `install` wrappers replaced by composition in
+`manor.ruleset/scenario`, `DESIGN.md` rewritten and `docs/scenario-authoring.md` split into
+`docs/reference/`. Each phase's status line in the design document records where the build
+differs from the plan. Structural tests that take seconds keep the contracts: `tiers_test`,
+`events_test`, `actions_spec_test`, `observers_test`.
+
+A 6-round real run after phase 3 (`old-test-runs/arch-phase3-palace-court-haiku-6r`) and one of
+the finished branch (`old-test-runs/arch-final-claudeworth-haiku-6r`) had no errors or forfeits.
+Left:
+- Not yet seen with a real model on the new paths: a walker stopped and the stopper's reaction
+  turn, `act-on`, `take-hold`, the judged `put-down`, moving part of a thing with an amount,
+  `invite`.
+- No test covers an adjudicator failing inside a `:run` (the reply is then its `:failure-reply`).
+- The splits made about 35 helpers in `features/works/*` and `features/visits/*` public so the
+  parts can use each other.
+- Whether optional mechanics should go (the `enabled?` guards): B28.
 
 ### B36. Weather: phases 1 to 4 and the daily summary built (2026-12-03)
 

@@ -11,12 +11,12 @@
             [manor.prompts :as prompts]))
 
 (def modes
-  "The four kinds of turn (docs/architecture-simplification-design.md, 2.2),
+  "The four kinds of turn (DESIGN.md, section 3),
   each named by its key in a turn's call options (:mode):
   :turn, an agent's own turn; :speaking, one line in a conversation;
-  :answer, a short answer to an asking (ask-along, or a stopped walker
-  before the stopper decides); :reaction-turn, an answer to an asking with
-  a :turn (a stopper's turn of their own within the walker's).
+  :answer, a short answer to an asking (ask-along); :reaction-turn, an
+  answer to an asking with a :turn, from its first call (a walker's
+  stopper, whose answer may open a turn of their own within the walker's).
   :max-steps is the model calls allowed (:run: the run's :max-steps).
   :handoffs are the other people's calls it may run within it: :converse
   (a conversation) and :react (the answers of the people an action's

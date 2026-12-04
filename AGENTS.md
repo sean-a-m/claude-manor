@@ -39,7 +39,6 @@ bullets under its roadmap item.
 | `docs/plain-interface-design.md` | acting in plain text through an interpreter; phases 3–6 and the default mode remain; B26 |
 | `docs/architect-follow-up.md` | the architect's open design questions; not started; B22 |
 | `docs/prompt-extraction-design.md` | model-facing text still in code moved to templates; not started; B17 |
-| `docs/architecture-simplification-design.md` | phased refactor (Phases 0–6) to cut cross-cutting complexity; B35 |
 
 Everything else is history, kept for why things are as they are; none of it is orientation:
 

@@ -25,7 +25,7 @@
                         :run-id (str (gensym "hidden-actions-"))}))
 
 (defn- try! [run actor action args]
-  (resolve/resolve! run actor (run/action-named run action) args))
+  (resolve/execute! run actor (run/action-named run action) args))
 
 (deftest an-unknown-hidden-thing-is-refused-as-a-nonexistent-one
   (let [run (start)]
@@ -61,7 +61,7 @@
       (let [world (e/world run)
             look (run/action-named run :look)
             dagger (items/item world "dagger")
-            reply #(resolve/free-reply look (e/world run) % {})]
+            reply #(a/reply look (e/world run) % {})]
         (testing "Tom's look names neither the dagger's id nor its name"
           (let [text (reply "tom")]
             (is (not (str/includes? text "dagger")))
@@ -121,7 +121,7 @@
 
 (deftest find-person-finds-no-one-in-a-place-the-seeker-does-not-know
   (let [run (start)
-        seek! #(resolve/run-query! run % (run/action-named run :find-person) {:who "Father Gale"})
+        seek! #(resolve/execute! run % (run/action-named run :find-person) {:who "Father Gale"})
         found? #(= :found (get-in (last (filter (fn [e] (= :people/sought (:type e))) (e/events run)))
                                   [:data :outcome]))]
     (try

@@ -40,7 +40,7 @@
   seller's agent id."
   [r]
   @(e/place! r "mr-fenwick" "fish-stall")
-  (show "recommend" (resolve/run-query! r "jessop" (action r :recommend) {:wanted wanted :for "mr-fenwick"}))
+  (show "recommend" (resolve/execute! r "jessop" (action r :recommend) {:wanted wanted :for "mr-fenwick"}))
   (let [c (last (sort-by :id (vals (get-in (e/world r) [:state :contacts]))))]
     (show "contact" (select-keys c [:id :name :line :based :agent-id]))
     (act! r "mr-fenwick" :send-for {:id (:id c)})

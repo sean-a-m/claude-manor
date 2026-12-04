@@ -111,7 +111,7 @@
         (e/emit! run (items/init-events [{:id "stamps" :name "Postage stamps" :desc "Penny stamps." :custodian "mrs-bell"
                                           :aspects {:amount "5 × one"}}]))
         (at-counter! run)
-        (let [{:keys [reply]} (resolve/run-query! run "mrs-bell" (action run :dispatch)
+        (let [{:keys [reply]} (resolve/execute! run "mrs-bell" (action run :dispatch)
                                                   {:item "stamps" :to "Mrs Hale, Dudley" :amount "two"})
               after (e/world run)
               [ev] (filter #(= :post/dispatched (:type %)) (e/events run))]

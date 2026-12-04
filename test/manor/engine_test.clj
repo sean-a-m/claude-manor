@@ -112,7 +112,7 @@
       (is (= ["p2"] (map :actor (of-type run :agent/passed)))))
     (testing "a later claim is checked against the world as it is now"
       (is (= {:rejected "already claimed"}
-             (resolve/resolve! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
+             (resolve/execute! run "p2" (first (filter #(= :claim (:name %)) (:actions run))) {}))))
     (e/stop-run run)))
 
 (deftest human-seat

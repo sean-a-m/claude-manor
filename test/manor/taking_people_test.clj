@@ -41,7 +41,7 @@
                          10 java.util.concurrent.TimeUnit/SECONDS)))
 
 (defn- act! [run actor tool args]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) tool) args))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) tool) args))
 
 (defn- where [run id] (get-in (e/world run) [:agents id :location]))
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
@@ -339,7 +339,7 @@
         (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him"})
         @(e/place! run "ivy" "entrance-hall")
         @(e/afflict! run "ivy" {:faculty :sight :level :normal})
-        (let [reply (resolve/free-reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {})]
+        (let [reply (a/reply (get (a/by-name (:actions run)) "walk") (do (act! run "ivy" "walk" {:to "dining-room"}) (e/world run)) "ivy" {})]
           (is (str/includes? reply (phrase run "with-taken" "slade" "will" "will")))
           (is (str/includes? reply (phrase run "has-taken" "slade" "will" "will")))))
       (is (replays? run))

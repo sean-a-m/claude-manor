@@ -1,8 +1,8 @@
 (ns manor.engine.resolve
-  "Applying what an agent calls: `resolve!` checks an action against the
-  current world (and its :admission) and applies its effect (judging it first, for one with
-  :judge-job), and `run-query!` runs a query (a bridge, an adjudication or a
-  composed query) and its :on-result."
+  "Applying what an agent calls: `execute!` checks a call against the
+  current world (and its :admission) and carries it out: an :act's bridge
+  request, a :run (with the engine's services, `query-services`), the
+  :bridge or :adjudicate shorthand, or a plain :effect."
   (:require [manor.actions :as a]
             [manor.engine.judges :as judges]
             [manor.engine.models :as models]
@@ -13,16 +13,18 @@
             [manor.recent :as recent]
             [manor.world :as w]))
 
-(defn- action-events
-  "Events for a valid action. An :act action becomes a pending bridge request."
+(defn- bridge-args
+  "The arguments an action's :bridge is called with: its :bridge-args, or the call's own."
   [action world actor args]
-  (if (= :act (a/kind action))
-    (let [bargs ((or (:bridge-args action) (fn [_ _ args] args)) world actor args)]
-      [{:type :bridge/requested :actor actor :visible-to #{actor}
-        :data {:req-id (str "req-" (inc (:seq world)))
-               :bridge (:bridge action) :action (:name action)
-               :args args :bridge-args bargs}}])
-    (a/effect-events action world actor args)))
+  ((or (:bridge-args action) (fn [_ _ args] args)) world actor args))
+
+(defn- bridge-request
+  "The pending bridge request an :act call becomes, for the operator to approve."
+  [action world actor args]
+  [{:type :bridge/requested :actor actor :visible-to #{actor}
+    :data {:req-id (str "req-" (inc (:seq world)))
+           :bridge (:bridge action) :action (:name action)
+           :args args :bridge-args (bridge-args action world actor args)}}])
 
 (defn stop-interrupted!
   "An accepted action ends an interrupted occupation first, unless it is
@@ -78,25 +80,10 @@
 (defn- reply-text [data]
   (if (string? data) data (fmt/->json data)))
 
-(defn- resolve-judged!
-  "Have the work judge decide a checked turn-ending action with :judge-job
-  at once (judges/prepare-job, then judges/apply-job! with its :on-result
-  as the outcome). Its :reply is the tool result. A failed judgement still
-  applies, with no verdict. What the actor came on in doing it is emitted
-  before the act's own events, so it isn't in the reply."
-  [run actor action args policy]
-  (apply-occupation-policy! run actor policy :turn-ending action)
-  (let [world @(:world run)
-        {:keys [job work]} ((:judge-job action) world actor args)
-        prepared (judges/prepare-job run world job work)
-        result (assoc (select-keys prepared [:verdict :failure]) :job job :work work)
-        emitted (judges/apply-job! run job work prepared
-                                   (fn [world]
-                                     (mark-started-alone run world
-                                                         (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                                               ((:on-result action) world actor args result)))))]
-    {:ok true :world @(:world run)
-     :reply (reply-text (a/reply action @(:world run) actor args (assoc result :events emitted)))}))
+(defn- with-actor
+  "`events` with `actor` filled in where they name none."
+  [actor events]
+  (mapv #(cond-> % (not (:actor %)) (assoc :actor actor)) events))
 
 (defn- admitted
   "Nil if `action` may start: it has no :admission, or its adjudicator
@@ -116,53 +103,6 @@
                     "The activity check failed; nothing has started."))
         (true? (:allowed verdict)) nil
         :else (or (:reason verdict) "The activity was not approved; nothing has started.")))))
-
-(defn- apply-action!
-  "Apply a checked, admitted action. Returns {:ok true :world world-after}.
-  `policy` (an occupation policy, `apply-occupation-policy!`) says whether
-  it ends an interrupted occupation first. An action with :judge-job is judged first (see `resolve-judged!`),
-  and its result has the :reply; a call of it that doesn't end the turn
-  (an ordinary thing put down) isn't judged. A turn-ending action with a
-  :reply has it as :reply too, made from the world after it (the ruleset's
-  travel). Then the post-commit observers see what it emitted
-  (judges/flush-observers!)."
-  [run actor action args policy]
-  (let [world @(:world run)
-        ends? (a/ends-turn? action world actor args)]
-    (if (and (:judge-job action) ends?)
-      (resolve-judged! run actor action args policy)
-      (let [_ (apply-occupation-policy! run actor policy (if ends? :turn-ending :action) action)
-            events (mark-started-alone run @(:world run) (action-events action @(:world run) actor args))
-            _ (run/emit! run events)
-            _ (wake-after-moves! run events)
-            result (cond-> {:ok true :world @(:world run)}
-                     ;; a turn-ending action's own reply (a free one's is made by the turn)
-                     (and (:reply action) ends?)
-                     (assoc :reply (reply-text (a/reply action @(:world run) actor args))))]
-        (judges/flush-observers! run actor)
-        result))))
-
-(defn resolve!
-  "Check an action against the current world, then its :admission, and
-  apply it. Returns {:ok true :world world-after} (with :reply for some
-  turn-ending actions, see `apply-action!`) or {:rejected reason}.
-  `policy` (default :end-on-action, an agent's own turn) is the turn's
-  occupation policy (`apply-occupation-policy!`). Rejections leave any
-  existing occupation intact."
-  ([run actor action args] (resolve! run actor action args :end-on-action))
-  ([run actor action args policy]
-   (if-let [reason (or (a/check action @(:world run) actor args)
-                       (admitted run actor action args))]
-     {:rejected reason}
-     (apply-action! run actor action args policy))))
-
-(defn free-reply
-  "The tool result for an accepted free action: its :reply (a string as is,
-  anything else as JSON), computed from the world after its effect, or \"ok\"."
-  [action world actor args]
-  (if (:reply action)
-    (reply-text (a/reply action world actor args))
-    "ok"))
 
 (defn query-services
   "Engine-owned I/O for a composed query. Raw intermediate records are operator-only;
@@ -197,64 +137,151 @@
      :recent (fn [] (recent/lines @(:world run) (run/events run) actor))
      :events (fn [] (run/events run))}))
 
-(defn run-query!
-  "Run a bridge or internal adjudication query during a turn. Only checked
-  adjudication results reach :on-result; technical failures have no effects.
-  `policy` (default :end-on-action) is the turn's occupation policy
-  (`apply-occupation-policy!`), applied to it as to an action that doesn't
-  end the turn (one whose :ends-turn? says so is handled by the turn).
-  `after` (fn [result before], optional) is called once the :on-result's
-  events are recorded and before the :reply is made, with the count of the run's events `before` them: where the people
-  an action's :react names answer (manor.engine.ask/run-reactions!).
-  With a result, the returned map has :events, the run's events from
-  `before` on (the :on-result's and the reactions'), for :ends-turn?.
-  The post-commit observers see what the query emitted
-  (judges/flush-observers!) before the reactions, and again at its end
-  (what the answers left, such as an answer not given)."
-  ([run actor action args] (run-query! run actor action args :end-on-action))
-  ([run actor action args policy] (run-query! run actor action args policy nil))
-  ([run actor action args policy after]
-   (let [world @(:world run)]
-     (if-let [reason (a/check action world actor args)]
-       {:error reason}
-       (let [_ (apply-occupation-policy! run actor policy :action action)
-             world @(:world run)
-             task (:adjudicate action)
-             spec (get-in run [:scenario :adjudicators task])
-             composed (:query-fn action)
-             bargs (when-not (or task composed) ((or (:bridge-args action) (fn [_ _ args] args)) world actor args))
-             {:keys [result error cost] :as res}
-             (cond
-               composed (try {:result (composed world actor args (query-services run actor))}
-                             (catch Exception e {:error "The enquiry failed; try again later." :failure (ex-message e)}))
-               task
-               (let [{:keys [verdict failure]} (judges/adjudicate run task world actor args nil)]
-                 (if failure
-                   {:error (or (:failure-reply spec) "The enquiry failed; try again later.") :failure failure}
-                   {:result verdict}))
-               :else (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) (:bridge action) bargs))
-             _ (if (or task composed)
-                 (when error
-                   (run/emit! run [{:type :adjudication/failed :visible-to :system
-                                    :data {:task (or task (:name action)) :caller actor :reason (:failure res)}}]))
-                 (do (run/emit! run [{:type :bridge/called :actor actor :visible-to #{actor}
-                                      :data {:bridge (:bridge action) :args bargs :result result :error error}}])
-                     (run/record-bridge-cost! run actor (:bridge action) cost)))
-             before (count @(:events run))
-             _ (when (and result (:on-result action))
-                 (let [events (mapv #(cond-> % (not (:actor %)) (assoc :actor actor))
-                                    ((:on-result action) @(:world run) actor args result))]
-                   (run/emit! run events)
-                   (wake-after-moves! run events)))]
-         (judges/flush-observers! run actor)
-         (when (and result after)
-           (after result before)
-           (judges/flush-observers! run actor))
-         (cond
-           (and error (:failure-reply spec)) (assoc res :reply error)
-           (and result (:reply action))
-           (assoc res :events (subvec @(:events run) before)
-                  :reply (reply-text (a/reply action @(:world run) actor args
-                                              (assoc result :events (subvec @(:events run) before)))))
-           result (assoc res :events (subvec @(:events run) before))
-           :else res))))))
+
+(defn- judge-job-service
+  "The scene judge as a service of `actor`'s call: judge `job` with its
+  `work` (judges/prepare-job) and apply it (judges/apply-job!), its
+  outcome the events (outcome-events-fn world judged) makes of the live
+  world, `judged` being {:verdict .. :failure .. :job .. :work ..}, with
+  the actor filled in. A failed judgement still applies, with no verdict.
+  Returns `judged` with :events, the outcome's events as emitted."
+  [run actor]
+  (fn [job work outcome-events-fn]
+    (let [prepared (judges/prepare-job run @(:world run) job work)
+          judged (assoc (select-keys prepared [:verdict :failure]) :job job :work work)
+          emitted (judges/apply-job! run job work prepared
+                                     (fn [world]
+                                       (mark-started-alone run world (with-actor actor (outcome-events-fn world judged)))))]
+      (assoc judged :events emitted))))
+
+(defn services
+  "The engine's services for a call's :run: `query-services`, and
+  :judge-job (see `judge-job-service`)."
+  [run actor]
+  (assoc (query-services run actor) :judge-job (judge-job-service run actor)))
+
+(defn- run-adjudication
+  "The :adjudicate shorthand: the scenario's adjudicator for its task.
+  {:result verdict} or {:error text :failure reason}."
+  [run actor action args]
+  (let [task (:adjudicate action)
+        {:keys [verdict failure]} (judges/adjudicate run task @(:world run) actor args nil)]
+    (if failure
+      (do (run/emit! run [{:type :adjudication/failed :visible-to :system
+                           :data {:task task :caller actor :reason failure}}])
+          {:error (or (get-in run [:scenario :adjudicators task :failure-reply])
+                      "The enquiry failed; try again later.")
+           :failure failure})
+      {:result verdict})))
+
+(defn- run-bridge
+  "The :bridge shorthand: call it, recorded as a :bridge/called the caller
+  sees, its cost counted. {:result r} or {:error text}."
+  [run actor action args]
+  (let [bargs (bridge-args action @(:world run) actor args)
+        {:keys [result error cost]} (bridge/call (:scenario run) (:opts run) (run/bridge-ctx run) (:bridge action) bargs)]
+    (run/emit! run [{:type :bridge/called :actor actor :visible-to #{actor}
+                     :data {:bridge (:bridge action) :args bargs :result result :error error}}])
+    (run/record-bridge-cost! run actor (:bridge action) cost)
+    (if error {:error error} {:result result})))
+
+(defn- run-fn
+  "The call's :run: {:result r :events [..]}, or {:error text :failure
+  reason} when it throws (a failed enquiry, recorded as
+  :adjudication/failed)."
+  [run actor action args]
+  (try ((:run action) @(:world run) actor args (services run actor))
+       (catch Exception e
+         (run/emit! run [{:type :adjudication/failed :visible-to :system
+                          :data {:task (:name action) :caller actor :reason (ex-message e)}}])
+         {:error "The enquiry failed; try again later." :failure (ex-message e)})))
+
+(defn- carry-out!
+  "Carry out a checked, admitted call of `action` (one `a/for-call` made):
+  an :act's bridge request; its :run; for an old query (:query?) its :run
+  or the :adjudicate or :bridge shorthand, then its :on-result of a
+  result; else its :effect. Returns {:result r} or {:error text :failure
+  reason}, and :since, the count of the run's events its outcome starts
+  from: where the call began, or for an old query where its result was had."
+  [run actor action args]
+  (let [begun (count @(:events run))
+        query? (:query? action)
+        ran (cond (:run action) (run-fn run actor action args)
+                  (and query? (:adjudicate action)) (run-adjudication run actor action args)
+                  query? (run-bridge run actor action args))
+        since (if query? (count @(:events run)) begun)
+        result (:result ran)
+        events (cond
+                 (= :act (a/kind action)) (mark-started-alone run @(:world run) (bridge-request action @(:world run) actor args))
+                 (:error ran) []
+                 query? (when (and result (:on-result action))
+                          (with-actor actor ((:on-result action) @(:world run) actor args result)))
+                 (:run action) (mark-started-alone run @(:world run) (with-actor actor (:events ran)))
+                 :else (mark-started-alone run @(:world run) (a/effect-events action @(:world run) actor args)))]
+    (run/emit! run events)
+    (wake-after-moves! run events)
+    (assoc (select-keys ran [:result :error :failure]) :since since)))
+
+(defn- outcome-reply
+  "The call's tool reply from `world` after it: its :reply, given for a
+  :run `outcome` ({:result :events}), and for an old query its result
+  with the :events; else \"ok\" (free), \"done\" (final), the :act's
+  request, or a query's result as JSON."
+  [action world actor args {:keys [result events] :as outcome}]
+  (let [k (a/kind action)]
+    (cond
+      (= :act k) "requested; it will happen if the operator approves"
+      (:query? action) (if (and (:reply action) result)
+                         (reply-text (a/reply action world actor args (assoc result :events events)))
+                         (fmt/->json result))
+      (and (:reply action) (:run action)) (reply-text (a/reply action world actor args outcome))
+      (:reply action) (reply-text (a/reply action world actor args))
+      (= :final k) "done"
+      :else "ok")))
+
+(defn execute!
+  "Check `actor`'s call of `action` with `args` against the current world
+  (a/check, then its :admission) and carry it out. `policy` (default
+  :end-on-action) is the turn's occupation policy
+  (`apply-occupation-policy!`): a turn-ending call ends an interrupted
+  occupation as :turn-ending, any other as :action. `react` (fn [action
+  args result before], optional) has the people the action's :react
+  names answer a :run's result (manor.engine.ask/run-reactions!); the
+  post-commit observers see the call (judges/flush-observers!) before the
+  reactions and again after them.
+  Returns {:rejected reason} (a query's check: {:error reason}),
+  {:error text :failure reason} (a failed enquiry, with :reply when the
+  adjudicator has a :failure-reply), or {:ok true :reply text :ends? bool
+  :world world-after :result r :events [..]}: :events the run's events
+  from the outcome's start, :ends? whether the call ends the turn (a
+  :final or :act, or its :ends-turn? says so of a result)."
+  ([run actor action args] (execute! run actor action args nil))
+  ([run actor action args {:keys [policy react] :or {policy :end-on-action}}]
+   (let [action (a/for-call action @(:world run) actor args)
+         final? (a/ends-turn? action)]
+     (if-let [reason (a/check action @(:world run) actor args)]
+       (if (:query? action) {:error reason} {:rejected reason})
+       (if-let [reason (admitted run actor action args)]
+         {:rejected reason}
+         (let [_ (apply-occupation-policy! run actor policy (if final? :turn-ending :action) action)
+               {:keys [result error failure since]} (carry-out! run actor action args)
+               ;; a turn-ending :effect's reply is made before the observers see it, as it always was
+               early (when (and final? (not (:run action)) (not error))
+                       (outcome-reply action @(:world run) actor args {}))
+               _ (judges/flush-observers! run actor)
+               _ (when (and react (:react action) result)
+                   (react action args result since)
+                   (judges/flush-observers! run actor))
+               events (subvec @(:events run) since)
+               ends? (boolean (or final?
+                                  (and result (:ends-turn? action)
+                                       ((:ends-turn? action) @(:world run) actor args result events))))
+               world @(:world run)]
+           (when (and ends? (not final?))
+             (apply-occupation-policy! run actor policy :turn-ending action))
+           (if error
+             (cond-> {:error error :failure failure}
+               (and (:adjudicate action) (get-in run [:scenario :adjudicators (:adjudicate action) :failure-reply]))
+               (assoc :reply error))
+             {:ok true :world world :result result :events events :ends? ends?
+              :reply (or early (outcome-reply action world actor args {:result result :events events}))})))))))

@@ -73,7 +73,7 @@
 (deftest a-missing-material-is-refused-before-work-starts
   (let [missing "There is no sirloin here to roast; bring it here first."
         run (start (constantly {:tool :check-activity :args {:allowed false :reason missing}}) {})]
-    (is (= {:rejected missing} (resolve/resolve! run "ada" (action run :spend-time) {:doing "roasting the sirloin"})))
+    (is (= {:rejected missing} (resolve/execute! run "ada" (action run :spend-time) {:doing "roasting the sirloin"})))
     (is (empty? (jobs run)))
     (is (nil? (w/busy (e/world run) "ada")))
     (is (replayed? run))
@@ -86,7 +86,7 @@
     (e/emit! run [(occupation/interrupt (e/world run) "ada" "ben")])
     (let [busy (w/busy (e/world run) "ada")]
       (doseq [[name args] [[:spend-time {:doing errand}] [:work-on {:doing errand :items ["clock"]}]]]
-        (is (= {:rejected correction} (resolve/resolve! run "ada" (action run name) args)))
+        (is (= {:rejected correction} (resolve/execute! run "ada" (action run name) args)))
         (is (= busy (w/busy (e/world run) "ada")))))
     (is (= 2 @calls))
     (is (empty? (jobs run)))
@@ -97,7 +97,7 @@
 (deftest invalid-target-does-not-call-model
   (let [calls (atom 0)
         run (start (fn [_] (swap! calls inc) {:tool :check-activity :args {:allowed true}}) {})]
-    (is (:rejected (resolve/resolve! run "ada" (action run :spend-time)
+    (is (:rejected (resolve/execute! run "ada" (action run :spend-time)
                                     {:doing "polishing" :on ["basket"]})))
     (is (zero? @calls))
     (is (empty? (jobs run)))
@@ -107,7 +107,7 @@
   (doseq [checker [(fn [_] (throw (ex-info "provider failed" {})))
                    (constantly {:tool :check-activity :args {:allowed false}})]]
     (let [run (start checker {})]
-      (is (:rejected (resolve/resolve! run "ada" (action run :spend-time) {:doing "resting"})))
+      (is (:rejected (resolve/execute! run "ada" (action run :spend-time) {:doing "resting"})))
       (is (empty? (jobs run)))
       (is (nil? (w/busy (e/world run) "ada")))
       (is (some #(= :adjudication/failed (:type %)) (e/events run)))
@@ -141,7 +141,7 @@
   (let [calls (atom 0)
         run (start (fn [_] (swap! calls inc) {:tool :check-activity :args {:allowed true}}) {})
         capped (assoc-in run [:opts :max-cost] 0)]
-    (is (:rejected (resolve/resolve! capped "ada" (action run :spend-time) {:doing "resting"})))
+    (is (:rejected (resolve/execute! capped "ada" (action run :spend-time) {:doing "resting"})))
     (is (zero? @calls))
     (is (empty? (jobs run)))
     (e/stop-run run)))

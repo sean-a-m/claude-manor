@@ -552,7 +552,7 @@
 
 (deftest a-contact-who-dies-is-not-recommended-again
   (let [run (start {} {})
-        recommend! #(resolve/run-query! run "hale" (action run :recommend)
+        recommend! #(resolve/execute! run "hale" (action run :recommend)
                                         {:wanted "a cook wanting a place" :for "lord-claudeworth"})]
     (try
       @(e/place! run "hale" "carriage-sweep")
@@ -896,7 +896,7 @@
                                        :run-id (str (gensym "visits-pugh-"))})]
     (try
       (let [agents (count (:agents (e/world run)))
-            {:keys [reply error]} (resolve/run-query! run "mrs-bell" (action run :invite)
+            {:keys [reply error]} (resolve/execute! run "mrs-bell" (action run :invite)
                                                       {:by "post" :person "Pugh the architect" :date "1904-10-16"
                                                        :time "10:00" :stay "to talk about a new porch"})
             world (e/world run)]
@@ -910,7 +910,7 @@
 (deftest impossible-schedules-nothing
   (let [run (start {} {})
         before (count (e/events run))
-        {:keys [reply error]} (resolve/run-query! run "lord-claudeworth" (action run :invite)
+        {:keys [reply error]} (resolve/execute! run "lord-claudeworth" (action run :invite)
                                                   {:by "post" :person "Lord Claudeworth himself" :date "1904-10-16"
                                                    :time "10:00" :stay "to dine"})]
     (try
@@ -923,7 +923,7 @@
 
 (deftest a-judge-that-never-answers-well-fails-neutrally
   (let [run (start-with (with-judge cw/scenario (constantly {:tool :invitee :args {:existing "nobody"}})) {} {})
-        {:keys [error]} (resolve/run-query! run "lord-claudeworth" (action run :invite)
+        {:keys [error]} (resolve/execute! run "lord-claudeworth" (action run :invite)
                                             {:by "post" :person "Mrs Bell" :date "1904-10-16" :time "10:00" :stay "x"})]
     (try
       (is (= "The enquiry failed; try again later." error))
@@ -1137,7 +1137,7 @@
         @(e/afflict! run "captain-hart" {:faculty faculty :level :disabled})
         (is (some? (check run (e/world run) "captain-hart" :take-leave {})))
         @(e/afflict! run "captain-hart" {:faculty faculty :level (if (= faculty :movement) :impeded :normal)})
-        (is (nil? (:rejected (resolve/resolve! run "captain-hart" (action run :take-leave) {}))))
+        (is (nil? (:rejected (resolve/execute! run "captain-hart" (action run :take-leave) {}))))
         (is (= :ended (status (e/world run) "visit-1")))
         (is (= :away (:status (w/agent (e/world run) "captain-hart"))))
         (replay! run)
@@ -1190,7 +1190,7 @@
       (is (= #{"lord-claudeworth" "captain-hart"} (:visible-to (first (of-type run :visits/arrived)))))
       (is (nil? (get-in (e/world run) [:seen "hale" "captain-hart"])))
       @(e/afflict! run "captain-hart" {:faculty :sight :level :disabled})
-      (resolve/resolve! run "captain-hart" (action run :take-leave) {})
+      (resolve/execute! run "captain-hart" (action run :take-leave) {})
       (let [world (e/world run)
             view (prompt/agent-view (:scenario run) world "hale")]
         (is (= #{"lord-claudeworth" "captain-hart"} (:visible-to (last (of-type run :people/departed)))))

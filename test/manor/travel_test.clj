@@ -225,7 +225,7 @@
 (deftest a-party-travels-together
   (let [run (journey-run {:places {"wren" "yard"}})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "barn")
       (is (= "market" (where run "tull") (where run "wren")))
       (travel! run "tull" "barn")
@@ -238,7 +238,7 @@
                           :places {"wren" "yard"}
                           :records [{:id "market-chain" :places ["green" "market"] :name "Market chain" :desc "A chain."}]})]
     (try
-      (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+      (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
       (travel! run "tull" "market")
       (is (= "green" (where run "tull") (where run "wren")))
       (is (replays? run))

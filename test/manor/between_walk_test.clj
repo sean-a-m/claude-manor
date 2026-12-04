@@ -176,7 +176,7 @@
   (testing "further on: the walker and their party stand in the place before it"
     (let [run (walk-run {:stoppers [[:between "chamber-door"]] :places {"tull" "passage"}})]
       (try
-        (is (:ok (resolve/resolve! run "wren" (action run :follow) {:who "tull"})))
+        (is (:ok (resolve/execute! run "wren" (action run :follow) {:who "tull"})))
         (let [reply (walk! run "tull" "chamber")
               [stopped] (of-type run :traversal/stopped)]
           (is (= ["hall" "hall"] (map #(where run %) ["tull" "wren"])))

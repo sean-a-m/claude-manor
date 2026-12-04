@@ -10,6 +10,7 @@
             [manor.engine :as e]
             [manor.engine.resolve :as resolve]
             [manor.engine.turn :as turn]
+            [manor.features.post :as post]
             [manor.io.llm :as llm]
             [manor.io.store :as store]
             [manor.core.worldfile :as wf]
@@ -49,7 +50,7 @@
     run))
 
 (defn- action [run tool] (get (a/by-name (:actions run)) (name tool)))
-(defn- query! [run actor tool args] (resolve/run-query! run actor (action run tool) args))
+(defn- query! [run actor tool args] (resolve/execute! run actor (action run tool) args))
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- item [run id] (items/item (e/world run) id))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
@@ -163,7 +164,8 @@
       (try
         (is (string? (a/check (action run :put-down) (e/world run) "ada" {:item "ada-basket" :amount "two apples"})))
         (is (string? (:error (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
-        (is (string? (:error (query! run "ada" :dispatch {:item "ada-basket" :to "ben" :amount "two apples"}))))
+        ;; hamlet offers no dispatch, so post's own action is called
+        (is (string? (:error (resolve/execute! run "ada" post/action {:item "ada-basket" :to "ben" :amount "two apples"}))))
         (is (= "ada" (:custodian (item run "ada-basket"))))
         (is (= "6 × one" (get-in (item run "apples") [:aspects :amount])))
         (finally (e/stop-run run))))))

@@ -32,10 +32,26 @@
      :hint    \"Ends your line.\"            ; optional: replaces the kind's hint
                                             ; in the tool description
 
-     ;; :free actions, optional; a :final one's is its reply on a sequential turn
-     :reply   (fn [world actor args]) => data ; the tool result instead of \"ok\":
-                                            ; a string as is, else JSON; `world`
-                                            ; is the world after the effect
+     ;; any action, optional: what it does through the engine's services
+     ;; (a bridge, an adjudicator, the decision model, the scene judge),
+     ;; instead of an :effect. The engine emits the returned :events (actor
+     ;; filled in); services may emit their own records while it runs. A
+     ;; thrown exception is a failed enquiry: an :adjudication/failed system
+     ;; event, and the reply \"error: The enquiry failed; try again later.\"
+     :run (fn [world actor args services]) => {:events [...] :result any}
+     ;; services (manor.engine.resolve/services): :bridge (fn [bridge-id args]),
+     ;; :adjudicate (fn [task-id args]), :decide (fn [who state questions ctx])
+     ;; => checked answers, :recent (fn []), :events (fn []), and :judge-job
+     ;; (fn [job work outcome-events-fn]) => {:verdict .. :failure .. :job ..
+     ;; :work .. :events emitted}: the scene judge judges the job and its
+     ;; outcome, (outcome-events-fn world judged), is applied at once
+
+     ;; optional: the tool result instead of \"ok\" (free) or \"done\" (final):
+     ;; a string as is, else JSON; `world` is the world after the call
+     :reply   (fn [world actor args]) => data            ; an :effect action
+     ;; an action with :run: `outcome` is {:result r :events [stamped
+     ;; events emitted since the call began]}
+     ;; :reply (fn [world actor args outcome]) => data
 
      ;; :query actions may also supply a reply after :on-result
      ;; :reply (fn [world actor args result]) => data
@@ -76,12 +92,13 @@
      ;; round of answers until it gives none (manor.engine.ask/run-reactions!)
      :react (fn [world actor args result events]) => [askings] or nil
 
-     ;; a query only, optional: does this call end the turn, as a final
-     ;; would? Asked once its :on-result is applied and everyone named by
+     ;; any action, optional: does this call end the turn, as a final
+     ;; would? Asked once its result is applied and everyone named by
      ;; :react has answered; `events` are the run's events since the result
      ;; was applied. The call is then in the turn's :finals
-     ;; (manor.engine.turn/handle-call). Give the action :kind :final so it
-     ;; is named among the turn-ending tools.
+     ;; (manor.engine.turn/handle-call). :kind :final and :act always end
+     ;; it. Give the action :kind :final so it is named among the
+     ;; turn-ending tools.
      :ends-turn? (fn [world actor args result events]) => bool
 
   Kinds:
@@ -113,6 +130,25 @@
   ([action] (or (:kind action) :final))
   ([action world actor args]
    (if-let [f (:kind-for action)] (f (knowledge/world-for world actor) actor args) (kind action))))
+
+;; PHASE-3C-2: remove `for-call` once every action is in the new form
+;; (:run instead of :kind :query, :query-fn and :kind-for).
+(defn for-call
+  "`action` as its call by `actor` with `args` is carried out
+  (manor.engine.resolve/execute!): its :kind-for resolved to the call's
+  :kind; a query call made :free and marked :query? (the turn keeps its
+  replies), its :query-fn made a :run giving {:result ..} (its :on-result
+  is applied by the engine, as for the :bridge and :adjudicate shorthand,
+  which a query without :query-fn uses instead of any :run it carries)."
+  [action world actor args]
+  (let [k (kind action world actor args)
+        action (assoc (dissoc action :kind-for) :kind k)]
+    (if (= :query k)
+      (let [query-fn (:query-fn action)]
+        (cond-> (assoc action :kind :free :query? true)
+          query-fn (assoc :run (fn [world actor args services] {:result (query-fn world actor args services)}))
+          (not query-fn) (dissoc :run)))
+      action)))
 
 (defn ends-turn?
   "Does `action` end the turn, or with `world`, `actor` and `args`, that

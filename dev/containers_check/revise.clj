@@ -59,7 +59,7 @@
   prints the reply and the check's request and answer."
   [r actor args]
   (show "spend-time" args)
-  (show "reply" (select-keys (resolve/resolve! r actor (action r :spend-time) args) [:ok :rejected]))
+  (show "reply" (select-keys (resolve/execute! r actor (action r :spend-time) args) [:ok :rejected]))
   (show "job begun?" (boolean (seq (items/jobs (e/world r)))))
   (cc/print-calls r ["adjudicator/items/activity-check"] true))
 

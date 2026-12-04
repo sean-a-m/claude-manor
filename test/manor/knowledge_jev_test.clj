@@ -57,7 +57,7 @@
                                opts))))
 
 (defn- try! [run actor action args]
-  (resolve/resolve! run actor (run/action-named run action) args))
+  (resolve/execute! run actor (run/action-named run action) args))
 
 (defn- learned
   "The {agent subject} pairs learned from talk since the start (events
@@ -365,7 +365,7 @@
     (try
       @(e/place! run "tom" "library")
       (let [from (count (e/events run))]
-        (is (:reply (resolve/run-query! run "tom" (run/action-named run :read) {:item "lamp"})))
+        (is (:reply (resolve/execute! run "tom" (run/action-named run :read) {:item "lamp"})))
         (is (= 1 (count @seen)))
         (is (contains? (learned run from) ["tom" hole])))
       (finally (e/stop-run run)))))

@@ -7,7 +7,6 @@
             [manor.engine.models :as models]
             [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
-            [manor.format :as fmt]
             [manor.knowledge :as knowledge]
             [manor.prompts :as prompts]))
 
@@ -69,22 +68,15 @@
   [st action]
   (cond-> st (:per-turn action) (update-in [:uses (a/limit-key action)] (fnil inc 0))))
 
-(defn- query-ends-turn?
-  "Did this query call of `action` end the turn (its :ends-turn?, given
-  the world after it, its result and the run's events since it was
-  applied, `response`'s :events)?"
-  [run agent-id action args {:keys [result events]}]
-  (when-let [f (:ends-turn? action)]
-    (boolean (f @(:world run) agent-id args result events))))
-
 (defn handle-call
-  "Process one tool call within a turn. A turn-ending action is applied at
-  once (resolve/resolve!) and ends the turn. `converse` (fn [action args])
+  "Process one tool call within a turn. A call other than a conversation
+  or an :ask is carried out at once (resolve/execute!); a turn-ending one
+  ends the turn. `converse` (fn [action args])
   runs a conversation (manor.engine.talk/run-conversation!); it's needed
   only where a conversation is offered. `ask` (fn [action args]) puts an
   :ask action to the people it asks (manor.engine.ask/run-ask!). `react`
   (fn [action args result before]) has the people a query's :react names
-  answer its result (manor.engine.ask/run-reactions!); without it, or
+  answer its result (manor.engine.ask/run-reactions!), as execute! takes it; without it, or
   where the mode allows no :react handoff, nobody reacts. `mode` (a key of
   `modes`, by default :turn) is the kind of turn: its :occupation-policy says what each
   accepted call does to an interrupted occupation. A query whose
@@ -106,15 +98,6 @@
           spent (reply st (str "rejected: " spent))
           :else
           (case (a/kind action @(:world run) agent-id args)
-            :free
-            (let [{:keys [rejected world]} (resolve/resolve! run agent-id action args policy)]
-              (-> st
-                  (update :used conj name)
-                  (cond-> (not rejected) (use-up action))
-                  (reply (if rejected
-                           (str "rejected: " rejected)
-                           (resolve/free-reply action world agent-id args)))))
-
             (:converse :ask)
             (let [run-it (if (= :ask (a/kind action @(:world run) agent-id args)) ask converse)
                   {:keys [rejected summary]} (run-it action args)]
@@ -123,31 +106,24 @@
                   (cond-> (not rejected) (use-up action))
                   (reply (if rejected (str "rejected: " rejected) summary))))
 
-            :query
-            (let [{:keys [result error] :as response} (resolve/run-query! run agent-id action args policy
-                                                                           (when (and react (:react action) (:react handoffs))
-                                                                             (fn [result before] (react action args result before))))
-                  ends? (and result (query-ends-turn? run agent-id action args response))]
-              (when ends? (resolve/apply-occupation-policy! run agent-id policy :turn-ending action))
-              (-> st
-                  (update :used conj name)
-                  (cond-> (or (not error) (:reply response)) (use-up action))
-                  (reply (or (:reply response) (if error (str "error: " error) (fmt/->json result))))
-                  (cond-> ends? (-> (update :finals conj {:action action :args args})
-                                    (assoc :done? true)))))
-
-            (:final :act)
-            (let [{:keys [rejected] judged :reply} (resolve/resolve! run agent-id action args policy)]
-              (if rejected
-                (reply st (str "rejected: " rejected))
+            (let [final? (a/ends-turn? action @(:world run) agent-id args)
+                  {:keys [rejected error ends?] :as response}
+                  (resolve/execute! run agent-id action args
+                                    {:policy policy
+                                     :react (when (and react (:react handoffs))
+                                              (fn [action args result before] (react action args result before)))})]
+              (cond
+                ;; a rejected turn-ending call isn't counted among those used
+                (and rejected final?) (reply st (str "rejected: " rejected))
+                :else
                 (-> st
-                    (use-up action)
-                    (update :finals conj {:action action :args args})
                     (update :used conj name)
-                    (reply (cond (= :act (a/kind action)) "requested; it will happen if the operator approves"
-                                 judged judged
-                                 :else "done"))
-                    (assoc :done? true))))))))))
+                    (cond-> (or (not (or rejected error)) (:reply response)) (use-up action))
+                    (reply (cond rejected (str "rejected: " rejected)
+                                 (:reply response) (:reply response)
+                                 :else (str "error: " error)))
+                    (cond-> ends? (-> (update :finals conj {:action action :args args})
+                                      (assoc :done? true))))))))))))
 
 (defn human-calls
   "A human seat's turn or speaking turn: wait for `act!` input and handle

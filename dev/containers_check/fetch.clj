@@ -102,7 +102,7 @@
   an hour roasting the sirloin on the range: through the engine's activity
   check, as a turn would. The job is judged by the next round's start."
   [r]
-  (let [res (resolve/resolve! r cook (action r :spend-time)
+  (let [res (resolve/execute! r cook (action r :spend-time)
                               {:doing "roasting the sirloin for tonight's dinner" :on ["kitchen-range"] :hours 0.5})]
     (show "spend-time" (select-keys res [:ok :rejected]))))
 

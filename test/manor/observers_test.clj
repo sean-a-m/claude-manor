@@ -79,7 +79,7 @@
       (testing "a run's starting events are never observed"
         (is (= (count (e/events run)) @(:observed-through run))))
       @(e/place! run "tom" "library")
-      (is (:ok (resolve/resolve! run "tom" (run/action-named run :spend-time) {:doing "dusting the shelves" :hours 0.5})))
+      (is (:ok (resolve/execute! run "tom" (run/action-named run :spend-time) {:doing "dusting the shelves" :hours 0.5})))
       (let [from (count (e/events run))]
         (observing seen #(round/run-round! run))
         (is (some #(= :item/work-done (:type %)) (subvec (e/events run) from)) "the job ended this round")

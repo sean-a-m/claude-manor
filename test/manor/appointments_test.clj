@@ -40,7 +40,7 @@
                                 :run-id (str (gensym "appointments-"))})))))
 
 (defn- action [run name] (first (filter #(= name (:name %)) (:actions run))))
-(defn- act! [run actor name args] (resolve/resolve! run actor (action run name) args))
+(defn- act! [run actor name args] (resolve/execute! run actor (action run name) args))
 (defn- replayed? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- tools [run world id]
   (set (map :name (a/for-role (:actions run) (:role (w/agent world id)) (positions/capabilities world id)))))

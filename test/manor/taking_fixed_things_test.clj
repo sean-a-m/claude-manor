@@ -63,7 +63,7 @@
                          10 java.util.concurrent.TimeUnit/SECONDS)))
 
 (defn- act! [run actor tool args]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) tool) args))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) tool) args))
 
 (defn- it [run id] (items/item (e/world run) id))
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))

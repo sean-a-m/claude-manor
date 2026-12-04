@@ -39,7 +39,7 @@
     run))
 
 (defn- action [run] (get (a/by-name (:actions run)) "find"))
-(defn- query! [run what] (resolve/run-query! run "ada" (action run) {:what what}))
+(defn- query! [run what] (resolve/execute! run "ada" (action run) {:what what}))
 (defn- response [args] {:tool-calls [{:id "f1" :name "finder" :arguments args}]})
 (defn- check [world args]
   ((:check (item-find/finder-request world "ada" {:what "mustard"})) (response args)))
@@ -92,7 +92,7 @@
           (is (= {:cleanliness "wiped"} (:aspects (items/item world "hooks")))))
         (is (= "Ada looks for the goose and finds the goose here. (Game hooks: no longer state)." (n/describe event (n/names world))))
         (testing "a following take gives it to the searcher"
-          (is (:ok (resolve/resolve! run "ada" (get (a/by-name (:actions run)) "take") {:item "goose"})))
+          (is (:ok (resolve/execute! run "ada" (get (a/by-name (:actions run)) "take") {:item "goose"})))
           (is (= "ada" (:custodian (items/item (e/world run) "goose")))))
         (is (= (e/world run) (w/replay (store/read-events (:dir run))))))
       (finally (e/stop-run run)))))
@@ -640,7 +640,7 @@
     run))
 
 (defn- take! [run actor id]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) "take") {:item id}))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) "take") {:item id}))
 
 (defn- found-event [run] (last (filter #(= :item/found (:type %)) (e/events run))))
 

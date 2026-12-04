@@ -29,7 +29,7 @@
     run))
 
 (defn- act! [run actor tool args]
-  (resolve/resolve! run actor (get (a/by-name (:actions run)) tool) args))
+  (resolve/execute! run actor (get (a/by-name (:actions run)) tool) args))
 
 (defn- where [run id] (get-in (e/world run) [:agents id :location]))
 

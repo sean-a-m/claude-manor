@@ -369,7 +369,7 @@
                        :places {"pugh" "staircase" "lady-claudeworth" "secretarys-room"}
                        :doing {"pugh" "keeping the stairs"}})]
     (try
-      (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+      (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
       (walk-call run "study")
       (is (= "staircase" (space/location-of (e/world run) "hale")))
       (is (= "staircase" (space/location-of (e/world run) "lady-claudeworth")))
@@ -461,7 +461,7 @@
                          :places {"lord-claudeworth" "secretarys-room" "lady-claudeworth" "secretarys-room"}
                          :doing {"lord-claudeworth" "keeping the door"}})]
       (try
-        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
         (walk-call run "study")
         (is (= ["secretarys-room" "secretarys-room"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
         (is (empty? (of-type run :agent/moved)))
@@ -472,7 +472,7 @@
                          :places {"pugh" "study" "lady-claudeworth" "secretarys-room"}
                          :doing {"pugh" "keeping the study closed"}})]
       (try
-        (is (:ok (resolve/resolve! run "lady-claudeworth" (action run :follow) {:who "hale"})))
+        (is (:ok (resolve/execute! run "lady-claudeworth" (action run :follow) {:who "hale"})))
         (walk-call run "study")
         (is (= ["study" "study"] (map #(space/location-of (e/world run) %) ["hale" "lady-claudeworth"])))
         (is (contains? (:visible-to (first (of-type run :traversal/stopped))) "lady-claudeworth"))

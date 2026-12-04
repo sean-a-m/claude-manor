@@ -16,6 +16,7 @@
   approval (send-letter) and world systems."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.io.bridge :as bridge]
             [manor.core.space :as space]
@@ -372,7 +373,7 @@
               [{:type :village/granted :data {:to to :coins coins} :visible-to :all}])}
 
    {:name :check-forecast
-    :kind :query
+    :kind :free :hint a/query-hint
     :doc "Check the weather forecast for the next three days."
     :bridge :open-meteo/daily
     :bridge-args (fn [world _ _]

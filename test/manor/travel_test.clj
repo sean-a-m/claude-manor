@@ -71,7 +71,7 @@
 (defn- of-type [run t] (filter #(= t (:type %)) (e/events run)))
 (defn- replays? [run] (= (e/world run) (w/replay (store/read-events (:dir run)))))
 (defn- where [run id] (space/location-of (e/world run) id))
-(defn- kind [run actor to] (a/kind (action run :travel) (e/world run) actor {:to to}))
+(defn- kind [run _actor _to] (a/kind (action run :travel)))
 (defn- waypoints [run id] (map :data (filter #(= id (:actor %)) (of-type run :travel/waypoint))))
 
 (defn- view-here [reply]

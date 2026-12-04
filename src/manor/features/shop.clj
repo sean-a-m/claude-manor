@@ -563,7 +563,7 @@
     (items/items-where world #(and (= here (get-in % [:waiting :at])) (items/waiting? world %)))))
 
 (def actions
-  [{:name :quote-goods :kind :query :roles :all
+  [{:name :quote-goods :kind :free :hint a/query-hint :roles :all
     :doc (prompts/doc "docs/shop/quote-goods.md" {:max-lines max-lines})
     :args [:map [:for :string]
            [:goods [:vector {:min 1 :max max-lines}
@@ -576,7 +576,7 @@
            [:hand-over [:enum "take" "leave"]]
            [:from {:optional true} [:enum "household" "own"]]]
     :valid? buy-reason :effect buy-events :reply buy-reply}
-   {:name :send-up :kind :query :roles :all :needs :shop-clerk
+   {:name :send-up :kind :free :hint a/query-hint :roles :all :needs :shop-clerk
     :doc (prompts/doc "docs/shop/send-up.md" {:max-lines max-lines :send-up-max-hours deliveries/send-up-max-hours})
     :args [:map
            [:items {:optional true} [:vector {:min 1 :max max-lines} :string]]

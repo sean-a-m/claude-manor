@@ -22,15 +22,15 @@
             [manor.world :as w]))
 
 (defn- once-per-line
-  "A query tool on a line is used at most once there, unless it has a
-  stricter limit of its own."
+  "A tool on a line that calls out (a/calls-out?) is used at most once
+  there, unless it has a stricter limit of its own."
   [action]
-  (cond-> action (and (= :query (a/kind action)) (nil? (:per-turn action))) (assoc :per-turn 1)))
+  (cond-> action (and (a/calls-out? action) (nil? (:per-turn action))) (assoc :per-turn 1)))
 
 (defn- extra-speaking-actions
   "Scenario tools for this line: only available ones a speaking turn
   offers (turn/offers?) that don't end the turn, never replacements for
-  the conversation's tools or note; each query at most once."
+  the conversation's tools or note; each that calls out at most once."
   [scenario world speaker conv]
   (let [extras (->> ((:speaking-actions scenario (constantly [])) world speaker conv)
                     (filter #(and (turn/offers? :speaking %) (not (a/ends-turn? %))))

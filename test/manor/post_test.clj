@@ -98,7 +98,7 @@
             (is (not (post/can-dispatch? after "mrs-bell")) "nothing left to send")
             (is (= (str "Mrs Bell sends off the Envelope: " (fate after "Mrs Hale, Dudley") ".") (n/describe ev names)))
             (is (= (prompts/render after "docs/post/reply.md" {:to "Mrs Hale, Dudley"})
-                   ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"})))
+                   ((:reply spec) after "mrs-bell" {:to "Mrs Hale, Dudley"} {})))
             (is (= after (w/replay (store/read-events (:dir run)))) "replay"))))
       (testing "the rules say how posting works"
         (is (str/includes? (rules/rules (e/world run)) (prompts/render (e/world run) "rules/sections/post.md" {}))))

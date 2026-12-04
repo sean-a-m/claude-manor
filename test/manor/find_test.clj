@@ -346,7 +346,7 @@
         (is (not-any? #(#{:item/found :item/not-found} (:type %)) (e/events run)))
         (doseq [raw [{:what ""} {:what (apply str (repeat 61 "x"))} {}]]
           (is (:error (a/decode-args (action run) raw))))
-        (is (= :query (:kind (action run))))
+        (is (= :free (:kind (action run))))
         (is (= 1 (:per-turn (action run))))
         (let [world (-> (e/world run)
                         (assoc-in [:agents "ada" :travel] {:to "porch"})

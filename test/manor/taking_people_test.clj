@@ -143,14 +143,15 @@
       (testing "put-down lets go of someone taken, judged and ending the turn; of a thing, it stays free"
         @(e/place! run "slade" "dining-room")
         (act! run "will" "take-hold" {:of ["slade"] :doing "seizing him again"})
-        (let [put-down (get (a/by-name (:actions run)) "put-down")]
-          (is (= :final (a/kind put-down (e/world run) "slade" {:item "slade"})))
-          (is (= :free (a/kind put-down (e/world run) "slade" {:item "jewel-case"}))))
         (let [letting-go (phrase run "letting-go" "slade" "will" "will")]
-          (is (str/includes? (:reply (act! run "will" "put-down" {:item "slade"})) letting-go))
+          (let [{:keys [reply ends?]} (act! run "will" "put-down" {:item "slade"})]
+            (is (str/includes? reply letting-go))
+            (is ends?))
           (is (not (custody/taken? (e/world run) "slade")))
           (is (= letting-go (get-in (last (of-type run :person/acted-on)) [:data :doing]))))
-        (is (:ok (act! run "slade" "put-down" {:item "sack"})))
+        (let [{:keys [ok ends?]} (act! run "slade" "put-down" {:item "sack"})]
+          (is ok)
+          (is (not ends?)))
         (is (= "dining-room" (:place (items/item (e/world run) "sack")))))
       (testing "someone not taken isn't put down: a follower stops with follow-stop"
         (is (:ok (act! run "ivy" "follow" {:who "will"})))

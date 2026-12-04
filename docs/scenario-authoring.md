@@ -1511,8 +1511,8 @@ names old lines, and `fresh-id` never gives an old id out again. Old runs are no
 - **Moving part of a thing** (`manor.judging.portion`, docs/archived/quantity-split-design.md):
   `give`, `take`, `put-in`, `put-down` and `dispatch` take an optional freeform `amount` (at most
   40 characters, `items/max-amount`: "one", "half", "a dozen eggs"). Without it they are as
-  above. With it the call is a `:query` (`:kind-for`; a refusal
-  by `:valid?` then replies "error: …"), put to the portion judge (`:items/portion`, registered
+  above. With it the call (still free, its `:run`; a refusal by `:valid?` replies
+  "rejected: …") is put to the portion judge (`:items/portion`, registered
   in every world with items, on `:judge-model`; templates `judges/portion.md` and
   `judges/tools/portion.md`). It sees only the thing (name, desc, aspects) or, for a container
   named as `item`, the container (name, `stock`, `lacking`, direct contents by id, name and

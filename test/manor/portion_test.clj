@@ -163,9 +163,9 @@
     (let [run (start basket {:llm-impl never})]
       (try
         (is (string? (a/check (action run :put-down) (e/world run) "ada" {:item "ada-basket" :amount "two apples"})))
-        (is (string? (:error (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
+        (is (string? (:rejected (query! run "ada" :put-down {:item "ada-basket" :amount "two apples"}))))
         ;; hamlet offers no dispatch, so post's own action is called
-        (is (string? (:error (resolve/execute! run "ada" post/action {:item "ada-basket" :to "ben" :amount "two apples"}))))
+        (is (string? (:rejected (resolve/execute! run "ada" post/action {:item "ada-basket" :to "ben" :amount "two apples"}))))
         (is (= "ada" (:custodian (item run "ada-basket"))))
         (is (= "6 × one" (get-in (item run "apples") [:aspects :amount])))
         (finally (e/stop-run run))))))
@@ -208,8 +208,8 @@
           "a thing is checked by the action's own :valid?")
       (testing "a blank amount is refused before any call"
         (is (string? (check :give {:item "character" :to "ben" :amount "  "}))))
-      (testing "through the query, an error and no call"
-        (is (= {:error "the Box holds nothing"} (select-keys (query! run "ada" :take {:item "empty-box" :amount "one"}) [:error]))))
+      (testing "through the call, rejected and no call"
+        (is (= {:rejected "the Box holds nothing"} (select-keys (query! run "ada" :take {:item "empty-box" :amount "one"}) [:rejected]))))
       (finally (e/stop-run run)))))
 
 ;; ---------------------------------------------------------------------------
@@ -383,17 +383,16 @@
         world (e/world run)
         give (action run :give)]
     (try
-      (testing "free without an amount, a query with one; put-down letting go stays final"
-        (is (= :free (a/kind give world "ada" {:item (:id geese) :to "ben"})))
-        (is (= :query (a/kind give world "ada" {:item (:id geese) :to "ben" :amount "one"})))
-        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben"})))
-        (is (= :final (a/kind (action run :put-down) world "ada" {:item "ben" :amount "half"})))
-        (is (= :free (a/kind (action run :put-down) world "ada" {:item (:id geese)}))))
-      (testing "a refused move with an amount replies error:"
+      (testing "free with or without an amount"
+        (is (= :free (a/kind give)))
+        (is (= :free (a/kind (action run :put-down)))))
+      (testing "an amount on a call letting go of someone is refused"
+        (is (some? (a/check (action run :put-down) world "ada" {:item "ben" :amount "half"}))))
+      (testing "a refused move with an amount replies rejected:"
         (let [by-name (a/by-name (:actions run))
               st (turn/handle-call run "ada" by-name {} {:finals [] :used [] :replies []}
                                    {:id "g" :name "give" :arguments {:item "clock" :to "ben" :amount "half"}})]
-          (is (= "error: the Grandfather clock is moved whole; leave out amount" (:content (last (:replies st)))))
+          (is (= "rejected: the Grandfather clock is moved whole; leave out amount" (:content (last (:replies st)))))
           (is (= "ada" (:custodian (item run (:id geese)))))))
       (finally (e/stop-run run)))))
 
@@ -434,7 +433,6 @@
   (let [run (start (cons geese basket))]
     (try
       (testing "put-down with an amount sets down only the part, free and still Ada's turn"
-        (is (= :query (a/kind (action run :put-down) (e/world run) "ada" {:item (:id geese) :amount "one"})))
         (query! run "ada" :put-down {:item (:id geese) :amount "one"})
         (is (= {:place "hall" :aspects {:amount "one" :state "fresh"}}
                (select-keys (item run "fat-goose-plucked-and-trussed-2") [:place :aspects])))

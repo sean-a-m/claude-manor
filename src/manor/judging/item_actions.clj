@@ -4,6 +4,7 @@
   decides within the turn. `look` and `open` change nothing: they only
   reply."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.between :as between]
             [manor.core.custody :as custody]
@@ -469,12 +470,11 @@
 (def plain-put-down
   "Putting down something carried, free; or, naming a person you have
   taken or a fixed thing you have (manor.core.custody), letting go of
-  them or setting it down, judged as an act (its :kind-for makes that call
-  final, and the work judge's `moved` frees them or sets it down, still
-  fixed, or not)."
+  them or setting it down, judged as an act (that call ends the turn,
+  :ends-turn?, and the work judge's `moved` frees them or sets it down,
+  still fixed, or not)."
   {:name :put-down
    :kind :free
-   :kind-for (fn [world _ args] (if (letting-go? world args) :final :free))
    :hint (prompts/doc "docs/hints/put-down.md")
    :doc (prompts/doc "docs/items/put-down.md" {:advised-doing items/advised-doing})
    :args [:map [:item :string]
@@ -487,10 +487,10 @@
             (if (letting-go? world args)
               (judged world actor args services)
               {:events (put-down-effect world actor args)})))
-   :reply (fn
-            ([_ _ _] "ok")
-            ([world actor args {:keys [result] :as outcome}]
-             (if result (act-on-reply world actor args outcome) "ok")))})
+   ;; the judged letting-go, the one call with a result, ends the turn
+   :ends-turn? (fn [_ _ _ result _] (some? result))
+   :reply (fn [world actor args {:keys [result] :as outcome}]
+            (if result (act-on-reply world actor args outcome) "ok"))})
 
 (declare find-events find-reply)
 
@@ -502,14 +502,16 @@
   ([{:keys [act-on? fixed-hint]}]
    (cond->
     [{:name :find
-      :kind :query :per-turn 1
+      :kind :free :hint a/query-hint :per-turn 1
       :doc (prompts/doc "docs/items/find.md")
       :args [:map [:what [:string {:min 1 :max 60}]]]
       :available? (fn [world actor] (some? (space/location-of world actor)))
       :valid? (fn [world actor _]
                 (when-not (space/location-of world actor)
                   "you can't find things while travelling"))
-      :adjudicate :items/find :on-result item-find/find-events :reply item-find/find-reply}
+      :adjudicate :items/find :on-result item-find/find-events
+      :reply (fn [world actor args {:keys [result events]}]
+               (item-find/find-reply world actor args (assoc result :events events)))}
 
      {:name :look
       :kind :free

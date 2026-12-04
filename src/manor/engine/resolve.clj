@@ -130,7 +130,9 @@
                    (let [{:keys [verdict failure]}
                          (judges/adjudicate run task @(:world run) actor args
                                             {:before-call budget!})]
-                     (when failure (throw (ex-info failure {})))
+                     (when failure
+                       (throw (ex-info failure {:task task
+                                                :failure-reply (get-in run [:scenario :adjudicators task :failure-reply])})))
                      verdict))
      :decide (fn [who state questions ctx]
                (budget!)
@@ -162,20 +164,27 @@
   [run actor]
   (assoc (query-services run actor) :judge-job (judge-job-service run actor)))
 
+(defn- shorthand?
+  "Does `action` call out through the :adjudicate or :bridge shorthand
+  within the turn (an :act's :bridge waits for approval instead)?"
+  [action]
+  (and (not (:run action)) (not= :act (a/kind action))
+       (or (some? (:adjudicate action)) (some? (:bridge action)))))
+
 (defn- run-adjudication
   "The :adjudicate shorthand: the scenario's adjudicator for its task.
-  {:result verdict} or {:error text :failure reason}."
+  {:result verdict} or {:error text :failure reason}, with :failure-reply?
+  when the text is the adjudicator's :failure-reply."
   [run actor action args]
   (let [task (:adjudicate action)
         {:keys [verdict failure]} (judges/adjudicate run task @(:world run) actor args nil)]
     (if failure
-      (do (run/emit! run [{:type :adjudication/failed :visible-to :system
-                           :data {:task task :caller actor :reason failure}}])
-          {:error (or (get-in run [:scenario :adjudicators task :failure-reply])
-                      "The enquiry failed; try again later.")
-           :failure failure})
+      (let [failure-reply (get-in run [:scenario :adjudicators task :failure-reply])]
+        (run/emit! run [{:type :adjudication/failed :visible-to :system
+                         :data {:task task :caller actor :reason failure}}])
+        {:error (or failure-reply "The enquiry failed; try again later.")
+         :failure failure :failure-reply? (some? failure-reply)})
       {:result verdict})))
-
 (defn- run-bridge
   "The :bridge shorthand: call it, recorded as a :bridge/called the caller
   sees, its cost counted. {:result r} or {:error text}."
@@ -190,55 +199,57 @@
 (defn- run-fn
   "The call's :run: {:result r :events [..]}, or {:error text :failure
   reason} when it throws (a failed enquiry, recorded as
-  :adjudication/failed)."
+  :adjudication/failed; the text is the adjudicator's :failure-reply, with
+  :failure-reply?, when an :adjudicate service call failed)."
   [run actor action args]
   (try ((:run action) @(:world run) actor args (services run actor))
        (catch Exception e
-         (run/emit! run [{:type :adjudication/failed :visible-to :system
-                          :data {:task (:name action) :caller actor :reason (ex-message e)}}])
-         {:error "The enquiry failed; try again later." :failure (ex-message e)})))
+         (let [{:keys [task failure-reply]} (ex-data e)]
+           (run/emit! run [{:type :adjudication/failed :visible-to :system
+                            :data {:task (or task (:name action)) :caller actor :reason (ex-message e)}}])
+           {:error (or failure-reply "The enquiry failed; try again later.")
+            :failure (ex-message e) :failure-reply? (some? failure-reply)}))))
 
 (defn- carry-out!
-  "Carry out a checked, admitted call of `action` (one `a/for-call` made):
-  an :act's bridge request; its :run; for an old query (:query?) its :run
-  or the :adjudicate or :bridge shorthand, then its :on-result of a
-  result; else its :effect. Returns {:result r} or {:error text :failure
-  reason}, and :since, the count of the run's events its outcome starts
-  from: where the call began, or for an old query where its result was had."
+  "Carry out a checked, admitted call of `action`: an :act's bridge
+  request; its :run; the :adjudicate or :bridge shorthand (`shorthand?`),
+  then its :on-result of a result; else its :effect. Returns {:result r}
+  or {:error text :failure reason :failure-reply? bool}, and :since, the
+  count of the run's events its outcome starts from: where the call began,
+  or for the shorthand where its result was had (its :on-result events)."
   [run actor action args]
   (let [begun (count @(:events run))
-        query? (:query? action)
+        shorthand (shorthand? action)
         ran (cond (:run action) (run-fn run actor action args)
-                  (and query? (:adjudicate action)) (run-adjudication run actor action args)
-                  query? (run-bridge run actor action args))
-        since (if query? (count @(:events run)) begun)
+                  (and shorthand (:adjudicate action)) (run-adjudication run actor action args)
+                  shorthand (run-bridge run actor action args))
+        since (if shorthand (count @(:events run)) begun)
         result (:result ran)
         events (cond
                  (= :act (a/kind action)) (mark-started-alone run @(:world run) (bridge-request action @(:world run) actor args))
                  (:error ran) []
-                 query? (when (and result (:on-result action))
-                          (with-actor actor ((:on-result action) @(:world run) actor args result)))
+                 shorthand (when (and result (:on-result action))
+                             (with-actor actor ((:on-result action) @(:world run) actor args result)))
                  (:run action) (mark-started-alone run @(:world run) (with-actor actor (:events ran)))
                  :else (mark-started-alone run @(:world run) (a/effect-events action @(:world run) actor args)))]
     (run/emit! run events)
     (wake-after-moves! run events)
-    (assoc (select-keys ran [:result :error :failure]) :since since)))
+    (assoc (select-keys ran [:result :error :failure :failure-reply?]) :since since)))
 
 (defn- outcome-reply
   "The call's tool reply from `world` after it: its :reply, given the
-  `outcome` ({:result :events}) for a :run or :react action, and for an
-  old query its result with the :events; else \"ok\" (free), \"done\"
-  (final), the :act's request, or a query's result as JSON."
-  [action world actor args {:keys [result events] :as outcome}]
+  `outcome` ({:result :events}) for a :run, :react or shorthand action;
+  else the :act's request, the result as JSON when there is one, or
+  \"ok\" (free) or \"done\" (turn-ending)."
+  [action world actor args {:keys [result] :as outcome}]
   (let [k (a/kind action)]
     (cond
       (= :act k) "requested; it will happen if the operator approves"
-      (:query? action) (if (and (:reply action) result)
-                         (reply-text (a/reply action world actor args (assoc result :events events)))
-                         (fmt/->json result))
-      (and (:reply action) (or (:run action) (:react action))) (reply-text (a/reply action world actor args outcome))
+      (and (:reply action) (or (:run action) (:react action) (shorthand? action)))
+      (reply-text (a/reply action world actor args outcome))
       (:reply action) (reply-text (a/reply action world actor args))
-      (= :final k) "done"
+      (some? result) (fmt/->json result)
+      (a/ends-turn? action) "done"
       :else "ok")))
 
 (defn execute!
@@ -255,24 +266,23 @@
   reactions and again after them. A turn-ending call's reply (by its
   :kind; not a judged act's :run without :ends-turn?) is made before the
   observers see it, unless others then answered it.
-  Returns {:rejected reason} (a query's check: {:error reason}),
-  {:error text :failure reason} (a failed enquiry, with :reply when the
-  adjudicator has a :failure-reply), or {:ok true :reply text :ends? bool
+  Returns {:rejected reason} (a failed check or admission), {:error text
+  :failure reason} (a failed enquiry, with :reply when the adjudicator
+  has a :failure-reply), or {:ok true :reply text :ends? bool
   :world world-after :result r :events [..]}: :events the run's events
   from the outcome's start, :ends? whether the call ends the turn: when
   the action has :ends-turn?, that decides for each call after it ran
   (given its result and events); otherwise its :kind (:final or :act)."
   ([run actor action args] (execute! run actor action args nil))
   ([run actor action args {:keys [policy react] :or {policy :end-on-action}}]
-   (let [action (a/for-call action @(:world run) actor args)
-         final? (a/ends-turn? action)
+   (let [final? (a/ends-turn? action)
          decides? (some? (:ends-turn? action))]
      (if-let [reason (a/check action @(:world run) actor args)]
-       (if (:query? action) {:error reason} {:rejected reason})
+       {:rejected reason}
        (if-let [reason (admitted run actor action args)]
          {:rejected reason}
          (let [_ (apply-occupation-policy! run actor policy (if (and final? (not decides?)) :turn-ending :action) action)
-               {:keys [result error failure since]} (carry-out! run actor action args)
+               {:keys [result error failure failure-reply? since]} (carry-out! run actor action args)
                ;; a turn-ending call's reply is made before the observers see it, as it always was
                ;; (not a judged act's, whose :run the observers follow)
                early (when (and final? (or (not (:run action)) decides?) (not error))
@@ -293,7 +303,6 @@
              (apply-occupation-policy! run actor policy :turn-ending action))
            (if error
              (cond-> {:error error :failure failure}
-               (and (:adjudicate action) (get-in run [:scenario :adjudicators (:adjudicate action) :failure-reply]))
-               (assoc :reply error))
+               failure-reply? (assoc :reply error))
              {:ok true :world world :result result :events events :ends? ends?
               :reply (or early (outcome-reply action world actor args {:result result :events events}))})))))))

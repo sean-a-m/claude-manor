@@ -769,8 +769,7 @@
   (let [run (start {} {})
         invite (action run :invite)]
     (try
-      (is (= :free (a/kind invite {} "ada" {:who "mrs-bell"})))
-      (is (= :query (a/kind invite {} "ada" {:person "Mrs Bell"})))
+      (is (= :free (a/kind invite)))
       (let [world (e/world run)]
         (is (str/includes? (get-in (a/->tool invite world) [:function :description]) "my father, Sir Henry Vane"))
         (is (str/includes? (visits/rules world) "my father, Sir Henry Vane"))
@@ -1224,12 +1223,14 @@
       (is (not (str/includes? (calendar-of run "mrs-bell") "SECRET-MUFFLED-STAY")))
       (let [spec (action run :invite)
             args {:by "in-person" :person "Mrs Bell" :date "1904-10-16" :time "10:00" :stay "to tea"}
-            result ((:query-fn spec) (e/world run) "lord-claudeworth" args
-                    {:adjudicate (fn [& _] (throw (ex-info "must not call a judge for muffled speech" {})))})]
-        (is (= {:muffled? true} result))
-        (is (= [:person/muffled] (mapv :type ((:on-result spec) (e/world run) "lord-claudeworth" args result))))
+            world (e/world run)
+            outcome ((:run spec) world "lord-claudeworth" args
+                     {:adjudicate (fn [& _] (throw (ex-info "must not call a judge for muffled speech" {})))
+                      :world (constantly world)})]
+        (is (= {:muffled? true} (:result outcome)))
+        (is (= [:person/muffled] (mapv :type (:events outcome))))
         (is (= "Only muffled noises come out. No invitation was arranged."
-               ((:reply spec) (e/world run) "lord-claudeworth" args result))))
+               ((:reply spec) world "lord-claudeworth" args outcome))))
       (replay! run)
       (finally (e/stop-run run)))))
 

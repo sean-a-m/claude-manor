@@ -647,7 +647,7 @@
   invitation judge's `new` answer, judge/new-person-fields) by the people writer: the people server's record for
   their sex and exact age, with their name kept and :lives set to `from`,
   then the appearance and polish, with `situation` as the polish's notes.
-  I/O, through the composed-query `services`: call it from a :query-fn or a
+  I/O, through the engine's `services`: call it from an action's :run or a
   system's :compose, and make the agent from its result with `away-guest-events`."
   [world services {:keys [name sex age from situation]}]
   (let [p (people/person-record world services {:position :guest :area from :sex sex :ages [age age]
@@ -804,25 +804,23 @@
 
 (defn- invite-reply
   "Who is expected when; for someone described, why nothing is arranged if it isn't."
-  ([world actor {:keys [who date time] :as args}]
-   (if (muffled-invitation? world actor args)
-     "Only muffled noises come out. No invitation was arranged."
-     (expected world who (str (parse-time date time)))))
-  ([world actor args {:keys [verdict events muffled?]}]
-   (if muffled?
-     "Only muffled noises come out. No invitation was arranged."
-     (if-let [v (:data (first (filter #(= :visits/scheduled (:type %)) events)))]
-       (expected world (:guest v) (:at v))
-       (if-let [impossible (:impossible verdict)]
-         (str impossible " Nothing is arranged.")
-         (str "Nothing is arranged: " (or (resolved-reason world actor args verdict) "try again") "."))))))
+  [world actor {:keys [who date time person] :as args} {{:keys [verdict muffled?]} :result :keys [events]}]
+  (cond
+    (not person) (if (muffled-invitation? world actor args)
+                   "Only muffled noises come out. No invitation was arranged."
+                   (expected world who (str (parse-time date time))))
+    muffled? "Only muffled noises come out. No invitation was arranged."
+    :else (if-let [v (:data (first (filter #(= :visits/scheduled (:type %)) events)))]
+            (expected world (:guest v) (:at v))
+            (if-let [impossible (:impossible verdict)]
+              (str impossible " Nothing is arranged.")
+              (str "Nothing is arranged: " (or (resolved-reason world actor args verdict) "try again") ".")))))
 
 (defn- invite-action
-  "`invite`: free with `who`; with `person`, a query (the judge, and perhaps
-  the people writer)."
+  "`invite`: its plain effect with `who`; with `person`, the invitation
+  judge, and perhaps the people writer (its :run)."
   [scenario]
   {:name :invite :kind :free :roles :all :per-turn 1
-   :kind-for (fn [_ _ args] (if (:person args) :query :free))
    :doc (fn [world]
            (prompts/render world "docs/visits/invite.md"
                            {:max-person max-person :example-date (prompts/example-date world)
@@ -835,8 +833,12 @@
                visit-args)
    :valid? invite-reason
    :effect invite-events
-   :query-fn invitee!
-   :on-result (partial described-invite-events scenario)
+   :run (fn [world actor args services]
+          (if (:person args)
+            (let [result (invitee! world actor args services)]
+              {:result result
+               :events (described-invite-events scenario ((:world services)) actor args result)})
+            {:events (invite-events world actor args)}))
    :reply invite-reply})
 
 (defn actions

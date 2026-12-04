@@ -283,7 +283,7 @@
 (deftest a-walk-with-nobody-on-the-way-asks-nothing
   (let [run (walk-run {:places {"pugh" "study"}})]
     (try
-      (is (= :free (a/kind (action run :walk) (e/world run) "hale" {:to "study"})))
+      (is (= :free (a/kind (action run :walk))))
       (let [[_ reply] (walk-call run "study")]
         (is (= "study" (space/location-of (e/world run) "hale")))
         (is (str/includes? reply "\"here\""))

@@ -261,7 +261,7 @@
         world (-> (e/world run) (assoc :round 3) (at "lord-claudeworth" "architects-office"))
         check (fn [args] (a/check (action run :draw-plans) world "pugh" (scheme args)))]
     (is (= prices (get-in world [:state :architect-prices])))
-    (is (= prices ((:query-fn (action run :price-list)) world "lord-claudeworth" {} nil)))
+    (is (= prices (:result ((:run (action run :price-list)) world "lord-claudeworth" {} nil))))
     (is (= "Library: size must be one of: cottage" (check draft)))
     (is (nil? (check (assoc draft :size "cottage"))))
     (is (= (money/authored->units (money/spec world) 50)

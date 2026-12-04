@@ -29,6 +29,7 @@
   from the household's account are in its order book
   (manor.core.purchases, :kind :work records)."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.core.arrivals :as arrivals]
             [manor.core.calendar :as calendar]
@@ -360,7 +361,7 @@
   (when (and (:plan result) (nil? (plan-reason world actor args)))
     [(planned world actor args (:plan result))]))
 
-(defn- plan-reply [world _ _ {:keys [refused events]}]
+(defn- plan-reply [world _ _ {{:keys [refused]} :result :keys [events]}]
   (cond (seq events) (n/describe (first events) (n/names world))
         refused (str "No plan was made: " refused)
         :else "No plan was made: the work can't be planned now."))
@@ -369,7 +370,7 @@
   {:name :plan-work
    :doc (prompts/doc "docs/works/plan-work.md" {:max-open-plans max-open-plans})
    :roles :all
-   :kind :query
+   :kind :free :hint a/query-hint
    :args [:map
           [:kind [:enum "install" "fabricate" "alter" "remove"]]
           [:request [:string {:min 1 :max judge/max-request}]]

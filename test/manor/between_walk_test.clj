@@ -108,7 +108,7 @@
           (let [opened (w/apply-event world {:type :between/aspects-changed
                                              :data {:id "yard-gate" :aspects {:state "standing wide open"}}})]
             (is (traversal/asks? opened "tull" "passage")))
-          (is (= :free (a/kind (action run :walk) world "tull" {:to "passage"})))))
+          (is (= :free (a/kind (action run :walk))))))
       (finally (e/stop-run run)))))
 
 (deftest the-state-shows-each-record
@@ -136,7 +136,7 @@
 (deftest a-walk-with-nothing-on-the-way-asks-nothing
   (let [run (walk-run)]
     (try
-      (is (= :free (a/kind (action run :walk) (e/world run) "wren" {:to "hall"})))
+      (is (= :free (a/kind (action run :walk))))
       (let [reply (walk! run "wren" "hall")]
         (is (= "hall" (where run "wren")))
         (is (= "Hall" (get-in (json/read-value reply json/keyword-keys-object-mapper) [:here :name])))

@@ -96,7 +96,7 @@
           error (reply st (str "error: " error))
           spent (reply st (str "rejected: " spent))
           :else
-          (case (a/kind action @(:world run) agent-id args)
+          (case (a/kind action)
             :converse
             (let [{:keys [rejected summary]} (converse action args)]
               (-> st
@@ -104,7 +104,7 @@
                   (cond-> (not rejected) (use-up action))
                   (reply (if rejected (str "rejected: " rejected) summary))))
 
-            (let [final? (a/ends-turn? action @(:world run) agent-id args)
+            (let [final? (a/ends-turn? action)
                   {:keys [rejected error ends?] :as response}
                   (resolve/execute! run agent-id action args
                                     {:policy policy

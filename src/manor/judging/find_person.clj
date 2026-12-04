@@ -10,6 +10,7 @@
   seeker's own context. Not found and no one meant get the same reply, so a
   failed roll gives nothing away."
   (:require [clojure.string :as str]
+            [manor.actions :as a]
             [manor.core.physical :as physical]
             [manor.core.positions :as positions]
             [manor.core.space :as space]
@@ -174,7 +175,7 @@
 
 (defn- sought-reply
   [world actor {:keys [who]} {:keys [events]}]
-  (let [{:keys [outcome person at]} (:data (last events))
+  (let [{:keys [outcome person at]} (:data (last (filter #(= :people/sought (:type %)) events)))
         here (space/location-of world actor)]
     (cond
       (not= :found outcome) (str "You look about for " who " but don't find them.")
@@ -188,12 +189,13 @@
 
 (def action
   {:name :find-person
-   :kind :query :per-turn 1
+   :kind :free :hint a/query-hint :per-turn 1
    :doc (prompts/doc "docs/find-person.md" {:max-who max-who})
    :args [:map [:who [:string {:min 1 :max max-who}]]]
    :available? (fn [world actor] (some? (space/location-of world actor)))
    :valid? (fn [world actor _]
              (when-not (space/location-of world actor) "you can't look for anyone while travelling"))
-   :query-fn seek!
-   :on-result sought-events
+   :run (fn [world actor args services]
+          (let [result (seek! world actor args services)]
+            {:result result :events (sought-events ((:world services)) actor args result)}))
    :reply sought-reply})

@@ -3,6 +3,7 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [manor.actions :as a]
             [manor.clock :as clock]
             [manor.format :as fmt]
             [manor.core.positions :as positions]
@@ -318,10 +319,11 @@
 
 (defn drawn-reply
   "What the architect is told: the refusal or the server's error, or the plans as drawn."
-  [world _ _ {:keys [refused error events]}]
+  [world _ _ {{:keys [refused error]} :result :keys [events]}]
   (cond refused (str "refused: " refused)
         error (str "error: " error)
-        :else (str/join "\n" (map #(n/describe % (n/names world)) events))))
+        :else (str/join "\n" (map #(n/describe % (n/names world))
+                                  (filter #(#{:building/plans-drawn :building/draft-refused} (:type %)) events)))))
 
 (defn- unbuilt
   "The earlier rooms of its scheme that plan `p` joins and that aren't built yet."
@@ -344,27 +346,32 @@
 
 ;; The architect's actions, offered only where there's an office (`office?`).
 (def actions
-  [{:name :consult-references :kind :query :roles :all :available? (fn [world _] (office? world))
+  [{:name :consult-references :kind :free :hint a/query-hint :roles :all :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/consult-references.md")
     :args [:map [:query [:string {:min 2 :max 200}]]]
     :valid? (fn [world actor _] (office-reason world actor))
     :bridge :architect/references :bridge-args (fn [_ _ args] (select-keys args [:query]))
     :on-result (fn [_ actor args result]
                  [{:type :building/consulted :visible-to #{actor} :data (assoc result :query (:query args))}])}
-   {:name :price-list :kind :query :roles :all :available? (fn [world _] (office? world))
+   {:name :price-list :kind :free :hint a/query-hint :roles :all :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/price-list.md")
     :args [:map] :valid? (fn [world actor _] (office-reason world actor))
-    :query-fn (fn [world _ _ _] (price-list world))
-    :on-result (fn [_ actor _ result]
-                 [{:type :building/prices-quoted :visible-to #{actor} :data result}])}
-   {:name :draw-plans :kind :query :roles :all :needs :architect :available? (fn [world _] (office? world))
+    :run (fn [world actor _ _]
+           (let [prices (price-list world)]
+             {:result prices
+              :events [{:type :building/prices-quoted :visible-to #{actor} :data prices}]}))}
+   {:name :draw-plans :kind :free :hint a/query-hint :roles :all :needs :architect :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/draw-plans.md")
     :args [:map [:for :string]
            [:rooms [:vector {:min 1 :max max-rooms}
                     [:map [:name [:string {:min 1 :max 60}]] [:floor :string]
                      [:desc [:string {:min 1 :max 600}]] [:connects-to [:vector {:min 1 :max 4} :string]]
                      [:size [:string {:min 1 :max 40}]]]]]]
-    :valid? draw-reason :query-fn draw :on-result drawn-events :reply drawn-reply}
+    :valid? draw-reason
+    :run (fn [world actor args services]
+           (let [result (draw world actor args services)]
+             {:result result :events (drawn-events ((:world services)) actor args result)}))
+    :reply drawn-reply}
    {:name :show-plans :kind :free :roles :all :available? (fn [world _] (office? world))
     :doc (prompts/doc "docs/architect/show-plans.md")
     :args [:map [:plan-id :string]]

@@ -121,7 +121,7 @@
   (let [run (start)
         act (action run)]
     (try
-      (is (= :query (a/kind act)))
+      (is (= :free (a/kind act)))
       (is (= 1 (:per-turn act)))
       (doseq [raw [{:who ""} {:who (apply str (repeat 81 "x"))} {}]]
         (is (:error (a/decode-args act raw))))

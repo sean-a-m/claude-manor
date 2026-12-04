@@ -284,7 +284,7 @@
   {:changed name} when what the judge was shown has changed since, or
   {:refused reason}. The part is made on a scratch world, then checked and
   moved there by the action's own :valid? and :effect, with :item the
-  part and no amount. Pure: :on-result and the reply both call it."
+  part and no amount. Pure."
   [action source-reason world actor args {:keys [outcome reason shown] :as verdict}]
   (let [now (amount-reason action source-reason world actor args)]
     (cond
@@ -352,16 +352,16 @@
 
 (defn- own-move-reply
   "The action's own reply to the move of the part, after the divided
-  reply (dispatch's \"Sent: …\"), or nothing when it has none but \"ok\"."
+  reply (dispatch's \"Sent: …\"), or nothing when it has none but \"ok\".
+  Only a plain :effect action's 3-argument :reply is asked."
   [action world actor args events]
-  (when-let [f (:reply action)]
+  (when-let [f (when-not (or (:run action) (:react action)) (:reply action))]
     (let [part (part-id events)
           r (f world actor (assoc (dissoc args :amount) :item part))]
       (when (and (string? r) (not= "ok" r)) (str " " r)))))
 
 (defn- unmoved-reply
-  "The reply when nothing was moved: why, from the same `plan` on the same
-  world (the reply runs in the lock :on-result ran in)."
+  "The reply when nothing was moved: why, from the :run's `plan`."
   [world {:keys [problem changed refused]}]
   (cond
     changed (prompts/render world "docs/items/portion/changed.md" {:thing (items/lower-first changed)})
@@ -376,41 +376,50 @@
        (when container? (str " " (prompts/render world "docs/items/portion/amount-container.md" {})))))
 
 (defn divisible
-  "The moving `action` with an optional `amount`: free (or as its
-  :kind-for says) without one; with one, a query to the portion judge
-  (:items/portion), whose verdict `plan` carries out with the action's own
-  :valid? and :effect. `source-reason` (fn [world actor args]), if given,
-  says why a container named as `item` can't be the source of the part;
-  without it, a container with an amount is refused (only what's held
-  directly is moved). An :on-result or 4-argument :reply the action already
-  has (put-down's letting go) still serves its calls without an amount."
+  "The moving `action` with an optional `amount`. Without one, a call does
+  what the action does (its own :run, else its :effect); with one, its
+  :run asks the portion judge (:items/portion), whose verdict `plan`
+  carries out with the action's own :valid? and :effect. `source-reason`
+  (fn [world actor args]), if given, says why a container named as `item`
+  can't be the source of the part; without it, a container with an amount
+  is refused (only what's held directly is moved). The action's :kind,
+  :react and :ends-turn? (never true with an amount) stay; an amount on a
+  call that would let go of a person or a fixed thing is refused by its
+  :valid?."
   ([action] (divisible action nil))
   ([action source-reason]
-   (let [plain-kind (fn [world actor args] (if-let [f (:kind-for action)] (f world actor args) (a/kind action)))
+   (let [own-run (:run action)
          own-reply (:reply action)
-         own-result (:on-result action)]
-     (assoc action
-            :args (conj (a/args-schema action) amount-arg)
-            :doc (fn [world] (str (a/description action world) " " (amount-doc world (some? source-reason))))
-            ;; a call that ends the turn without an amount (put-down letting go)
-            ;; stays final, so an amount there is rejected, not queried
-            :kind-for (fn [world actor args]
-                        (let [k (plain-kind world actor args)]
-                          (if (and (:amount args) (not= :final k)) :query k)))
-            :valid? (fn [world actor args]
-                      (if (:amount args)
-                        (amount-reason action source-reason world actor args)
-                        (a/check action world actor args)))
-            :adjudicate :items/portion
-            :on-result (fn [world actor args result]
-                         (if (:amount args)
-                           (:events (plan action source-reason world actor args result))
-                           (when own-result (own-result world actor args result))))
-            :reply (fn
-                     ([world actor args] (if own-reply (own-reply world actor args) "ok"))
-                     ([world actor args {:keys [events] :as result}]
-                      (cond
-                        (not (:amount args)) (if own-reply (own-reply world actor args result) "ok")
-                        (seq events) (str (moved-reply world actor events)
-                                          (own-move-reply action world actor args events))
-                        :else (unmoved-reply world (plan action source-reason world actor args result)))))))))
+         outcome-reply? (or own-run (:react action))
+         own-ends? (:ends-turn? action)]
+     (cond->
+      (assoc action
+             :args (conj (a/args-schema action) amount-arg)
+             :doc (fn [world] (str (a/description action world) " " (amount-doc world (some? source-reason))))
+             :valid? (fn [world actor args]
+                       (if (:amount args)
+                         (amount-reason action source-reason world actor args)
+                         (a/check action world actor args)))
+             :run (fn [world actor args {:keys [adjudicate] :as services}]
+                    (cond
+                      (:amount args) (let [verdict (adjudicate :items/portion args)
+                                           world ((:world services))
+                                           planned (plan action source-reason world actor args verdict)]
+                                       ;; :after, so the reply tells only of the move, not of what
+                                       ;; happened while the judge was asked
+                                       {:result {:verdict verdict :planned planned :after (:seq world)}
+                                        :events (:events planned)})
+                      own-run (own-run world actor args services)
+                      :else {:events (a/effect-events action world actor args)}))
+             :reply (fn [world actor args {:keys [result] :as outcome}]
+                      (let [{:keys [planned after]} result
+                            events (filter #(> (:id %) after) (:events outcome))]
+                        (cond
+                          (not (:amount args)) (cond (nil? own-reply) "ok"
+                                                     outcome-reply? (own-reply world actor args outcome)
+                                                     :else (own-reply world actor args))
+                          (seq (:events planned)) (str (moved-reply world actor events)
+                                                       (own-move-reply action world actor args events))
+                          :else (unmoved-reply world planned)))))
+       own-ends? (assoc :ends-turn? (fn [world actor args result events]
+                                      (and (not (:amount args)) (own-ends? world actor args result events))))))))

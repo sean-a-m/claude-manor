@@ -41,6 +41,19 @@
   (or (not (hidden? world subject))
       (= (revision world subject) (get-in world [:known agent-id subject]))))
 
+(defn subjects-involved
+  "The hidden subjects `event` names, sorted: every string anywhere in its
+  :data that is the id of a hidden place or thing. Read by value, since
+  events name places and things under many keys; a thing inside a hidden
+  container isn't counted unless the event names it."
+  [world event]
+  (->> (tree-seq coll? seq (:data event))
+       (filter string?)
+       (mapcat (fn [s] [[:location s] [:item s]]))
+       (filter #(hidden? world %))
+       distinct
+       sort))
+
 ;; ---------------------------------------------------------------------------
 ;; Events
 
@@ -75,6 +88,19 @@
   "The ids of the people who plainly know `subject` now from state.
   Dispatches on the subject's kind."
   (fn [_world subject] (first subject)))
+
+(defmulti describe-subject
+  "A compact map describing hidden `subject` for a decision model, by name
+  and never by id: {:kind :name :desc ...} with the cues that let it match
+  an informal description (the places a hidden place connects to, where a
+  hidden thing is and whose it is). Nil if the subject no longer exists.
+  Dispatches on the subject's kind."
+  (fn [_world subject] (first subject)))
+
+(defmulti local-to?
+  "Is hidden `subject` at or beside `place-id`, so that someone there could
+  come on it or see it used? Dispatches on the subject's kind."
+  (fn [_world _place-id subject] (first subject)))
 
 (defn concealed
   "The world recording that `subject` was removed from it, so what is built

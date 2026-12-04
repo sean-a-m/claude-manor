@@ -143,6 +143,47 @@
   [events id]
   (filter #(= id (get-in % [:data :conversation])) events))
 
+;; ---------------------------------------------------------------------------
+;; Lines as a decision model reads them (manor.judging.relations,
+;; manor.judging.knowledge)
+
+(def line-types
+  "The event types that form a conversation's lines."
+  #{:agent/said :person/muffled :conversation/silent :conversation/left})
+
+(defn lines
+  "The lines of conversation `conv-id` among `events`, in order. A gagged
+  speaker's words (`:muffled`, see `manor.core.physical/spoken`) aren't among
+  them: their muffled noise is."
+  [events conv-id]
+  (vec (filter #(and (line-types (:type %))
+                     (not (get-in % [:data :muffled])))
+               (of events conv-id))))
+
+(defn heard-by
+  "The `audience` (ids, in order) who heard `event`, from its recorded
+  `:visible-to`."
+  [audience event]
+  (filterv #(w/visible-to? event %) audience))
+
+(defn line-entry
+  "One line (a conversation's, or any words heard) as a decision model
+  reads it, with `:heard_by` (names) when not everyone in `audience` (ids)
+  heard it. A muffled noise counts as heard by its speaker too. Words said,
+  whispered or called are `:says`."
+  [world audience {:keys [type actor data] :as event}]
+  (let [all (vec audience)
+        heard (heard-by all (cond-> event
+                              (and (= :person/muffled type) (set? (:visible-to event)))
+                              (update :visible-to conj actor)))
+        base (case type
+               :person/muffled {:speaker (who world actor) :does "tries to speak, but only muffled noises come out"}
+               :conversation/silent {:speaker (who world actor) :does "says nothing"}
+               :conversation/left {:speaker (who world actor) :does "leaves the conversation, staying within hearing"}
+               {:speaker (who world actor) :says (:text data)})]
+    (cond-> base
+      (not= heard all) (assoc :heard_by (mapv #(who world %) heard)))))
+
 (defmethod w/apply-event :conversation/started [world {:keys [actor round data]}]
   (reduce #(assoc-in %1 [:agents %2 :last-conversation-round] round)
           (assoc-in world [:agents actor :conversed-round] round)

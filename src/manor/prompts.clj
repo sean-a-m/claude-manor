@@ -134,6 +134,46 @@
      (fill found text (merge (settings/parameters world)
                              (into {} (map (fn [[k v]] [(if (string? k) (keyword k) k) v])) params))))))
 
+(defn score-template
+  "A decision model's score question from the template at `path`, rendered
+  for `world` with `params`, as {:question :criteria}: lines beginning with
+  `- ` are its levels, lowest first; the rest is the question. Throws when
+  there is no question, or fewer than two levels, or not `levels` of them
+  when that is given."
+  ([world path params] (score-template world path params nil))
+  ([world path params levels]
+   (let [lines (str/split-lines (render world path params))
+         level? #(str/starts-with? (str/triml %) "- ")
+         question (str/trim (str/join "\n" (remove str/blank? (remove level? lines))))
+         criteria (mapv #(str/trim (subs (str/triml %) 2)) (filter level? lines))]
+     (when (or (str/blank? question) (< (count criteria) 2) (and levels (not= levels (count criteria))))
+       (throw (ex-info (str "Bad decision template " path ": expected a question and "
+                            (or levels "at least 2") " levels")
+                       {:template path :question question :criteria criteria})))
+     {:question question :criteria criteria})))
+
+(def likelihood-levels
+  "The likelihood levels of a 5-level likelihood score question, lowest
+  first, in its template's order: `find`, `find-person` and uncovering."
+  ["impossible" "unlikely" "even" "likely" "certain"])
+
+(def likelihood-odds
+  "The chance in 100 of each of `likelihood-levels`, for a seeded roll."
+  (zipmap likelihood-levels [0 25 50 75 100]))
+
+(defn most-probable-level
+  "The level of `levels` (lowest first) that a decision model's `score`
+  answer gives most probability to (its :probabilities, keyed by level
+  index), or its score rounded when it has none, clamped to the levels. The
+  most probable level, not the mean score rounded: a confident \"certain\"
+  still spreads a little probability lower, which would otherwise pull it
+  down."
+  [levels {:keys [probabilities score]}]
+  (let [index (if (seq probabilities)
+                (parse-long (name (key (apply max-key val (sort-by key probabilities)))))
+                (Math/round (double score)))]
+    (nth levels (-> index (max 0) (min (dec (count levels)))))))
+
 (defn doc
   "An action's per-world description, optionally with explicit parameters."
   ([path] (doc path {}))

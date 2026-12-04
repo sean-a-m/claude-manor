@@ -447,7 +447,7 @@
   [world actor what concealed likelihood]
   (let [k [:find (inc (:seq world))]
         roll (rng/roll world k 100)
-        yes? (< roll ({"certain" 100 "likely" 75 "even" 50 "unlikely" 25 "impossible" 0} likelihood))]
+        yes? (< roll (prompts/likelihood-odds likelihood))]
     (into [{:type :item/search-rolled :actor actor :visible-to :gm
             :data {:what what :place (space/location-of world actor) :items (mapv :id concealed)
                    :likelihood likelihood :roll roll :roll-key k :outcome (if yes? :found :not-found)}}]
@@ -491,7 +491,7 @@
     (let [place (space/location-of world actor)
           seq (inc (:seq world))
           roll (rng/roll world [:find seq] 100)
-          yes? (< roll ({"certain" 100 "likely" 75 "even" 50 "unlikely" 25 "impossible" 0} likelihood))
+          yes? (< roll (prompts/likelihood-odds likelihood))
           base {:what what :place place :likelihood likelihood :roll roll :roll-key [:find seq] :outcome (if yes? :found :not-found)}
           store (when (:from found) (items/item world (:from found)))
           source (when store (:id store))]

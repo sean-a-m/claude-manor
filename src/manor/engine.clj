@@ -34,6 +34,7 @@
             [clojure.string :as str]
             [manor.actions :as a]
             [manor.clock :as clock]
+            [manor.engine.judges :as judges]
             [manor.engine.round :as round]
             [manor.engine.run :as run]
             [manor.io.llm :as llm]
@@ -58,6 +59,7 @@
             [manor.judging.find :as item-find]
             [manor.judging.relations :as relations-judge]
             [manor.judging.find-person :as find-person]
+            [manor.judging.knowledge :as knowledge-judge]
             [manor.judging.scene :as item-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.steward :as item-steward]
@@ -202,7 +204,8 @@
 
 (defn- mock-decide-policy
   "The mock decider's policy: neutral answers (2.0) as the base for
-  relations decisions, and find-person's mock (a name in `who` is found),
+  relations decisions, find-person's mock (a name in `who` is found) and
+  the knowledge judge's (nothing disclosed),
   with the scenario's :mock-decide overriding any answered questions."
   [scenario]
   (let [custom (:mock-decide scenario)]
@@ -210,6 +213,7 @@
       (let [base (case (get-in request [:ctx :kind])
                    :relations (relations-judge/mock-answers request)
                    :find-person (find-person/mock-answers request)
+                   :knowledge (knowledge-judge/mock-answers request)
                    nil)
             over (when custom (custom request))]
         (if base (merge base over) over)))))
@@ -337,11 +341,19 @@
 ;; ---------------------------------------------------------------------------
 ;; Operator commands (applied between rounds)
 
-(defn- operator! [run events-fn]
-  (submit! run #(locking (:world run)
-                  (let [evs (events-fn @(:world run))]
-                    (run/emit! run (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator"))) evs))
-                    evs))))
+(defn- operator!
+  "Emit what `events-fn` makes of the world, between rounds; then, outside
+  the lock, whether someone who saw it noticed a hidden thing it names
+  (judges/check-events-knowledge!)."
+  [run events-fn]
+  (submit! run #(let [[evs emitted]
+                      (locking (:world run)
+                        (let [before (count @(:events run))
+                              evs (events-fn @(:world run))]
+                          (run/emit! run (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator"))) evs))
+                          [evs (subvec @(:events run) before)]))]
+                  (judges/check-events-knowledge! run "operator" emitted)
+                  evs)))
 
 (defn spawn!
   "Add an agent. spec: {:role :farmer :name \"Eva\" :persona \"...\" :model \"...\" :controller :human}"

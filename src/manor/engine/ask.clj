@@ -18,6 +18,7 @@
   aside as an interruption would."
   (:require [clojure.string :as str]
             [manor.actions :as a]
+            [manor.engine.judges :as judges]
             [manor.engine.models :as models]
             [manor.engine.prompt :as prompt]
             [manor.engine.resolve :as resolve]
@@ -128,22 +129,27 @@
   "Carry out `actor`'s :ask `action`: its effect (the asking), then each
   answer in turn. Returns {:rejected reason} or {:summary text}, the tool
   reply: what the asker saw of the answers. With `keep-occupation?` (a line
-  in a conversation) the asker's interrupted occupation goes on."
+  in a conversation) the asker's interrupted occupation goes on. Words
+  heard in the asking are checked for a hidden thing disclosed
+  (judges/check-events-knowledge!) before anyone answers; each answer's as
+  it is applied."
   ([run actor action args] (run-ask! run actor action args false))
   ([run actor action args keep-occupation?]
    (if-let [reason (a/check action @(:world run) actor args)]
      {:rejected reason}
      (let [_ (when-not keep-occupation? (resolve/stop-interrupted! run actor action))
-           askings (locking (:world run)
-                     (let [world @(:world run)]
-                       (if-let [reason (a/check action world actor args)]
-                         {:rejected reason}
-                         (let [askings ((:ask action) world actor args)]
-                           (run/emit! run (a/effect-events action world actor args))
-                           askings))))]
+           [askings asked] (locking (:world run)
+                             (let [world @(:world run)
+                                   before (count @(:events run))]
+                               (if-let [reason (a/check action world actor args)]
+                                 [{:rejected reason}]
+                                 (let [askings ((:ask action) world actor args)]
+                                   (run/emit! run (a/effect-events action world actor args))
+                                   [askings (subvec @(:events run) before)]))))]
        (if (:rejected askings)
          askings
-         (let [before (count @(:events run))]
+         (let [_ (judges/check-events-knowledge! run actor asked)
+               before (count @(:events run))]
            (doseq [asking askings] (answer! run actor action asking))
            {:summary (or (not-empty (str/join "\n" (seen-since run actor before)))
                          "You can't tell what answer you were given.")}))))))

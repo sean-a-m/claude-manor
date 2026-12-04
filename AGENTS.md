@@ -218,7 +218,8 @@ src/manor/       in tiers, lowest first; a namespace requires only its own tier 
     worldfile.clj  EDN world files: load + check (with each mechanic's own checks), export live map (runs/<id>/map.edn)
   -- judging: checked model calls about the scene, and the item actions that use them --
   judging/
-    scene.clj      the scene judge (its request, tool and checked verdict)
+    scene.clj      the scene judge: its request, tool, judged-things JSON and mock; re-exposes `judgement`
+    scene/         verdict (the judge's answer schema, the checks on it and its normalisation into a verdict)
     relations.clj  relation shifts scored by the decision model after talk and judged work (`dev/relations_eval.clj`)
     find.clj       find; tidy.clj the tidy judge for containers whose contents changed; steward.clj the steward
     place_review.clj the place reviewer: after works or the operator's review-place, rewrites a place's desc, detail

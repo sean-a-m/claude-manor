@@ -670,6 +670,33 @@
   ;; a hidden letter inside it.
   (keep :custodian [(item world id)]))
 
+(defn- whereabouts
+  "Where `it` is, for a decision model: the place it lies in, or who carries
+  it, after the thing it's directly inside, if any. Nil while its carrier is
+  at no place and has no name."
+  [world it]
+  (let [container (some->> (:in it) (item world))
+        o (outermost world it)
+        at (cond (:custodian o) (str "carried by " (:name (w/agent world (:custodian o)) (:custodian o)))
+                 (:place o) (:name (space/location world (:place o)) (:place o)))]
+    (cond (and container at) (str "in " (:name container) ", " at)
+          container (str "in " (:name container))
+          :else at)))
+
+(defmethod knowledge/describe-subject :item [world [_ id]]
+  (when-let [it (item world id)]
+    (let [where (whereabouts world it)
+          owner (some-> (:owner it) (as-> o (:name (w/agent world o) o)))]
+      (cond-> {:kind "hidden item" :name (:name it id)}
+        (:desc it) (assoc :desc (:desc it))
+        where (assoc :where where)
+        owner (assoc :owner owner)
+        (seq (:aspects it)) (assoc :aspects (:aspects it))))))
+
+(defmethod knowledge/local-to? :item [world place-id [_ id]]
+  (boolean (when-let [it (item world id)]
+             (= place-id (current-place world it)))))
+
 (defmethod w/apply-event :item/work-begun [world {:keys [data]}]
   (assoc-in world [:item-jobs (:id data)] data))
 

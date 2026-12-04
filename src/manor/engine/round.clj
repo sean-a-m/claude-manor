@@ -3,7 +3,8 @@
   judge; work that ends; the steward; approved act-bridges; world systems;
   place reviews; calendar entries now due marked reviewed; each schedule
   group's turns. See manor.engine for the outline."
-  (:require [manor.engine.resolve :as resolve]
+  (:require [manor.engine.judges :as judges]
+            [manor.engine.resolve :as resolve]
             [manor.engine.run :as run]
             [manor.engine.seat :as seat]
             [manor.engine.work :as work]
@@ -129,7 +130,8 @@
 (defn run-round!
   "Run one full round on the calling thread. Returns pause reasons, if any."
   [run]
-  (let [round (inc (:round @(:world run)))]
+  (let [round (inc (:round @(:world run)))
+        before (count @(:events run))]
     (run/emit! run [{:type :round/started :data {:round round} :visible-to :all}])
     (let [ending (locking (:world run)
                    ;; decided before releases, so a worker whose job is due still holds it
@@ -152,6 +154,10 @@
     (run-approved-bridges! run)
     (run-systems! run)
     (work/run-place-reviews! run)
+    ;; what the round itself changed before anyone's turn (journeys arriving,
+    ;; routines, jobs, tidying, the steward, bridges, systems), seen by
+    ;; whoever was there; turns are checked per action
+    (judges/check-events-knowledge! run :round (subvec @(:events run) before))
     (review-calendar! run)
     (let [acted (reduce (fn [acted group]
                           (into acted (map :agent-id (run-group! run group))))

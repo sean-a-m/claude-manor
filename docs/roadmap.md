@@ -219,7 +219,7 @@ Focused offline calendar tests and the full suite pass; no real-model run was ma
   (at the start of that round, or at a fresh run's initialization); date-only entries use 05:00
   internally. Being reviewed changes nothing else and is no proof the occasion happened. (The
   first version batched due entries into a GM call before turns; the GM was removed on
-  2026-12-03, and deciding an occasion's outcome is B36.) Preserve lifecycle state through
+  2026-12-03, and deciding an occasion's outcome is B37.) Preserve lifecycle state through
   replay/load/branch. Existing requests stay after
   turns. Calendar entries do not directly emit arbitrary state-changing payloads.
 - **Bundled holiday seed:** both Claudeworth scenarios initialize the shared, explicitly dated
@@ -1256,7 +1256,20 @@ doesn't know. Left: a `find` that comes on a hidden thing is unseen with a real 
 searcher declined to search), and someone told of a hidden place in talk still can't go to it
 (learning from talk, the design's section 7). It is the first step on item 1 of `docs/investigations/intrigue-open-items.md`;
 hidden aspects, hiding and revealing during a run, and learning from talk come after it (its
-section 10).
+section 10). Learning from talk, written text, activity discovery (`spend-time`/`act-on`), and
+bystander witnessing via Jev is now specced and Phase 0 calibrated (40/40 checks, $0.0010) in
+`docs/knowledge-jev-design.md` (branch/worktree `knowledge-jev`), with Phases 1–4 broken down for
+progressive implementation. Phase 1 (learning from talk: said, whispered, called, a conversation's
+lines, words with `ask-along` and its answers) is built and mock-tested (its "Phase 1 as built");
+learning from written text and from what is seen (Phase 2: a walk into a hidden place, a
+hidden thing used or put down in front of someone) is built and mock-tested (its "Phase 2 as
+built"); the scene judge on the worker's projection and uncovering during work (Phase 3: a
+job's end or an immediate act, rolled at the odds the decision model gives) are built and
+mock-tested (its "Phase 3 as built"). A first real run is reviewed (its section 5,
+`old-test-runs/knowledge-jev-haiku-8r-2026-12-03`): learning from talk seen twice with no leak
+before it; two sights judged and both missed, for which `noticed.md` was reworded and passes
+the written cases. Left: a real run of the reworded sights, and of reading and uncovering,
+which the first run didn't reach.
 
 ### B33. Relations via Jev (numeric axes and belief notes): built and real-run verified (2026-12-02)
 
@@ -1295,7 +1308,19 @@ Left, in the audit's order: trimming the traversal state, `activity-check` fast 
 `made-review`, `find` stage 1, `scene-judge` slimming, `tidy`/`steward` gates, `ask-along`, the
 rare adjudicators, and the conversation early stop.
 
-### B35. An LLM operator
+### B35. Making cross-cutting mechanics cheap to add (`docs/investigations/cross-cutting-mechanics-audit.md`)
+
+Not started. Learning hidden things (`docs/knowledge-jev-design.md`) needed five audits of the
+codebase before it could be written, because a rule about every event, everything a person is
+shown, or every judged activity has no one place to live: event data follows no convention,
+events are emitted from about fifty sites, the scene judge's input is gathered by many separate
+reads of the world, a judged activity reaches the judge by two paths, and who perceives an event
+is settled in three places. The investigation lists each with its evidence and the options (a
+declared shape for event data, one after-events hook outside the lock, one view for a judge
+built from a projection, one path to the scene judge, one audience function, and a checked index
+of events and emit sites). Decide the order with the user before building.
+
+### B36. An LLM operator
 
 - **Why:** the user wants a model that steers a run from outside it, given operator instructions
   ("make more conflict every five rounds", "clean up the stray things in the hall").
@@ -1313,7 +1338,7 @@ rare adjudicators, and the conversation early stop.
 - **Done when:** a mock run with an operator model following a scripted instruction changes the
   world only through commands, and replay reproduces it.
 
-### B36. Off-stage decisions for calendar entries
+### B37. Off-stage decisions for calendar entries
 
 - **Why:** some dated occasions have an outcome nobody in the world decides by acting:
   palace-court's chrysanthemum viewing (which lady is chosen), the audit, the rank decree.
@@ -1553,3 +1578,20 @@ rare adjudicators, and the conversation early stop.
     follows the existing error/pause path, now with the attempt count in the error. Offline
     HTTP-stub tests cover recovery, unchanged requests, exhaustion and non-retryable errors;
     no paid calls were needed.
+18. **Some narrations name a hidden thing to an onlooker who doesn't know it.** Four
+    narrations print a name stored in the event's data instead of looking it up through the
+    reader's projection: `:item/added`, `:item/found`, `:item/work-done` (`:gone`, `:absorbed`,
+    `:made`) and a walk stopped at something between. An onlooker can then read the name of a
+    hidden thing they don't know of (docs/knowledge-jev-design.md, "Phase 2 as built").
+    *Fix:* name the thing by id through `narrate/names`, as the other narrations do.
+19. **`made-review` and `place-review` read the real world.** The scene judge sees only what
+    the worker knows (docs/knowledge-jev-design.md, "Phase 3 as built"), but the second look at
+    things a job made and the place reviewer are built on the world as it is, so a hidden thing
+    can reach their prompts and, through their verdicts, a description others read.
+    *Fix:* build them on the worker's projection too, or decide that a review may see it all.
+20. **A job's summary can name a hidden thing to onlookers.** The judge writes a free-prose
+    summary (`:item/work-done`, `:person/acted-on`) that onlookers read as written; when the
+    worker knows a hidden thing and the judge names it, someone who doesn't know it reads its
+    name (docs/knowledge-jev-design.md, "Phase 3 as built"). The judge is not told who is
+    watching. *Fix:* left open; a model would have to judge the summary, or onlookers be shown
+    a narration built from ids.

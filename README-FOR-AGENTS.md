@@ -43,7 +43,7 @@ own): the rival Palaces of Jade Splendour and Cloud Brocade, twelve people with 
 goals, old grudges, secrets and the things that prove them (some of them hidden: a closed
 room with a maid hiding in it, a letter, a consort's pills), a store and charcoal both palaces
 want, and dated occasions (a chrysanthemum viewing, an audit, a promotion) on the calendar.
-Nothing decides those occasions' outcomes for the off-stage Noble Consort yet (roadmap B36). `resources/worlds/palace-court.edn`, a free
+Nothing decides those occasions' outcomes for the off-stage Noble Consort yet (roadmap B37). `resources/worlds/palace-court.edn`, a free
 scripted day in `palace-court-day.edn`, a $0.50 default cost cap. Not yet run with a real model;
 the baseline it is to be compared with is `docs/investigations/palace-baseline-run-review.md`.
 

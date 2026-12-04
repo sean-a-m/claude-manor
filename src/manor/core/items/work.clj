@@ -10,6 +10,7 @@
             [manor.core.physical :as physical]
             [manor.core.physical.changes :as physical-changes]
             [manor.core.space :as space]
+            [manor.knowledge :as knowledge]
             [manor.rng :as rng]
             [manor.world :as w]))
 
@@ -98,9 +99,12 @@
   person things, and the others by id and name; all with their physical
   statuses. For an act (:act?), the judged people's :carrying instead.
   :between holds what lies between the place and others (manor.core.between)
-  as judged things, marked :between?: their aspects change as the place's do."
-  [world {:keys [place act?] :as job}]
-  (let [focus (focus-things world job)
+  as judged things, marked :between?: their aspects change as the place's do.
+  Built on the world as the worker knows it (manor.knowledge/world-for), so
+  no hidden thing they don't know of is in it."
+  [world {:keys [place act? actor] :as job}]
+  (let [world (knowledge/world-for world actor)
+        focus (focus-things world job)
         carried (if act? [] (carried-things world job))
         named (set (map :id focus))
         judged (set (judged-people world job))

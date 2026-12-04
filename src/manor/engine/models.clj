@@ -101,17 +101,12 @@
     (conj messages message)
     messages))
 
-(defn decide!
-  "Ask the run's decision model (:decision-model, manor.io.decisions) the
-  `questions` about `state`, as `who` (a name like \"decision/traversal\"):
-  the checked response, {:answers ...}. The call counts towards the run's
-  cost and goes to the llm log as an entry with :decision? true, its :state,
-  :questions and :answers in place of messages. `ctx` is for the mock (the
-  scenario's :mock-decide) and is never sent. A decision model is required
-  (the option defaults to one): throws when :decision-model was set to nil,
-  or on a failed call or a missing or mistyped answer; the
-  caller decides what a failure means."
-  ([run who state questions] (decide! run who state questions nil))
+(defn decide-deferred!
+  "`decide!` without recording: {:response r :records [thunks]}, the
+  thunks counting the call's usage and logging it when run. For a caller
+  off the round thread (a job's future) that mustn't emit; it runs the
+  records in order later. Throws as `decide!` does."
+  ([run who state questions] (decide-deferred! run who state questions nil))
   ([run who state questions ctx]
    (let [{:keys [decision-model provider]} (:opts run)
          _ (when-not decision-model
@@ -127,8 +122,25 @@
                  provider (assoc :settings {:provider provider})
                  (:model response) (assoc :answered-by (:model response))
                  (:provider response) (assoc :provider (:provider response))
-                 (:generation-id response) (assoc :generation-id (:generation-id response)))]
-     (record-usage! run who request response)
-     (locking (:last-calls run)
-       (store/append-llm! (:llm-log run) (:dir run) (clock/day-of (:clock world) (:round world)) entry))
+                 (:generation-id response) (assoc :generation-id (:generation-id response)))
+         day (clock/day-of (:clock world) (:round world))]
+     {:response response
+      :records [#(record-usage! run who request response)
+                #(locking (:last-calls run)
+                   (store/append-llm! (:llm-log run) (:dir run) day entry))]})))
+
+(defn decide!
+  "Ask the run's decision model (:decision-model, manor.io.decisions) the
+  `questions` about `state`, as `who` (a name like \"decision/traversal\"):
+  the checked response, {:answers ...}. The call counts towards the run's
+  cost and goes to the llm log as an entry with :decision? true, its :state,
+  :questions and :answers in place of messages. `ctx` is for the mock (the
+  scenario's :mock-decide) and is never sent. A decision model is required
+  (the option defaults to one): throws when :decision-model was set to nil,
+  or on a failed call or a missing or mistyped answer; the
+  caller decides what a failure means."
+  ([run who state questions] (decide! run who state questions nil))
+  ([run who state questions ctx]
+   (let [{:keys [response records]} (decide-deferred! run who state questions ctx)]
+     (doseq [record! records] (record!))
      response)))

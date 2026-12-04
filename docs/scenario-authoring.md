@@ -2873,6 +2873,72 @@ in `:init`:
   the finder rates it, one seeded roll is recorded (`:item/search-rolled`), a hit teaches
   the searcher (`:knowledge/learned`), and a miss is the ordinary "not found".
 
+  **Learning from talk** (`manor.judging.knowledge`, docs/knowledge-jev-design.md, Phase 1).
+  Words heard (any event perceived by hearing that carries its words as `:text`, not
+  muffled: something said, whispered or called, including the words said with `ask-along`,
+  its answers, and the answers to someone stopped on a walk) can teach a hidden place or
+  thing. Who heard them is the event's recorded `:visible-to` (the perception filter has
+  already left out whoever couldn't hear), less anyone asleep or hibernating. The run's
+  decision model (`decision/knowledge`, `decisions/knowledge/disclosed.md`, a 3-level score)
+  is asked only when a hidden subject is known to someone who spoke and unknown to someone
+  who heard them: two people who don't know, two who both know, or a world with nothing
+  hidden ask nothing. Listeners who heard the same lines are asked about together, one
+  question a subject; at a score of 1.4 or more each of them learns it
+  (`:knowledge/learned`, re-checked on the live world after the call, so nobody learns twice
+  and a thing hidden again since isn't learned). A conversation's lines are judged once, at
+  its end, all together (`judges/check-conversation-knowledge!`, beside the relations
+  update), and not one by one; other words after the action, query or asking that made
+  them (`judges/check-events-knowledge!`), outside the world's lock. Nothing is asked once
+  the run's cost limit is reached or when a conversation was cut short; a failed call
+  records `:knowledge/failed` (`:system`) and teaches nothing. The mock decider answers 0
+  to every question (`knowledge-judge/mock-answers`), so mock runs learn nothing from talk
+  unless a scenario's `:mock-decide` says otherwise. The rules sentence for knowers
+  (`rules/sections/things-hidden.md`) says that telling someone plainly what and where a
+  hidden thing is gives it away.
+
+  **Learning from reading** (`manor.judging.knowledge/read-request`, Phase 2a). A `read`
+  (`:item/read`, free or through the reader judge) is judged on exactly what the reader was
+  shown: the thing's kept summary, then the words written on it, each a line spoken by the
+  writing (`decisions/knowledge/written-on.md`), with the same `disclosed` question and
+  threshold, about every hidden subject the reader doesn't know. A reader asleep or out of
+  play, a reader who knows every hidden thing, or a world with nothing hidden asks nothing.
+  It is checked by `judges/check-events-knowledge!` after the read, outside the lock, with
+  the same cost limit and failure handling as talk.
+
+  **Learning from what is seen** (`manor.judging.knowledge/witnessed` and `noticed-request`,
+  Phases 2b and 2c). Any event seen by a set of people (not words, which are judged as talk)
+  whose data names a hidden place or thing by id (`knowledge/subjects-involved`: a walk into,
+  out of or through a hidden place, a hidden thing taken, put down or carried, a change done to
+  it) is put to the decision model (`decisions/knowledge/noticed.md`, a 3-level score, learned
+  at 1.4 or more), one question for each hidden subject it names and each bystander who saw it
+  and doesn't know that subject: not its actor, awake and in play, able to see. It is built on
+  the world after the event, so whoever learned from state by then (the mover's party, a
+  thing's receiver) isn't asked. Bystanders standing in two places (a walk is seen at both
+  ends) get a request for each place. Each bystander is described with what they are doing
+  (their activity, or `decisions/knowledge/idle.md`). It is checked by
+  `judges/check-events-knowledge!` after an action, a query or an asking, once a round over
+  everything the round emitted before turns (journeys arriving, routines, jobs ending, the
+  tidy judge, the steward, approved bridges, systems, place reviews), and after each operator
+  command, always outside the lock, with the same cost limit and failure handling as talk.
+  The default mock answers 0, so mock runs learn nothing by sight.
+
+  **What a judged job or act sees, and uncovering** (Phase 3). The scene judge is given the
+  world as the worker knows it (the scene, what lies between, custody, recent lines, what
+  judged people carry, the `moved` check), so it can't see, change or move a hidden thing the
+  worker doesn't know of. Before it is asked, whether the worker came on such a thing in the
+  course of the work is put to the decision model (`decisions/knowledge/uncovered.md`, five
+  levels from impossible to certain), one question for each hidden place or thing local to
+  the job's place that the worker doesn't know, unless the worker is dead, unconscious or
+  asleep. Each level but "impossible" is rolled at its odds (0, 25, 50, 75, 100), seeded by the
+  job and the subject, and recorded (`:knowledge/uncovered-rolled`, operator only); a hit teaches
+  the worker (`:knowledge/learned`), and the judge then sees the thing and is told it was just
+  come on (`judges/scene-uncovered.md`). This is asked for a job when it ends
+  (`spend-time`, `work-on`, a works job) and for an immediate act (`act-on`, `take-hold`, a
+  judged `put-down`), with the same cost limit and failure handling as talk; its events come
+  before the job's or act's own. The default mock answers "impossible", so mock runs uncover
+  nothing. A knower acting with a hidden thing in front of someone (`act-on` `with` it) is a
+  sight like any other and is checked as one.
+
   `test/fixtures/hidden.edn` (scenario `manor.scenarios.hidden`) is the fixture.
 - `:items` (optional) lists items as in Items, with `:custodian`, an agent `:owner`
   and a `:waiting` marker's `:for` and `:keeper` given by agent **name**, as `:agents` does; loading turns those into ids (other owners, such as
@@ -3293,7 +3359,7 @@ stall and the one household account, twelve people with conflicting starting `:g
 `:relations` holding old grudges, secrets in `:circumstances` with the things that prove them
 in closed containers, hidden things with a `:knowledge` section (a closed room behind a
 wardrobe where a maid given out as sent away is hiding, a letter and a consort's pills), and dated calendar entries for the off-stage Noble Consort's and the Imperial Household
-Department's occasions; nothing decides their outcomes yet (roadmap B36). Its test
+Department's occasions; nothing decides their outcomes yet (roadmap B37). Its test
 (`test/manor/palace_court_test.clj`) checks only structure and values read from the world file
 and the mock day, so the content can be rewritten without touching it. The skeleton stays the
 example of a new setting; the court is an example of writing for conflict.
@@ -3548,7 +3614,7 @@ through `worldfile/load-world`'s `:calendar` from a world file:
 - After the pre-turn world systems, before characters act, one `:calendar/reviewed` event marks
   every pending entry whose time has been reached or crossed as `:reviewed`. Date-only entries
   use 05:00 internally; this is not a character-facing start time. Being reviewed changes nothing
-  else: nothing decides an occasion's outcome (roadmap B36).
+  else: nothing decides an occasion's outcome (roadmap B37).
 - Fresh-run initialization uses the final `:start` override and marks today's date-only entries
   reviewed at/after 05:00. Before then they wait. Earlier dates and already-past timed starting
   entries are historical, not a backlog. No model is called. Load/branch uses saved
@@ -4324,7 +4390,7 @@ calendar, the map (`add-location`, `open-route`, `close-route`), places (`review
 requests (`approve`, `deny`). A scenario's `:commands` is a vector of specs of the same shape,
 replacing a built-in of the same name (visits: `schedule-visit`, `cancel-visit`).
 `engine/commands` lists them and `engine/command-tools` gives them as tools, for a model acting as
-operator one day (roadmap B35): it would use these commands from outside the world, never a seat.
+operator one day (roadmap B36): it would use these commands from outside the world, never a seat.
 
 ### Pausing
 

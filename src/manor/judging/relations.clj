@@ -19,56 +19,20 @@
 ;; ---------------------------------------------------------------------------
 ;; Extracting interactions from conversations and judged acts/jobs
 
-(def line-types
-  "The event types that form a conversation's lines."
-  #{:agent/said :person/muffled :conversation/silent :conversation/left})
-
 (defn- who [world id]
   (or (:name (w/agent world id)) id))
-
-(defn conversation-lines
-  "The lines of conversation `conv-id` among `events`, in order. A gagged
-  speaker's words (`:muffled`, see `manor.core.physical/spoken`) aren't among
-  them: their muffled noise is."
-  [events conv-id]
-  (vec (filter #(and (line-types (:type %))
-                     (not (get-in % [:data :muffled])))
-               (conversation/of events conv-id))))
-
-(defn- heard-by
-  "The `members` (ids, in order) who heard `event`, from its `:visible-to`."
-  [members event]
-  (filterv #(w/visible-to? event %) members))
-
-(defn- line-entry
-  "One conversation line as the relations judge reads it, with `:heard_by`
-  (names) when not every member heard it. A muffled noise counts as heard by
-  its speaker too."
-  [world members {:keys [type actor data] :as event}]
-  (let [all-members (vec members)
-        heard (heard-by all-members
-                        (cond-> event
-                          (and (= :person/muffled type) (set? (:visible-to event)))
-                          (update :visible-to conj actor)))
-        base (case type
-               :agent/said {:speaker (who world actor) :says (:text data)}
-               :person/muffled {:speaker (who world actor) :does "tries to speak, but only muffled noises come out"}
-               :conversation/silent {:speaker (who world actor) :does "says nothing"}
-               :conversation/left {:speaker (who world actor) :does "leaves the conversation, staying within hearing"})]
-    (cond-> base
-      (not= heard all-members) (assoc :heard_by (mapv #(who world %) heard)))))
 
 (defn conversation-interaction
   "Build an interaction map for conversation `conv` (`{:id :initiator :members}`)
   from `world` and `events`, or nil when there are fewer than two members or no
   lines to judge."
   [world events {:keys [id initiator members]}]
-  (let [lines (conversation-lines events id)]
+  (let [lines (conversation/lines events id)]
     (when (and (>= (count members) 2) (seq lines))
       (let [place-id (space/location-of world initiator)
             place-name (when place-id (:name (space/location world place-id) place-id))]
         (cond-> {:participants (vec members)
-                 :lines (mapv #(line-entry world members %) lines)}
+                 :lines (mapv #(conversation/line-entry world members %) lines)}
           place-name (assoc :place place-name))))))
 
 (defn- describe-physical
@@ -131,28 +95,11 @@
     (cond-> {:id id :name (who world id)}
       title (assoc :position title))))
 
-(defn- parse-axis-template
-  "Split a rendered axis decision template into `{:question :criteria}`.
-  Lines beginning with `- ` form the ordered `:criteria` (lowest to highest);
-  preceding non-blank lines form `:question`."
-  [path text]
-  (let [lines (str/split-lines text)
-        criteria-lines (filter #(str/starts-with? (str/triml %) "- ") lines)
-        question-lines (remove #(str/starts-with? (str/triml %) "- ") lines)
-        question (str/trim (str/join "\n" (remove str/blank? question-lines)))
-        criteria (mapv #(str/trim (subs (str/triml %) 2)) criteria-lines)]
-    (when (or (str/blank? question) (< (count criteria) 2))
-      (throw (ex-info (str "Bad relations decision template " path
-                           ": expected a question and at least 2 criteria lines")
-                      {:template path :question question :criteria criteria})))
-    {:question question :criteria criteria}))
-
 (defn- axis-question
   "Build one `:score` decision question for `(p-name, t-name, axis)`."
   [world axis p-name t-name partial-hearing?]
   (let [path (str "decisions/relations/" (name axis) ".md")
-        rendered (prompts/render world path {:perceiver p-name :target t-name})
-        {:keys [question criteria]} (parse-axis-template path rendered)
+        {:keys [question criteria]} (prompts/score-template world path {:perceiver p-name :target t-name})
         full-question (if partial-hearing?
                         (str question " "
                              (prompts/render world "decisions/relations/heard-only.md"

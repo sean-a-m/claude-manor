@@ -35,6 +35,7 @@
             [manor.actions :as a]
             [manor.clock :as clock]
             [manor.engine.commands :as commands]
+            [manor.engine.judges :as judges]
             [manor.engine.round :as round]
             [manor.engine.run :as run]
             [manor.io.llm :as llm]
@@ -59,6 +60,7 @@
             [manor.judging.find :as item-find]
             [manor.judging.relations :as relations-judge]
             [manor.judging.find-person :as find-person]
+            [manor.judging.knowledge :as knowledge-judge]
             [manor.judging.scene :as item-judge]
             [manor.judging.made-review :as made-review]
             [manor.judging.steward :as item-steward]
@@ -196,7 +198,8 @@
 
 (defn- mock-decide-policy
   "The mock decider's policy: neutral answers (2.0) as the base for
-  relations decisions, and find-person's mock (a name in `who` is found),
+  relations decisions, find-person's mock (a name in `who` is found) and
+  the knowledge judge's (nothing disclosed),
   with the scenario's :mock-decide overriding any answered questions."
   [scenario]
   (let [custom (:mock-decide scenario)]
@@ -204,6 +207,7 @@
       (let [base (case (get-in request [:ctx :kind])
                    :relations (relations-judge/mock-answers request)
                    :find-person (find-person/mock-answers request)
+                   :knowledge (knowledge-judge/mock-answers request)
                    nil)
             over (when custom (custom request))]
         (if base (merge base over) over)))))
@@ -359,11 +363,16 @@
   ([run command args]
    (let [c (or (commands/by-name (commands run) command)
                (throw (ex-info (str "no operator command " (name command) " in this run") {:command command})))]
-     (submit! run #(locking (:world run)
-                     (let [evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
-                                     (commands/command-events c @(:world run) args))]
-                       (run/emit! run evs)
-                       evs))))))
+     (submit! run #(let [[evs emitted]
+                         (locking (:world run)
+                           (let [before (count @(:events run))
+                                 evs (mapv (fn [e] (cond-> e (not (:actor e)) (assoc :actor "operator")))
+                                           (commands/command-events c @(:world run) args))]
+                             (run/emit! run evs)
+                             [evs (subvec @(:events run) before)]))]
+                     ;; outside the lock: it may make a model call
+                     (judges/check-events-knowledge! run "operator" emitted)
+                     evs)))))
 
 ;; Shorthands for the commands most used from code and tests.
 

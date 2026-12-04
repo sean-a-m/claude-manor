@@ -419,6 +419,23 @@
 (defmethod knowledge/witnesses :location [world [_ loc-id]]
   (present world loc-id))
 
+(defn- neighbours
+  "The ids of the places a route joins to `loc-id`, either way."
+  [world loc-id]
+  (into (set (keys (get-in world [:space :routes loc-id])))
+        (keep (fn [[from tos]] (when (contains? tos loc-id) from)))
+        (get-in world [:space :routes])))
+
+(defmethod knowledge/describe-subject :location [world [_ loc-id]]
+  (when-let [loc (location world loc-id)]
+    (let [joined (sort (map #(:name (location world %) %) (neighbours world loc-id)))]
+      (cond-> {:kind "hidden place" :name (:name loc loc-id)}
+        (:desc loc) (assoc :desc (:desc loc))
+        (seq joined) (assoc :connected_to (vec joined))))))
+
+(defmethod knowledge/local-to? :location [world place-id [_ loc-id]]
+  (or (= loc-id place-id) (contains? (neighbours world loc-id) place-id)))
+
 ;; ---------------------------------------------------------------------------
 ;; Actions
 
